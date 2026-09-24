@@ -179,6 +179,45 @@ ODS {2}.{3} · {4} byte pages</value>
   <data name="TableData_LoadMore" xml:space="preserve">
     <value>Load _more</value>
   </data>
+  <data name="TableData_PendingChanges" xml:space="preserve">
+    <value>{0:N0} unsaved change(s)</value>
+  </data>
+  <data name="TableData_AddRow" xml:space="preserve">
+    <value>Add _row</value>
+  </data>
+  <data name="TableData_AddRowHint" xml:space="preserve">
+    <value>Adds a blank row at the end; columns left untouched get their default value.</value>
+  </data>
+  <data name="TableData_DeleteRows" xml:space="preserve">
+    <value>_Delete</value>
+  </data>
+  <data name="TableData_DeleteRowsHint" xml:space="preserve">
+    <value>Marks the selected rows for deletion (Del). Click again to keep them.</value>
+  </data>
+  <data name="TableData_Commit" xml:space="preserve">
+    <value>_Commit</value>
+  </data>
+  <data name="TableData_CommitHint" xml:space="preserve">
+    <value>Saves every change in one transaction: all of them, or none if one fails.</value>
+  </data>
+  <data name="TableData_Rollback" xml:space="preserve">
+    <value>Roll _back</value>
+  </data>
+  <data name="TableData_RollbackHint" xml:space="preserve">
+    <value>Discards every change made since the last commit.</value>
+  </data>
+  <data name="TableData_EditHint" xml:space="preserve">
+    <value>Empty a cell to set it to NULL.</value>
+  </data>
+  <data name="TableData_ReadOnly" xml:space="preserve">
+    <value>Read-only: only tables with a primary key can be edited here.</value>
+  </data>
+  <data name="TableData_DiscardTitle" xml:space="preserve">
+    <value>Unsaved changes</value>
+  </data>
+  <data name="TableData_DiscardPrompt" xml:space="preserve">
+    <value>{0} has {1:N0} unsaved change(s). Close it and discard them?</value>
+  </data>
   <data name="Command_OpenData" xml:space="preserve">
     <value>_View Data</value>
   </data>

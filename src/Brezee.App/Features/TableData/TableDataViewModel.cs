@@ -1,4 +1,6 @@
+using System.Collections;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Globalization;
 using Brezee.App.Connections;
 using Brezee.App.Resources;
@@ -10,9 +12,13 @@ using CommunityToolkit.Mvvm.Input;
 namespace Brezee.App.Features.TableData;
 
 // A document showing the rows of a table or view, a page at a time, sorted and filtered on the server.
+// Tables with a primary key can be edited in place: inserts, cell edits and deletes are staged in
+// the grid and sent together, in one transaction, by Commit (or all discarded by Rollback).
 public sealed partial class TableDataViewModel : DocumentViewModel
 {
     public const int PageSize = 200;
+
+    private bool _primaryKeyLoaded;
 
     public TableDataViewModel(ActiveConnection connection, string databaseName, string table)
         : base(ContentIdFor(connection, table), $"{table} ({databaseName})")
@@ -31,7 +37,16 @@ public sealed partial class TableDataViewModel : DocumentViewModel
     [ObservableProperty]
     public partial IReadOnlyList<ResultColumn> Columns { get; private set; } = [];
 
-    public ObservableCollection<object?[]> Rows { get; } = [];
+    public ObservableCollection<TableRow> Rows { get; } = [];
+
+    // The table's primary key columns; empty for views and tables without one.
+    [ObservableProperty]
+    public partial IReadOnlyList<string> PrimaryKey { get; private set; } = [];
+
+    // Whether rows can be edited: only when each one can be targeted through its primary key.
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(AddNewRowCommand), nameof(DeleteRowsCommand))]
+    public partial bool IsEditable { get; private set; }
 
     // WHERE condition being typed, e.g. CITY = 'Madrid'. Applied with ApplyFilter.
     [ObservableProperty]
@@ -48,7 +63,8 @@ public sealed partial class TableDataViewModel : DocumentViewModel
     public partial bool SortDescending { get; private set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(LoadMoreCommand), nameof(RefreshCommand), nameof(ApplyFilterCommand), nameof(SortByCommand))]
+    [NotifyCanExecuteChangedFor(nameof(LoadMoreCommand), nameof(RefreshCommand), nameof(ApplyFilterCommand), nameof(SortByCommand),
+        nameof(AddNewRowCommand), nameof(DeleteRowsCommand), nameof(CommitCommand), nameof(RollbackCommand))]
     public partial bool IsLoading { get; private set; }
 
     [ObservableProperty]
@@ -56,19 +72,51 @@ public sealed partial class TableDataViewModel : DocumentViewModel
     [NotifyPropertyChangedFor(nameof(StatusText))]
     public partial bool HasMoreRows { get; private set; }
 
-    // Why the last load failed, in Firebird's words.
+    // Rows with staged inserts, edits or deletes, not yet committed.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasChanges), nameof(StatusText))]
+    [NotifyCanExecuteChangedFor(nameof(RefreshCommand), nameof(ApplyFilterCommand), nameof(SortByCommand),
+        nameof(CommitCommand), nameof(RollbackCommand))]
+    public partial int PendingChanges { get; private set; }
+
+    public bool HasChanges => PendingChanges > 0;
+
+    // Why the last load or commit failed, in Firebird's words.
     [ObservableProperty]
     public partial string? ErrorMessage { get; private set; }
 
-    // "200 rows (more available)" or "57 rows".
-    public string StatusText => string.Format(CultureInfo.CurrentCulture,
-        HasMoreRows ? Strings.TableData_RowsMore : Strings.TableData_Rows, Rows.Count);
+    // "200 rows (more available)" or "57 rows", plus "3 unsaved changes" while edits are staged.
+    public string StatusText
+    {
+        get
+        {
+            var rows = string.Format(CultureInfo.CurrentCulture,
+                HasMoreRows ? Strings.TableData_RowsMore : Strings.TableData_Rows, Rows.Count(r => !r.IsNew));
+            return HasChanges
+                ? rows + " · " + string.Format(CultureInfo.CurrentCulture, Strings.TableData_PendingChanges, PendingChanges)
+                : rows;
+        }
+    }
 
     public static string ContentIdFor(ActiveConnection connection, string table) =>
         $"table:{connection.Id:N}:{table}";
 
+    // Whether cells of a column can be typed into. Binary values need the blob editor instead.
+    public bool IsColumnEditable(int index) =>
+        IsEditable && Columns[index].Kind is not (ResultColumnKind.Binary or ResultColumnKind.Unknown);
+
     // Loads the first page. Called when the document opens.
     public Task LoadAsync() => LoadPageAsync(reset: true);
+
+    // Stages a new, blank row at the end of the grid and returns it.
+    public TableRow AddRow()
+    {
+        var row = new TableRow(new object?[Columns.Count], isNew: true);
+        Track(row);
+        Rows.Add(row);
+        UpdatePendingChanges();
+        return row;
+    }
 
     [RelayCommand(CanExecute = nameof(CanReload))]
     private Task RefreshAsync() => LoadPageAsync(reset: true);
@@ -92,11 +140,89 @@ public sealed partial class TableDataViewModel : DocumentViewModel
         return LoadPageAsync(reset: true);
     }
 
-    private bool CanReload() => !IsLoading;
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private void AddNewRow() => AddRow();
 
-    private bool CanSort(string column) => !IsLoading;
+    // Stages the given rows for deletion, or un-stages them if they already are. Rows added in
+    // the grid and never committed are simply removed.
+    [RelayCommand(CanExecute = nameof(CanDeleteRows))]
+    private void DeleteRows(IList? rows)
+    {
+        foreach (var row in rows?.OfType<TableRow>().ToList() ?? [])
+        {
+            if (row.IsNew)
+                Rows.Remove(row);
+            else
+                row.ToggleDeleted();
+        }
+
+        UpdatePendingChanges();
+    }
+
+    // Sends every staged change in one transaction: all of them are saved, or none are.
+    [RelayCommand(CanExecute = nameof(CanCommitOrRollback))]
+    private async Task CommitAsync()
+    {
+        var columns = Columns.Select(c => c.Name).ToList();
+        var key = PrimaryKey.Select(name => columns.IndexOf(name)).ToList();
+        var dirty = Rows.Where(r => r.IsDirty).ToList();
+
+        // Deletes first, so a new row may reuse a key that one of them frees.
+        var statements = dirty.Where(r => r.IsDeleted).Select(r => TableEdit.Delete(Table, columns, key, r))
+            .Concat(dirty.Where(r => !r.IsDeleted && !r.IsNew).Select(r => TableEdit.Update(Table, columns, key, r)))
+            .Concat(dirty.Where(r => r.IsNew).Select(r => TableEdit.Insert(Table, columns, r)))
+            .ToList();
+
+        IsLoading = true;
+        ErrorMessage = null;
+        try
+        {
+            // Disposing without committing rolls back, so a failure leaves the database untouched.
+            using var transaction = await Connection.Session.BeginTransactionAsync();
+            foreach (var statement in statements)
+                await transaction.ExecuteAsync(statement.Sql, statement.Parameters);
+            await transaction.CommitAsync();
+        }
+        catch (CoreException ex)
+        {
+            // E.g. a NOT NULL column left empty: keep every staged edit so it can be fixed.
+            ErrorMessage = ex.Message;
+            return;
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+
+        // Reload so the grid shows what the database now holds (generated IDs, defaults, triggers).
+        await LoadPageAsync(reset: true);
+    }
+
+    // Discards every staged change.
+    [RelayCommand(CanExecute = nameof(CanCommitOrRollback))]
+    private void Rollback()
+    {
+        foreach (var row in Rows.Where(r => r.IsNew).ToList())
+            Rows.Remove(row);
+        foreach (var row in Rows)
+            row.Reset();
+
+        ErrorMessage = null;
+        UpdatePendingChanges();
+    }
+
+    // Reloading replaces the rows, which would silently drop staged edits.
+    private bool CanReload() => !IsLoading && !HasChanges;
+
+    private bool CanSort(string column) => CanReload();
 
     private bool CanLoadMore() => !IsLoading && HasMoreRows;
+
+    private bool CanEdit() => !IsLoading && IsEditable;
+
+    private bool CanDeleteRows(IList? rows) => CanEdit();
+
+    private bool CanCommitOrRollback() => !IsLoading && HasChanges;
 
     private async Task LoadPageAsync(bool reset)
     {
@@ -104,7 +230,13 @@ public sealed partial class TableDataViewModel : DocumentViewModel
         ErrorMessage = null;
         try
         {
-            var skip = reset ? 0 : Rows.Count;
+            if (!_primaryKeyLoaded)
+            {
+                PrimaryKey = await Connection.Session.GetPrimaryKeyColumnsAsync(Table);
+                _primaryKeyLoaded = true;
+            }
+
+            var skip = reset ? 0 : Rows.Count(r => !r.IsNew);
             var sql = TableQuery.Build(Table, AppliedFilter, SortColumn, SortDescending, skip, PageSize);
             var result = await Connection.Session.ExecuteAsync(sql, maxRows: PageSize);
 
@@ -114,11 +246,20 @@ public sealed partial class TableDataViewModel : DocumentViewModel
                 // Keep the grid's columns (and their widths) unless the table itself changed.
                 if (!Columns.Select(c => c.Name).SequenceEqual(result.Columns.Select(c => c.Name)))
                     Columns = result.Columns;
+                IsEditable = CanTargetRows();
             }
 
-            foreach (var row in result.Rows)
-                Rows.Add(row);
+            // Loaded rows go before any new ones still being staged, keeping those at the end.
+            var insertAt = Rows.Count(r => !r.IsNew);
+            foreach (var values in result.Rows)
+            {
+                var row = new TableRow(values, isNew: false);
+                Track(row);
+                Rows.Insert(insertAt++, row);
+            }
+
             HasMoreRows = result.Truncated;
+            UpdatePendingChanges();
         }
         catch (CoreException ex)
         {
@@ -130,5 +271,24 @@ public sealed partial class TableDataViewModel : DocumentViewModel
             IsLoading = false;
             OnPropertyChanged(nameof(StatusText));
         }
+    }
+
+    // Every key column must be in the result, with values that round-trip as text parameters.
+    private bool CanTargetRows() =>
+        PrimaryKey.Count > 0 && PrimaryKey.All(name =>
+            Columns.FirstOrDefault(c => c.Name == name) is { Kind: not (ResultColumnKind.Binary or ResultColumnKind.Unknown) });
+
+    private void Track(TableRow row) => row.PropertyChanged += OnRowPropertyChanged;
+
+    private void OnRowPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(TableRow.IsDirty))
+            UpdatePendingChanges();
+    }
+
+    private void UpdatePendingChanges()
+    {
+        PendingChanges = Rows.Count(r => r.IsDirty);
+        OnPropertyChanged(nameof(StatusText));
     }
 }
