@@ -106,8 +106,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 
 The default AvalonDock look is functional but dated — this is the pass to make Brezee feel like a modern app instead of a 2004-era tool clone.
 
-- [ ] Welcome/start page — shown when no database is open, with recent connections, quick "new connection" action, and links to docs/changelog
-- [ ] Visual redesign pass — modern theme (spacing, iconography, color palette), applied consistently across panels and dialogs
+- [ ] Visual redesign pass — modern theme (spacing, iconography, color palette), applied consistently across panels, dialogs, and the welcome page
 - [ ] Light/dark theme support with a consistent, polished look in both
 - [ ] Prettier UI font (and monospace font for the SQL editor/grids), replacing default system fonts
 - [ ] Micro-animations and transitions — panel docking, tab switches, loading/progress states, dialog open/close
