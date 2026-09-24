@@ -1,0 +1,63 @@
+# Adding a feature
+
+Most features need something new from the database and a new piece of UI. They are built bottom
+up, one layer at a time, each with its own tests. The primary key lookup that inline data editing
+needed is a small, complete example: `get_primary_key_columns` in the core →
+`DatabaseConnection.GetPrimaryKeyColumns` in the bridge → `IDatabaseSession.GetPrimaryKeyColumnsAsync`
+in the app → `TableDataViewModel.IsEditable`.
+
+Not every feature touches every layer. If the data can already be fetched with `ExecuteAsync`,
+start at step 4.
+
+## 1. Core: the database logic
+
+- Declare the function or type in a public header under `src/Brezee.Core/include/brezee/core/`,
+  with a comment saying what it returns and what it throws.
+- Implement it in `src/Brezee.Core/src/`. If it needs Firebird's API directly (not just SQL), put
+  that part under `src/firebird/`. Never include Firebird headers from a public header.
+- Throw `brezee::core::Error` with the right `ErrorKind` and a message a user can read.
+- Test it in `tests/Brezee.Core.Tests/<area>_tests.cpp` against a real database
+  (`test_support::TempDatabase`). New test files must be added to `Brezee.Core.Tests.vcxproj`.
+
+## 2. Bridge: expose it to .NET
+
+- Add a method to the matching ref class (or a new ref class that mirrors a new core type).
+- Convert arguments, call the core, convert the result. Nothing else.
+- Wrap the call: `try { … } catch (const std::exception& e) { throw ToManagedException(e); }`.
+- New `.cpp`/`.h` files go into `Brezee.Bridge.vcxproj`.
+
+## 3. App: the session interface
+
+- Add an `async` method to `IDatabaseSession` (or `IDatabaseTransaction`) in
+  `Connections/IDatabaseSession.cs`, documenting what it throws.
+- Implement it in `FirebirdConnector` with `Task.Run(() => connection.Method(...), cancellationToken)`
+  so it never blocks the UI thread.
+- Add it to `FakeSession` in `tests/Brezee.App.Tests/Support/Fakes.cs`, configurable by tests.
+- Optionally test the bridge end to end in a `*DatabaseTests.cs` class in the `CoreRuntimeTests`
+  collection.
+
+## 4. App: view model and view
+
+- Create `Features/<Name>/` with `<Name>ViewModel.cs` and `<Name>View.xaml`.
+  - A tab in the central area derives from `DocumentViewModel`, a side panel from `ToolViewModel`.
+  - Use `[ObservableProperty]` and `[RelayCommand]`; `await` session calls and catch
+    `CoreException` to show `ex.Message` inline. Let anything else reach the `ErrorHandler`.
+- Register the view in `Shell/PaneTemplates.xaml` with a `DataTemplate` for the view model type.
+- Open it from `ShellViewModel` (or register a tool panel in `App.xaml.cs` and `ShellViewModel.Tools`).
+- App-wide actions become commands in `CommandRegistry` (`ShellViewModel.RegisterCommands`) and
+  are bound by id in XAML: `{Binding Commands[my.command]}`.
+- Put every string in `Resources/Strings.resx` with a prefix for the area.
+- Need a dialog or confirmation? Add it to `IDialogService` (and `FakeDialogService`).
+
+## 5. Tests
+
+- View model tests in `tests/Brezee.App.Tests/Features/…` using the fakes.
+- For views with code-behind logic, build the view on an STA thread (see
+  `Features/TableData/TableDataViewTests.cs`) so XAML and binding mistakes fail in tests.
+- Run everything: `eng\build.cmd Debug` then `./eng/run-tests.ps1 -Configuration Debug`.
+
+## 6. Finish
+
+- Tick the item in [roadmap.md](../roadmap.md).
+- Work on a branch (`feature/<name>`), one commit per layer or logical step, and merge when the
+  build and every test pass.
