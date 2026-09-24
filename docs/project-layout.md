@@ -88,6 +88,7 @@ Brezee.App/
 │   └── DatabaseNames.cs            Display names for databases
 ├── Diagnostics/                    ErrorHandler, LogFiles, CoreLogForwarder, OutputPanelLoggerProvider
 ├── Features/                       One folder per feature: view + view model + helpers
+│   ├── BlobEditor/                 Value viewer/editor dialog: BlobContent (image detection, hex dump)
 │   ├── Connect/                    Connect dialog (+ shared converters)
 │   ├── Explorer/                   Database tree: DatabaseNode, ObjectFolderNode, ObjectNode
 │   ├── TableData/                  Table grid: TableQuery, TableRow, TableEdit, ValueFormatter, ValueParser

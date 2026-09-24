@@ -13,10 +13,11 @@ public interface IDatabaseSession : IDisposable
     Task<IReadOnlyList<DatabaseObjectInfo>> ListObjectsAsync(
         DatabaseObjectType type, bool includeSystem = false, CancellationToken cancellationToken = default);
 
-    // Runs one SQL statement without blocking the UI (see DatabaseConnection.Execute).
+    // Runs one SQL statement without blocking the UI (see DatabaseConnection.Execute). Parameters
+    // are strings (converted by Firebird), byte arrays (BLOB/OCTETS values) or null.
     // Throws CoreException when Firebird rejects it.
     Task<QueryResultData> ExecuteAsync(
-        string sql, IReadOnlyList<string?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default);
+        string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default);
 
     // Column names of a table's primary key, in key order; empty if it has none. Throws
     // CoreException on failure.
@@ -34,7 +35,7 @@ public interface IDatabaseTransaction : IDisposable
     // Runs one SQL statement within this transaction without blocking the UI; nothing is
     // committed. Throws CoreException when Firebird rejects it.
     Task<QueryResultData> ExecuteAsync(
-        string sql, IReadOnlyList<string?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default);
+        string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default);
 
     // Commits everything run so far. Throws CoreException on failure.
     Task CommitAsync(CancellationToken cancellationToken = default);

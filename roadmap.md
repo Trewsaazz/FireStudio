@@ -38,7 +38,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 - [x] Database Explorer — object tree for tables, views, stored procedures, functions, packages, triggers, generators/sequences, domains, exceptions, roles, indices
 - [x] Table data grid — browse, sort, filter rows
 - [x] Inline data editing (insert/update/delete rows) with commit/rollback
-- [ ] Blob viewer/editor (text, image, binary preview)
+- [x] Blob viewer/editor (text, image, binary preview)
 - [ ] Visual editors for creating/altering objects without hand-writing DDL: tables, fields, views, indices, domains, exceptions, generators
 - [ ] Dependencies viewer — what references a given object, and what it depends on
 - [ ] Database properties viewer (ODS version, character set, size, etc.)

@@ -18,8 +18,10 @@ public class TableDataViewTests
         {
             try { action(); }
             catch (Exception ex) { failure = ExceptionDispatchInfo.Capture(ex); }
+            finally { System.Windows.Threading.Dispatcher.CurrentDispatcher.InvokeShutdown(); }
         });
         thread.SetApartmentState(ApartmentState.STA);
+        thread.IsBackground = true;
         thread.Start();
         thread.Join();
         failure?.Throw();
@@ -43,7 +45,7 @@ public class TableDataViewTests
         if (withPrimaryKey)
             session.PrimaryKeys["CUSTOMERS"] = ["ID"];
 
-        var table = new TableDataViewModel(new ActiveConnection(session, null), "employee.fdb", "CUSTOMERS");
+        var table = new TableDataViewModel(new ActiveConnection(session, null), "employee.fdb", "CUSTOMERS", new FakeDialogService());
         table.LoadAsync().GetAwaiter().GetResult(); // The fake completes synchronously.
         return table;
     }

@@ -3,6 +3,8 @@
 
 #include <brezee/core/query.h>
 
+#include <cstring>
+#include <string>
 #include <type_traits>
 
 namespace Brezee::Bridge {
@@ -82,6 +84,35 @@ QueryResultData^ ToManagedQueryResult(const brezee::core::QueryResult& result)
     data->Rows = rows->AsReadOnly();
     data->Truncated = result.truncated;
     return data;
+}
+
+brezee::core::Parameters ToNativeParameters(System::Collections::Generic::IList<System::Object^>^ parameters)
+{
+    brezee::core::Parameters native;
+    if (parameters == nullptr)
+        return native;
+
+    for each (System::Object^ parameter in parameters)
+    {
+        if (parameter == nullptr)
+            native.push_back(std::nullopt);
+        else if (auto text = dynamic_cast<System::String^>(parameter))
+            native.push_back(Interop::ToNative(text));
+        else if (auto bytes = dynamic_cast<array<System::Byte>^>(parameter))
+        {
+            std::string raw(static_cast<std::size_t>(bytes->Length), '\0');
+            if (bytes->Length > 0)
+            {
+                pin_ptr<System::Byte> pinned = &bytes[0];
+                std::memcpy(raw.data(), pinned, raw.size());
+            }
+            native.push_back(std::move(raw));
+        }
+        else
+            throw gcnew System::ArgumentException(
+                "Parameters must be strings, byte arrays or null, not " + parameter->GetType()->Name + ".", "parameters");
+    }
+    return native;
 }
 
 } // namespace Brezee::Bridge

@@ -131,14 +131,66 @@ public partial class TableDataView : UserControl
         });
     }
 
-    // Del stages the selected rows for deletion (unless a cell is being typed in).
+    // Del stages the selected rows for deletion; Ctrl+Enter opens the current cell in the value
+    // editor. Neither applies while a cell is being typed in.
     private void OnGridPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Delete || Keyboard.Modifiers != ModifierKeys.None || e.OriginalSource is TextBox)
+        if (e.OriginalSource is TextBox)
             return;
 
-        e.Handled = true;
-        DeleteSelectedRows();
+        if (e.Key == Key.Delete && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            e.Handled = true;
+            DeleteSelectedRows();
+        }
+        else if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            e.Handled = true;
+            EditCurrentValue();
+        }
+    }
+
+    // Cells that can't be typed into (binary values, read-only tables) open in the value editor.
+    private void OnGridDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (FindParent<DataGridCell>(e.OriginalSource as DependencyObject) is { Column.IsReadOnly: true } cell)
+        {
+            Grid.CurrentCell = new DataGridCellInfo(cell.DataContext, cell.Column);
+            e.Handled = true;
+            EditCurrentValue();
+        }
+    }
+
+    // Right-click makes the clicked cell current, so the context menu acts on it.
+    private void OnGridRightButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (FindParent<DataGridCell>(e.OriginalSource as DependencyObject) is { IsEditing: false } cell)
+        {
+            Grid.CurrentCell = new DataGridCellInfo(cell.DataContext, cell.Column);
+            if (!cell.IsSelected)
+            {
+                Grid.SelectedCells.Clear();
+                cell.IsSelected = true;
+            }
+        }
+    }
+
+    private void OnEditValueClick(object sender, RoutedEventArgs e) => EditCurrentValue();
+
+    private void EditCurrentValue()
+    {
+        if (_viewModel is null || Grid.CurrentCell.Item is not TableRow row || Grid.CurrentCell.Column is not { } column)
+            return;
+
+        Grid.CommitEdit(DataGridEditingUnit.Row, exitEditingMode: true);
+        _viewModel.EditValue(row, Grid.Columns.IndexOf(column));
+    }
+
+    private static T? FindParent<T>(DependencyObject? element) where T : DependencyObject
+    {
+        while (element is not null and not T)
+            element = element is Visual or System.Windows.Media.Media3D.Visual3D ? VisualTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element);
+        return element as T;
     }
 
     private void DeleteSelectedRows()

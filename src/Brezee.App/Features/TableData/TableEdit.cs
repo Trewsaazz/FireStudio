@@ -2,8 +2,9 @@ using System.Text;
 
 namespace Brezee.App.Features.TableData;
 
-// One statement to run, with its "?" parameters as text (Firebird converts each to the column's type).
-public sealed record EditStatement(string Sql, IReadOnlyList<string?> Parameters);
+// One statement to run, with its "?" parameters: text (Firebird converts it to the column's type),
+// or bytes for binary columns.
+public sealed record EditStatement(string Sql, IReadOnlyList<object?> Parameters);
 
 // Builds the INSERT/UPDATE/DELETE statements that commit a table data grid's staged edits. Rows
 // are targeted by their primary key, using the values as loaded, so editing a key column works.
@@ -42,21 +43,22 @@ public static class TableEdit
     public static EditStatement Delete(string table, IReadOnlyList<string> columns, IReadOnlyList<int> key, TableRow row)
     {
         var sql = new StringBuilder("delete from ").Append(TableQuery.Quote(table));
-        var parameters = new List<string?>();
+        var parameters = new List<object?>();
         AppendKeyCondition(sql, parameters, columns, key, row);
         return new EditStatement(sql.ToString(), parameters);
     }
 
-    // A value as parameter text: the same unambiguous, invariant form the grid shows it in.
-    public static string? ToParameter(object? value) => value switch
+    // A value as a parameter: bytes as they are, anything else as text in the same unambiguous,
+    // invariant form the grid shows it in.
+    public static object? ToParameter(object? value) => value switch
     {
         null => null,
-        byte[] => throw new NotSupportedException("Binary values can't be sent as text parameters."),
+        byte[] bytes => bytes,
         _ => ValueFormatter.Format(value),
     };
 
     private static void AppendKeyCondition(
-        StringBuilder sql, List<string?> parameters, IReadOnlyList<string> columns, IReadOnlyList<int> key, TableRow row)
+        StringBuilder sql, List<object?> parameters, IReadOnlyList<string> columns, IReadOnlyList<int> key, TableRow row)
     {
         if (key.Count == 0)
             throw new InvalidOperationException("Rows can only be targeted through a primary key.");

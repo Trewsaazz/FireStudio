@@ -222,6 +222,62 @@ ODS {2}.{3} · {4} byte pages</value>
     <value>_View Data</value>
   </data>
 
+  <!-- Blob editor -->
+  <data name="TableData_EditValue" xml:space="preserve">
+    <value>_Open in value editor…</value>
+  </data>
+  <data name="Blob_Title" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Blob_Null" xml:space="preserve">
+    <value>NULL</value>
+  </data>
+  <data name="Blob_TextSize" xml:space="preserve">
+    <value>{0:N0} characters ({1:N0} bytes as UTF-8)</value>
+  </data>
+  <data name="Blob_BinarySize" xml:space="preserve">
+    <value>{0:N0} bytes</value>
+  </data>
+  <data name="Blob_ReadOnly" xml:space="preserve">
+    <value>Read-only</value>
+  </data>
+  <data name="Blob_PartiallyLoaded" xml:space="preserve">
+    <value>This value is larger than 16 MB and was only partly loaded, so it can't be edited here. Save to file keeps only the loaded part.</value>
+  </data>
+  <data name="Blob_HexTruncated" xml:space="preserve">
+    <value>Showing the first {0:N0} of {1:N0} bytes. Save to file to see all of it.</value>
+  </data>
+  <data name="Blob_ImageTab" xml:space="preserve">
+    <value>Image</value>
+  </data>
+  <data name="Blob_HexTab" xml:space="preserve">
+    <value>Hex</value>
+  </data>
+  <data name="Blob_Load" xml:space="preserve">
+    <value>_Load from file…</value>
+  </data>
+  <data name="Blob_Save" xml:space="preserve">
+    <value>_Save to file…</value>
+  </data>
+  <data name="Blob_SetNull" xml:space="preserve">
+    <value>Set _NULL</value>
+  </data>
+  <data name="Blob_Ok" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="Blob_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Blob_LoadTitle" xml:space="preserve">
+    <value>Load Value from File</value>
+  </data>
+  <data name="Blob_SaveTitle" xml:space="preserve">
+    <value>Save Value to File</value>
+  </data>
+  <data name="Blob_FileFilter" xml:space="preserve">
+    <value>All files (*.*)|*.*</value>
+  </data>
+
   <!-- Connect dialog -->
   <data name="Connect_Title" xml:space="preserve">
     <value>Connect to Database</value>

@@ -1,5 +1,6 @@
 using System.IO;
 using Brezee.App.Connections;
+using Brezee.App.Features.BlobEditor;
 using Brezee.App.Shell;
 using Brezee.Bridge;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -51,10 +52,10 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
     public List<string> ExecutedSql { get; } = [];
 
     // The parameters each ExecutedSql statement ran with.
-    public List<IReadOnlyList<string?>> ExecutedParameters { get; } = [];
+    public List<IReadOnlyList<object?>> ExecutedParameters { get; } = [];
 
     public Task<QueryResultData> ExecuteAsync(
-        string sql, IReadOnlyList<string?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default)
+        string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default)
     {
         ExecutedSql.Add(sql);
         ExecutedParameters.Add(parameters ?? []);
@@ -122,7 +123,7 @@ public sealed class FakeTransaction : IDatabaseTransaction
     public List<string> ExecutedSql { get; } = [];
 
     // The parameters each ExecutedSql statement ran with.
-    public List<IReadOnlyList<string?>> ExecutedParameters { get; } = [];
+    public List<IReadOnlyList<object?>> ExecutedParameters { get; } = [];
 
     public bool Committed { get; private set; }
 
@@ -131,7 +132,7 @@ public sealed class FakeTransaction : IDatabaseTransaction
     public int DisposeCount { get; private set; }
 
     public Task<QueryResultData> ExecuteAsync(
-        string sql, IReadOnlyList<string?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default)
+        string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default)
     {
         ExecutedSql.Add(sql);
         ExecutedParameters.Add(parameters ?? []);
@@ -202,6 +203,26 @@ public sealed class FakeDialogService : IDialogService
         ConfirmMessages.Add(message);
         return ConfirmAnswer;
     }
+
+    // Plays the user in the blob editor: gets the editor, may change it, returns what OK/Cancel would.
+    public Func<BlobEditorViewModel, bool>? BlobEditor { get; set; }
+
+    public List<BlobEditorViewModel> BlobEditorsShown { get; } = [];
+
+    public bool ShowBlobEditor(BlobEditorViewModel editor)
+    {
+        BlobEditorsShown.Add(editor);
+        return BlobEditor?.Invoke(editor) ?? false;
+    }
+
+    // What the file pickers return; null plays Cancel.
+    public string? FileToOpen { get; set; }
+
+    public string? FileToSave { get; set; }
+
+    public string? PickFileToOpen(string title) => FileToOpen;
+
+    public string? PickFileToSave(string title, string suggestedName) => FileToSave;
 }
 
 // Reversible stand-in for DPAPI, so tests can see what would be stored.

@@ -1,4 +1,5 @@
 using Brezee.App.Connections;
+using Brezee.App.Features.BlobEditor;
 
 namespace Brezee.App.Shell;
 
@@ -16,4 +17,13 @@ public interface IDialogService
 
     // Asks a yes/no question, e.g. before discarding unsaved changes. True means yes.
     bool Confirm(string title, string message);
+
+    // Shows the blob viewer/editor. True when closed with OK after a change.
+    bool ShowBlobEditor(BlobEditorViewModel editor);
+
+    // Asks for a file to read. Null if cancelled.
+    string? PickFileToOpen(string title);
+
+    // Asks where to save a file, suggesting a name. Null if cancelled.
+    string? PickFileToSave(string title, string suggestedName);
 }
