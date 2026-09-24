@@ -98,7 +98,9 @@ struct QueryOptions
 };
 
 // Parameters for "?" placeholders, as text; Firebird converts each to its parameter's real type.
-// std::nullopt passes NULL.
+// std::nullopt passes NULL. A BLOB parameter takes any length: for a binary BLOB the string's
+// bytes are stored as they are (so it may hold arbitrary bytes), for a text BLOB it is UTF-8.
+// Other parameters are limited to 32765 bytes.
 using Parameters = std::vector<std::optional<std::string>>;
 
 } // namespace brezee::core

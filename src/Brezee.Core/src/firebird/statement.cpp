@@ -4,7 +4,9 @@
 
 #include <brezee/core/error.h>
 
+#include <algorithm>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <utility>
 
@@ -19,6 +21,9 @@ using Firebird::ThrowStatusWrapper;
 constexpr unsigned charset_octets = 1;
 constexpr unsigned charset_unicode_fss = 3;
 constexpr unsigned charset_utf8 = 4;
+
+// The most a VARCHAR message field can hold.
+constexpr std::size_t max_text_parameter_bytes = 32765;
 
 // Releases a reference-counted Firebird interface when it goes out of scope.
 template <typename T>
@@ -314,14 +319,50 @@ private:
     }
 };
 
-// Builds the input message: every parameter sent as UTF-8 text (or NULL), converted by Firebird.
+// Writes a parameter's bytes into a new blob and returns its id. Binary blobs get the bytes as
+// they are; text blobs are given UTF-8 and Firebird transliterates to the column's character set.
+ISC_QUAD write_blob(ThrowStatusWrapper* status, Firebird::IAttachment* attachment, Firebird::ITransaction* transaction,
+    const std::string& bytes, int sub_type, unsigned charset)
+{
+    // XPB builders are disposable rather than reference counted.
+    const auto dispose = [](Firebird::IXpbBuilder* builder) { builder->dispose(); };
+    std::unique_ptr<Firebird::IXpbBuilder, decltype(dispose)> bpb(nullptr, dispose);
+    if (sub_type == 1 && charset != charset_utf8 && charset != 0)
+    {
+        bpb.reset(Client::get().util()->getXpbBuilder(status, Firebird::IXpbBuilder::BPB, nullptr, 0));
+        bpb->insertInt(status, isc_bpb_source_type, 1);
+        bpb->insertInt(status, isc_bpb_source_interp, static_cast<int>(charset_utf8));
+        bpb->insertInt(status, isc_bpb_target_type, 1);
+        bpb->insertInt(status, isc_bpb_target_interp, static_cast<int>(charset));
+    }
+
+    ISC_QUAD id{};
+    Ref blob(attachment->createBlob(status, transaction, &id,
+        bpb.get() ? bpb->getBufferLength(status) : 0, bpb.get() ? bpb->getBuffer(status) : nullptr));
+
+    constexpr std::size_t max_segment = 32 * 1024;
+    for (std::size_t offset = 0; offset < bytes.size(); offset += max_segment)
+    {
+        const auto length = std::min(max_segment, bytes.size() - offset);
+        blob->putSegment(status, static_cast<unsigned>(length), bytes.data() + offset);
+    }
+
+    blob->close(status); // Releases the interface on success.
+    blob.release();
+    return id;
+}
+
+// Builds the input message: parameters sent as UTF-8 text (or NULL) and converted by Firebird,
+// except BLOB parameters, which are written into a blob first so they have no size limit and
+// binary data arrives unchanged.
 struct Input
 {
     Ref<IMessageMetadata> metadata;
     std::vector<unsigned char> buffer;
 };
 
-Input build_input(ThrowStatusWrapper* status, Firebird::IStatement* statement, const Parameters& parameters)
+Input build_input(ThrowStatusWrapper* status, Firebird::IAttachment* attachment, Firebird::ITransaction* transaction,
+    Firebird::IStatement* statement, const Parameters& parameters)
 {
     Ref original(statement->getInputMetadata(status));
     const unsigned count = original->getCount(status);
@@ -334,9 +375,14 @@ Input build_input(ThrowStatusWrapper* status, Firebird::IStatement* statement, c
     if (count == 0)
         return input;
 
+    std::vector<bool> is_blob(count);
     Ref builder(original->getBuilder(status));
     for (unsigned i = 0; i < count; ++i)
     {
+        is_blob[i] = original->getType(status, i) == SQL_BLOB;
+        if (is_blob[i])
+            continue; // Keeps its own type; the value is a blob id.
+
         const auto length = parameters[i] ? parameters[i]->size() : 0;
         builder->setType(status, i, SQL_VARYING);
         builder->setCharSet(status, i, charset_utf8);
@@ -358,6 +404,19 @@ Input build_input(ThrowStatusWrapper* status, Firebird::IStatement* statement, c
 
         *null_flag = 0;
         auto* data = input.buffer.data() + input.metadata->getOffset(status, i);
+        if (is_blob[i])
+        {
+            const auto id = write_blob(status, attachment, transaction, *parameters[i],
+                original->getSubType(status, i), original->getCharSet(status, i));
+            std::memcpy(data, &id, sizeof(id));
+            continue;
+        }
+
+        if (parameters[i]->size() > max_text_parameter_bytes)
+            throw Error(ErrorKind::InvalidArgument, "Parameter " + std::to_string(i + 1) + " is "
+                + std::to_string(parameters[i]->size()) + " bytes long; text parameters are limited to "
+                + std::to_string(max_text_parameter_bytes) + " bytes.");
+
         const auto length = static_cast<unsigned short>(parameters[i]->size());
         std::memcpy(data, &length, sizeof(length));
         std::memcpy(data + sizeof(length), parameters[i]->data(), length);
@@ -394,7 +453,7 @@ QueryResult execute_prepared(ThrowStatusWrapper* status, Firebird::IAttachment* 
     Ref statement(attachment->prepare(status, transaction, static_cast<unsigned>(sql.size()), sql.data(),
         SQL_DIALECT_V6, Firebird::IStatement::PREPARE_PREFETCH_METADATA));
 
-    auto input = build_input(status, statement.get(), parameters);
+    auto input = build_input(status, attachment, transaction, statement.get(), parameters);
     Ref original(statement->getOutputMetadata(status));
 
     QueryResult result;
