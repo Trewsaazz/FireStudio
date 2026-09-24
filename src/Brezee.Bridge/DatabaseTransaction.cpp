@@ -25,7 +25,7 @@ DatabaseTransaction::!DatabaseTransaction()
 }
 
 QueryResultData^ DatabaseTransaction::Execute(
-    System::String^ sql, System::Collections::Generic::IList<System::String^>^ parameters, int maxRows)
+    System::String^ sql, System::Collections::Generic::IList<System::Object^>^ parameters, int maxRows)
 {
     if (_transaction == nullptr)
         throw gcnew System::ObjectDisposedException("DatabaseTransaction");
@@ -34,17 +34,7 @@ QueryResultData^ DatabaseTransaction::Execute(
     if (maxRows < 0)
         throw gcnew System::ArgumentOutOfRangeException("maxRows");
 
-    brezee::core::Parameters native;
-    if (parameters != nullptr)
-    {
-        for each (System::String^ parameter in parameters)
-        {
-            if (parameter == nullptr)
-                native.push_back(std::nullopt);
-            else
-                native.push_back(Interop::ToNative(parameter));
-        }
-    }
+    const auto native = ToNativeParameters(parameters);
 
     brezee::core::QueryOptions options;
     if (maxRows > 0)

@@ -33,7 +33,7 @@ public sealed class FirebirdConnector : IDatabaseConnector
             Task.Run(() => connection.ListObjects(type, includeSystem), cancellationToken);
 
         public Task<QueryResultData> ExecuteAsync(
-            string sql, IReadOnlyList<string?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default) =>
+            string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default) =>
             Task.Run(() => connection.Execute(sql, parameters?.ToList() ?? [], maxRows), cancellationToken);
 
         public Task<IReadOnlyList<string>> GetPrimaryKeyColumnsAsync(string table, CancellationToken cancellationToken = default) =>
@@ -49,7 +49,7 @@ public sealed class FirebirdConnector : IDatabaseConnector
     private sealed class Transaction(DatabaseTransaction transaction) : IDatabaseTransaction
     {
         public Task<QueryResultData> ExecuteAsync(
-            string sql, IReadOnlyList<string?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default) =>
+            string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default) =>
             Task.Run(() => transaction.Execute(sql, parameters?.ToList() ?? [], maxRows), cancellationToken);
 
         public Task CommitAsync(CancellationToken cancellationToken = default) =>

@@ -383,9 +383,12 @@ Input build_input(ThrowStatusWrapper* status, Firebird::IAttachment* attachment,
         if (is_blob[i])
             continue; // Keeps its own type; the value is a blob id.
 
+        // OCTETS strings hold bytes, not text: send them unconverted, like binary blobs.
+        const auto type = original->getType(status, i);
+        const bool octets = (type == SQL_TEXT || type == SQL_VARYING) && original->getCharSet(status, i) == charset_octets;
         const auto length = parameters[i] ? parameters[i]->size() : 0;
         builder->setType(status, i, SQL_VARYING);
-        builder->setCharSet(status, i, charset_utf8);
+        builder->setCharSet(status, i, octets ? charset_octets : charset_utf8);
         builder->setLength(status, i, static_cast<unsigned>(std::max<std::size_t>(length, 1)));
         builder->setScale(status, i, 0);
         builder->setSubType(status, i, 0);

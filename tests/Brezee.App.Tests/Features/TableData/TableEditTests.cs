@@ -90,6 +90,7 @@ public class TableEditTests
         Assert.Equal("1234.5", TableEdit.ToParameter(1234.5m));
         Assert.Equal("2026-09-23 13:45:30.1234", TableEdit.ToParameter(new DateTime(2026, 9, 23, 13, 45, 30).AddTicks(1234 * 1000)));
         Assert.Null(TableEdit.ToParameter(null));
-        Assert.Throws<NotSupportedException>(() => TableEdit.ToParameter(new byte[] { 1 }));
+        var bytes = new byte[] { 0, 0xFF };
+        Assert.Same(bytes, TableEdit.ToParameter(bytes));
     }
 }

@@ -19,8 +19,8 @@ public:
     !DatabaseTransaction();
 
     // Runs one SQL statement within this transaction; nothing is committed. "?" placeholders take
-    // the parameters in order, as text (null for NULL).
-    QueryResultData^ Execute(System::String^ sql, System::Collections::Generic::IList<System::String^>^ parameters, int maxRows);
+    // the parameters in order, as DatabaseConnection.Execute describes.
+    QueryResultData^ Execute(System::String^ sql, System::Collections::Generic::IList<System::Object^>^ parameters, int maxRows);
 
     // Commits everything run so far.
     void Commit();

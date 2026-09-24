@@ -298,3 +298,16 @@ TEST_CASE("text parameters longer than a VARCHAR can hold are rejected, not cut 
         CHECK(e.kind() == ErrorKind::InvalidArgument);
     }
 }
+
+TEST_CASE("OCTETS string parameters are bytes, not text")
+{
+    TestDatabase db;
+    auto& c = *db.connection;
+    c.execute("create table ids (id char(4) character set octets)");
+
+    c.execute("insert into ids values (?)", {std::string("\x00\xFF\x80\x01", 4)});
+
+    const auto result = c.execute("select id from ids where id = ?", {std::string("\x00\xFF\x80\x01", 4)});
+    REQUIRE(result.rows.size() == 1);
+    CHECK(as<Bytes>(result.rows[0][0]) == Bytes{0x00, 0xFF, 0x80, 0x01});
+}

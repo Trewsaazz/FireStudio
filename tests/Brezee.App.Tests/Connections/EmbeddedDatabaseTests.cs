@@ -106,6 +106,28 @@ public sealed class EmbeddedDatabaseTests : IDisposable
     }
 
     [Fact]
+    public void Execute_ByteArrayParameters_AreStoredAsTheyAre()
+    {
+        using var connection = DatabaseConnection.Create(Local);
+        connection.Execute("create table t (photo blob sub_type binary, tag char(2) character set octets)", [], 0);
+        var photo = Enumerable.Range(0, 70_000).Select(i => (byte)(i * 7)).ToArray();
+
+        connection.Execute("insert into t values (?, ?)", [photo, new byte[] { 0xFF, 0x00 }], 0);
+
+        var row = Assert.Single(connection.Execute("select photo, tag from t", [], 0).Rows);
+        Assert.Equal(photo, row[0]);
+        Assert.Equal(new byte[] { 0xFF, 0x00 }, row[1]);
+    }
+
+    [Fact]
+    public void Execute_OtherParameterTypes_AreRejected()
+    {
+        using var connection = DatabaseConnection.Create(Local);
+
+        Assert.Throws<ArgumentException>(() => connection.Execute("select ? from rdb$database", [42], 0));
+    }
+
+    [Fact]
     public void Execute_MaxRows_TruncatesAndSaysSo()
     {
         using var connection = DatabaseConnection.Create(Local);
