@@ -102,6 +102,16 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 - [ ] Code snippets/templates for SQL & PSQL
 - [ ] Command-line companion tool — headless script execution (IBExpert's `IBEScript.exe` equivalent)
 
+### Visual design & polish
+
+The default AvalonDock look is functional but dated — this is the pass to make Brezee feel like a modern app instead of a 2004-era tool clone.
+
+- [ ] Welcome/start page — shown when no database is open, with recent connections, quick "new connection" action, and links to docs/changelog
+- [ ] Visual redesign pass — modern theme (spacing, iconography, color palette), applied consistently across panels and dialogs
+- [ ] Light/dark theme support with a consistent, polished look in both
+- [ ] Prettier UI font (and monospace font for the SQL editor/grids), replacing default system fonts
+- [ ] Micro-animations and transitions — panel docking, tab switches, loading/progress states, dialog open/close
+
 ## Explicitly out of scope for now
 
 - OLAP / cross-classified table tools
