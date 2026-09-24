@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using Brezee.App.Connections;
+using Brezee.App.Features.BlobEditor;
 using Brezee.App.Resources;
 using Brezee.App.Shell;
 using Brezee.Bridge;
@@ -18,11 +19,13 @@ public sealed partial class TableDataViewModel : DocumentViewModel
 {
     public const int PageSize = 200;
 
+    private readonly IDialogService _dialogs;
     private bool _primaryKeyLoaded;
 
-    public TableDataViewModel(ActiveConnection connection, string databaseName, string table)
+    public TableDataViewModel(ActiveConnection connection, string databaseName, string table, IDialogService dialogs)
         : base(ContentIdFor(connection, table), $"{table} ({databaseName})")
     {
+        _dialogs = dialogs;
         Connection = connection;
         Table = table;
         Filter = string.Empty;
@@ -101,12 +104,22 @@ public sealed partial class TableDataViewModel : DocumentViewModel
     public static string ContentIdFor(ActiveConnection connection, string table) =>
         $"table:{connection.Id:N}:{table}";
 
-    // Whether cells of a column can be typed into. Binary values need the blob editor instead.
+    // Whether cells of a column can be typed into. Binary values use the blob editor (EditValue) instead.
     public bool IsColumnEditable(int index) =>
         IsEditable && Columns[index].Kind is not (ResultColumnKind.Binary or ResultColumnKind.Unknown);
 
     // Loads the first page. Called when the document opens.
     public Task LoadAsync() => LoadPageAsync(reset: true);
+
+    // Opens a cell in the blob viewer/editor. On OK the new value is staged like any cell edit;
+    // the editor is read-only where the grid is (no primary key, row marked for deletion, ...).
+    public void EditValue(TableRow row, int column)
+    {
+        var canEdit = IsEditable && !row.IsDeleted && Columns[column].Kind != ResultColumnKind.Unknown;
+        var editor = new BlobEditorViewModel(_dialogs, Columns[column], row[column], canEdit);
+        if (_dialogs.ShowBlobEditor(editor) && canEdit && editor.IsChanged)
+            row[column] = editor.Value;
+    }
 
     // Stages a new, blank row at the end of the grid and returns it.
     public TableRow AddRow()
@@ -273,10 +286,10 @@ public sealed partial class TableDataViewModel : DocumentViewModel
         }
     }
 
-    // Every key column must be in the result, with values that round-trip as text parameters.
+    // Every key column must be in the result, with values that can be sent back as parameters.
     private bool CanTargetRows() =>
         PrimaryKey.Count > 0 && PrimaryKey.All(name =>
-            Columns.FirstOrDefault(c => c.Name == name) is { Kind: not (ResultColumnKind.Binary or ResultColumnKind.Unknown) });
+            Columns.FirstOrDefault(c => c.Name == name) is { Kind: not ResultColumnKind.Unknown });
 
     private void Track(TableRow row) => row.PropertyChanged += OnRowPropertyChanged;
 

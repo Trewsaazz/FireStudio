@@ -1,6 +1,9 @@
 using System.Windows;
 using Brezee.App.Connections;
+using Brezee.App.Features.BlobEditor;
 using Brezee.App.Features.Connect;
+using Brezee.App.Resources;
+using Microsoft.Win32;
 
 namespace Brezee.App.Shell;
 
@@ -18,6 +21,21 @@ public sealed class DialogService(IDatabaseConnector connector, ICredentialProte
             return null;
 
         return new ConnectResult(viewModel.Session, viewModel.CreateSavedConnection());
+    }
+
+    public bool ShowBlobEditor(BlobEditorViewModel editor) =>
+        new BlobEditorDialog(editor) { Owner = Application.Current.MainWindow }.ShowDialog() == true;
+
+    public string? PickFileToOpen(string title)
+    {
+        var dialog = new OpenFileDialog { Title = title, Filter = Strings.Blob_FileFilter, CheckFileExists = true };
+        return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
+    }
+
+    public string? PickFileToSave(string title, string suggestedName)
+    {
+        var dialog = new SaveFileDialog { Title = title, Filter = Strings.Blob_FileFilter, FileName = suggestedName };
+        return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
     }
 
     public bool Confirm(string title, string message) =>

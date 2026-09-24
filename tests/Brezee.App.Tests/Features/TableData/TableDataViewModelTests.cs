@@ -9,11 +9,12 @@ namespace Brezee.App.Tests.Features.TableData;
 public class TableDataViewModelTests
 {
     private readonly FakeSession _session = new();
+    private readonly FakeDialogService _dialogs = new();
     private readonly TableDataViewModel _table;
 
     public TableDataViewModelTests()
     {
-        _table = new TableDataViewModel(new ActiveConnection(_session, null), "employee.fdb", "CUSTOMERS");
+        _table = new TableDataViewModel(new ActiveConnection(_session, null), "employee.fdb", "CUSTOMERS", _dialogs);
     }
 
     // Serves `total` rows of (ID) through the ROWS clause, like Firebird would.
@@ -261,6 +262,52 @@ public class TableDataViewModelTests
 
         Assert.DoesNotContain(added, _table.Rows);
         Assert.Equal(0, _table.PendingChanges);
+    }
+
+    [Fact]
+    public async Task EditValue_StagesWhatTheEditorReturns()
+    {
+        ServeCustomers();
+        await _table.LoadAsync();
+        _dialogs.BlobEditor = editor =>
+        {
+            Assert.True(editor.IsEditable);
+            editor.Text = "Annabel";
+            return true;
+        };
+
+        _table.EditValue(_table.Rows[0], 1);
+
+        Assert.Equal("Annabel", _table.Rows[0][1]);
+        Assert.Equal(1, _table.PendingChanges);
+    }
+
+    [Fact]
+    public async Task EditValue_Cancelled_ChangesNothing()
+    {
+        ServeCustomers();
+        await _table.LoadAsync();
+        _dialogs.BlobEditor = editor =>
+        {
+            editor.Text = "Annabel";
+            return false;
+        };
+
+        _table.EditValue(_table.Rows[0], 1);
+
+        Assert.Equal("Ann", _table.Rows[0][1]);
+        Assert.Equal(0, _table.PendingChanges);
+    }
+
+    [Fact]
+    public async Task EditValue_OnAReadOnlyTable_OnlyViews()
+    {
+        ServeRows(1);
+        await _table.LoadAsync();
+
+        _table.EditValue(_table.Rows[0], 0);
+
+        Assert.True(Assert.Single(_dialogs.BlobEditorsShown).IsReadOnly);
     }
 
     [Fact]

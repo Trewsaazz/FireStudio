@@ -128,7 +128,7 @@ public sealed partial class ShellViewModel : ObservableObject
             return;
         }
 
-        var document = new TableDataViewModel(connection, node.Database.Name, node.Name);
+        var document = new TableDataViewModel(connection, node.Database.Name, node.Name, _dialogs);
         OpenDocument(document);
         _ = document.LoadAsync();
     }

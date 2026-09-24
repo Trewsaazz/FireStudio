@@ -89,7 +89,14 @@
                   ClipboardCopyMode="IncludeHeader"
                   FontFamily="Segoe UI"
                   Sorting="OnSorting"
-                  PreviewKeyDown="OnGridPreviewKeyDown">
+                  PreviewKeyDown="OnGridPreviewKeyDown"
+                  MouseDoubleClick="OnGridDoubleClick"
+                  PreviewMouseRightButtonDown="OnGridRightButtonDown">
+            <DataGrid.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="{x:Static res:Strings.TableData_EditValue}" InputGestureText="Ctrl+Enter" Click="OnEditValueClick" />
+                </ContextMenu>
+            </DataGrid.ContextMenu>
             <!-- Staged state: yellow edited, green new, struck-through red deleted (later triggers win). -->
             <DataGrid.RowStyle>
                 <Style TargetType="DataGridRow">

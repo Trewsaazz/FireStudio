@@ -2,6 +2,7 @@ using System.IO;
 using Brezee.App.Connections;
 using Brezee.App.Features.TableData;
 using Brezee.App.Tests.Diagnostics;
+using Brezee.App.Tests.Support;
 using Brezee.Bridge;
 
 namespace Brezee.App.Tests.Features.TableData;
@@ -13,6 +14,7 @@ public sealed class TableEditingDatabaseTests : IDisposable
 {
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"brezee-edit-test-{Guid.NewGuid():N}.fdb");
     private readonly IDatabaseSession _session;
+    private readonly FakeDialogService _dialogs = new();
     private readonly TableDataViewModel _table;
 
     public TableEditingDatabaseTests()
@@ -38,7 +40,7 @@ public sealed class TableEditingDatabaseTests : IDisposable
         }
 
         _session = new FirebirdConnector().ConnectAsync(settings).GetAwaiter().GetResult();
-        _table = new TableDataViewModel(new ActiveConnection(_session, null), "test.fdb", "ITEMS");
+        _table = new TableDataViewModel(new ActiveConnection(_session, null), "test.fdb", "ITEMS", _dialogs);
     }
 
     public void Dispose()
@@ -91,6 +93,44 @@ public sealed class TableEditingDatabaseTests : IDisposable
         var blender = _table.Rows.Single(r => (long)r[0]! == 3);
         Assert.Equal("Blender", Value(blender, "NAME"));
         Assert.Equal("none", Value(blender, "NOTE")); // Untouched columns get their default.
+    }
+
+    [Fact]
+    public async Task ValueEditor_SavesBinaryAndLongTextValues()
+    {
+        await _session.ExecuteAsync("alter table items add photo blob sub_type binary, add notes blob sub_type text",
+            cancellationToken: TestContext.Current.CancellationToken);
+        await _table.LoadAsync();
+        var photo = Enumerable.Range(0, 100_000).Select(i => (byte)i).ToArray();
+        var notes = string.Concat(Enumerable.Repeat("A long note. ", 5_000));
+        var photoPath = Path.Combine(Path.GetTempPath(), $"brezee-photo-{Guid.NewGuid():N}.bin");
+        File.WriteAllBytes(photoPath, photo);
+        try
+        {
+            _dialogs.FileToOpen = photoPath;
+            _dialogs.BlobEditor = editor =>
+            {
+                if (editor.IsBinary)
+                    editor.LoadFromFileCommand.Execute(null);
+                else
+                    editor.Text = notes;
+                return true;
+            };
+            var columns = _table.Columns.Select(c => c.Name).ToList();
+            _table.EditValue(_table.Rows[0], columns.IndexOf("PHOTO"));
+            _table.EditValue(_table.Rows[0], columns.IndexOf("NOTES"));
+
+            await _table.CommitCommand.ExecuteAsync(null);
+        }
+        finally
+        {
+            File.Delete(photoPath);
+        }
+
+        Assert.Null(_table.ErrorMessage);
+        var kettle = _table.Rows.Single(r => (long)r[0]! == 1);
+        Assert.Equal(photo, Value(kettle, "PHOTO"));
+        Assert.Equal(notes, Value(kettle, "NOTES"));
     }
 
     [Fact]
