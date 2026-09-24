@@ -59,7 +59,10 @@ Key rules:
   DECFLOAT) are kept as Firebird's own text, so no digit is lost.
 - **Parameters are text.** `?` placeholders take UTF-8 strings (or `std::nullopt` for NULL), and
   Firebird converts each to its real type. This keeps the binding code small and puts type
-  conversion in the one place that knows the column types exactly: the server.
+  conversion in the one place that knows the column types exactly: the server. Two exceptions
+  carry bytes instead: a parameter whose target is a **BLOB** is written into a new blob first
+  (any length; text blobs are transliterated from UTF-8 to the column's character set), and
+  **CHARACTER SET OCTETS** strings are sent unconverted. Other parameters are limited to 32765 bytes.
 - **Connections serialize.** A `Connection` (and the `Transaction`s it starts) may be used from any
   thread, one call at a time; an internal mutex serializes them.
 - **Errors are for users.** `Error::what()` is a readable UTF-8 message (usually Firebird's own
@@ -88,6 +91,8 @@ Conventions:
 - **Every call into the core is wrapped** in `try { … } catch (const std::exception& e) { throw ToManagedException(e); }`
   (see `CoreErrors.h`), so a native exception never reaches .NET raw.
 - **Strings** cross as UTF-8 ↔ `System::String` through `Interop.h`.
+- **Parameters** are converted once too (`ToNativeParameters`): `string` → UTF-8 text, `byte[]` →
+  raw bytes, `null` → NULL.
 - **Values** are converted once, in `QueryResultConversion.cpp`: `bool`, `long`, `decimal` (or
   `string` when too large), `double`, `string`, `DateOnly`, `TimeOnly`, `DateTime`, `byte[]`,
   and `null` for SQL NULL. `ResultColumnKind` documents which .NET type each kind uses.
@@ -146,7 +151,8 @@ ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDat
                  (the connect workflows)   (FirebirdConnector)   (one open database)   (all open sessions)
 ```
 
-- **`IDatabaseSession`** is the app's view of one open database: `ExecuteAsync`,
+- **`IDatabaseSession`** is the app's view of one open database: `ExecuteAsync` (parameters are
+  `string`, `byte[]` or `null`),
   `ListObjectsAsync`, `GetPrimaryKeyColumnsAsync`, `BeginTransactionAsync`. The real
   implementation (`FirebirdConnector.Session`) wraps a `DatabaseConnection` and runs every call
   with `Task.Run`, so **the UI thread never blocks on the database**. Tests use `FakeSession`.
@@ -168,6 +174,7 @@ Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model an
 | `Connect` | The Connect dialog (server or local file, save, remember password) |
 | `Explorer` | The database tree: databases → object folders → objects, loaded lazily |
 | `TableData` | A document showing a table's rows: paging, server-side sort and filter, inline editing |
+| `BlobEditor` | The value viewer/editor dialog: text, image preview, hex dump, load/save files |
 | `Output` | The log panel |
 | `Welcome` | The start page with recent connections |
 
@@ -184,6 +191,10 @@ A good tour of how the pieces fit:
 - Edits are only staged. **Commit** builds `INSERT`/`UPDATE`/`DELETE` statements with `TableEdit`
   (rows targeted by their primary key, as loaded) and runs them in one `IDatabaseTransaction`:
   everything is saved or nothing is. Tables without a primary key, and views, stay read-only.
+- Values that can't be typed into a cell (binary BLOBs, long text) open in the `BlobEditor`
+  dialog (double-click, Ctrl+Enter or the context menu). On OK its value is staged like any
+  cell edit. Values of 16 MB or more may have been cut off when loaded, so the editor keeps them
+  read-only.
 
 ### Strings and localization
 
