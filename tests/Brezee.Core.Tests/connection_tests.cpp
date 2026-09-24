@@ -5,12 +5,23 @@
 
 #include <doctest.h>
 
+#include <algorithm>
+#include <cctype>
+#include <filesystem>
+#include <string>
+
 using brezee::core::Connection;
 using brezee::core::ConnectionParameters;
 using brezee::core::Error;
 using brezee::core::ErrorKind;
 
 namespace {
+
+std::string lowercase(std::string text)
+{
+    std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return text;
+}
 
 // Embedded connection (no host) to a database file. Embedded mode trusts the given user name.
 ConnectionParameters embedded(const std::string& database)
@@ -98,7 +109,8 @@ TEST_CASE("opening a missing database fails with a readable Connection error")
     catch (const Error& e)
     {
         CHECK(e.kind() == ErrorKind::Connection);
-        CHECK(std::string(e.what()).find(missing.path()) != std::string::npos);
+        // Firebird normalizes Windows paths (8.3 short names, letter case), so look for the file name loosely.
+        CHECK(lowercase(e.what()).find(lowercase(std::filesystem::path(missing.path()).stem().string())) != std::string::npos);
     }
 }
 

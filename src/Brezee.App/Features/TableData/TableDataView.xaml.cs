@@ -3,7 +3,9 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Brezee.Bridge;
 
 namespace Brezee.App.Features.TableData;
@@ -33,29 +35,39 @@ public partial class TableDataView : UserControl
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(TableDataViewModel.Columns))
+        if (e.PropertyName is nameof(TableDataViewModel.Columns) or nameof(TableDataViewModel.IsEditable))
             BuildColumns();
         else if (e.PropertyName is nameof(TableDataViewModel.SortColumn) or nameof(TableDataViewModel.SortDescending))
             ShowSortGlyph();
     }
 
-    // One text column per result column, bound by position: rows are object?[] arrays.
+    // One text column per result column, bound by position through TableRow's indexer. Editable
+    // columns parse what is typed back into the column's type; a bad value marks the cell invalid.
     private void BuildColumns()
     {
         Grid.Columns.Clear();
         if (_viewModel is null)
             return;
 
+        Grid.IsReadOnly = !_viewModel.IsEditable;
+
         for (var i = 0; i < _viewModel.Columns.Count; i++)
         {
             var column = _viewModel.Columns[i];
             var path = $"[{i}]";
+            var editable = _viewModel.IsColumnEditable(i);
 
             Grid.Columns.Add(new DataGridTextColumn
             {
                 Header = new TextBlock { Text = column.Name, ToolTip = ColumnToolTip(column) },
                 SortMemberPath = column.Name,
-                Binding = new Binding(path) { Converter = DisplayConverter.Instance, Mode = BindingMode.OneWay },
+                IsReadOnly = !editable,
+                Binding = new Binding(path)
+                {
+                    Converter = new CellConverter(column.Kind),
+                    Mode = editable ? BindingMode.TwoWay : BindingMode.OneWay,
+                    ValidatesOnExceptions = true,
+                },
                 ElementStyle = CellStyle(path, IsNumeric(column.Kind)),
             });
         }
@@ -84,6 +96,62 @@ public partial class TableDataView : UserControl
             _viewModel.SortByCommand.Execute(e.Column.SortMemberPath);
     }
 
+    // Buttons raise Click before running their command: finish the cell being typed in first, so
+    // the command sees it.
+    private void OnCommitClick(object sender, RoutedEventArgs e) => Grid.CommitEdit(DataGridEditingUnit.Row, exitEditingMode: true);
+
+    private void OnRollbackClick(object sender, RoutedEventArgs e) => Grid.CancelEdit(DataGridEditingUnit.Row);
+
+    private void OnDeleteRowsClick(object sender, RoutedEventArgs e)
+    {
+        Grid.CommitEdit(DataGridEditingUnit.Row, exitEditingMode: true);
+        // The button's command (bound for its enabled state) then runs without rows, doing nothing.
+        DeleteSelectedRows();
+    }
+
+    // Once the command has added the row, scroll to it and start typing in its first editable cell.
+    private void OnAddRowClick(object sender, RoutedEventArgs e)
+    {
+        Grid.CommitEdit(DataGridEditingUnit.Row, exitEditingMode: true);
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+        {
+            if (_viewModel?.Rows.LastOrDefault() is not { IsNew: true } row)
+                return;
+
+            var column = Grid.Columns.FirstOrDefault(c => !c.IsReadOnly);
+            Grid.ScrollIntoView(row, column);
+            if (column is null)
+                return;
+
+            Grid.CurrentCell = new DataGridCellInfo(row, column);
+            Grid.SelectedCells.Clear();
+            Grid.SelectedCells.Add(Grid.CurrentCell);
+            Grid.Focus();
+            Grid.BeginEdit();
+        });
+    }
+
+    // Del stages the selected rows for deletion (unless a cell is being typed in).
+    private void OnGridPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Delete || Keyboard.Modifiers != ModifierKeys.None || e.OriginalSource is TextBox)
+            return;
+
+        e.Handled = true;
+        DeleteSelectedRows();
+    }
+
+    private void DeleteSelectedRows()
+    {
+        if (_viewModel is null)
+            return;
+
+        var rows = Grid.SelectedCells.Select(c => c.Item).Append(Grid.CurrentCell.Item)
+            .OfType<TableRow>().Distinct().ToList();
+        if (_viewModel.DeleteRowsCommand.CanExecute(rows))
+            _viewModel.DeleteRowsCommand.Execute(rows);
+    }
+
     private static string ColumnToolTip(ResultColumn column) =>
         column.IsNullable ? column.TypeName : $"{column.TypeName} NOT NULL";
 
@@ -105,14 +173,17 @@ public partial class TableDataView : UserControl
         return style;
     }
 
-    private sealed class DisplayConverter : IValueConverter
+    // Shows values as ValueFormatter does and parses edits back with ValueParser. Leaving the
+    // "<null>" placeholder untouched keeps NULL; ValueParser also reads an emptied cell as NULL.
+    private sealed class CellConverter(ResultColumnKind kind) : IValueConverter
     {
-        public static DisplayConverter Instance { get; } = new();
-
         public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
             ValueFormatter.Format(value);
 
-        public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-            throw new NotSupportedException();
+        public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+        {
+            var text = value as string ?? string.Empty;
+            return text == ValueFormatter.NullText ? null : ValueParser.Parse(text, kind);
+        }
     }
 }

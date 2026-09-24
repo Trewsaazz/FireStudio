@@ -50,10 +50,14 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
 
     public List<string> ExecutedSql { get; } = [];
 
+    // The parameters each ExecutedSql statement ran with.
+    public List<IReadOnlyList<string?>> ExecutedParameters { get; } = [];
+
     public Task<QueryResultData> ExecuteAsync(
         string sql, IReadOnlyList<string?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default)
     {
         ExecutedSql.Add(sql);
+        ExecutedParameters.Add(parameters ?? []);
         if (QueryFailure is not null)
             return Task.FromException<QueryResultData>(QueryFailure);
 
@@ -70,6 +74,9 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
     // The transaction BeginTransactionAsync last returned, so tests can inspect what happened to it.
     public FakeTransaction? LastTransaction { get; private set; }
 
+    // When set, statements run in the transactions BeginTransactionAsync hands out fail with this.
+    public Exception? TransactionFailure { get; set; }
+
     // When set, BeginTransactionAsync fails with this instead of returning a transaction.
     public Exception? BeginTransactionFailure { get; set; }
 
@@ -78,7 +85,7 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
         if (BeginTransactionFailure is not null)
             return Task.FromException<IDatabaseTransaction>(BeginTransactionFailure);
 
-        LastTransaction = new FakeTransaction();
+        LastTransaction = new FakeTransaction { QueryFailure = TransactionFailure };
         return Task.FromResult<IDatabaseTransaction>(LastTransaction);
     }
 
@@ -114,6 +121,9 @@ public sealed class FakeTransaction : IDatabaseTransaction
 
     public List<string> ExecutedSql { get; } = [];
 
+    // The parameters each ExecutedSql statement ran with.
+    public List<IReadOnlyList<string?>> ExecutedParameters { get; } = [];
+
     public bool Committed { get; private set; }
 
     public bool RolledBack { get; private set; }
@@ -124,6 +134,7 @@ public sealed class FakeTransaction : IDatabaseTransaction
         string sql, IReadOnlyList<string?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default)
     {
         ExecutedSql.Add(sql);
+        ExecutedParameters.Add(parameters ?? []);
         if (QueryFailure is not null)
             return Task.FromException<QueryResultData>(QueryFailure);
 
@@ -179,6 +190,17 @@ public sealed class FakeDialogService : IDialogService
         ConnectDialogErrors.Add(error);
         ConnectDialogPrefillIsSaved.Add(prefillIsSaved);
         return ConnectResult;
+    }
+
+    // What Confirm answers.
+    public bool ConfirmAnswer { get; set; }
+
+    public List<string> ConfirmMessages { get; } = [];
+
+    public bool Confirm(string title, string message)
+    {
+        ConfirmMessages.Add(message);
+        return ConfirmAnswer;
     }
 }
 

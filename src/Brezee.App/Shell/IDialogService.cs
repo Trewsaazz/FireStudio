@@ -13,4 +13,7 @@ public interface IDialogService
     // form starts with its details: as that saved connection (prefillIsSaved), or as a template for a
     // new one. Returns null if the user cancelled.
     ConnectResult? ShowConnectDialog(SavedConnection? prefill, string? error = null, bool prefillIsSaved = true);
+
+    // Asks a yes/no question, e.g. before discarding unsaved changes. True means yes.
+    bool Confirm(string title, string message);
 }

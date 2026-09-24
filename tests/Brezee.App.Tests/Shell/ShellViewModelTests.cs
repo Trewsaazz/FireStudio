@@ -30,7 +30,7 @@ public sealed class ShellViewModelTests : IDisposable
         _loggerFactory = _logs.CreateFactory();
         var coordinator = TestData.Coordinator(_dialogs, _connections, _temp.Saved);
         _explorer = new ExplorerViewModel(_connections, _temp.Saved, coordinator);
-        _shell = new ShellViewModel(_commands, coordinator, _connections, _temp.CreateRecent(_connections), _explorer, _output,
+        _shell = new ShellViewModel(_commands, coordinator, _connections, _temp.CreateRecent(_connections), _explorer, _output, _dialogs,
             _loggerFactory.CreateLogger<ShellViewModel>());
     }
 
@@ -218,5 +218,33 @@ public sealed class ShellViewModelTests : IDisposable
 
         Assert.Empty(_shell.Documents.OfType<TableDataViewModel>());
         Assert.Single(_shell.Documents); // The welcome page stays.
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ClosingATableWithUnsavedChanges_AsksFirst(bool discard)
+    {
+        _explorer.OpenDataCommand.Execute(ConnectWithTable(new FakeSession(), "CUSTOMERS"));
+        var document = _shell.Documents.OfType<TableDataViewModel>().Single();
+        document.AddRow();
+        _dialogs.ConfirmAnswer = discard;
+
+        document.CloseCommand.Execute(null);
+
+        Assert.Contains("CUSTOMERS", Assert.Single(_dialogs.ConfirmMessages));
+        Assert.Equal(!discard, _shell.Documents.Contains(document));
+    }
+
+    [Fact]
+    public void ClosingATableWithoutChanges_DoesNotAsk()
+    {
+        _explorer.OpenDataCommand.Execute(ConnectWithTable(new FakeSession(), "CUSTOMERS"));
+        var document = _shell.Documents.OfType<TableDataViewModel>().Single();
+
+        document.CloseCommand.Execute(null);
+
+        Assert.Empty(_dialogs.ConfirmMessages);
+        Assert.DoesNotContain(document, _shell.Documents);
     }
 }

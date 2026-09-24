@@ -19,4 +19,8 @@ public sealed class DialogService(IDatabaseConnector connector, ICredentialProte
 
         return new ConnectResult(viewModel.Session, viewModel.CreateSavedConnection());
     }
+
+    public bool Confirm(string title, string message) =>
+        MessageBox.Show(Application.Current.MainWindow, message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning,
+            MessageBoxResult.No) == MessageBoxResult.Yes;
 }

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Input;
 using Brezee.App.Commands;
@@ -20,6 +21,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private readonly WelcomeViewModel _welcome;
     private readonly ConnectionCoordinator _coordinator;
     private readonly ExplorerViewModel _explorer;
+    private readonly IDialogService _dialogs;
 
     public ShellViewModel(
         CommandRegistry commands,
@@ -28,11 +30,13 @@ public sealed partial class ShellViewModel : ObservableObject
         RecentConnections recent,
         ExplorerViewModel explorer,
         OutputViewModel output,
+        IDialogService dialogs,
         ILogger<ShellViewModel> logger)
     {
         Commands = commands;
         _coordinator = coordinator;
         _explorer = explorer;
+        _dialogs = dialogs;
         Recent = recent;
 
         explorer.OpenDataRequested += (_, node) => OpenTableData(node);
@@ -142,6 +146,11 @@ public sealed partial class ShellViewModel : ObservableObject
     private void OnDocumentCloseRequested(object? sender, EventArgs e)
     {
         if (sender is not DocumentViewModel document)
+            return;
+
+        if (document is TableDataViewModel { HasChanges: true } table
+            && !_dialogs.Confirm(Strings.TableData_DiscardTitle,
+                string.Format(CultureInfo.CurrentCulture, Strings.TableData_DiscardPrompt, table.Table, table.PendingChanges)))
             return;
 
         document.CloseRequested -= OnDocumentCloseRequested;
