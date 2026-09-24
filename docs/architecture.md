@@ -1,0 +1,251 @@
+# Architecture
+
+This document explains how Brezee is put together: the three layers, how a request travels
+through them, and the rules each layer follows. For where individual files live, see
+[project-layout.md](project-layout.md). For a step-by-step recipe, see
+[adding-a-feature.md](adding-a-feature.md).
+
+## The three layers
+
+```
+┌───────────────────────────┐   ┌───────────────────────────┐   ┌───────────────────────────┐
+│ Brezee.App                │   │ Brezee.Bridge             │   │ Brezee.Core               │
+│ C# · WPF · .NET 10        │──▶│ C++/CLI                   │──▶│ native C++20              │──▶ fbclient.dll ──▶ Firebird
+│                           │   │                           │   │                           │    (server or embedded)
+│ views, view models, DI,   │   │ ref classes that mirror   │   │ all database logic;       │
+│ docking, settings, files  │   │ core types; converts      │   │ the only code that talks  │
+│                           │   │ values and exceptions     │   │ to the Firebird OO API    │
+└───────────────────────────┘   └───────────────────────────┘   └───────────────────────────┘
+        Brezee.exe                    Brezee.Bridge.dll              Brezee.Core.lib (static)
+```
+
+| Layer | Knows about | Must not know about |
+| ----- | ----------- | ------------------- |
+| **Core** | Firebird's OO API (`firebird/Interface.h`), the C++ standard library | .NET, WPF, the bridge |
+| **Bridge** | The core's *public* headers (`include/brezee/core/*.h`), .NET types | Firebird headers, WPF, view models |
+| **App** | Bridge types (`Brezee.Bridge` namespace) | Native code, Firebird types |
+
+### Why split it this way
+
+- **Core in native C++** keeps the hot paths (fetching and converting rows, reading BLOBs) fast
+  and makes the database logic testable on its own, with no .NET runtime involved. It could be
+  reused by a command-line tool later (see Phase 7 of the [roadmap](../roadmap.md)).
+- **A thin bridge** confines C++/CLI, which is awkward to write and debug, to data conversion.
+  It contains no logic of its own: if a bridge function does more than convert arguments, call
+  the core and convert the result, that logic belongs in the core.
+- **WPF on top** gives a native Windows UI with mature tooling, data binding and MVVM.
+
+## Brezee.Core (native C++20)
+
+Static library in `src/Brezee.Core`. Public API in `include/brezee/core/`, implementation in `src/`.
+
+| Header | Provides |
+| ------ | -------- |
+| `runtime.h` | `initialize()`: loads `fbclient.dll` once at startup |
+| `connection.h` | `Connection` (attach, create, `info()`, `execute()`), `Transaction` (multi-statement) |
+| `query.h` | `Value` (a `std::variant` of every value kind), `Column`, `QueryResult`, `Parameters` |
+| `metadata.h` | `list_objects()` for the explorer, `get_primary_key_columns()` |
+| `error.h` | `Error` with an `ErrorKind`: the only exception type the core throws |
+| `log.h` | `set_log_sink()` / `log()`: routes log messages to the host |
+| `version.h` | `version()` |
+
+Key rules:
+
+- **Firebird stays private.** Only files under `src/firebird/` include `firebird/Interface.h`
+  (`client.*` loads the library; `statement.*` prepares, binds, executes and fetches). Public
+  headers never expose a Firebird type, so the bridge compiles without the Firebird headers.
+- **Values are typed, not stringly.** Rows come back as `Value` variants; `ColumnKind` tells callers
+  which alternative a column uses. Exact numbers that do not fit 64 bits (scaled NUMERIC, INT128,
+  DECFLOAT) are kept as Firebird's own text, so no digit is lost.
+- **Parameters are text.** `?` placeholders take UTF-8 strings (or `std::nullopt` for NULL), and
+  Firebird converts each to its real type. This keeps the binding code small and puts type
+  conversion in the one place that knows the column types exactly: the server.
+- **Connections serialize.** A `Connection` (and the `Transaction`s it starts) may be used from any
+  thread, one call at a time; an internal mutex serializes them.
+- **Errors are for users.** `Error::what()` is a readable UTF-8 message (usually Firebird's own
+  status text), shown to the user as is. `ErrorKind` is `Connection`, `Database`,
+  `InvalidArgument` or `Internal`.
+- **Transactions.** `Connection::execute()` runs one statement in its own transaction and commits
+  it. `Connection::begin_transaction()` returns a `Transaction` for several statements that must
+  succeed or fail together; destroying it without `commit()` rolls back.
+
+## Brezee.Bridge (C++/CLI)
+
+A mixed-mode DLL in `src/Brezee.Bridge` that links the core statically and exposes .NET types in
+the `Brezee.Bridge` namespace.
+
+| Managed type | Wraps / mirrors |
+| ------------ | --------------- |
+| `CoreRuntime` | `initialize()` plus the log sink (`CoreLogHandler` delegate) |
+| `DatabaseConnection` | `Connection` (Open, Create, GetDetails, Execute, ListObjects, BeginTransaction, GetPrimaryKeyColumns) |
+| `DatabaseTransaction` | `Transaction` |
+| `ConnectionSettings`, `DatabaseDetails`, `DatabaseObjectInfo` | the matching core structs |
+| `QueryResultData`, `ResultColumn`, `ResultColumnKind` | `QueryResult`, `Column`, `ColumnKind` |
+| `CoreException`, `CoreErrorKind` | `Error`, `ErrorKind` |
+
+Conventions:
+
+- **Every call into the core is wrapped** in `try { … } catch (const std::exception& e) { throw ToManagedException(e); }`
+  (see `CoreErrors.h`), so a native exception never reaches .NET raw.
+- **Strings** cross as UTF-8 ↔ `System::String` through `Interop.h`.
+- **Values** are converted once, in `QueryResultConversion.cpp`: `bool`, `long`, `decimal` (or
+  `string` when too large), `double`, `string`, `DateOnly`, `TimeOnly`, `DateTime`, `byte[]`,
+  and `null` for SQL NULL. `ResultColumnKind` documents which .NET type each kind uses.
+- **Ownership:** ref classes own their native object and delete it in both the destructor
+  (`Dispose`) and the finalizer.
+- **Blocking:** bridge calls are synchronous. Moving them off the UI thread is the app's job.
+
+## Brezee.App (WPF, .NET 10)
+
+The executable, `Brezee.exe`, in `src/Brezee.App`. MVVM with
+[CommunityToolkit.Mvvm](https://learn.microsoft.com/dotnet/communitytoolkit/mvvm/) source
+generators (`[ObservableProperty]`, `[RelayCommand]`), dependency injection with
+`Microsoft.Extensions.DependencyInjection`, docking with AvalonDock.
+
+### Startup (`App.xaml.cs`)
+
+1. Build the service provider: logging, connection services, shell, tool panels. Everything is a
+   singleton and validated on build, so a missing registration fails immediately.
+2. Install the `ErrorHandler` (catches UI-thread, background-thread and unobserved-task errors).
+3. `CoreRuntime.Initialize(...)`: loads `fbclient.dll` and attaches the core's log sink. If this
+   fails the error is shown and the app exits.
+4. Show `MainWindow`, whose `DataContext` is the `ShellViewModel`.
+
+On exit: disconnect every database (`ConnectionManager.Dispose`), detach the core log sink, then
+dispose the provider, which flushes the log files.
+
+### The shell
+
+- **`ShellViewModel`** owns the two pane collections AvalonDock binds to: `Tools` (Explorer,
+  Output) and `Documents` (the welcome page, table data tabs, and later SQL editors). It opens
+  documents, reuses a tab if the same object is already open, and closes a database's tabs when
+  it disconnects.
+- **`PaneViewModel` → `ToolViewModel` / `DocumentViewModel`**: base classes for anything docked.
+  `ContentId` is the stable id AvalonDock uses for layouts; documents raise `CloseRequested`.
+- **`PaneTemplates.xaml`** maps each view model type to its view with implicit `DataTemplate`s,
+  so view models never reference views.
+- **`IDialogService`** is how view models open dialogs (Connect, confirmations) without touching
+  windows, which keeps them testable.
+
+### Commands
+
+Every menu item, toolbar button and shortcut goes through the **`CommandRegistry`**. A command is
+registered once with a stable id, display text and optional `KeyGesture`
+(`Commands.Register("view.output", Strings.Command_ViewOutput, …)`), and XAML binds to it by id:
+`{Binding Commands[view.output]}`. Key bindings are generated from the registry, so menus and
+shortcuts can never drift apart, and customizable shortcuts (Phase 7) only need to change the
+registry.
+
+Commands that belong to one document (the table grid's Commit, Refresh, …) are plain
+`[RelayCommand]`s on that document's view model.
+
+### Connections
+
+```
+ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDatabaseSession ─▶ ConnectionManager
+                 (the connect workflows)   (FirebirdConnector)   (one open database)   (all open sessions)
+```
+
+- **`IDatabaseSession`** is the app's view of one open database: `ExecuteAsync`,
+  `ListObjectsAsync`, `GetPrimaryKeyColumnsAsync`, `BeginTransactionAsync`. The real
+  implementation (`FirebirdConnector.Session`) wraps a `DatabaseConnection` and runs every call
+  with `Task.Run`, so **the UI thread never blocks on the database**. Tests use `FakeSession`.
+- **`ConnectionManager`** owns every open session (several databases can be open at once) and
+  raises `Added`/`Removed`. Each is an `ActiveConnection` with a unique `Id`, used for example in
+  document content ids.
+- **`ConnectionCoordinator`** holds the connect workflows shared by the menu, the explorer and
+  the welcome page: ask for details, connect, remember the connection and (encrypted) password.
+- **Persistence:** saved connections in `%APPDATA%\Brezee\connections.json`, recent connections in
+  `%APPDATA%\Brezee\recent.json` (both via `JsonListFile`). Passwords are encrypted with Windows
+  DPAPI (`DpapiCredentialProtector`, current-user scope) and never stored in plain text.
+
+### Features
+
+Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model and helpers:
+
+| Feature | What it is |
+| ------- | ---------- |
+| `Connect` | The Connect dialog (server or local file, save, remember password) |
+| `Explorer` | The database tree: databases → object folders → objects, loaded lazily |
+| `TableData` | A document showing a table's rows: paging, server-side sort and filter, inline editing |
+| `Output` | The log panel |
+| `Welcome` | The start page with recent connections |
+
+#### Example: the table data grid
+
+A good tour of how the pieces fit:
+
+- `TableQuery` builds the page's `SELECT … ROWS m TO n` (one row more than the page, to know
+  whether another page exists). Sorting and filtering happen on the server, so they apply to all
+  rows, not just the loaded ones.
+- Rows are `TableRow` objects: the loaded values plus staged edits and new/deleted flags.
+- `ValueFormatter` shows values in invariant, unambiguous text (`2026-09-23`, `1234.5`), and
+  `ValueParser` turns typed text back into the column's type (empty = NULL).
+- Edits are only staged. **Commit** builds `INSERT`/`UPDATE`/`DELETE` statements with `TableEdit`
+  (rows targeted by their primary key, as loaded) and runs them in one `IDatabaseTransaction`:
+  everything is saved or nothing is. Tables without a primary key, and views, stay read-only.
+
+### Strings and localization
+
+All UI text is in `Resources/Strings.resx`, used from XAML as `{x:Static res:Strings.Name}` and
+from code as `Strings.Name`. Keys are prefixed by area (`Command_`, `Connect_`, `TableData_`, …).
+Formats take `{0}` placeholders and are applied with `CultureInfo.CurrentCulture`. No text should
+be hard-coded in XAML or C#, so the UI can be translated later.
+
+## Cross-cutting concerns
+
+### Threading
+
+- The UI thread only runs view models and views.
+- Database work runs on the thread pool: `IDatabaseSession`/`IDatabaseTransaction` methods are
+  `async` and use `Task.Run` around the synchronous bridge calls.
+- View models `await` those calls, so they resume on the UI thread and may touch bound
+  collections directly.
+- The core serializes calls on the same connection, so two panes using one database at once
+  are safe (they simply take turns).
+
+### Errors
+
+```
+brezee::core::Error ──(bridge)──▶ CoreException ──▶ caught by the view model ──▶ shown inline
+                                                  └─ or not caught ──▶ ErrorHandler ──▶ logged + message box
+```
+
+- Expected failures (a bad filter, a rejected commit, a wrong password) are `CoreException`s. View
+  models catch them and show `ex.Message` where the user is looking, e.g. above the grid.
+- Anything else is a bug. `ErrorHandler` logs it with its stack trace and tells the user where
+  the log file is. UI-thread errors keep the app running; a crashed background thread is logged
+  before the process goes down.
+
+### Logging
+
+```
+core log() ──▶ CoreRuntime handler ──▶ CoreLogForwarder ──▶ ILogger ──┬─▶ Serilog file (%LOCALAPPDATA%\Brezee\logs\brezee-YYYYMMDD.log, 14 days)
+app ILogger<T> ───────────────────────────────────────────────────────┘─▶ Output panel (OutputPanelLoggerProvider)
+```
+
+Core and app messages end up in the same log file and Output panel. Debug builds log at Debug
+level, release builds at Information.
+
+## Build and runtime files
+
+- `eng/Brezee.Cpp.props`: shared C++ settings (C++20, warnings as errors).
+- `eng/Firebird.props` / `Firebird.targets`: the first build downloads the official Firebird kit
+  (version pinned, SHA-256 checked) into `third_party/firebird/<version>/`. Its headers compile the
+  core, and its client plus the **embedded engine** (`plugins/engine13.dll`, ICU, `intl/`,
+  `tzdata/`, …) are copied next to `Brezee.exe`, so local `.fdb` files open without a server.
+- `eng/build.cmd`: finds Visual Studio and builds the solution from any shell.
+- `eng/run-tests.ps1`: runs both test suites against an existing build.
+- `eng/start-test-server.ps1`: starts a Firebird server from the kit for network tests.
+- `.github/workflows/build.yml`: CI builds Debug and Release, starts a test server, runs every
+  test and uploads the Release app as an artifact.
+
+## Testing
+
+| Suite | Tests | How |
+| ----- | ----- | --- |
+| `tests/Brezee.Core.Tests` (doctest) | the core on its own | Real databases created in the temp folder through the embedded engine; network tests when `BREZEE_TEST_SERVER` is set |
+| `tests/Brezee.App.Tests` (xUnit v3) | view models, commands, stores, the bridge end to end, and WPF views | `Support/Fakes.cs` provides `FakeSession`, `FakeTransaction`, `FakeConnector`, `FakeDialogService`, …; `*DatabaseTests` go through the real bridge and embedded engine; view tests build the real XAML on an STA thread |
+
+Tests that use the native runtime share the `CoreRuntimeTests` xUnit collection so they never run
+in parallel with each other.
