@@ -8,6 +8,8 @@ class Connection;
 
 namespace Brezee::Bridge {
 
+ref class DatabaseTransaction;
+
 // Where and how to connect. Mirrors brezee::core::ConnectionParameters.
 public ref class ConnectionSettings
 {
@@ -101,6 +103,13 @@ public:
     // the parameters in order, as text (null for NULL). maxRows limits how many rows are read
     // (0 = all); QueryResultData.Truncated tells whether more were available.
     QueryResultData^ Execute(System::String^ sql, System::Collections::Generic::IList<System::String^>^ parameters, int maxRows);
+
+    // Column names of a table's (or view's) primary key, in key order; empty if it has none.
+    System::Collections::Generic::IReadOnlyList<System::String^>^ GetPrimaryKeyColumns(System::String^ table);
+
+    // Begins a multi-statement transaction: run statements with DatabaseTransaction.Execute, then
+    // Commit or Rollback explicitly - unlike Execute, nothing is committed until you say so.
+    DatabaseTransaction^ BeginTransaction();
 
     // Disconnects, reporting errors as CoreException.
     void Close();

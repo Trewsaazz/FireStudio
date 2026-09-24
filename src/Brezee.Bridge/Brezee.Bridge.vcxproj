@@ -50,13 +50,17 @@
     <ClInclude Include="CoreInfo.h" />
     <ClInclude Include="CoreRuntime.h" />
     <ClInclude Include="DatabaseConnection.h" />
+    <ClInclude Include="DatabaseTransaction.h" />
     <ClInclude Include="Interop.h" />
+    <ClInclude Include="QueryResultConversion.h" />
     <ClInclude Include="QueryResultData.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="CoreInfo.cpp" />
     <ClCompile Include="CoreRuntime.cpp" />
     <ClCompile Include="DatabaseConnection.cpp" />
+    <ClCompile Include="DatabaseTransaction.cpp" />
+    <ClCompile Include="QueryResultConversion.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Brezee.Core\Brezee.Core.vcxproj">

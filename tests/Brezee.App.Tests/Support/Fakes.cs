@@ -61,6 +61,27 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
             ?? new QueryResultData { Columns = [], Rows = [], Truncated = false });
     }
 
+    // Primary key columns served by GetPrimaryKeyColumnsAsync, per table. Tables not listed report none.
+    public Dictionary<string, List<string>> PrimaryKeys { get; } = [];
+
+    public Task<IReadOnlyList<string>> GetPrimaryKeyColumnsAsync(string table, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<string>>(PrimaryKeys.TryGetValue(table, out var columns) ? columns : []);
+
+    // The transaction BeginTransactionAsync last returned, so tests can inspect what happened to it.
+    public FakeTransaction? LastTransaction { get; private set; }
+
+    // When set, BeginTransactionAsync fails with this instead of returning a transaction.
+    public Exception? BeginTransactionFailure { get; set; }
+
+    public Task<IDatabaseTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
+    {
+        if (BeginTransactionFailure is not null)
+            return Task.FromException<IDatabaseTransaction>(BeginTransactionFailure);
+
+        LastTransaction = new FakeTransaction();
+        return Task.FromResult<IDatabaseTransaction>(LastTransaction);
+    }
+
     public FakeSession WithObjects(DatabaseObjectType type, params string[] names)
     {
         Objects[type] = names.Select(name => new DatabaseObjectInfo
@@ -80,6 +101,49 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
         if (ThrowOnDispose)
             throw new CoreException("Connection lost", CoreErrorKind.Connection);
     }
+}
+
+// A transaction FakeSession.BeginTransactionAsync hands out; tracks what happened to it.
+public sealed class FakeTransaction : IDatabaseTransaction
+{
+    // What ExecuteAsync returns: computed from the SQL, so tests can shape results per statement.
+    public Func<string, int, QueryResultData>? Query { get; set; }
+
+    // When set, ExecuteAsync fails with this.
+    public Exception? QueryFailure { get; set; }
+
+    public List<string> ExecutedSql { get; } = [];
+
+    public bool Committed { get; private set; }
+
+    public bool RolledBack { get; private set; }
+
+    public int DisposeCount { get; private set; }
+
+    public Task<QueryResultData> ExecuteAsync(
+        string sql, IReadOnlyList<string?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default)
+    {
+        ExecutedSql.Add(sql);
+        if (QueryFailure is not null)
+            return Task.FromException<QueryResultData>(QueryFailure);
+
+        return Task.FromResult(Query?.Invoke(sql, maxRows)
+            ?? new QueryResultData { Columns = [], Rows = [], Truncated = false });
+    }
+
+    public Task CommitAsync(CancellationToken cancellationToken = default)
+    {
+        Committed = true;
+        return Task.CompletedTask;
+    }
+
+    public Task RollbackAsync(CancellationToken cancellationToken = default)
+    {
+        RolledBack = true;
+        return Task.CompletedTask;
+    }
+
+    public void Dispose() => DisposeCount++;
 }
 
 // Succeeds with a FakeSession, or fails with the configured exception.

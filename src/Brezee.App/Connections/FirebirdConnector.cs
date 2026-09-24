@@ -36,6 +36,28 @@ public sealed class FirebirdConnector : IDatabaseConnector
             string sql, IReadOnlyList<string?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default) =>
             Task.Run(() => connection.Execute(sql, parameters?.ToList() ?? [], maxRows), cancellationToken);
 
+        public Task<IReadOnlyList<string>> GetPrimaryKeyColumnsAsync(string table, CancellationToken cancellationToken = default) =>
+            Task.Run<IReadOnlyList<string>>(() => connection.GetPrimaryKeyColumns(table), cancellationToken);
+
+        public Task<IDatabaseTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default) =>
+            Task.Run<IDatabaseTransaction>(() => new Transaction(connection.BeginTransaction()), cancellationToken);
+
         public void Dispose() => connection.Dispose();
+    }
+
+    // Wraps a native DatabaseTransaction, moving every call off the UI thread.
+    private sealed class Transaction(DatabaseTransaction transaction) : IDatabaseTransaction
+    {
+        public Task<QueryResultData> ExecuteAsync(
+            string sql, IReadOnlyList<string?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default) =>
+            Task.Run(() => transaction.Execute(sql, parameters?.ToList() ?? [], maxRows), cancellationToken);
+
+        public Task CommitAsync(CancellationToken cancellationToken = default) =>
+            Task.Run(transaction.Commit, cancellationToken);
+
+        public Task RollbackAsync(CancellationToken cancellationToken = default) =>
+            Task.Run(transaction.Rollback, cancellationToken);
+
+        public void Dispose() => transaction.Dispose();
     }
 }

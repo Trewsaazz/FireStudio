@@ -61,6 +61,7 @@
     <ClCompile Include="main.cpp" />
     <ClCompile Include="metadata_tests.cpp" />
     <ClCompile Include="query_tests.cpp" />
+    <ClCompile Include="transaction_tests.cpp" />
     <ClCompile Include="version_tests.cpp" />
   </ItemGroup>
   <ItemGroup>

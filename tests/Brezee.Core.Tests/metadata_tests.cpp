@@ -145,3 +145,44 @@ TEST_CASE("an empty database lists no user objects")
         CHECK(list_objects(*connection, type).empty());
     }
 }
+
+TEST_CASE("get_primary_key_columns reports a single-column key in order")
+{
+    test_support::initialize_core();
+    test_support::TempDatabase file;
+    ConnectionParameters parameters;
+    parameters.database = file.path();
+    parameters.user = "SYSDBA";
+    auto connection = Connection::create(parameters);
+    connection->execute("create table customers (id integer not null primary key, name varchar(40))");
+
+    CHECK(get_primary_key_columns(*connection, "CUSTOMERS") == std::vector<std::string>{"ID"});
+}
+
+TEST_CASE("get_primary_key_columns reports a composite key in field position order")
+{
+    test_support::initialize_core();
+    test_support::TempDatabase file;
+    ConnectionParameters parameters;
+    parameters.database = file.path();
+    parameters.user = "SYSDBA";
+    auto connection = Connection::create(parameters);
+    connection->execute(
+        "create table line_items (order_id integer not null, line_no integer not null, qty integer, "
+        "primary key (order_id, line_no))");
+
+    CHECK(get_primary_key_columns(*connection, "LINE_ITEMS") == std::vector<std::string>{"ORDER_ID", "LINE_NO"});
+}
+
+TEST_CASE("get_primary_key_columns is empty for a table with no primary key")
+{
+    test_support::initialize_core();
+    test_support::TempDatabase file;
+    ConnectionParameters parameters;
+    parameters.database = file.path();
+    parameters.user = "SYSDBA";
+    auto connection = Connection::create(parameters);
+    connection->execute("create table logs (message varchar(100))");
+
+    CHECK(get_primary_key_columns(*connection, "LOGS").empty());
+}
