@@ -51,6 +51,7 @@
     <ClInclude Include="include\brezee\core\metadata.h" />
     <ClInclude Include="include\brezee\core\query.h" />
     <ClInclude Include="include\brezee\core\runtime.h" />
+    <ClInclude Include="include\brezee\core\schema.h" />
     <ClInclude Include="include\brezee\core\version.h" />
     <ClInclude Include="src\firebird\client.h" />
     <ClInclude Include="src\firebird\statement.h" />
@@ -62,6 +63,7 @@
     <ClCompile Include="src\log.cpp" />
     <ClCompile Include="src\metadata.cpp" />
     <ClCompile Include="src\runtime.cpp" />
+    <ClCompile Include="src\schema.cpp" />
     <ClCompile Include="src\version.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
