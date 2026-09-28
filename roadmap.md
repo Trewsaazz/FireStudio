@@ -108,7 +108,7 @@ The default AvalonDock look is functional but dated — this is the pass to make
 
 - [ ] Visual redesign pass — modern theme (spacing, iconography, color palette), applied consistently across panels, dialogs, and the welcome page
 - [ ] Light/dark theme support with a consistent, polished look in both
-- [ ] Prettier UI font (and monospace font for the SQL editor/grids), replacing default system fonts
+- [ ] Prettier UI font, replacing default system fonts
 - [ ] Micro-animations and transitions — panel docking, tab switches, loading/progress states, dialog open/close
 
 ## Explicitly out of scope for now
