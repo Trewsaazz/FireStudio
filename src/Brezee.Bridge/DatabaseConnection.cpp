@@ -3,10 +3,12 @@
 #include "DatabaseTransaction.h"
 #include "Interop.h"
 #include "QueryResultConversion.h"
+#include "SchemaConversion.h"
 
 #include <brezee/core/connection.h>
 #include <brezee/core/metadata.h>
 #include <brezee/core/query.h>
+#include <brezee/core/schema.h>
 
 namespace {
 
@@ -28,6 +30,27 @@ brezee::core::ConnectionParameters ToNative(ConnectionSettings^ settings)
     parameters.role = Interop::ToNative(settings->Role);
     parameters.charset = Interop::ToNative(settings->Charset);
     return parameters;
+}
+
+// Runs one of the core's describe_* functions on a name and converts what it returns.
+template <typename Definition>
+auto DescribeObject(brezee::core::Connection* connection, System::String^ name,
+    Definition (*describe)(brezee::core::Connection&, std::string_view))
+{
+    if (connection == nullptr)
+        throw gcnew System::ObjectDisposedException("DatabaseConnection");
+    if (name == nullptr)
+        throw gcnew System::ArgumentNullException("name");
+
+    const auto native = Interop::ToNative(name);
+    try
+    {
+        return ToManaged(describe(*connection, native));
+    }
+    catch (const std::exception& e)
+    {
+        throw ToManagedException(e);
+    }
 }
 
 } // namespace
@@ -187,6 +210,36 @@ System::Collections::Generic::IReadOnlyList<System::String^>^ DatabaseConnection
     {
         throw ToManagedException(e);
     }
+}
+
+TableDefinition^ DatabaseConnection::DescribeTable(System::String^ name)
+{
+    return DescribeObject(_connection, name, &brezee::core::describe_table);
+}
+
+ViewDefinition^ DatabaseConnection::DescribeView(System::String^ name)
+{
+    return DescribeObject(_connection, name, &brezee::core::describe_view);
+}
+
+IndexDefinition^ DatabaseConnection::DescribeIndex(System::String^ name)
+{
+    return DescribeObject(_connection, name, &brezee::core::describe_index);
+}
+
+DomainDefinition^ DatabaseConnection::DescribeDomain(System::String^ name)
+{
+    return DescribeObject(_connection, name, &brezee::core::describe_domain);
+}
+
+ExceptionDefinition^ DatabaseConnection::DescribeException(System::String^ name)
+{
+    return DescribeObject(_connection, name, &brezee::core::describe_exception);
+}
+
+GeneratorDefinition^ DatabaseConnection::DescribeGenerator(System::String^ name)
+{
+    return DescribeObject(_connection, name, &brezee::core::describe_generator);
 }
 
 DatabaseTransaction^ DatabaseConnection::BeginTransaction()

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "QueryResultData.h"
+#include "SchemaDefinitions.h"
 
 namespace brezee::core {
 class Connection;
@@ -107,6 +108,14 @@ public:
 
     // Column names of a table's (or view's) primary key, in key order; empty if it has none.
     System::Collections::Generic::IReadOnlyList<System::String^>^ GetPrimaryKeyColumns(System::String^ table);
+
+    // Each reads one object's definition; throws CoreException if there is no such object.
+    TableDefinition^ DescribeTable(System::String^ name);
+    ViewDefinition^ DescribeView(System::String^ name);
+    IndexDefinition^ DescribeIndex(System::String^ name);
+    DomainDefinition^ DescribeDomain(System::String^ name);
+    ExceptionDefinition^ DescribeException(System::String^ name);
+    GeneratorDefinition^ DescribeGenerator(System::String^ name);
 
     // Begins a multi-statement transaction: run statements with DatabaseTransaction.Execute, then
     // Commit or Rollback explicitly - unlike Execute, nothing is committed until you say so.

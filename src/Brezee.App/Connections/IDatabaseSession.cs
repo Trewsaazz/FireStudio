@@ -1,4 +1,4 @@
-using Brezee.Bridge;
+﻿using Brezee.Bridge;
 
 namespace Brezee.App.Connections;
 
@@ -22,6 +22,20 @@ public interface IDatabaseSession : IDisposable
     // Column names of a table's primary key, in key order; empty if it has none. Throws
     // CoreException on failure.
     Task<IReadOnlyList<string>> GetPrimaryKeyColumnsAsync(string table, CancellationToken cancellationToken = default);
+
+    // Each reads one object's definition without blocking the UI. Throws CoreException if there
+    // is no such object.
+    Task<TableDefinition> DescribeTableAsync(string name, CancellationToken cancellationToken = default);
+
+    Task<ViewDefinition> DescribeViewAsync(string name, CancellationToken cancellationToken = default);
+
+    Task<IndexDefinition> DescribeIndexAsync(string name, CancellationToken cancellationToken = default);
+
+    Task<DomainDefinition> DescribeDomainAsync(string name, CancellationToken cancellationToken = default);
+
+    Task<ExceptionDefinition> DescribeExceptionAsync(string name, CancellationToken cancellationToken = default);
+
+    Task<GeneratorDefinition> DescribeGeneratorAsync(string name, CancellationToken cancellationToken = default);
 
     // Begins a multi-statement transaction without blocking the UI. Throws CoreException on
     // failure to start.

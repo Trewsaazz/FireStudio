@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using Brezee.App.Connections;
 using Brezee.App.Features.BlobEditor;
 using Brezee.App.Shell;
@@ -71,6 +71,38 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
 
     public Task<IReadOnlyList<string>> GetPrimaryKeyColumnsAsync(string table, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<string>>(PrimaryKeys.TryGetValue(table, out var columns) ? columns : []);
+
+    // Definitions served by the Describe*Async methods, by object name. Unknown names fail like
+    // the core does, with a CoreException.
+    public Dictionary<string, object> Definitions { get; } = [];
+
+    public int DescribeCalls { get; private set; }
+
+    public Task<TableDefinition> DescribeTableAsync(string name, CancellationToken cancellationToken = default) =>
+        Describe<TableDefinition>(name, "Table");
+
+    public Task<ViewDefinition> DescribeViewAsync(string name, CancellationToken cancellationToken = default) =>
+        Describe<ViewDefinition>(name, "View");
+
+    public Task<IndexDefinition> DescribeIndexAsync(string name, CancellationToken cancellationToken = default) =>
+        Describe<IndexDefinition>(name, "Index");
+
+    public Task<DomainDefinition> DescribeDomainAsync(string name, CancellationToken cancellationToken = default) =>
+        Describe<DomainDefinition>(name, "Domain");
+
+    public Task<ExceptionDefinition> DescribeExceptionAsync(string name, CancellationToken cancellationToken = default) =>
+        Describe<ExceptionDefinition>(name, "Exception");
+
+    public Task<GeneratorDefinition> DescribeGeneratorAsync(string name, CancellationToken cancellationToken = default) =>
+        Describe<GeneratorDefinition>(name, "Sequence");
+
+    private Task<T> Describe<T>(string name, string kind)
+    {
+        DescribeCalls++;
+        return Definitions.TryGetValue(name, out var definition) && definition is T typed
+            ? Task.FromResult(typed)
+            : Task.FromException<T>(new CoreException($"{kind} \"{name}\" does not exist.", CoreErrorKind.Database));
+    }
 
     // The transaction BeginTransactionAsync last returned, so tests can inspect what happened to it.
     public FakeTransaction? LastTransaction { get; private set; }

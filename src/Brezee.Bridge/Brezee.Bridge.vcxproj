@@ -54,6 +54,8 @@
     <ClInclude Include="Interop.h" />
     <ClInclude Include="QueryResultConversion.h" />
     <ClInclude Include="QueryResultData.h" />
+    <ClInclude Include="SchemaConversion.h" />
+    <ClInclude Include="SchemaDefinitions.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="CoreInfo.cpp" />
@@ -61,6 +63,7 @@
     <ClCompile Include="DatabaseConnection.cpp" />
     <ClCompile Include="DatabaseTransaction.cpp" />
     <ClCompile Include="QueryResultConversion.cpp" />
+    <ClCompile Include="SchemaConversion.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Brezee.Core\Brezee.Core.vcxproj">
