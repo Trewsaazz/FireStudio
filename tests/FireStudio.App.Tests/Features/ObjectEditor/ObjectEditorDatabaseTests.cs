@@ -222,4 +222,52 @@ public sealed class ObjectEditorDatabaseTests : IDisposable
         Assert.Equal("ID, \"Customer name\", CITY", editor.ColumnNames);
         Assert.False(editor.HasChanges);
     }
+
+    [Fact]
+    public async Task Table_CreateThenChange_StoresWhatTheFormShows()
+    {
+        var editor = new TableEditorViewModel(_connection, "test.fdb", name: null);
+        await editor.LoadAsync();
+        editor.NewName = "customer";
+        editor.Columns[0].Name = "cust_no";
+        editor.Columns[0].DataType = "integer";
+        editor.Columns[0].IsPrimaryKey = true;
+        editor.AddColumnCommand.Execute(null);
+        editor.Columns[1].Name = "name";
+        editor.Columns[1].DataType = "varchar(20)";
+        editor.AddColumnCommand.Execute(null);
+        editor.Columns[2].Name = "notes";
+        editor.Columns[2].DataType = "varchar(100)";
+        editor.Description = "People who buy";
+
+        await editor.ApplyCommand.ExecuteAsync(null);
+
+        Assert.Null(editor.ErrorMessage);
+        var created = await _session.DescribeTableAsync("CUSTOMER", TestContext.Current.CancellationToken);
+        Assert.Equal(["CUST_NO", "NAME", "NOTES"], created.Columns.Select(c => c.Name));
+        Assert.Equal(["CUST_NO"], created.PrimaryKey);
+        Assert.True(created.Columns[0].NotNull);
+        Assert.Equal("People who buy", created.Description);
+        Assert.False(editor.HasChanges); // What was read back matches the form.
+
+        // Rename and widen a column, drop one, add one with a default, and widen the key.
+        var name = editor.Columns.Single(c => c.Name == "NAME");
+        name.Name = "full_name";
+        name.DataType = "VARCHAR(40)";
+        name.IsPrimaryKey = true;
+        editor.RemoveColumnCommand.Execute(editor.Columns.Single(c => c.Name == "NOTES"));
+        editor.AddColumnCommand.Execute(null);
+        editor.Columns[^1].Name = "city";
+        editor.Columns[^1].DataType = "varchar(30)";
+        editor.Columns[^1].DefaultValue = "'Madrid'";
+        await editor.ApplyCommand.ExecuteAsync(null);
+
+        Assert.Null(editor.ErrorMessage);
+        var changed = await _session.DescribeTableAsync("CUSTOMER", TestContext.Current.CancellationToken);
+        Assert.Equal(["CUST_NO", "FULL_NAME", "CITY"], changed.Columns.Select(c => c.Name));
+        Assert.Equal("VARCHAR(40)", changed.Columns[1].DataType);
+        Assert.Equal("'Madrid'", changed.Columns[2].DefaultValue);
+        Assert.Equal(["CUST_NO", "FULL_NAME"], changed.PrimaryKey);
+        Assert.False(editor.HasChanges);
+    }
 }
