@@ -583,6 +583,91 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Table_Identity" xml:space="preserve">
     <value>identity</value>
   </data>
+  <data name="Table_ColumnDetails" xml:space="preserve">
+    <value>Column {0}</value>
+    <comment>{0} = column name, as typed</comment>
+  </data>
+  <data name="Table_NoColumnSelected" xml:space="preserve">
+    <value>Select a column to see its description and collation.</value>
+  </data>
+  <data name="Table_ColumnDescription" xml:space="preserve">
+    <value>D_escription</value>
+  </data>
+  <data name="Table_ColumnCollation" xml:space="preserve">
+    <value>Co_llation</value>
+  </data>
+  <data name="Table_CollationHint" xml:space="preserve">
+    <value>For text columns; empty for the character set's default. Firebird sets it when the column is added, so an existing column keeps its collation.</value>
+  </data>
+  <data name="Table_MoveUp" xml:space="preserve">
+    <value>Move the column up (Alt+Up)</value>
+  </data>
+  <data name="Table_MoveDown" xml:space="preserve">
+    <value>Move the column down (Alt+Down)</value>
+  </data>
+  <data name="Table_Checks" xml:space="preserve">
+    <value>C_heck constraints</value>
+  </data>
+  <data name="Table_UniqueKeys" xml:space="preserve">
+    <value>_Unique constraints</value>
+  </data>
+  <data name="Table_ForeignKeys" xml:space="preserve">
+    <value>_Foreign keys</value>
+  </data>
+  <data name="Table_ConstraintName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Table_ConstraintNameHint" xml:space="preserve">
+    <value>Empty lets Firebird name it (INTEG_n).</value>
+  </data>
+  <data name="Table_CheckCondition" xml:space="preserve">
+    <value>Condition</value>
+  </data>
+  <data name="Table_KeyColumns" xml:space="preserve">
+    <value>Columns</value>
+  </data>
+  <data name="Table_References" xml:space="preserve">
+    <value>References</value>
+  </data>
+  <data name="Table_ReferencedColumns" xml:space="preserve">
+    <value>Its columns</value>
+  </data>
+  <data name="Table_ReferencedColumnsHint" xml:space="preserve">
+    <value>The referenced table's columns, in the same order. Empty for its primary key.</value>
+  </data>
+  <data name="Table_OnUpdate" xml:space="preserve">
+    <value>On update</value>
+  </data>
+  <data name="Table_OnDelete" xml:space="preserve">
+    <value>On delete</value>
+  </data>
+  <data name="Table_ActionNoAction" xml:space="preserve">
+    <value>No action</value>
+  </data>
+  <data name="Table_ActionCascade" xml:space="preserve">
+    <value>Cascade</value>
+  </data>
+  <data name="Table_ActionSetNull" xml:space="preserve">
+    <value>Set null</value>
+  </data>
+  <data name="Table_ActionSetDefault" xml:space="preserve">
+    <value>Set default</value>
+  </data>
+  <data name="Table_AddCheck" xml:space="preserve">
+    <value>Add check</value>
+  </data>
+  <data name="Table_AddUniqueKey" xml:space="preserve">
+    <value>Add unique</value>
+  </data>
+  <data name="Table_AddForeignKey" xml:space="preserve">
+    <value>Add foreign key</value>
+  </data>
+  <data name="Table_RemoveConstraint" xml:space="preserve">
+    <value>Remove this constraint</value>
+  </data>
+  <data name="Table_ConstraintsHint" xml:space="preserve">
+    <value>Separate column names with commas. Firebird cannot change a constraint, so a changed one is dropped and added again on Apply.</value>
+  </data>
   <data name="Editor_Drop" xml:space="preserve">
     <value>Dro_p…</value>
   </data>
