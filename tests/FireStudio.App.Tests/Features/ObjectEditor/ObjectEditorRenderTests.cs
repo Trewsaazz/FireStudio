@@ -41,6 +41,24 @@ public class ObjectEditorRenderTests
         Render(editor, theme, "exception");
     });
 
+    [Theory]
+    [MemberData(nameof(ControlGalleryTests.Themes), MemberType = typeof(ControlGalleryTests))]
+    public void DomainEditor_RendersWithoutBindingErrors(AppTheme theme) => Sta.Run(() =>
+    {
+        var session = new FakeSession();
+        session.Definitions["PRICE"] = new DomainDefinition
+        {
+            Name = "PRICE", Description = "Money", DataType = "NUMERIC(10,2)", Collation = string.Empty,
+            NotNull = false, DefaultValue = "0", Check = "VALUE >= 0",
+        };
+        var editor = new DomainEditorViewModel(new ActiveConnection(session, null), "employee.fdb", "PRICE");
+        editor.LoadAsync().GetAwaiter().GetResult();
+        editor.NotNull = true;
+        editor.Check = "VALUE > 0";
+
+        Render(editor, theme, "domain");
+    });
+
     private static void Render(ObjectEditorViewModel editor, AppTheme theme, string kind)
     {
         using var errors = new BindingErrors();

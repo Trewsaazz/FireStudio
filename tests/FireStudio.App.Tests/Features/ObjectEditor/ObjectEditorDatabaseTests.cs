@@ -111,4 +111,38 @@ public sealed class ObjectEditorDatabaseTests : IDisposable
         Assert.Equal("Nothing left", changed.Message);
         Assert.True(string.IsNullOrEmpty(changed.Description));
     }
+
+    [Fact]
+    public async Task Domain_CreateThenChange_StoresWhatTheFormShows()
+    {
+        var editor = new DomainEditorViewModel(_connection, "test.fdb", name: null);
+        await editor.LoadAsync();
+        editor.NewName = "price";
+        editor.DataType = "numeric(10, 2)";
+        editor.DefaultValue = "0";
+        editor.Check = "value >= 0";
+        editor.Description = "Money";
+
+        await editor.ApplyCommand.ExecuteAsync(null);
+
+        Assert.Null(editor.ErrorMessage);
+        var created = await _session.DescribeDomainAsync("PRICE", TestContext.Current.CancellationToken);
+        Assert.Equal("NUMERIC(10,2)", created.DataType);
+        Assert.Equal("0", created.DefaultValue);
+        Assert.Equal("value >= 0", created.Check);
+        Assert.False(created.NotNull);
+        Assert.Equal("Money", created.Description);
+        Assert.False(editor.HasChanges); // What was read back matches the form.
+
+        editor.DefaultValue = string.Empty;
+        editor.NotNull = true;
+        editor.Check = "value > 0";
+        await editor.ApplyCommand.ExecuteAsync(null);
+
+        Assert.Null(editor.ErrorMessage);
+        var changed = await _session.DescribeDomainAsync("PRICE", TestContext.Current.CancellationToken);
+        Assert.Equal(string.Empty, changed.DefaultValue);
+        Assert.True(changed.NotNull);
+        Assert.Equal("value > 0", changed.Check);
+    }
 }
