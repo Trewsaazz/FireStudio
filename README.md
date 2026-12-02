@@ -15,7 +15,6 @@
 ![C++](https://img.shields.io/badge/C++-00599C?style=for-the-badge&logo=cplusplus&logoColor=white)
 ![WPF](https://img.shields.io/badge/WPF-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)
 ![Firebird](https://img.shields.io/badge/Firebird%20SQL-F40F02?style=for-the-badge&logo=firebird&logoColor=white)
-![Non-profit](https://img.shields.io/badge/non--profit-💚-2ea44f?style=for-the-badge)
 
 <br>
 
