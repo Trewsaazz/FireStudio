@@ -1,0 +1,108 @@
+<UserControl x:Class="FireStudio.App.Features.ObjectEditor.IndexForm"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:local="clr-namespace:FireStudio.App.Features.ObjectEditor"
+             xmlns:connect="clr-namespace:FireStudio.App.Features.Connect"
+             xmlns:res="clr-namespace:FireStudio.App.Resources"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance local:IndexEditorViewModel}">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" MinWidth="120" />
+            <ColumnDefinition Width="*" MinWidth="320" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Only for a new index. -->
+        <Label Style="{DynamicResource Label.Form}" Target="{Binding ElementName=NameBox}" Content="{x:Static res:Strings.Editor_Name}"
+               Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}}" />
+        <TextBox x:Name="NameBox" Grid.Column="1" Margin="0,4" Style="{DynamicResource TextBox.Code}"
+                 Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}"
+                 Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}}" />
+        <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,0,0,8" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap"
+                   Text="{x:Static res:Strings.Editor_NameHint}"
+                   Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}}" />
+
+        <!-- The table: chosen for a new index, fixed once it exists. -->
+        <Label Grid.Row="2" Style="{DynamicResource Label.Form}" Target="{Binding ElementName=TableBox}" Content="{x:Static res:Strings.Index_Table}" />
+        <ComboBox x:Name="TableBox" Grid.Row="2" Grid.Column="1" Margin="0,4" ItemsSource="{Binding Tables}"
+                  SelectedItem="{Binding Table}" IsEnabled="{Binding IsNew}" />
+
+        <!-- The key: columns to tick for a new index, the columns or expression of an existing one. -->
+        <Label Grid.Row="3" Style="{DynamicResource Label.Form}" Target="{Binding ElementName=ColumnList}"
+               Content="{x:Static res:Strings.Index_KeyLabel}" VerticalAlignment="Top" Margin="0,10,0,0" />
+        <StackPanel Grid.Row="3" Grid.Column="1" Margin="0,4">
+            <!-- A new index is on columns or on an expression. -->
+            <StackPanel Orientation="Horizontal" Margin="0,4,0,8" Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}}">
+                <RadioButton Margin="0,0,20,0" Content="{x:Static res:Strings.Index_OnColumns}" IsChecked="{Binding OnColumns}" />
+                <RadioButton Content="{x:Static res:Strings.Index_OnExpression}" IsChecked="{Binding OnExpression}" />
+            </StackPanel>
+            <TextBox x:Name="ExpressionBox" Margin="0,0,0,6" MinHeight="56" Style="{DynamicResource TextBox.Code}"
+                     Text="{Binding Expression, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap"
+                     VerticalContentAlignment="Top" AutomationProperties.Name="{x:Static res:Strings.Index_OnExpression}"
+                     Visibility="{Binding OnExpression, Converter={StaticResource BoolToVisibility}}" />
+            <TextBlock Margin="0,0,0,6" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap" Text="{x:Static res:Strings.Index_ExpressionHint}"
+                       Visibility="{Binding OnExpression, Converter={StaticResource BoolToVisibility}}" />
+            <Border x:Name="ColumnBox" BorderBrush="{DynamicResource Brush.Border.Control}" Background="{DynamicResource Brush.Surface.Sunken}"
+                    BorderThickness="1" CornerRadius="{DynamicResource Radius.Control}" MaxHeight="180" Margin="0,0,0,6">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsNew}" Value="True" />
+                                    <Condition Binding="{Binding OnExpression}" Value="False" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Visibility" Value="Visible" />
+                            </MultiDataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ItemsControl x:Name="ColumnList" ItemsSource="{Binding Columns}" Margin="10,6" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type local:IndexColumnChoice}">
+                                <CheckBox Margin="0,3" IsChecked="{Binding IsSelected}">
+                                    <TextBlock Text="{Binding Name}" FontFamily="{DynamicResource Font.Code}" />
+                                </CheckBox>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </Border>
+            <TextBlock Style="{DynamicResource Text.Caption}" TextWrapping="Wrap" Text="{Binding KeyText}" />
+            <TextBlock Style="{DynamicResource Text.Caption}" TextWrapping="Wrap" Text="{x:Static res:Strings.Index_ColumnsHint}"
+                       Visibility="{Binding Visibility, ElementName=ColumnBox}" />
+            <TextBlock Style="{DynamicResource Text.Caption}" TextWrapping="Wrap" Text="{x:Static res:Strings.Index_FixedHint}"
+                       Visibility="{Binding IsNew, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="4" Grid.Column="1" Margin="0,8,0,4">
+            <CheckBox Margin="0,3" Content="{x:Static res:Strings.Index_Unique}" IsChecked="{Binding Unique}" IsEnabled="{Binding IsNew}" />
+            <CheckBox Margin="0,3" Content="{x:Static res:Strings.Index_Descending}" IsChecked="{Binding Descending}" IsEnabled="{Binding IsNew}" />
+            <CheckBox Margin="0,3" Content="{x:Static res:Strings.Index_Active}" IsChecked="{Binding Active}"
+                      Visibility="{Binding IsNew, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}" />
+        </StackPanel>
+
+        <Label Grid.Row="6" Style="{DynamicResource Label.Form}" Target="{Binding ElementName=DescriptionBox}"
+               Content="{x:Static res:Strings.Editor_Description}" VerticalAlignment="Top" Margin="0,10,0,0" />
+        <TextBox x:Name="DescriptionBox" Grid.Row="6" Grid.Column="1" Margin="0,4" MinHeight="72"
+                 Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
+                 AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" />
+    </Grid>
+</UserControl>

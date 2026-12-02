@@ -15,7 +15,7 @@ namespace FireStudio.App.Features.TableData;
 // A document showing the rows of a table or view, a page at a time, sorted and filtered on the server.
 // Tables with a primary key can be edited in place: inserts, cell edits and deletes are staged in
 // the grid and sent together, in one transaction, by Commit (or all discarded by Rollback).
-public sealed partial class TableDataViewModel : DocumentViewModel
+public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDocument
 {
     public const int PageSize = 200;
 

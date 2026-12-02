@@ -34,6 +34,40 @@ public:
     property System::String^ Description;
 };
 
+// Mirrors firestudio::core::CheckConstraint.
+public ref class CheckConstraint sealed
+{
+public:
+    property System::String^ Name;
+
+    // Without CHECK and its outer parentheses: "qty > 0".
+    property System::String^ Condition;
+};
+
+// Mirrors firestudio::core::UniqueConstraint.
+public ref class UniqueConstraint sealed
+{
+public:
+    property System::String^ Name;
+    property System::Collections::Generic::IReadOnlyList<System::String^>^ Columns;
+};
+
+// Mirrors firestudio::core::ForeignKeyConstraint.
+public ref class ForeignKeyConstraint sealed
+{
+public:
+    property System::String^ Name;
+    property System::Collections::Generic::IReadOnlyList<System::String^>^ Columns;
+    property System::String^ ReferencedTable;
+
+    // Matching Columns one to one.
+    property System::Collections::Generic::IReadOnlyList<System::String^>^ ReferencedColumns;
+
+    // "NO ACTION", "CASCADE", "SET NULL" or "SET DEFAULT".
+    property System::String^ OnUpdate;
+    property System::String^ OnDelete;
+};
+
 // Mirrors firestudio::core::TableDefinition.
 public ref class TableDefinition sealed
 {
@@ -47,6 +81,11 @@ public:
     // The PRIMARY KEY constraint and its columns in key order; empty if none.
     property System::String^ PrimaryKeyName;
     property System::Collections::Generic::IReadOnlyList<System::String^>^ PrimaryKey;
+
+    // The other constraints, each list in name order.
+    property System::Collections::Generic::IReadOnlyList<CheckConstraint^>^ Checks;
+    property System::Collections::Generic::IReadOnlyList<UniqueConstraint^>^ UniqueKeys;
+    property System::Collections::Generic::IReadOnlyList<ForeignKeyConstraint^>^ ForeignKeys;
 };
 
 // Mirrors firestudio::core::ViewDefinition.

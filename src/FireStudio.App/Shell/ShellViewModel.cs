@@ -5,6 +5,7 @@ using System.Windows.Input;
 using FireStudio.App.Commands;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.Explorer;
+using FireStudio.App.Features.ObjectEditor;
 using FireStudio.App.Features.Output;
 using FireStudio.App.Features.TableData;
 using FireStudio.App.Features.Welcome;
@@ -40,6 +41,9 @@ public sealed partial class ShellViewModel : ObservableObject
         Recent = recent;
 
         explorer.OpenDataRequested += (_, node) => OpenTableData(node);
+        explorer.EditObjectRequested += (_, node) => OpenEditor(node.Database, node.Type, node.Name);
+        explorer.NewObjectRequested += (_, folder) => OpenEditor(folder.Database, folder.Type, name: null);
+        explorer.DropObjectRequested += (_, node) => _ = DropObjectAsync(node.Database, node.Type, node.Name);
         connections.Removed += (_, connection) => CloseDocumentsOf(connection);
         connections.Added += (_, _) => OnPropertyChanged(nameof(ActiveConnectionName));
         connections.Removed += (_, _) => OnPropertyChanged(nameof(ActiveConnectionName));
@@ -151,10 +155,65 @@ public sealed partial class ShellViewModel : ObservableObject
         _ = document.LoadAsync();
     }
 
+    // Edits an object, reusing its editor if already open, or creates one (name null). After an
+    // Apply the explorer reloads the object's folder, so new and renamed objects show up.
+    private void OpenEditor(DatabaseNodeViewModel database, DatabaseObjectType type, string? name) =>
+        _ = ShowEditorAsync(database, type, name);
+
+    // Shows the editor and returns it once it has loaded; null when there is none for the type.
+    private async Task<ObjectEditorViewModel?> ShowEditorAsync(DatabaseNodeViewModel database, DatabaseObjectType type, string? name)
+    {
+        if (database.Active is not { } connection || !ObjectEditors.Supports(type))
+            return null;
+
+        if (name is not null
+            && Documents.FirstOrDefault(d => d.ContentId == ObjectEditorViewModel.ContentIdFor(connection, type, name)) is ObjectEditorViewModel existing)
+        {
+            ActiveDocument = existing;
+            return existing;
+        }
+
+        var editor = ObjectEditors.Create(connection, database.Name, type, name);
+        editor.Applied += (_, _) => _ = _explorer.ReloadFolderAsync(connection, type);
+        editor.DropRequested += (_, _) => _ = DropObjectAsync(database, type, editor.Name!, editor);
+        OpenDocument(editor);
+        await editor.LoadAsync();
+        return editor;
+    }
+
+    // Drops an object after asking, from its editor or the explorer. Once dropped, its editor and
+    // data tabs close and its folder reloads. When Firebird refuses, the reason shows in the
+    // object's editor, opened if needed, next to what it is about.
+    private async Task DropObjectAsync(DatabaseNodeViewModel database, DatabaseObjectType type, string name, ObjectEditorViewModel? from = null)
+    {
+        if (database.Active is not { } connection
+            || !_dialogs.Confirm(Strings.Drop_Title, ObjectEditors.DropPrompt(type, name)))
+            return;
+
+        try
+        {
+            await ObjectEditors.DropAsync(connection, type, name);
+        }
+        catch (CoreException ex)
+        {
+            if ((from ?? await ShowEditorAsync(database, type, name)) is { } editor)
+                editor.ShowError(ex.Message);
+            return;
+        }
+
+        var gone = new[] { ObjectEditorViewModel.ContentIdFor(connection, type, name), TableDataViewModel.ContentIdFor(connection, name) };
+        foreach (var document in Documents.Where(d => d is IDatabaseDocument && gone.Contains(d.ContentId)).ToList())
+        {
+            document.CloseRequested -= OnDocumentCloseRequested;
+            Documents.Remove(document);
+        }
+        await _explorer.ReloadFolderAsync(connection, type);
+    }
+
     // A disconnected database's documents cannot work any more.
     private void CloseDocumentsOf(ActiveConnection connection)
     {
-        foreach (var document in Documents.OfType<TableDataViewModel>().Where(d => d.Connection == connection).ToList())
+        foreach (var document in Documents.Where(d => d is IDatabaseDocument { } open && open.Connection == connection).ToList())
         {
             document.CloseRequested -= OnDocumentCloseRequested;
             Documents.Remove(document);
@@ -169,6 +228,11 @@ public sealed partial class ShellViewModel : ObservableObject
         if (document is TableDataViewModel { HasChanges: true } table
             && !_dialogs.Confirm(Strings.TableData_DiscardTitle,
                 string.Format(CultureInfo.CurrentCulture, Strings.TableData_DiscardPrompt, table.Table, table.PendingChanges)))
+            return;
+
+        if (document is ObjectEditorViewModel { HasChanges: true } editor
+            && !_dialogs.Confirm(Strings.Editor_DiscardTitle,
+                string.Format(CultureInfo.CurrentCulture, Strings.Editor_DiscardPrompt, editor.HeaderName)))
             return;
 
         document.CloseRequested -= OnDocumentCloseRequested;

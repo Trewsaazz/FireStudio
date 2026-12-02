@@ -390,4 +390,318 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="TableData_ForeignKey" xml:space="preserve">
     <value>Foreign key</value>
   </data>
+  <data name="Editor_NoChanges" xml:space="preserve">
+    <value>-- No changes to apply.</value>
+    <comment>Shown in the SQL preview of an object editor when the form matches the database. A SQL comment.</comment>
+  </data>
+  <data name="Editor_NewTitle" xml:space="preserve">
+    <value>New {0} ({1})</value>
+    <comment>Tab title of an editor for an object not created yet. {0} = kind of object, e.g. "generator"; {1} = database name</comment>
+  </data>
+  <data name="Editor_Applied" xml:space="preserve">
+    <value>Applied ({0} statement(s)).</value>
+    <comment>{0} = number of DDL statements run</comment>
+  </data>
+  <data name="ObjectKind_Table" xml:space="preserve">
+    <value>table</value>
+  </data>
+  <data name="ObjectKind_View" xml:space="preserve">
+    <value>view</value>
+  </data>
+  <data name="ObjectKind_Index" xml:space="preserve">
+    <value>index</value>
+  </data>
+  <data name="ObjectKind_Domain" xml:space="preserve">
+    <value>domain</value>
+  </data>
+  <data name="ObjectKind_Exception" xml:space="preserve">
+    <value>exception</value>
+  </data>
+  <data name="ObjectKind_Generator" xml:space="preserve">
+    <value>generator</value>
+  </data>
+  <data name="Editor_Apply" xml:space="preserve">
+    <value>_Apply</value>
+  </data>
+  <data name="Editor_ApplyHint" xml:space="preserve">
+    <value>Run the SQL below in one transaction</value>
+  </data>
+  <data name="Editor_Revert" xml:space="preserve">
+    <value>_Revert</value>
+  </data>
+  <data name="Editor_RevertHint" xml:space="preserve">
+    <value>Put the form back to what the database holds</value>
+  </data>
+  <data name="Editor_Sql" xml:space="preserve">
+    <value>SQL to run</value>
+  </data>
+  <data name="Editor_NewHeader" xml:space="preserve">
+    <value>New {0}</value>
+    <comment>{0} = kind of object, e.g. "generator"</comment>
+  </data>
+  <data name="Editor_Caption" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>Above an object editor. {0} = kind of object, e.g. "Generator"; {1} = database name</comment>
+  </data>
+  <data name="Editor_Name" xml:space="preserve">
+    <value>_Name</value>
+  </data>
+  <data name="Editor_NameHint" xml:space="preserve">
+    <value>Typed like SQL: plain names are stored in upper case; put a name in "quotes" to keep its case.</value>
+  </data>
+  <data name="Editor_Description" xml:space="preserve">
+    <value>_Description</value>
+  </data>
+  <data name="Editor_DiscardTitle" xml:space="preserve">
+    <value>Unapplied changes</value>
+  </data>
+  <data name="Editor_DiscardPrompt" xml:space="preserve">
+    <value>Close {0} and discard the changes that were not applied?</value>
+    <comment>{0} = the object, e.g. "ORDER_NUMBERS"</comment>
+  </data>
+  <data name="Generator_CurrentValue" xml:space="preserve">
+    <value>_Current value</value>
+  </data>
+  <data name="Generator_Increment" xml:space="preserve">
+    <value>_Increment by</value>
+  </data>
+  <data name="Generator_CurrentValueHint" xml:space="preserve">
+    <value>The next value it hands out is the current value plus the increment.</value>
+  </data>
+  <data name="Command_EditObject" xml:space="preserve">
+    <value>_Edit</value>
+  </data>
+  <data name="Explorer_NewObject" xml:space="preserve">
+    <value>_New {0}</value>
+    <comment>Folder context menu. {0} = kind of object, e.g. "generator"</comment>
+  </data>
+  <data name="Exception_Message" xml:space="preserve">
+    <value>_Message</value>
+  </data>
+  <data name="Exception_MessageHint" xml:space="preserve">
+    <value>Up to 1021 characters. @1, @2… are replaced by the values given in EXCEPTION … USING (…).</value>
+  </data>
+  <data name="Domain_DataType" xml:space="preserve">
+    <value>Data _type</value>
+  </data>
+  <data name="Domain_DataTypeHint" xml:space="preserve">
+    <value>As written after AS, e.g. VARCHAR(40), NUMERIC(10,2) or INTEGER.</value>
+  </data>
+  <data name="Domain_Collation" xml:space="preserve">
+    <value>_Collation</value>
+  </data>
+  <data name="Domain_Default" xml:space="preserve">
+    <value>De_fault</value>
+  </data>
+  <data name="Domain_DefaultHint" xml:space="preserve">
+    <value>An SQL value or expression, e.g. 0, 'N' or CURRENT_DATE. Empty for none.</value>
+  </data>
+  <data name="Domain_NotNull" xml:space="preserve">
+    <value>Not n_ull: values are required</value>
+  </data>
+  <data name="Domain_Check" xml:space="preserve">
+    <value>C_heck</value>
+  </data>
+  <data name="Domain_CheckHint" xml:space="preserve">
+    <value>A condition on VALUE, e.g. VALUE &gt; 0. Empty for none.</value>
+  </data>
+  <data name="Domain_CollationHint" xml:space="preserve">
+    <value>Optional, e.g. UNICODE_CI. It is chosen when the domain is created; Firebird cannot change it later.</value>
+  </data>
+  <data name="Index_Table" xml:space="preserve">
+    <value>_Table</value>
+  </data>
+  <data name="Index_ColumnsHint" xml:space="preserve">
+    <value>Tick the columns in the order the index should use them.</value>
+  </data>
+  <data name="Index_FixedHint" xml:space="preserve">
+    <value>To change the table, the columns or the order, drop the index and create it again.</value>
+  </data>
+  <data name="Index_Key" xml:space="preserve">
+    <value>Key: {0}</value>
+    <comment>{0} = column names separated by commas</comment>
+  </data>
+  <data name="Index_KeyExpression" xml:space="preserve">
+    <value>Key: computed by {0}</value>
+    <comment>{0} = SQL expression</comment>
+  </data>
+  <data name="Index_NoKey" xml:space="preserve">
+    <value>Key: no columns yet</value>
+  </data>
+  <data name="Index_Unique" xml:space="preserve">
+    <value>_Unique: no two rows can have the same key</value>
+  </data>
+  <data name="Index_Descending" xml:space="preserve">
+    <value>Des_cending order</value>
+  </data>
+  <data name="Index_Active" xml:space="preserve">
+    <value>Acti_ve: kept up to date and used by queries</value>
+  </data>
+  <data name="View_Columns" xml:space="preserve">
+    <value>C_olumns</value>
+  </data>
+  <data name="View_ColumnsHint" xml:space="preserve">
+    <value>Optional names for the view's columns, separated by commas. Empty to use the names the SELECT gives them.</value>
+  </data>
+  <data name="View_Select" xml:space="preserve">
+    <value>_SELECT</value>
+  </data>
+  <data name="Table_Columns" xml:space="preserve">
+    <value>C_olumns</value>
+  </data>
+  <data name="Table_ColumnName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Table_ColumnType" xml:space="preserve">
+    <value>Type or domain</value>
+  </data>
+  <data name="Table_ColumnDefault" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="Table_ColumnNotNull" xml:space="preserve">
+    <value>Not null</value>
+  </data>
+  <data name="Table_ColumnKey" xml:space="preserve">
+    <value>Key</value>
+  </data>
+  <data name="Table_ColumnKeyHint" xml:space="preserve">
+    <value>Part of the primary key. Its columns are NOT NULL, in the order they were ticked.</value>
+  </data>
+  <data name="Table_AddColumn" xml:space="preserve">
+    <value>Add _column</value>
+  </data>
+  <data name="Table_RemoveColumn" xml:space="preserve">
+    <value>Remove this column</value>
+  </data>
+  <data name="Table_ColumnsHint" xml:space="preserve">
+    <value>Removing an existing column drops it, with its data, on Apply.</value>
+  </data>
+  <data name="Table_Computed" xml:space="preserve">
+    <value>computed by ({0})</value>
+    <comment>{0} = SQL expression</comment>
+  </data>
+  <data name="Table_Identity" xml:space="preserve">
+    <value>identity</value>
+  </data>
+  <data name="Table_ColumnDetails" xml:space="preserve">
+    <value>Column {0}</value>
+    <comment>{0} = column name, as typed</comment>
+  </data>
+  <data name="Table_NoColumnSelected" xml:space="preserve">
+    <value>Select a column to see its description and collation.</value>
+  </data>
+  <data name="Table_ColumnDescription" xml:space="preserve">
+    <value>D_escription</value>
+  </data>
+  <data name="Table_ColumnCollation" xml:space="preserve">
+    <value>Co_llation</value>
+  </data>
+  <data name="Table_CollationHint" xml:space="preserve">
+    <value>For text columns; empty for the character set's default. Firebird sets it when the column is added, so an existing column keeps its collation.</value>
+  </data>
+  <data name="Table_MoveUp" xml:space="preserve">
+    <value>Move the column up (Alt+Up)</value>
+  </data>
+  <data name="Table_MoveDown" xml:space="preserve">
+    <value>Move the column down (Alt+Down)</value>
+  </data>
+  <data name="Table_Checks" xml:space="preserve">
+    <value>C_heck constraints</value>
+  </data>
+  <data name="Table_UniqueKeys" xml:space="preserve">
+    <value>_Unique constraints</value>
+  </data>
+  <data name="Table_ForeignKeys" xml:space="preserve">
+    <value>_Foreign keys</value>
+  </data>
+  <data name="Table_ConstraintName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Table_ConstraintNameHint" xml:space="preserve">
+    <value>Empty lets Firebird name it (INTEG_n).</value>
+  </data>
+  <data name="Table_CheckCondition" xml:space="preserve">
+    <value>Condition</value>
+  </data>
+  <data name="Table_KeyColumns" xml:space="preserve">
+    <value>Columns</value>
+  </data>
+  <data name="Table_References" xml:space="preserve">
+    <value>References</value>
+  </data>
+  <data name="Table_ReferencedColumns" xml:space="preserve">
+    <value>Its columns</value>
+  </data>
+  <data name="Table_ReferencedColumnsHint" xml:space="preserve">
+    <value>The referenced table's columns, in the same order. Empty for its primary key.</value>
+  </data>
+  <data name="Table_OnUpdate" xml:space="preserve">
+    <value>On update</value>
+  </data>
+  <data name="Table_OnDelete" xml:space="preserve">
+    <value>On delete</value>
+  </data>
+  <data name="Table_ActionNoAction" xml:space="preserve">
+    <value>No action</value>
+  </data>
+  <data name="Table_ActionCascade" xml:space="preserve">
+    <value>Cascade</value>
+  </data>
+  <data name="Table_ActionSetNull" xml:space="preserve">
+    <value>Set null</value>
+  </data>
+  <data name="Table_ActionSetDefault" xml:space="preserve">
+    <value>Set default</value>
+  </data>
+  <data name="Table_AddCheck" xml:space="preserve">
+    <value>Add check</value>
+  </data>
+  <data name="Table_AddUniqueKey" xml:space="preserve">
+    <value>Add unique</value>
+  </data>
+  <data name="Table_AddForeignKey" xml:space="preserve">
+    <value>Add foreign key</value>
+  </data>
+  <data name="Table_RemoveConstraint" xml:space="preserve">
+    <value>Remove this constraint</value>
+  </data>
+  <data name="Table_ConstraintsHint" xml:space="preserve">
+    <value>Separate column names with commas. Firebird cannot change a constraint, so a changed one is dropped and added again on Apply.</value>
+  </data>
+  <data name="Editor_Drop" xml:space="preserve">
+    <value>Dro_p…</value>
+  </data>
+  <data name="Editor_DropHint" xml:space="preserve">
+    <value>Drop this object from the database, after asking</value>
+  </data>
+  <data name="Command_DropObject" xml:space="preserve">
+    <value>Dro_p…</value>
+  </data>
+  <data name="Drop_Title" xml:space="preserve">
+    <value>Drop object</value>
+  </data>
+  <data name="Drop_Prompt" xml:space="preserve">
+    <value>Drop the {0} {1}? This cannot be undone.</value>
+    <comment>{0} = kind of object, e.g. "generator"; {1} = its name</comment>
+  </data>
+  <data name="Drop_TablePrompt" xml:space="preserve">
+    <value>Drop the table {0} and all its rows? This cannot be undone.</value>
+    <comment>{0} = table name</comment>
+  </data>
+  <data name="Explorer_DropGesture" xml:space="preserve">
+    <value>Del</value>
+    <comment>The Delete key, shown next to Drop in the explorer menu</comment>
+  </data>
+  <data name="Index_KeyLabel" xml:space="preserve">
+    <value>_Key</value>
+  </data>
+  <data name="Index_OnColumns" xml:space="preserve">
+    <value>On c_olumns</value>
+  </data>
+  <data name="Index_OnExpression" xml:space="preserve">
+    <value>On an e_xpression</value>
+  </data>
+  <data name="Index_ExpressionHint" xml:space="preserve">
+    <value>An SQL expression on the table's columns, e.g. UPPER(last_name). Queries use the index when they filter or sort by the same expression.</value>
+  </data>
 </root>

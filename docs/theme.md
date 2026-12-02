@@ -233,7 +233,8 @@ family as the object colours (no red, no burgundy).
 - **Buttons:** primary filled with the accent (one per view; the burgundy is the seal of the main
   action). 6 px corners in the app; pills on the welcome page and website. Secondary: tonal,
   `Surface.Hover`, no border. Ghost: text only, tonal hover. Danger: error-coloured text; filled
-  with the error colour on the final confirmation.
+  with the error colour on the final confirmation. Icon only: a ghost button as wide as it is
+  tall, icon in `Text.Secondary`, always with a tooltip.
 - **Text fields:** `Border.Control` on `Surface.Sunken` (one step below the panel). Hover:
   border one step lighter. Focus: `Border.Focus` + 2 px outer ring (accent at 35 %). Error: error
   border + message with an icon below. Placeholder in `Text.Muted`.
@@ -261,6 +262,11 @@ family as the object colours (no red, no burgundy).
   visible track.
 - **Keyboard focus:** 2 px ring in `Border.Focus` with a 2 px gap, keyboard only
   (`FocusVisualStyle`).
+- **Splitters** between two areas of a document: a 6 px invisible grip; on hover a 1 px line in
+  `Border.Default`, `Border.Focus` while dragging.
+- **Forms** (object editors, settings): labels in a left column in `Text.Secondary`, centred on
+  their input, 16 px before it; inputs 4 px apart; hints under the input in 11 px caption; content
+  at most 640 px wide, aligned left. Values typed as code (numbers, names, SQL) use the code font.
 
 ## 10. Data grid
 

@@ -185,6 +185,7 @@ Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model an
 | `Connect` | The Connect dialog (server or local file, save, remember password) |
 | `Explorer` | The database tree: databases → object folders → objects, loaded lazily |
 | `TableData` | A document showing a table's rows: paging, server-side sort and filter, inline editing |
+| `ObjectEditor` | A document per database object: a form, the DDL it will run, Apply and Revert |
 | `BlobEditor` | The value viewer/editor dialog: text, image preview, hex dump, load/save files |
 | `Output` | The log panel |
 | `Welcome` | The start page with recent connections |
@@ -206,6 +207,41 @@ A good tour of how the pieces fit:
   dialog (double-click, Ctrl+Enter or the context menu). On OK its value is staged like any
   cell edit. Values of 16 MB or more may have been cut off when loaded, so the editor keeps them
   read-only.
+
+#### Example: the object editors
+
+Every object editor derives from `ObjectEditorViewModel`, which does the shared work:
+
+- The form's properties call `FormChanged()`. The editor's `BuildStatements()` compares the form
+  with what was loaded and returns only the statements that change something; `Script` shows
+  them live under the form, and Apply is enabled only when there are some.
+- **Apply** runs every statement in one `IDatabaseTransaction` (all or nothing). If Firebird
+  rejects one, its message shows inline and the form keeps what was typed. After a commit the
+  editor reloads the object and raises `Applied`; the shell then reloads the explorer folder
+  (`ExplorerViewModel.ReloadFolderAsync`) so new objects appear. **Revert** reloads.
+- `ObjectEditors` says which object types have an editor and creates one. The explorer offers
+  "Edit" on those objects (double-click on objects without data) and "New …" on their folders.
+- **Drop** (editor button, explorer menu or Del) goes through the shell: it asks with
+  `ObjectEditors.DropPrompt`, runs `ObjectEditors.DropAsync` in its own transaction, then closes
+  the object's editor and data tabs and reloads the folder. When Firebird refuses (another object
+  depends on it), the reason shows inline in the object's editor, opened if it was not.
+- Some forms need choices from the database before a new object can be filled in (an index's
+  tables); they override `PrepareNewAsync`.
+- The table editor keeps a row object per column (`TableColumnRow`) and per constraint
+  (`TableConstraintRow`: `CheckConstraintRow`, `UniqueConstraintRow`, `ForeignKeyRow`), each
+  compared with what was loaded. The selected column's description, collation and position are
+  edited under the list. Firebird cannot alter a constraint or an existing column's collation,
+  so a changed constraint is dropped and added again, and collation is only editable on new
+  columns. Statement order matters: constraint drops (foreign keys first), the old primary key,
+  column drops, column changes and adds, `POSITION` moves, the new primary key, constraint
+  adds, then `COMMENT ON` for the table and its columns.
+- `ObjectEditorView` is the shared frame (header, actions, error line, form, DDL preview); it
+  picks the form for the editor's type with a `DataTemplate` (`GeneratorForm`, …).
+- `Ddl` holds the SQL helpers: quoting, string literals, `COMMENT ON`, and `StoredName`, which
+  turns a typed name into the stored one the way SQL does (plain names in upper case, "quoted"
+  names as typed).
+- Documents tied to a database implement `Shell/IDatabaseDocument`, so the shell closes them when
+  the connection goes away. Closing an editor with unapplied changes asks first.
 
 ### Theming
 

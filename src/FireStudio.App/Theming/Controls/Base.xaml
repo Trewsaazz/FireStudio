@@ -38,6 +38,40 @@
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
     </Style>
 
+    <!-- A splitter between two areas: invisible until hovered or dragged, then a thin line. -->
+    <Style TargetType="GridSplitter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="GridSplitter">
+                    <Grid Background="{TemplateBinding Background}">
+                        <Rectangle x:Name="Line" Height="1" VerticalAlignment="Center" Fill="Transparent" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="ResizeDirection" Value="Columns">
+                            <Setter TargetName="Line" Property="Height" Value="NaN" />
+                            <Setter TargetName="Line" Property="Width" Value="1" />
+                            <Setter TargetName="Line" Property="VerticalAlignment" Value="Stretch" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Line" Property="Fill" Value="{DynamicResource Brush.Border.Default}" />
+                        </Trigger>
+                        <Trigger Property="IsDragging" Value="True">
+                            <Setter TargetName="Line" Property="Fill" Value="{DynamicResource Brush.Border.Focus}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- A label in a form's left column, centred on its input. -->
+    <Style x:Key="Label.Form" TargetType="Label" BasedOn="{StaticResource {x:Type Label}}">
+        <Setter Property="Padding" Value="0,0,16,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
     <!-- Text -->
     <Style x:Key="Text.Display" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{DynamicResource Font.Display}" />

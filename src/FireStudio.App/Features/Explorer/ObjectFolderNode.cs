@@ -4,6 +4,7 @@ using FireStudio.App.Resources;
 using FireStudio.Bridge;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FireStudio.App.Features.ObjectEditor;
 
 namespace FireStudio.App.Features.Explorer;
 
@@ -29,6 +30,15 @@ public sealed partial class ObjectFolderNode : ExplorerNode
     public DatabaseObjectType Type { get; }
 
     public string Title { get; }
+
+    // Whether "New ..." applies here: the type has an editor.
+    public bool CanCreate => ObjectEditors.Supports(Type);
+
+    // The "New generator" menu text.
+    public string NewObjectTitle => string.Format(CultureInfo.CurrentCulture, Strings.Explorer_NewObject, ObjectEditorViewModel.KindName(Type));
+
+    // Whether its objects have been read (it was opened at least once).
+    public bool IsLoaded => _loaded;
 
     // Number of objects once loaded; null before.
     [ObservableProperty]

@@ -105,9 +105,34 @@
                     <theming:Icon Glyph="{DynamicResource Icon.Table}" />
                 </MenuItem.Icon>
             </MenuItem>
+            <MenuItem Header="{x:Static res:Strings.Command_EditObject}"
+                      Command="{Binding PlacementTarget.Tag.EditObjectCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding}"
+                      Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibility}}">
+                <MenuItem.Icon>
+                    <theming:Icon Glyph="{DynamicResource Icon.Pencil}" />
+                </MenuItem.Icon>
+            </MenuItem>
+            <Separator Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibility}}" />
+            <MenuItem Header="{x:Static res:Strings.Command_DropObject}" InputGestureText="{x:Static res:Strings.Explorer_DropGesture}"
+                      Command="{Binding PlacementTarget.Tag.DropObjectCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding}"
+                      Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibility}}">
+                <MenuItem.Icon>
+                    <theming:Icon Glyph="{DynamicResource Icon.Trash}" />
+                </MenuItem.Icon>
+            </MenuItem>
         </ContextMenu>
 
         <ContextMenu x:Key="FolderMenu">
+            <MenuItem Header="{Binding NewObjectTitle}"
+                      Command="{Binding PlacementTarget.Tag.NewObjectCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding}"
+                      Visibility="{Binding CanCreate, Converter={StaticResource BoolToVisibility}}">
+                <MenuItem.Icon>
+                    <theming:Icon Glyph="{DynamicResource Icon.Plus}" />
+                </MenuItem.Icon>
+            </MenuItem>
             <MenuItem Header="{x:Static res:Strings.Command_Refresh}" Command="{Binding LoadCommand}">
                 <MenuItem.Icon>
                     <theming:Icon Glyph="{DynamicResource Icon.RefreshCw}" />
@@ -141,7 +166,8 @@
 
         <!-- A folder of objects, with the count once loaded. -->
         <HierarchicalDataTemplate DataType="{x:Type local:ObjectFolderNode}" ItemsSource="{Binding Children}">
-            <StackPanel Orientation="Horizontal" Margin="0,1" ContextMenu="{StaticResource FolderMenu}">
+            <StackPanel Orientation="Horizontal" Margin="0,1" ContextMenu="{StaticResource FolderMenu}"
+                        Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TreeView}}">
                 <theming:Icon x:Name="FolderIcon" Glyph="{DynamicResource Icon.Folder}" Margin="0,0,6,0" VerticalAlignment="Center"
                               Foreground="{DynamicResource Brush.Text.Muted}" />
                 <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
@@ -162,6 +188,9 @@
                     <Style TargetType="StackPanel">
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding HasData}" Value="True">
+                                <Setter Property="ContextMenu" Value="{StaticResource ObjectMenu}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding CanEdit}" Value="True">
                                 <Setter Property="ContextMenu" Value="{StaticResource ObjectMenu}" />
                             </DataTrigger>
                         </Style.Triggers>

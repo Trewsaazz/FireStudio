@@ -1,0 +1,53 @@
+<UserControl x:Class="FireStudio.App.Features.ObjectEditor.GeneratorForm"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:local="clr-namespace:FireStudio.App.Features.ObjectEditor"
+             xmlns:res="clr-namespace:FireStudio.App.Resources"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance local:GeneratorEditorViewModel}">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" MinWidth="120" />
+            <ColumnDefinition Width="*" MinWidth="320" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Only for a new generator: an existing one cannot be renamed. -->
+        <Label Style="{DynamicResource Label.Form}" Target="{Binding ElementName=NameBox}" Content="{x:Static res:Strings.Editor_Name}"
+               Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}}" />
+        <TextBox x:Name="NameBox" Grid.Column="1" Margin="0,4" Style="{DynamicResource TextBox.Code}" Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}"
+                 Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}}" />
+        <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,0,0,8" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap"
+                   Text="{x:Static res:Strings.Editor_NameHint}"
+                   Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}}" />
+
+        <Label Style="{DynamicResource Label.Form}" Grid.Row="2" Target="{Binding ElementName=CurrentBox}" Content="{x:Static res:Strings.Generator_CurrentValue}" />
+        <TextBox x:Name="CurrentBox" Grid.Row="2" Grid.Column="1" Style="{DynamicResource TextBox.Code}" Margin="0,4"
+                 Text="{Binding CurrentValue, UpdateSourceTrigger=PropertyChanged}" />
+        <TextBlock Grid.Row="3" Grid.Column="1" Margin="0,0,0,8" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap"
+                   Text="{x:Static res:Strings.Generator_CurrentValueHint}" />
+
+        <Label Style="{DynamicResource Label.Form}" Grid.Row="4" Target="{Binding ElementName=IncrementBox}" Content="{x:Static res:Strings.Generator_Increment}" />
+        <TextBox x:Name="IncrementBox" Grid.Row="4" Grid.Column="1" Style="{DynamicResource TextBox.Code}" Margin="0,4"
+                 Text="{Binding Increment, UpdateSourceTrigger=PropertyChanged}" />
+
+        <Label Style="{DynamicResource Label.Form}" Grid.Row="5" Target="{Binding ElementName=DescriptionBox}" Content="{x:Static res:Strings.Editor_Description}"
+               VerticalAlignment="Top" Margin="0,10,0,0" />
+        <TextBox x:Name="DescriptionBox" Grid.Row="5" Grid.Column="1" Margin="0,4" MinHeight="72"
+                 Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
+                 AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" />
+    </Grid>
+</UserControl>

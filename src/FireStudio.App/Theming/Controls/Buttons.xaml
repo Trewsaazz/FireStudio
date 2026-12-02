@@ -4,6 +4,7 @@
         primary, so dialogs get their primary action without extra markup.
       - Button.Primary: filled with the accent. One per view.
       - Button.Ghost: text only, tonal on hover.
+      - Button.Icon: a ghost button with only an icon (ButtonIcon.Glyph) and a tooltip.
       - Button.Danger: error-coloured text, for destructive actions. Never the accent.
       - Button.Link: looks like a link.
 -->
@@ -31,6 +32,9 @@
         <ControlTemplate.Triggers>
             <Trigger Property="theming:ButtonIcon.Glyph" Value="{x:Null}">
                 <Setter TargetName="Icon" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="Content" Value="{x:Null}">
+                <Setter TargetName="Icon" Property="Margin" Value="0" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
                 <Setter TargetName="Surface" Property="Opacity" Value="0.45" />
@@ -102,6 +106,12 @@
                 <Setter Property="Background" Value="{DynamicResource Brush.Surface.Pressed}" />
             </Trigger>
         </Style.Triggers>
+    </Style>
+
+    <Style x:Key="Button.Icon" TargetType="Button" BasedOn="{StaticResource Button.Ghost}">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="MinWidth" Value="{DynamicResource Height.Control}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
     </Style>
 
     <Style x:Key="Button.Danger" TargetType="Button" BasedOn="{StaticResource Button.Ghost}">

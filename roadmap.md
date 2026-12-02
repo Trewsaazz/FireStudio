@@ -41,7 +41,17 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 - [x] Table data grid — browse, sort, filter rows
 - [x] Inline data editing (insert/update/delete rows) with commit/rollback
 - [x] Blob viewer/editor (text, image, binary preview)
-- [ ] Visual editors for creating/altering objects without hand-writing DDL: tables, fields, views, indices, domains, exceptions, generators
+- [x] Visual editors for creating/altering objects without hand-writing DDL (`feature/object-editors`)
+  - [x] Editor framework: one document per object with its form, a live preview of the DDL it will run, Apply (one transaction, then the explorer folder reloads) and Revert; opened from the explorer (double-click on objects without data, "Edit" on tables and views, "New" on folders); asks before closing with unapplied changes, closes with its connection
+  - [x] Generators (sequences): create; change the current value and the increment; description
+  - [x] Exceptions: create; change the message; description
+  - [x] Domains: create; change the type, the default, the check and NOT NULL; description (the collation only when creating: Firebird cannot change it)
+  - [x] Indices: create on a table's columns (unique, descending); activate and deactivate; description
+  - [x] Indices: create an expression index (COMPUTED BY); changing an index's key means dropping it and creating it again
+  - [x] Views: create and change (CREATE OR ALTER VIEW) with the SELECT in a code box
+  - [x] Tables: create; add, change (name, type or domain, default, NOT NULL) and drop columns; primary key; description
+  - [x] Tables: column details under the list (description; collation, for new columns only, as Firebird cannot change an existing column's), column order (move up and down, Alt+Up / Alt+Down), and CHECK, UNIQUE and FOREIGN KEY constraints, read by the core and changed by dropping and adding them again (`feature/object-editors-table-details`)
+  - [x] Drop an object, from its editor and the explorer (menu or Del), after a confirmation that names it; when Firebird refuses, the reason shows in the object's editor
 - [ ] Dependencies viewer — what references a given object, and what it depends on
 - [ ] Database properties viewer (ODS version, character set, size, etc.)
 - [x] Fix: connecting through the Connect dialog never returns the connection — `Connected` is raised while `IsBusy` is still true, so the dialog cancels its own close and the session is left open (reproduced in a test; `fix/connect-dialog`)
@@ -52,11 +62,13 @@ The new look, specified in [docs/theme.md](docs/theme.md): Merlot (dark, default
 
 **Order.** First the pieces that change how screens are built, then the object editors, then the polish:
 
-1. Bundled fonts and the icon system
-2. Island docking and the custom title bar (the riskiest part, so it goes early)
-3. Data grid restyle — after it, Merlot becomes the default theme
-4. Object editors (Phase 1), already on the final design
-5. Polish, interleaved with features: command palette, toasts, welcome page, Preferences, motion, connection colours
+1. Bundled fonts and the icon system — done
+2. Island docking and the custom title bar (the riskiest part, so it goes early) — done
+3. Data grid restyle — after it, Merlot becomes the default theme — done
+4. Object editors (Phase 1), already on the final design — done
+5. Polish, interleaved with features: command palette, toasts, welcome page, Preferences, motion, connection colours — **current step**
+
+**Next up:** the rest of Phase 1, the dependencies viewer and then the database properties viewer, with the polish items above fitted in between.
 
 New screens get the later polish for free: the theme rule tests make them use the tokens and base styles.
 
