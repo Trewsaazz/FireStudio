@@ -57,6 +57,35 @@ public class ControlGalleryTests
         Assert.Empty(errors.Messages);
     });
 
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public void Icons_RenderWithoutBindingErrors(AppTheme theme) => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        var icons = IconTests.Icons();
+        var sheet = new WrapPanel { Width = 1200, Margin = new Thickness(10) };
+        foreach (var key in icons.Keys.Cast<string>().Order())
+        {
+            var icon = new Icon { Glyph = (Geometry)icons[key], Margin = new Thickness(0, 0, 8, 0) };
+            icon.SetResourceReference(Icon.ForegroundProperty, "Brush.Text.Primary");
+            var label = new TextBlock { Text = key["Icon.".Length..], VerticalAlignment = VerticalAlignment.Center };
+            label.SetResourceReference(TextBlock.StyleProperty, "Text.Caption");
+            var cell = new StackPanel { Orientation = Orientation.Horizontal, Width = 196, Margin = new Thickness(6) };
+            cell.Children.Add(icon);
+            cell.Children.Add(label);
+            sheet.Children.Add(cell);
+        }
+
+        var canvas = new Border { Child = sheet };
+        canvas.SetResourceReference(Border.BackgroundProperty, "Brush.Surface.Panel");
+        canvas.SetResourceReference(TextElement.FontFamilyProperty, "Font.UI");
+        ApplyTheme(canvas.Resources, theme);
+
+        Save(canvas, $"{theme}-icons.png");
+
+        Assert.Empty(errors.Messages);
+    });
+
     private static void ApplyTheme(ResourceDictionary resources, AppTheme theme)
     {
         new ThemeService(resources).Apply(theme);
