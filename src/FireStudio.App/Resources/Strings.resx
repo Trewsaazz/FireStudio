@@ -387,4 +387,7 @@ This is probably a bug in FireStudio. Details were written to the log files in:
     <value>{0} · {1}</value>
     <comment>Tooltip of a key column header. {0} = its type, e.g. "INTEGER NOT NULL", {1} = the kind of key</comment>
   </data>
+  <data name="TableData_ForeignKey" xml:space="preserve">
+    <value>Foreign key</value>
+  </data>
 </root>

@@ -8,7 +8,8 @@ using FireStudio.Bridge;
 namespace FireStudio.App.Features.TableData;
 
 // A data grid column header (docs/theme.md, section 10): an icon for the column's kind of data,
-// its name, a key icon on primary key columns, and the full type in the tooltip.
+// its name, a key icon on primary key columns, a link icon on foreign key columns, and the full
+// type in the tooltip.
 public static class ColumnHeader
 {
     // The Icons.xaml key for a kind of data, or null for none.
@@ -24,18 +25,20 @@ public static class ColumnHeader
         _ => null,
     };
 
-    // "VARCHAR(40) NOT NULL · Primary key".
-    public static string ToolTipFor(ResultColumn column, bool isPrimaryKey)
+    // "INTEGER NOT NULL · Primary key", "INTEGER · Foreign key".
+    public static string ToolTipFor(ResultColumn column, bool isPrimaryKey, bool isForeignKey = false)
     {
-        var type = column.IsNullable ? column.TypeName : $"{column.TypeName} NOT NULL";
-        return isPrimaryKey
-            ? string.Format(CultureInfo.CurrentCulture, Strings.TableData_ColumnToolTipKey, type, Strings.TableData_PrimaryKey)
-            : type;
+        var text = column.IsNullable ? column.TypeName : $"{column.TypeName} NOT NULL";
+        if (isPrimaryKey)
+            text = string.Format(CultureInfo.CurrentCulture, Strings.TableData_ColumnToolTipKey, text, Strings.TableData_PrimaryKey);
+        if (isForeignKey)
+            text = string.Format(CultureInfo.CurrentCulture, Strings.TableData_ColumnToolTipKey, text, Strings.TableData_ForeignKey);
+        return text;
     }
 
-    public static FrameworkElement Create(ResultColumn column, bool isPrimaryKey)
+    public static FrameworkElement Create(ResultColumn column, bool isPrimaryKey, bool isForeignKey = false)
     {
-        var header = new StackPanel { Orientation = Orientation.Horizontal, ToolTip = ToolTipFor(column, isPrimaryKey) };
+        var header = new StackPanel { Orientation = Orientation.Horizontal, ToolTip = ToolTipFor(column, isPrimaryKey, isForeignKey) };
 
         if (IconFor(column.Kind) is { } icon)
             header.Children.Add(Glyph(icon, "Brush.Text.Muted", new Thickness(0, 0, 6, 0)));
@@ -44,6 +47,8 @@ public static class ColumnHeader
 
         if (isPrimaryKey)
             header.Children.Add(Glyph("Icon.KeyRound", "Brush.Accent.Text", new Thickness(6, 0, 0, 0)));
+        if (isForeignKey)
+            header.Children.Add(Glyph("Icon.Link", "Brush.Text.Muted", new Thickness(6, 0, 0, 0)));
 
         return header;
     }

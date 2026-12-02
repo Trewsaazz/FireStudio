@@ -148,4 +148,22 @@ public sealed class EmbeddedDatabaseTests : IDisposable
         Assert.Equal(CoreErrorKind.Database, error.Kind);
         Assert.Contains("NOWHERE", error.Message);
     }
+
+    [Fact]
+    public async Task Session_ReadsTheKeyColumnsOfATable()
+    {
+        using (var connection = DatabaseConnection.Create(Local))
+        {
+            connection.Execute("create table countries (code char(2) not null primary key)", [], 0);
+            connection.Execute(
+                "create table cities (id integer not null primary key, country char(2) references countries (code), name varchar(40))",
+                [], 0);
+        }
+
+        using var session = await new FirebirdConnector().ConnectAsync(Local, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["ID"], await session.GetPrimaryKeyColumnsAsync("CITIES", TestContext.Current.CancellationToken));
+        Assert.Equal(["COUNTRY"], await session.GetForeignKeyColumnsAsync("CITIES", TestContext.Current.CancellationToken));
+        Assert.Empty(await session.GetForeignKeyColumnsAsync("COUNTRIES", TestContext.Current.CancellationToken));
+    }
 }

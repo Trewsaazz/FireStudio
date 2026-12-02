@@ -39,7 +39,7 @@ public partial class TableDataView : UserControl
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(TableDataViewModel.Columns) or nameof(TableDataViewModel.IsEditable) or nameof(TableDataViewModel.PrimaryKey))
+        if (e.PropertyName is nameof(TableDataViewModel.Columns) or nameof(TableDataViewModel.IsEditable) or nameof(TableDataViewModel.PrimaryKey) or nameof(TableDataViewModel.ForeignKeyColumns))
             BuildColumns();
         else if (e.PropertyName is nameof(TableDataViewModel.SortColumn) or nameof(TableDataViewModel.SortDescending))
             ShowSortGlyph();
@@ -61,7 +61,7 @@ public partial class TableDataView : UserControl
             var column = _viewModel.Columns[i];
             Grid.Columns.Add(new ValueColumn(i, column.Kind, _viewModel.IsColumnEditable(i))
             {
-                Header = ColumnHeader.Create(column, _viewModel.PrimaryKey.Contains(column.Name)),
+                Header = ColumnHeader.Create(column, _viewModel.PrimaryKey.Contains(column.Name), _viewModel.ForeignKeyColumns.Contains(column.Name)),
                 SortMemberPath = column.Name,
                 EditingElementStyle = cellEditor,
             });

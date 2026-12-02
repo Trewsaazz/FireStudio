@@ -26,5 +26,7 @@ public class ColumnHeaderTests
 
         Assert.Equal("INTEGER NOT NULL · Primary key", ColumnHeader.ToolTipFor(id, isPrimaryKey: true));
         Assert.Equal("VARCHAR(40)", ColumnHeader.ToolTipFor(name, isPrimaryKey: false));
+        Assert.Equal("VARCHAR(40) · Foreign key", ColumnHeader.ToolTipFor(name, isPrimaryKey: false, isForeignKey: true));
+        Assert.Equal("INTEGER NOT NULL · Primary key · Foreign key", ColumnHeader.ToolTipFor(id, isPrimaryKey: true, isForeignKey: true));
     }
 }
