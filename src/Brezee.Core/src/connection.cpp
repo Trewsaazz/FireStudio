@@ -6,6 +6,7 @@
 #include "firebird/client.h"
 #include "firebird/statement.h"
 
+#include <memory>
 #include <mutex>
 #include <string>
 
@@ -237,6 +238,91 @@ QueryResult Connection::execute(std::string_view sql, const Parameters& paramete
     auto result = firebird::run_statement(impl_->attachment, sql, parameters, options);
     firebird::refine_declared_types(impl_->attachment, result);
     return result;
+}
+
+struct Transaction::Impl
+{
+    Firebird::IAttachment* attachment;
+    std::mutex& mutex; // Shared with the owning Connection: calls on either serialize together.
+    firebird::Transaction native;
+    bool finished = false; // Set once commit() or rollback() has run.
+
+    Impl(Firebird::IAttachment* attachment_, std::mutex& mutex_, Firebird::ThrowStatusWrapper* status)
+        : attachment(attachment_)
+        , mutex(mutex_)
+        , native(status, attachment_)
+    {
+    }
+};
+
+Transaction::Transaction(std::unique_ptr<Impl> impl)
+    : impl_(std::move(impl))
+{
+}
+
+Transaction::~Transaction() = default;
+
+QueryResult Transaction::execute(std::string_view sql, const Parameters& parameters, const QueryOptions& options)
+{
+    std::lock_guard lock(impl_->mutex);
+    if (impl_->finished)
+        throw Error(ErrorKind::InvalidArgument, "The transaction has already been committed or rolled back.");
+
+    return firebird::run_statement(impl_->attachment, impl_->native.get(), sql, parameters, options);
+}
+
+void Transaction::commit()
+{
+    std::lock_guard lock(impl_->mutex);
+    if (impl_->finished)
+        throw Error(ErrorKind::InvalidArgument, "The transaction has already been committed or rolled back.");
+
+    Status status;
+    try
+    {
+        impl_->native.commit(status.get());
+    }
+    catch (const Firebird::FbException& e)
+    {
+        firebird::throw_error(e, ErrorKind::Database, "Could not commit transaction");
+    }
+    impl_->finished = true;
+}
+
+void Transaction::rollback()
+{
+    std::lock_guard lock(impl_->mutex);
+    if (impl_->finished)
+        throw Error(ErrorKind::InvalidArgument, "The transaction has already been committed or rolled back.");
+
+    Status status;
+    try
+    {
+        impl_->native.rollback(status.get());
+    }
+    catch (const Firebird::FbException& e)
+    {
+        firebird::throw_error(e, ErrorKind::Database, "Could not roll back transaction");
+    }
+    impl_->finished = true;
+}
+
+std::unique_ptr<Transaction> Connection::begin_transaction()
+{
+    std::lock_guard lock(impl_->mutex);
+    if (!impl_->attachment)
+        throw Error(ErrorKind::InvalidArgument, "The connection is closed.");
+
+    Status status;
+    try
+    {
+        auto impl = std::make_unique<Transaction::Impl>(impl_->attachment, impl_->mutex, status.get());
+        return std::unique_ptr<Transaction>(new Transaction(std::move(impl)));
+    }
+    catch (const Firebird::FbException& e)
+    {
+        firebird::throw_error(e, ErrorKind::Database, "Could not start transaction");
+    }
 }
 
 void Connection::close()

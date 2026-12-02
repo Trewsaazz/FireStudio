@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace brezee::core {
@@ -47,5 +48,10 @@ struct DatabaseObject
 // Lists the objects of one type, ordered by name. System objects are only included on request.
 // Throws Error(Database) on failure.
 [[nodiscard]] std::vector<DatabaseObject> list_objects(Connection& connection, ObjectType type, bool include_system = false);
+
+// Column names of a table's (or view's) primary key, in key order. Empty if it has none - callers
+// then have no safe way to target one row of it for UPDATE/DELETE. Throws Error(Database) on
+// failure.
+[[nodiscard]] std::vector<std::string> get_primary_key_columns(Connection& connection, std::string_view table);
 
 } // namespace brezee::core

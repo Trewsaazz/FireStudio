@@ -111,6 +111,10 @@ detailed plan lives in the [roadmap](roadmap.md), and this section will grow as 
 └──────────────────┘     └──────────────────┘     └──────────────────┘
 ```
 
+**Developer docs:** [architecture](docs/architecture.md) (layers, threading, errors, logging) ·
+[project layout](docs/project-layout.md) (where everything lives) ·
+[adding a feature](docs/adding-a-feature.md) (the layer-by-layer recipe)
+
 ---
 
 ## 🔨 Building

@@ -37,8 +37,8 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 
 - [x] Database Explorer — object tree for tables, views, stored procedures, functions, packages, triggers, generators/sequences, domains, exceptions, roles, indices
 - [x] Table data grid — browse, sort, filter rows
-- [ ] Inline data editing (insert/update/delete rows) with commit/rollback
-- [ ] Blob viewer/editor (text, image, binary preview)
+- [x] Inline data editing (insert/update/delete rows) with commit/rollback
+- [x] Blob viewer/editor (text, image, binary preview)
 - [ ] Visual editors for creating/altering objects without hand-writing DDL: tables, fields, views, indices, domains, exceptions, generators
 - [ ] Dependencies viewer — what references a given object, and what it depends on
 - [ ] Database properties viewer (ODS version, character set, size, etc.)
@@ -101,6 +101,15 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 - [ ] UI localization support
 - [ ] Code snippets/templates for SQL & PSQL
 - [ ] Command-line companion tool — headless script execution (IBExpert's `IBEScript.exe` equivalent)
+
+### Visual design & polish
+
+The default AvalonDock look is functional but dated — this is the pass to make Brezee feel like a modern app instead of a 2004-era tool clone.
+
+- [ ] Visual redesign pass — modern theme (spacing, iconography, color palette), applied consistently across panels, dialogs, and the welcome page
+- [ ] Light/dark theme support with a consistent, polished look in both
+- [ ] Prettier UI font, replacing default system fonts
+- [ ] Micro-animations and transitions — panel docking, tab switches, loading/progress states, dialog open/close
 
 ## Website
 

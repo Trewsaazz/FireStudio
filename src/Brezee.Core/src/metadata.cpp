@@ -149,4 +149,22 @@ std::vector<DatabaseObject> list_objects(Connection& connection, ObjectType type
     return objects;
 }
 
+std::vector<std::string> get_primary_key_columns(Connection& connection, std::string_view table)
+{
+    constexpr auto sql = R"(
+        select seg.rdb$field_name
+        from rdb$relation_constraints con
+        join rdb$index_segments seg on seg.rdb$index_name = con.rdb$index_name
+        where con.rdb$relation_name = ? and con.rdb$constraint_type = 'PRIMARY KEY'
+        order by seg.rdb$field_position)";
+
+    const auto result = connection.execute(sql, {std::string(table)});
+
+    std::vector<std::string> columns;
+    columns.reserve(result.rows.size());
+    for (const auto& row : result.rows)
+        columns.push_back(text_of(row[0]));
+    return columns;
+}
+
 } // namespace brezee::core

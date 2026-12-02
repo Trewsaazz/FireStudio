@@ -1,4 +1,4 @@
-using Brezee.Bridge;
+﻿using Brezee.Bridge;
 
 namespace Brezee.App.Connections;
 
@@ -33,9 +33,49 @@ public sealed class FirebirdConnector : IDatabaseConnector
             Task.Run(() => connection.ListObjects(type, includeSystem), cancellationToken);
 
         public Task<QueryResultData> ExecuteAsync(
-            string sql, IReadOnlyList<string?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default) =>
+            string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default) =>
             Task.Run(() => connection.Execute(sql, parameters?.ToList() ?? [], maxRows), cancellationToken);
 
+        public Task<IReadOnlyList<string>> GetPrimaryKeyColumnsAsync(string table, CancellationToken cancellationToken = default) =>
+            Task.Run<IReadOnlyList<string>>(() => connection.GetPrimaryKeyColumns(table), cancellationToken);
+
+        public Task<TableDefinition> DescribeTableAsync(string name, CancellationToken cancellationToken = default) =>
+            Task.Run(() => connection.DescribeTable(name), cancellationToken);
+
+        public Task<ViewDefinition> DescribeViewAsync(string name, CancellationToken cancellationToken = default) =>
+            Task.Run(() => connection.DescribeView(name), cancellationToken);
+
+        public Task<IndexDefinition> DescribeIndexAsync(string name, CancellationToken cancellationToken = default) =>
+            Task.Run(() => connection.DescribeIndex(name), cancellationToken);
+
+        public Task<DomainDefinition> DescribeDomainAsync(string name, CancellationToken cancellationToken = default) =>
+            Task.Run(() => connection.DescribeDomain(name), cancellationToken);
+
+        public Task<ExceptionDefinition> DescribeExceptionAsync(string name, CancellationToken cancellationToken = default) =>
+            Task.Run(() => connection.DescribeException(name), cancellationToken);
+
+        public Task<GeneratorDefinition> DescribeGeneratorAsync(string name, CancellationToken cancellationToken = default) =>
+            Task.Run(() => connection.DescribeGenerator(name), cancellationToken);
+
+        public Task<IDatabaseTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default) =>
+            Task.Run<IDatabaseTransaction>(() => new Transaction(connection.BeginTransaction()), cancellationToken);
+
         public void Dispose() => connection.Dispose();
+    }
+
+    // Wraps a native DatabaseTransaction, moving every call off the UI thread.
+    private sealed class Transaction(DatabaseTransaction transaction) : IDatabaseTransaction
+    {
+        public Task<QueryResultData> ExecuteAsync(
+            string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default) =>
+            Task.Run(() => transaction.Execute(sql, parameters?.ToList() ?? [], maxRows), cancellationToken);
+
+        public Task CommitAsync(CancellationToken cancellationToken = default) =>
+            Task.Run(transaction.Commit, cancellationToken);
+
+        public Task RollbackAsync(CancellationToken cancellationToken = default) =>
+            Task.Run(transaction.Rollback, cancellationToken);
+
+        public void Dispose() => transaction.Dispose();
     }
 }

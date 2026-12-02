@@ -30,6 +30,31 @@
             </TextBox>
         </DockPanel>
 
+        <!-- Edit bar: staged changes are only sent by Commit. -->
+        <DockPanel DockPanel.Dock="Top" Margin="8,0,8,6" LastChildFill="False">
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal"
+                        Visibility="{Binding IsEditable, Converter={StaticResource BoolToVisibility}}">
+                <Button Padding="10,2" Content="{x:Static res:Strings.TableData_AddRow}"
+                        ToolTip="{x:Static res:Strings.TableData_AddRowHint}"
+                        Command="{Binding AddNewRowCommand}" Click="OnAddRowClick" />
+                <Button Margin="6,0,0,0" Padding="10,2" Content="{x:Static res:Strings.TableData_DeleteRows}"
+                        ToolTip="{x:Static res:Strings.TableData_DeleteRowsHint}"
+                        Command="{Binding DeleteRowsCommand}" Click="OnDeleteRowsClick" />
+                <Separator Margin="8,2" Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" />
+                <Button Padding="10,2" FontWeight="SemiBold" Content="{x:Static res:Strings.TableData_Commit}"
+                        ToolTip="{x:Static res:Strings.TableData_CommitHint}"
+                        Command="{Binding CommitCommand}" Click="OnCommitClick" />
+                <Button Margin="6,0,0,0" Padding="10,2" Content="{x:Static res:Strings.TableData_Rollback}"
+                        ToolTip="{x:Static res:Strings.TableData_RollbackHint}"
+                        Command="{Binding RollbackCommand}" Click="OnRollbackClick" />
+                <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Foreground="Gray"
+                           Text="{x:Static res:Strings.TableData_EditHint}" />
+            </StackPanel>
+            <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Foreground="Gray"
+                       Text="{x:Static res:Strings.TableData_ReadOnly}"
+                       Visibility="{Binding IsEditable, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}" />
+        </DockPanel>
+
         <TextBlock DockPanel.Dock="Top" Margin="8,0,8,6" Foreground="Firebrick" TextWrapping="Wrap"
                    Text="{Binding ErrorMessage}"
                    Visibility="{Binding ErrorMessage, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
@@ -49,6 +74,8 @@
                   ItemsSource="{Binding Rows}"
                   AutoGenerateColumns="False"
                   IsReadOnly="True"
+                  CanUserAddRows="False"
+                  CanUserDeleteRows="False"
                   CanUserSortColumns="True"
                   CanUserReorderColumns="True"
                   EnableRowVirtualization="True"
@@ -61,6 +88,32 @@
                   SelectionUnit="CellOrRowHeader"
                   ClipboardCopyMode="IncludeHeader"
                   FontFamily="Segoe UI"
-                  Sorting="OnSorting" />
+                  Sorting="OnSorting"
+                  PreviewKeyDown="OnGridPreviewKeyDown"
+                  MouseDoubleClick="OnGridDoubleClick"
+                  PreviewMouseRightButtonDown="OnGridRightButtonDown">
+            <DataGrid.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="{x:Static res:Strings.TableData_EditValue}" InputGestureText="Ctrl+Enter" Click="OnEditValueClick" />
+                </ContextMenu>
+            </DataGrid.ContextMenu>
+            <!-- Staged state: yellow edited, green new, struck-through red deleted (later triggers win). -->
+            <DataGrid.RowStyle>
+                <Style TargetType="DataGridRow">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsDirty}" Value="True">
+                            <Setter Property="Background" Value="#FFF6D5" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsNew}" Value="True">
+                            <Setter Property="Background" Value="#E3F4E1" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsDeleted}" Value="True">
+                            <Setter Property="Background" Value="#FBE3E1" />
+                            <Setter Property="Foreground" Value="#A05050" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </DataGrid.RowStyle>
+        </DataGrid>
     </DockPanel>
 </UserControl>

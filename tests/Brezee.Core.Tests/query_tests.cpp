@@ -6,7 +6,9 @@
 
 #include <doctest.h>
 
+#include <algorithm>
 #include <memory>
+#include <string>
 
 using namespace brezee::core;
 
@@ -234,4 +236,78 @@ TEST_CASE("EXECUTE PROCEDURE returns its output row")
 
     REQUIRE(result.rows.size() == 1);
     CHECK(as<std::int64_t>(result.rows[0][0]) == 42);
+}
+
+TEST_CASE("binary BLOB parameters store arbitrary bytes of any length")
+{
+    TestDatabase db;
+    auto& c = *db.connection;
+    c.execute("create table files (id integer, data blob sub_type binary)");
+
+    // Every byte value, including zeros and invalid UTF-8, repeated past one segment and 64 KB.
+    std::string bytes;
+    for (int i = 0; i < 100 * 1024; ++i)
+        bytes.push_back(static_cast<char>(i % 256));
+    c.execute("insert into files values (1, ?)", {bytes});
+    c.execute("insert into files values (2, ?)", {std::string{}});
+    c.execute("insert into files values (3, ?)", {std::nullopt});
+
+    const auto result = c.execute("select data from files order by id");
+
+    REQUIRE(result.rows.size() == 3);
+    const auto& stored = as<Bytes>(result.rows[0][0]);
+    CHECK(stored.size() == bytes.size());
+    CHECK(std::equal(stored.begin(), stored.end(), bytes.begin(), [](std::uint8_t a, char b) { return a == static_cast<std::uint8_t>(b); }));
+    CHECK(as<Bytes>(result.rows[1][0]).empty());
+    CHECK(is_null(result.rows[2][0]));
+}
+
+TEST_CASE("text BLOB parameters take long UTF-8 text and convert it to the column's character set")
+{
+    TestDatabase db;
+    auto& c = *db.connection;
+    c.execute("create table notes (utf blob sub_type text character set utf8, latin blob sub_type text character set win1252)");
+
+    const std::string cafe = "Caf\xC3\xA9"; // "Café" in UTF-8
+    std::string long_text;
+    while (long_text.size() < 70 * 1024)
+        long_text += cafe + " au lait. ";
+    c.execute("insert into notes values (?, ?)", {long_text, cafe});
+
+    const auto result = c.execute("select utf, latin, octet_length(latin) from notes");
+
+    REQUIRE(result.rows.size() == 1);
+    CHECK(as<std::string>(result.rows[0][0]) == long_text);
+    CHECK(as<std::string>(result.rows[0][1]) == cafe);          // Read back as UTF-8...
+    CHECK(as<std::int64_t>(result.rows[0][2]) == 4);            // ...but stored as 4 WIN1252 bytes.
+}
+
+TEST_CASE("text parameters longer than a VARCHAR can hold are rejected, not cut off")
+{
+    TestDatabase db;
+    auto& c = *db.connection;
+    c.execute("create table t (name varchar(10))");
+
+    try
+    {
+        c.execute("insert into t values (?)", {std::string(40000, 'x')});
+        FAIL("expected brezee::core::Error");
+    }
+    catch (const Error& e)
+    {
+        CHECK(e.kind() == ErrorKind::InvalidArgument);
+    }
+}
+
+TEST_CASE("OCTETS string parameters are bytes, not text")
+{
+    TestDatabase db;
+    auto& c = *db.connection;
+    c.execute("create table ids (id char(4) character set octets)");
+
+    c.execute("insert into ids values (?)", {std::string("\x00\xFF\x80\x01", 4)});
+
+    const auto result = c.execute("select id from ids where id = ?", {std::string("\x00\xFF\x80\x01", 4)});
+    REQUIRE(result.rows.size() == 1);
+    CHECK(as<Bytes>(result.rows[0][0]) == Bytes{0x00, 0xFF, 0x80, 0x01});
 }

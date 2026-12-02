@@ -4,7 +4,9 @@
 
 #include <brezee/core/error.h>
 
+#include <algorithm>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <utility>
 
@@ -19,6 +21,9 @@ using Firebird::ThrowStatusWrapper;
 constexpr unsigned charset_octets = 1;
 constexpr unsigned charset_unicode_fss = 3;
 constexpr unsigned charset_utf8 = 4;
+
+// The most a VARCHAR message field can hold.
+constexpr std::size_t max_text_parameter_bytes = 32765;
 
 // Releases a reference-counted Firebird interface when it goes out of scope.
 template <typename T>
@@ -52,63 +57,6 @@ public:
 
 private:
     T* pointer_;
-};
-
-// A transaction that rolls back unless committed.
-class Transaction
-{
-public:
-    Transaction(ThrowStatusWrapper* status, Firebird::IAttachment* attachment)
-    {
-        auto* tpb = Client::get().util()->getXpbBuilder(status, Firebird::IXpbBuilder::TPB, nullptr, 0);
-        try
-        {
-            // Read committed with record versions: sees committed data, never waits on locks.
-            // Firebird 4+ upgrades this to read consistency by default.
-            tpb->insertTag(status, isc_tpb_write);
-            tpb->insertTag(status, isc_tpb_read_committed);
-            tpb->insertTag(status, isc_tpb_rec_version);
-            tpb->insertTag(status, isc_tpb_nowait);
-            transaction_ = attachment->startTransaction(status, tpb->getBufferLength(status), tpb->getBuffer(status));
-        }
-        catch (...)
-        {
-            tpb->dispose();
-            throw;
-        }
-        tpb->dispose();
-    }
-
-    ~Transaction()
-    {
-        if (!transaction_)
-            return;
-
-        // Rolling back after an error; a second failure here has nothing useful to report.
-        Status status;
-        try
-        {
-            transaction_->rollback(status.get());
-        }
-        catch (const FbException&)
-        {
-            transaction_->release();
-        }
-    }
-
-    Transaction(const Transaction&) = delete;
-    Transaction& operator=(const Transaction&) = delete;
-
-    Firebird::ITransaction* get() const noexcept { return transaction_; }
-
-    void commit(ThrowStatusWrapper* status)
-    {
-        transaction_->commit(status); // Releases the interface on success.
-        transaction_ = nullptr;
-    }
-
-private:
-    Firebird::ITransaction* transaction_ = nullptr;
 };
 
 // Bytes per character, used to show VARCHAR(n) in characters rather than bytes.
@@ -371,14 +319,50 @@ private:
     }
 };
 
-// Builds the input message: every parameter sent as UTF-8 text (or NULL), converted by Firebird.
+// Writes a parameter's bytes into a new blob and returns its id. Binary blobs get the bytes as
+// they are; text blobs are given UTF-8 and Firebird transliterates to the column's character set.
+ISC_QUAD write_blob(ThrowStatusWrapper* status, Firebird::IAttachment* attachment, Firebird::ITransaction* transaction,
+    const std::string& bytes, int sub_type, unsigned charset)
+{
+    // XPB builders are disposable rather than reference counted.
+    const auto dispose = [](Firebird::IXpbBuilder* builder) { builder->dispose(); };
+    std::unique_ptr<Firebird::IXpbBuilder, decltype(dispose)> bpb(nullptr, dispose);
+    if (sub_type == 1 && charset != charset_utf8 && charset != 0)
+    {
+        bpb.reset(Client::get().util()->getXpbBuilder(status, Firebird::IXpbBuilder::BPB, nullptr, 0));
+        bpb->insertInt(status, isc_bpb_source_type, 1);
+        bpb->insertInt(status, isc_bpb_source_interp, static_cast<int>(charset_utf8));
+        bpb->insertInt(status, isc_bpb_target_type, 1);
+        bpb->insertInt(status, isc_bpb_target_interp, static_cast<int>(charset));
+    }
+
+    ISC_QUAD id{};
+    Ref blob(attachment->createBlob(status, transaction, &id,
+        bpb.get() ? bpb->getBufferLength(status) : 0, bpb.get() ? bpb->getBuffer(status) : nullptr));
+
+    constexpr std::size_t max_segment = 32 * 1024;
+    for (std::size_t offset = 0; offset < bytes.size(); offset += max_segment)
+    {
+        const auto length = std::min(max_segment, bytes.size() - offset);
+        blob->putSegment(status, static_cast<unsigned>(length), bytes.data() + offset);
+    }
+
+    blob->close(status); // Releases the interface on success.
+    blob.release();
+    return id;
+}
+
+// Builds the input message: parameters sent as UTF-8 text (or NULL) and converted by Firebird,
+// except BLOB parameters, which are written into a blob first so they have no size limit and
+// binary data arrives unchanged.
 struct Input
 {
     Ref<IMessageMetadata> metadata;
     std::vector<unsigned char> buffer;
 };
 
-Input build_input(ThrowStatusWrapper* status, Firebird::IStatement* statement, const Parameters& parameters)
+Input build_input(ThrowStatusWrapper* status, Firebird::IAttachment* attachment, Firebird::ITransaction* transaction,
+    Firebird::IStatement* statement, const Parameters& parameters)
 {
     Ref original(statement->getInputMetadata(status));
     const unsigned count = original->getCount(status);
@@ -391,12 +375,20 @@ Input build_input(ThrowStatusWrapper* status, Firebird::IStatement* statement, c
     if (count == 0)
         return input;
 
+    std::vector<bool> is_blob(count);
     Ref builder(original->getBuilder(status));
     for (unsigned i = 0; i < count; ++i)
     {
+        is_blob[i] = original->getType(status, i) == SQL_BLOB;
+        if (is_blob[i])
+            continue; // Keeps its own type; the value is a blob id.
+
+        // OCTETS strings hold bytes, not text: send them unconverted, like binary blobs.
+        const auto type = original->getType(status, i);
+        const bool octets = (type == SQL_TEXT || type == SQL_VARYING) && original->getCharSet(status, i) == charset_octets;
         const auto length = parameters[i] ? parameters[i]->size() : 0;
         builder->setType(status, i, SQL_VARYING);
-        builder->setCharSet(status, i, charset_utf8);
+        builder->setCharSet(status, i, octets ? charset_octets : charset_utf8);
         builder->setLength(status, i, static_cast<unsigned>(std::max<std::size_t>(length, 1)));
         builder->setScale(status, i, 0);
         builder->setSubType(status, i, 0);
@@ -415,6 +407,19 @@ Input build_input(ThrowStatusWrapper* status, Firebird::IStatement* statement, c
 
         *null_flag = 0;
         auto* data = input.buffer.data() + input.metadata->getOffset(status, i);
+        if (is_blob[i])
+        {
+            const auto id = write_blob(status, attachment, transaction, *parameters[i],
+                original->getSubType(status, i), original->getCharSet(status, i));
+            std::memcpy(data, &id, sizeof(id));
+            continue;
+        }
+
+        if (parameters[i]->size() > max_text_parameter_bytes)
+            throw Error(ErrorKind::InvalidArgument, "Parameter " + std::to_string(i + 1) + " is "
+                + std::to_string(parameters[i]->size()) + " bytes long; text parameters are limited to "
+                + std::to_string(max_text_parameter_bytes) + " bytes.");
+
         const auto length = static_cast<unsigned short>(parameters[i]->size());
         std::memcpy(data, &length, sizeof(length));
         std::memcpy(data + sizeof(length), parameters[i]->data(), length);
@@ -443,7 +448,125 @@ std::vector<Column> describe(ThrowStatusWrapper* status, IMessageMetadata* origi
     return columns;
 }
 
+// Prepares, runs and reads one statement against an already-started transaction. Does not commit
+// or roll back. Lets FbException propagate; callers convert it to Error.
+QueryResult execute_prepared(ThrowStatusWrapper* status, Firebird::IAttachment* attachment,
+    Firebird::ITransaction* transaction, std::string_view sql, const Parameters& parameters, const QueryOptions& options)
+{
+    Ref statement(attachment->prepare(status, transaction, static_cast<unsigned>(sql.size()), sql.data(),
+        SQL_DIALECT_V6, Firebird::IStatement::PREPARE_PREFETCH_METADATA));
+
+    auto input = build_input(status, attachment, transaction, statement.get(), parameters);
+    Ref original(statement->getOutputMetadata(status));
+
+    QueryResult result;
+    result.columns = describe(status, original.get());
+
+    Ref reading(reading_metadata(status, original.get()));
+    std::vector<unsigned char> message(reading->getMessageLength(status));
+
+    // INT128 and DECFLOAT arrive as text (see reading_metadata) but are exact numbers.
+    std::vector<bool> exact_as_text;
+    for (unsigned i = 0; i < result.columns.size(); ++i)
+    {
+        const auto type = original->getType(status, i);
+        exact_as_text.push_back(type == SQL_INT128 || type == SQL_DEC16 || type == SQL_DEC34);
+    }
+
+    const Reader reader{status, attachment, transaction, reading.get(), options};
+    const auto read_row = [&] {
+        std::vector<Value> row;
+        row.reserve(result.columns.size());
+        for (unsigned i = 0; i < result.columns.size(); ++i)
+            row.push_back(reader.read(message.data(), i, exact_as_text[i]));
+        return row;
+    };
+
+    const unsigned type = statement->getType(status);
+    if (type == isc_info_sql_stmt_select || type == isc_info_sql_stmt_select_for_upd)
+    {
+        Ref cursor(statement->openCursor(status, transaction, input.metadata.get(),
+            input.buffer.empty() ? nullptr : input.buffer.data(), reading.get(), 0));
+
+        while (cursor->fetchNext(status, message.data()) == Firebird::IStatus::RESULT_OK)
+        {
+            if (options.max_rows && result.rows.size() >= *options.max_rows)
+            {
+                result.truncated = true;
+                break;
+            }
+            result.rows.push_back(read_row());
+        }
+
+        cursor->close(status); // Releases the interface on success.
+        cursor.release();
+    }
+    else
+    {
+        // DDL, DML, or EXECUTE PROCEDURE (which returns at most one row).
+        statement->execute(status, transaction, input.metadata.get(),
+            input.buffer.empty() ? nullptr : input.buffer.data(), reading.get(),
+            message.empty() ? nullptr : message.data());
+        if (!result.columns.empty())
+            result.rows.push_back(read_row());
+    }
+
+    statement->free(status); // Releases the interface on success.
+    statement.release();
+    return result;
+}
+
 } // namespace
+
+Transaction::Transaction(ThrowStatusWrapper* status, Firebird::IAttachment* attachment)
+{
+    auto* tpb = Client::get().util()->getXpbBuilder(status, Firebird::IXpbBuilder::TPB, nullptr, 0);
+    try
+    {
+        // Read committed with record versions: sees committed data, never waits on locks.
+        // Firebird 4+ upgrades this to read consistency by default.
+        tpb->insertTag(status, isc_tpb_write);
+        tpb->insertTag(status, isc_tpb_read_committed);
+        tpb->insertTag(status, isc_tpb_rec_version);
+        tpb->insertTag(status, isc_tpb_nowait);
+        transaction_ = attachment->startTransaction(status, tpb->getBufferLength(status), tpb->getBuffer(status));
+    }
+    catch (...)
+    {
+        tpb->dispose();
+        throw;
+    }
+    tpb->dispose();
+}
+
+Transaction::~Transaction()
+{
+    if (!transaction_)
+        return;
+
+    // Rolling back after an error; a second failure here has nothing useful to report.
+    Status status;
+    try
+    {
+        transaction_->rollback(status.get());
+    }
+    catch (const FbException&)
+    {
+        transaction_->release();
+    }
+}
+
+void Transaction::commit(ThrowStatusWrapper* status)
+{
+    transaction_->commit(status); // Releases the interface on success.
+    transaction_ = nullptr;
+}
+
+void Transaction::rollback(ThrowStatusWrapper* status)
+{
+    transaction_->rollback(status); // Releases the interface on success.
+    transaction_ = nullptr;
+}
 
 QueryResult run_statement(Firebird::IAttachment* attachment, std::string_view sql,
     const Parameters& parameters, const QueryOptions& options)
@@ -454,69 +577,24 @@ QueryResult run_statement(Firebird::IAttachment* attachment, std::string_view sq
     try
     {
         Transaction transaction(status, attachment);
-
-        Ref statement(attachment->prepare(status, transaction.get(), static_cast<unsigned>(sql.size()), sql.data(),
-            SQL_DIALECT_V6, Firebird::IStatement::PREPARE_PREFETCH_METADATA));
-
-        auto input = build_input(status, statement.get(), parameters);
-        Ref original(statement->getOutputMetadata(status));
-
-        QueryResult result;
-        result.columns = describe(status, original.get());
-
-        Ref reading(reading_metadata(status, original.get()));
-        std::vector<unsigned char> message(reading->getMessageLength(status));
-
-        // INT128 and DECFLOAT arrive as text (see reading_metadata) but are exact numbers.
-        std::vector<bool> exact_as_text;
-        for (unsigned i = 0; i < result.columns.size(); ++i)
-        {
-            const auto type = original->getType(status, i);
-            exact_as_text.push_back(type == SQL_INT128 || type == SQL_DEC16 || type == SQL_DEC34);
-        }
-
-        const Reader reader{status, attachment, transaction.get(), reading.get(), options};
-        const auto read_row = [&] {
-            std::vector<Value> row;
-            row.reserve(result.columns.size());
-            for (unsigned i = 0; i < result.columns.size(); ++i)
-                row.push_back(reader.read(message.data(), i, exact_as_text[i]));
-            return row;
-        };
-
-        const unsigned type = statement->getType(status);
-        if (type == isc_info_sql_stmt_select || type == isc_info_sql_stmt_select_for_upd)
-        {
-            Ref cursor(statement->openCursor(status, transaction.get(), input.metadata.get(),
-                input.buffer.empty() ? nullptr : input.buffer.data(), reading.get(), 0));
-
-            while (cursor->fetchNext(status, message.data()) == Firebird::IStatus::RESULT_OK)
-            {
-                if (options.max_rows && result.rows.size() >= *options.max_rows)
-                {
-                    result.truncated = true;
-                    break;
-                }
-                result.rows.push_back(read_row());
-            }
-
-            cursor->close(status); // Releases the interface on success.
-            cursor.release();
-        }
-        else
-        {
-            // DDL, DML, or EXECUTE PROCEDURE (which returns at most one row).
-            statement->execute(status, transaction.get(), input.metadata.get(),
-                input.buffer.empty() ? nullptr : input.buffer.data(), reading.get(),
-                message.empty() ? nullptr : message.data());
-            if (!result.columns.empty())
-                result.rows.push_back(read_row());
-        }
-
-        statement->free(status); // Releases the interface on success.
-        statement.release();
+        auto result = execute_prepared(status, attachment, transaction.get(), sql, parameters, options);
         transaction.commit(status);
         return result;
+    }
+    catch (const FbException& e)
+    {
+        throw_error(e, ErrorKind::Database, "Statement failed");
+    }
+}
+
+QueryResult run_statement(Firebird::IAttachment* attachment, Firebird::ITransaction* transaction,
+    std::string_view sql, const Parameters& parameters, const QueryOptions& options)
+{
+    Status status_holder;
+
+    try
+    {
+        return execute_prepared(status_holder.get(), attachment, transaction, sql, parameters, options);
     }
     catch (const FbException& e)
     {

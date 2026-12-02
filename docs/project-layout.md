@@ -1,0 +1,113 @@
+# Project layout
+
+Where everything lives. For how the parts work together, see [architecture.md](architecture.md).
+
+```
+Brezee/
+├── Brezee.sln                      Solution: 3 products + 2 test projects, x64 only
+├── global.json                     Pins the .NET SDK
+├── roadmap.md                      What's done and what's next, phase by phase
+├── docs/                           You are here
+├── eng/                            Build and test tooling
+│   ├── Brezee.Cpp.props            Shared C++ settings (C++20, /W4, warnings as errors)
+│   ├── Firebird.props              Pinned Firebird kit version, URL, SHA-256, shipped runtime files
+│   ├── Firebird.targets            Downloads and verifies the kit on first build
+│   ├── build.cmd                   Finds Visual Studio and builds the solution from any shell
+│   ├── run-tests.ps1               Runs both test suites against an existing build
+│   └── start-test-server.ps1       Starts a Firebird server from the kit (network tests)
+├── .github/workflows/build.yml     CI: build Debug + Release, run tests, upload the app
+├── third_party/firebird/<ver>/     Downloaded Firebird kit (not checked in)
+│
+├── src/
+│   ├── Brezee.Core/                Native C++20 static library: all database logic
+│   ├── Brezee.Bridge/              C++/CLI DLL: .NET wrapper around the core
+│   └── Brezee.App/                 WPF application (Brezee.exe)
+│
+└── tests/
+    ├── Brezee.Core.Tests/          doctest executable for the core
+    └── Brezee.App.Tests/           xUnit v3 executable for the app and bridge
+```
+
+Build output goes to `x64/<Configuration>/` for the C++ projects and to
+`src/Brezee.App/bin/x64/<Configuration>/net10.0-windows/` for the app (with the bridge, the core's
+dependencies and the Firebird runtime copied next to `Brezee.exe`).
+
+## src/Brezee.Core
+
+```
+Brezee.Core/
+├── include/brezee/core/            Public API: the only headers the bridge may include
+│   ├── connection.h                ConnectionParameters, Connection, Transaction, DatabaseInfo
+│   ├── query.h                     Value, ColumnKind, Column, QueryResult, QueryOptions, Parameters
+│   ├── metadata.h                  ObjectType, DatabaseObject, list_objects, get_primary_key_columns
+│   ├── runtime.h                   initialize()
+│   ├── error.h                     Error, ErrorKind
+│   ├── log.h                       LogLevel, set_log_sink, log
+│   └── version.h                   version()
+└── src/
+    ├── connection.cpp              Attach/create, DPB building, Connection and Transaction
+    ├── metadata.cpp                System-table queries behind the explorer
+    ├── runtime.cpp                 Loads the client library
+    ├── log.cpp, version.cpp
+    └── firebird/                   The only code that includes Firebird's headers
+        ├── client.h/.cpp           Loads fbclient.dll, holds IMaster/IUtil/IProvider
+        └── statement.h/.cpp        Prepare, bind "?" parameters, execute, fetch and convert rows
+```
+
+## src/Brezee.Bridge
+
+```
+Brezee.Bridge/
+├── CoreRuntime.h/.cpp              Initialize/Shutdown, forwards core log messages to a delegate
+├── CoreInfo.h/.cpp                 Core version
+├── DatabaseConnection.h/.cpp       ConnectionSettings, DatabaseDetails, DatabaseObjectInfo, DatabaseConnection
+├── DatabaseTransaction.h/.cpp      DatabaseTransaction
+├── QueryResultData.h               ResultColumnKind, ResultColumn, QueryResultData
+├── QueryResultConversion.h/.cpp    Core QueryResult -> QueryResultData (value by value)
+├── CoreException.h                 CoreException, CoreErrorKind
+├── CoreErrors.h                    ToManagedException(std::exception)
+└── Interop.h                       UTF-8 <-> System::String
+```
+
+## src/Brezee.App
+
+```
+Brezee.App/
+├── App.xaml/.cs                    Startup/shutdown, dependency injection, logging setup
+├── MainWindow.xaml/.cs             Menu, docking manager, key bindings from the command registry
+├── Commands/                       AppCommand, CommandRegistry (menus/toolbars/shortcuts)
+├── Connections/                    Everything about open and remembered databases
+│   ├── IDatabaseSession.cs         IDatabaseSession, IDatabaseTransaction, IDatabaseConnector
+│   ├── FirebirdConnector.cs        The real implementation over the bridge (Task.Run per call)
+│   ├── ConnectionManager.cs        ActiveConnection, ConnectionManager (all open sessions)
+│   ├── ConnectionCoordinator.cs    Connect workflows (new, saved, recent)
+│   ├── SavedConnection(s).cs       Saved connections list
+│   ├── RecentConnections.cs        Recently used list
+│   ├── ConnectionStore.cs, JsonListFile.cs   JSON files under %APPDATA%\Brezee
+│   ├── CredentialProtector.cs      DPAPI password encryption
+│   └── DatabaseNames.cs            Display names for databases
+├── Diagnostics/                    ErrorHandler, LogFiles, CoreLogForwarder, OutputPanelLoggerProvider
+├── Features/                       One folder per feature: view + view model + helpers
+│   ├── BlobEditor/                 Value viewer/editor dialog: BlobContent (image detection, hex dump)
+│   ├── Connect/                    Connect dialog (+ shared converters)
+│   ├── Explorer/                   Database tree: DatabaseNode, ObjectFolderNode, ObjectNode
+│   ├── TableData/                  Table grid: TableQuery, TableRow, TableEdit, ValueFormatter, ValueParser
+│   ├── Output/                     Log panel
+│   └── Welcome/                    Start page
+├── Resources/Strings.resx          Every UI string
+└── Shell/                          ShellViewModel, pane base classes, dialogs, pane templates
+```
+
+## tests
+
+```
+tests/
+├── Brezee.Core.Tests/
+│   ├── main.cpp                    doctest entry point
+│   ├── test_support.h              initialize_core(), TempDatabase (temp .fdb, deleted afterwards)
+│   └── *_tests.cpp                 One file per core area (connection, query, metadata, transaction, …)
+└── Brezee.App.Tests/
+    ├── Support/Fakes.cs            FakeSession, FakeTransaction, FakeConnector, FakeDialogService, …
+    ├── Commands/, Connections/, Diagnostics/, Features/, Shell/   Mirrors src/Brezee.App
+    └── *DatabaseTests.cs           Go through the real bridge + embedded engine
+```

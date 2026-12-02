@@ -1,4 +1,4 @@
-using Brezee.Bridge;
+﻿using Brezee.Bridge;
 
 namespace Brezee.App.Connections;
 
@@ -13,10 +13,49 @@ public interface IDatabaseSession : IDisposable
     Task<IReadOnlyList<DatabaseObjectInfo>> ListObjectsAsync(
         DatabaseObjectType type, bool includeSystem = false, CancellationToken cancellationToken = default);
 
-    // Runs one SQL statement without blocking the UI (see DatabaseConnection.Execute).
+    // Runs one SQL statement without blocking the UI (see DatabaseConnection.Execute). Parameters
+    // are strings (converted by Firebird), byte arrays (BLOB/OCTETS values) or null.
     // Throws CoreException when Firebird rejects it.
     Task<QueryResultData> ExecuteAsync(
-        string sql, IReadOnlyList<string?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default);
+        string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default);
+
+    // Column names of a table's primary key, in key order; empty if it has none. Throws
+    // CoreException on failure.
+    Task<IReadOnlyList<string>> GetPrimaryKeyColumnsAsync(string table, CancellationToken cancellationToken = default);
+
+    // Each reads one object's definition without blocking the UI. Throws CoreException if there
+    // is no such object.
+    Task<TableDefinition> DescribeTableAsync(string name, CancellationToken cancellationToken = default);
+
+    Task<ViewDefinition> DescribeViewAsync(string name, CancellationToken cancellationToken = default);
+
+    Task<IndexDefinition> DescribeIndexAsync(string name, CancellationToken cancellationToken = default);
+
+    Task<DomainDefinition> DescribeDomainAsync(string name, CancellationToken cancellationToken = default);
+
+    Task<ExceptionDefinition> DescribeExceptionAsync(string name, CancellationToken cancellationToken = default);
+
+    Task<GeneratorDefinition> DescribeGeneratorAsync(string name, CancellationToken cancellationToken = default);
+
+    // Begins a multi-statement transaction without blocking the UI. Throws CoreException on
+    // failure to start.
+    Task<IDatabaseTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default);
+}
+
+// A multi-statement transaction, from IDatabaseSession.BeginTransactionAsync. Held open until you
+// call CommitAsync or RollbackAsync; disposing without either rolls everything back.
+public interface IDatabaseTransaction : IDisposable
+{
+    // Runs one SQL statement within this transaction without blocking the UI; nothing is
+    // committed. Throws CoreException when Firebird rejects it.
+    Task<QueryResultData> ExecuteAsync(
+        string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default);
+
+    // Commits everything run so far. Throws CoreException on failure.
+    Task CommitAsync(CancellationToken cancellationToken = default);
+
+    // Discards everything run so far. Throws CoreException on failure.
+    Task RollbackAsync(CancellationToken cancellationToken = default);
 }
 
 // Opens database sessions. Abstracted so view models can be tested without a Firebird server.

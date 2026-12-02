@@ -42,6 +42,43 @@ struct DatabaseInfo
 // database for a local connection.
 [[nodiscard]] std::string connection_string(const ConnectionParameters& parameters);
 
+// A multi-statement transaction, held open until commit() or rollback() - unlike
+// Connection::execute, nothing run through it is visible to other connections, or persisted, until
+// commit() succeeds. Destroying it without either rolls everything back.
+// The Connection it came from must stay open for as long as the transaction is. Safe to use from
+// any thread, one call at a time; calls on the Connection and its transactions serialize with
+// each other.
+class Transaction
+{
+public:
+    ~Transaction();
+
+    Transaction(const Transaction&) = delete;
+    Transaction& operator=(const Transaction&) = delete;
+
+    // Runs one statement within this transaction; nothing is committed. "?" placeholders take the
+    // parameters in order, as text (null for NULL). Throws Error(Database) if Firebird rejects the
+    // statement, Error(InvalidArgument) if the parameter count does not match or the transaction
+    // has already been committed or rolled back.
+    QueryResult execute(std::string_view sql, const Parameters& parameters = {}, const QueryOptions& options = {});
+
+    // Commits everything run so far. Throws Error(Database) on failure, Error(InvalidArgument) if
+    // already committed or rolled back.
+    void commit();
+
+    // Discards everything run so far. Throws Error(Database) on failure, Error(InvalidArgument) if
+    // already committed or rolled back.
+    void rollback();
+
+private:
+    friend class Connection;
+
+    struct Impl;
+    explicit Transaction(std::unique_ptr<Impl> impl);
+
+    std::unique_ptr<Impl> impl_;
+};
+
 // An attachment to a Firebird database. Not copyable; closes itself when destroyed.
 // Safe to use from any thread, one call at a time.
 class Connection
@@ -69,6 +106,11 @@ public:
     // Throws Error(Database) if Firebird rejects the statement, Error(InvalidArgument) if the
     // parameter count does not match.
     QueryResult execute(std::string_view sql, const Parameters& parameters = {}, const QueryOptions& options = {});
+
+    // Begins a multi-statement transaction: run statements with Transaction::execute, then
+    // commit() or roll it back explicitly (destroying it without either rolls back).
+    // Throws Error(Database) on failure to start.
+    [[nodiscard]] std::unique_ptr<Transaction> begin_transaction();
 
     // Detaches from the database. Throws Error(Database) if Firebird reports a problem.
     // Does nothing if already closed.

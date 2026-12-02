@@ -1,12 +1,15 @@
 #pragma once
 
 #include "QueryResultData.h"
+#include "SchemaDefinitions.h"
 
 namespace brezee::core {
 class Connection;
 }
 
 namespace Brezee::Bridge {
+
+ref class DatabaseTransaction;
 
 // Where and how to connect. Mirrors brezee::core::ConnectionParameters.
 public ref class ConnectionSettings
@@ -98,9 +101,25 @@ public:
     System::Collections::Generic::IReadOnlyList<DatabaseObjectInfo^>^ ListObjects(DatabaseObjectType type, bool includeSystem);
 
     // Runs one SQL statement in its own transaction (committed on success). "?" placeholders take
-    // the parameters in order, as text (null for NULL). maxRows limits how many rows are read
-    // (0 = all); QueryResultData.Truncated tells whether more were available.
-    QueryResultData^ Execute(System::String^ sql, System::Collections::Generic::IList<System::String^>^ parameters, int maxRows);
+    // the parameters in order: strings as text, byte arrays as raw bytes (BLOB and OCTETS
+    // parameters), null for NULL. maxRows limits how many rows are read (0 = all);
+    // QueryResultData.Truncated tells whether more were available.
+    QueryResultData^ Execute(System::String^ sql, System::Collections::Generic::IList<System::Object^>^ parameters, int maxRows);
+
+    // Column names of a table's (or view's) primary key, in key order; empty if it has none.
+    System::Collections::Generic::IReadOnlyList<System::String^>^ GetPrimaryKeyColumns(System::String^ table);
+
+    // Each reads one object's definition; throws CoreException if there is no such object.
+    TableDefinition^ DescribeTable(System::String^ name);
+    ViewDefinition^ DescribeView(System::String^ name);
+    IndexDefinition^ DescribeIndex(System::String^ name);
+    DomainDefinition^ DescribeDomain(System::String^ name);
+    ExceptionDefinition^ DescribeException(System::String^ name);
+    GeneratorDefinition^ DescribeGenerator(System::String^ name);
+
+    // Begins a multi-statement transaction: run statements with DatabaseTransaction.Execute, then
+    // Commit or Rollback explicitly - unlike Execute, nothing is committed until you say so.
+    DatabaseTransaction^ BeginTransaction();
 
     // Disconnects, reporting errors as CoreException.
     void Close();

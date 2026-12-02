@@ -9,11 +9,12 @@ namespace Brezee.App.Tests.Features.TableData;
 public class TableDataViewModelTests
 {
     private readonly FakeSession _session = new();
+    private readonly FakeDialogService _dialogs = new();
     private readonly TableDataViewModel _table;
 
     public TableDataViewModelTests()
     {
-        _table = new TableDataViewModel(new ActiveConnection(_session, null), "employee.fdb", "CUSTOMERS");
+        _table = new TableDataViewModel(new ActiveConnection(_session, null), "employee.fdb", "CUSTOMERS", _dialogs);
     }
 
     // Serves `total` rows of (ID) through the ROWS clause, like Firebird would.
@@ -126,5 +127,200 @@ public class TableDataViewModelTests
         await _table.RefreshCommand.ExecuteAsync(null);
 
         Assert.Same(columns, _table.Columns); // So the grid keeps its column widths.
+    }
+
+    // Serves a small CUSTOMERS(ID, NAME) table keyed on ID.
+    private void ServeCustomers()
+    {
+        _session.PrimaryKeys["CUSTOMERS"] = ["ID"];
+        _session.Query = (_, _) => new QueryResultData
+        {
+            Columns =
+            [
+                new ResultColumn { Name = "ID", TypeName = "INTEGER", Kind = ResultColumnKind.Integer },
+                new ResultColumn { Name = "NAME", TypeName = "VARCHAR(40)", Kind = ResultColumnKind.Text, IsNullable = true },
+            ],
+            Rows = [[1L, "Ann"], [2L, "Bo"], [3L, "Cy"]],
+            Truncated = false,
+        };
+    }
+
+    [Fact]
+    public async Task TableWithoutPrimaryKey_IsReadOnly()
+    {
+        ServeRows(3);
+
+        await _table.LoadAsync();
+
+        Assert.False(_table.IsEditable);
+        Assert.False(_table.AddNewRowCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task TableWithPrimaryKey_IsEditable()
+    {
+        ServeCustomers();
+
+        await _table.LoadAsync();
+
+        Assert.True(_table.IsEditable);
+        Assert.True(_table.IsColumnEditable(1));
+        Assert.Equal(["ID"], _table.PrimaryKey);
+    }
+
+    [Fact]
+    public async Task EditingACell_StagesAChange_AndBlocksReloading()
+    {
+        ServeCustomers();
+        await _table.LoadAsync();
+
+        _table.Rows[1][1] = "Bob";
+
+        Assert.Equal(1, _table.PendingChanges);
+        Assert.True(_table.CommitCommand.CanExecute(null));
+        Assert.False(_table.RefreshCommand.CanExecute(null));
+        Assert.False(_table.SortByCommand.CanExecute("NAME"));
+        Assert.Contains("1 unsaved", _table.StatusText);
+    }
+
+    [Fact]
+    public async Task Commit_SendsDeletesUpdatesThenInserts_InOneTransaction_ThenReloads()
+    {
+        ServeCustomers();
+        await _table.LoadAsync();
+        _table.Rows[1][1] = "Bob";
+        _table.DeleteRowsCommand.Execute(new List<TableRow> { _table.Rows[2] });
+        _table.AddRow()[1] = "Di";
+        var loadsBefore = _session.ExecutedSql.Count;
+
+        await _table.CommitCommand.ExecuteAsync(null);
+
+        var transaction = Assert.IsType<FakeTransaction>(_session.LastTransaction);
+        Assert.Equal(
+        [
+            "delete from \"CUSTOMERS\" where \"ID\" = ?",
+            "update \"CUSTOMERS\" set \"NAME\" = ? where \"ID\" = ?",
+            "insert into \"CUSTOMERS\" (\"NAME\") values (?)",
+        ], transaction.ExecutedSql);
+        Assert.Equal(["3"], transaction.ExecutedParameters[0]);
+        Assert.Equal(["Bob", "2"], transaction.ExecutedParameters[1]);
+        Assert.True(transaction.Committed);
+        Assert.Equal(1, transaction.DisposeCount);
+
+        Assert.Equal(loadsBefore + 1, _session.ExecutedSql.Count); // Reloaded.
+        Assert.Equal(0, _table.PendingChanges);
+        Assert.Equal(3, _table.Rows.Count);
+    }
+
+    [Fact]
+    public async Task FailedCommit_ShowsTheError_RollsBack_AndKeepsTheStagedEdits()
+    {
+        ServeCustomers();
+        await _table.LoadAsync();
+        _table.Rows[0][1] = "Anna";
+        _table.AddRow();
+        // Fails inside the transaction, as a NOT NULL violation would.
+        _session.TransactionFailure = new CoreException("validation error for column NAME", CoreErrorKind.Database);
+
+        await _table.CommitCommand.ExecuteAsync(null);
+
+        var transaction = Assert.IsType<FakeTransaction>(_session.LastTransaction);
+        Assert.False(transaction.Committed);
+        Assert.Equal(1, transaction.DisposeCount); // Disposing uncommitted rolls back.
+        Assert.Equal("validation error for column NAME", _table.ErrorMessage);
+        Assert.Equal(2, _table.PendingChanges);
+        Assert.Equal("Anna", _table.Rows[0][1]);
+        Assert.False(_table.IsLoading);
+    }
+
+    [Fact]
+    public async Task Rollback_DiscardsEditsDeletesAndNewRows()
+    {
+        ServeCustomers();
+        await _table.LoadAsync();
+        _table.Rows[0][1] = "Annie";
+        _table.DeleteRowsCommand.Execute(new List<TableRow> { _table.Rows[1] });
+        _table.AddRow();
+
+        _table.RollbackCommand.Execute(null);
+
+        Assert.Equal(3, _table.Rows.Count);
+        Assert.Equal("Ann", _table.Rows[0][1]);
+        Assert.False(_table.Rows[1].IsDeleted);
+        Assert.Equal(0, _table.PendingChanges);
+        Assert.True(_table.RefreshCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task DeletingANewRow_JustRemovesIt()
+    {
+        ServeCustomers();
+        await _table.LoadAsync();
+        var added = _table.AddRow();
+
+        _table.DeleteRowsCommand.Execute(new List<TableRow> { added });
+
+        Assert.DoesNotContain(added, _table.Rows);
+        Assert.Equal(0, _table.PendingChanges);
+    }
+
+    [Fact]
+    public async Task EditValue_StagesWhatTheEditorReturns()
+    {
+        ServeCustomers();
+        await _table.LoadAsync();
+        _dialogs.BlobEditor = editor =>
+        {
+            Assert.True(editor.IsEditable);
+            editor.Text = "Annabel";
+            return true;
+        };
+
+        _table.EditValue(_table.Rows[0], 1);
+
+        Assert.Equal("Annabel", _table.Rows[0][1]);
+        Assert.Equal(1, _table.PendingChanges);
+    }
+
+    [Fact]
+    public async Task EditValue_Cancelled_ChangesNothing()
+    {
+        ServeCustomers();
+        await _table.LoadAsync();
+        _dialogs.BlobEditor = editor =>
+        {
+            editor.Text = "Annabel";
+            return false;
+        };
+
+        _table.EditValue(_table.Rows[0], 1);
+
+        Assert.Equal("Ann", _table.Rows[0][1]);
+        Assert.Equal(0, _table.PendingChanges);
+    }
+
+    [Fact]
+    public async Task EditValue_OnAReadOnlyTable_OnlyViews()
+    {
+        ServeRows(1);
+        await _table.LoadAsync();
+
+        _table.EditValue(_table.Rows[0], 0);
+
+        Assert.True(Assert.Single(_dialogs.BlobEditorsShown).IsReadOnly);
+    }
+
+    [Fact]
+    public async Task DeletingTwice_KeepsTheRow()
+    {
+        ServeCustomers();
+        await _table.LoadAsync();
+        var rows = new List<TableRow> { _table.Rows[0] };
+
+        _table.DeleteRowsCommand.Execute(rows);
+        _table.DeleteRowsCommand.Execute(rows);
+
+        Assert.False(_table.Rows[0].IsDeleted);
+        Assert.Equal(0, _table.PendingChanges);
     }
 }

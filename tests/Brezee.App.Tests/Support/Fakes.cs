@@ -1,5 +1,6 @@
-using System.IO;
+﻿using System.IO;
 using Brezee.App.Connections;
+using Brezee.App.Features.BlobEditor;
 using Brezee.App.Shell;
 using Brezee.Bridge;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -50,15 +51,75 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
 
     public List<string> ExecutedSql { get; } = [];
 
+    // The parameters each ExecutedSql statement ran with.
+    public List<IReadOnlyList<object?>> ExecutedParameters { get; } = [];
+
     public Task<QueryResultData> ExecuteAsync(
-        string sql, IReadOnlyList<string?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default)
+        string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default)
     {
         ExecutedSql.Add(sql);
+        ExecutedParameters.Add(parameters ?? []);
         if (QueryFailure is not null)
             return Task.FromException<QueryResultData>(QueryFailure);
 
         return Task.FromResult(Query?.Invoke(sql, maxRows)
             ?? new QueryResultData { Columns = [], Rows = [], Truncated = false });
+    }
+
+    // Primary key columns served by GetPrimaryKeyColumnsAsync, per table. Tables not listed report none.
+    public Dictionary<string, List<string>> PrimaryKeys { get; } = [];
+
+    public Task<IReadOnlyList<string>> GetPrimaryKeyColumnsAsync(string table, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<string>>(PrimaryKeys.TryGetValue(table, out var columns) ? columns : []);
+
+    // Definitions served by the Describe*Async methods, by object name. Unknown names fail like
+    // the core does, with a CoreException.
+    public Dictionary<string, object> Definitions { get; } = [];
+
+    public int DescribeCalls { get; private set; }
+
+    public Task<TableDefinition> DescribeTableAsync(string name, CancellationToken cancellationToken = default) =>
+        Describe<TableDefinition>(name, "Table");
+
+    public Task<ViewDefinition> DescribeViewAsync(string name, CancellationToken cancellationToken = default) =>
+        Describe<ViewDefinition>(name, "View");
+
+    public Task<IndexDefinition> DescribeIndexAsync(string name, CancellationToken cancellationToken = default) =>
+        Describe<IndexDefinition>(name, "Index");
+
+    public Task<DomainDefinition> DescribeDomainAsync(string name, CancellationToken cancellationToken = default) =>
+        Describe<DomainDefinition>(name, "Domain");
+
+    public Task<ExceptionDefinition> DescribeExceptionAsync(string name, CancellationToken cancellationToken = default) =>
+        Describe<ExceptionDefinition>(name, "Exception");
+
+    public Task<GeneratorDefinition> DescribeGeneratorAsync(string name, CancellationToken cancellationToken = default) =>
+        Describe<GeneratorDefinition>(name, "Sequence");
+
+    private Task<T> Describe<T>(string name, string kind)
+    {
+        DescribeCalls++;
+        return Definitions.TryGetValue(name, out var definition) && definition is T typed
+            ? Task.FromResult(typed)
+            : Task.FromException<T>(new CoreException($"{kind} \"{name}\" does not exist.", CoreErrorKind.Database));
+    }
+
+    // The transaction BeginTransactionAsync last returned, so tests can inspect what happened to it.
+    public FakeTransaction? LastTransaction { get; private set; }
+
+    // When set, statements run in the transactions BeginTransactionAsync hands out fail with this.
+    public Exception? TransactionFailure { get; set; }
+
+    // When set, BeginTransactionAsync fails with this instead of returning a transaction.
+    public Exception? BeginTransactionFailure { get; set; }
+
+    public Task<IDatabaseTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
+    {
+        if (BeginTransactionFailure is not null)
+            return Task.FromException<IDatabaseTransaction>(BeginTransactionFailure);
+
+        LastTransaction = new FakeTransaction { QueryFailure = TransactionFailure };
+        return Task.FromResult<IDatabaseTransaction>(LastTransaction);
     }
 
     public FakeSession WithObjects(DatabaseObjectType type, params string[] names)
@@ -80,6 +141,53 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
         if (ThrowOnDispose)
             throw new CoreException("Connection lost", CoreErrorKind.Connection);
     }
+}
+
+// A transaction FakeSession.BeginTransactionAsync hands out; tracks what happened to it.
+public sealed class FakeTransaction : IDatabaseTransaction
+{
+    // What ExecuteAsync returns: computed from the SQL, so tests can shape results per statement.
+    public Func<string, int, QueryResultData>? Query { get; set; }
+
+    // When set, ExecuteAsync fails with this.
+    public Exception? QueryFailure { get; set; }
+
+    public List<string> ExecutedSql { get; } = [];
+
+    // The parameters each ExecutedSql statement ran with.
+    public List<IReadOnlyList<object?>> ExecutedParameters { get; } = [];
+
+    public bool Committed { get; private set; }
+
+    public bool RolledBack { get; private set; }
+
+    public int DisposeCount { get; private set; }
+
+    public Task<QueryResultData> ExecuteAsync(
+        string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default)
+    {
+        ExecutedSql.Add(sql);
+        ExecutedParameters.Add(parameters ?? []);
+        if (QueryFailure is not null)
+            return Task.FromException<QueryResultData>(QueryFailure);
+
+        return Task.FromResult(Query?.Invoke(sql, maxRows)
+            ?? new QueryResultData { Columns = [], Rows = [], Truncated = false });
+    }
+
+    public Task CommitAsync(CancellationToken cancellationToken = default)
+    {
+        Committed = true;
+        return Task.CompletedTask;
+    }
+
+    public Task RollbackAsync(CancellationToken cancellationToken = default)
+    {
+        RolledBack = true;
+        return Task.CompletedTask;
+    }
+
+    public void Dispose() => DisposeCount++;
 }
 
 // Succeeds with a FakeSession, or fails with the configured exception.
@@ -116,6 +224,37 @@ public sealed class FakeDialogService : IDialogService
         ConnectDialogPrefillIsSaved.Add(prefillIsSaved);
         return ConnectResult;
     }
+
+    // What Confirm answers.
+    public bool ConfirmAnswer { get; set; }
+
+    public List<string> ConfirmMessages { get; } = [];
+
+    public bool Confirm(string title, string message)
+    {
+        ConfirmMessages.Add(message);
+        return ConfirmAnswer;
+    }
+
+    // Plays the user in the blob editor: gets the editor, may change it, returns what OK/Cancel would.
+    public Func<BlobEditorViewModel, bool>? BlobEditor { get; set; }
+
+    public List<BlobEditorViewModel> BlobEditorsShown { get; } = [];
+
+    public bool ShowBlobEditor(BlobEditorViewModel editor)
+    {
+        BlobEditorsShown.Add(editor);
+        return BlobEditor?.Invoke(editor) ?? false;
+    }
+
+    // What the file pickers return; null plays Cancel.
+    public string? FileToOpen { get; set; }
+
+    public string? FileToSave { get; set; }
+
+    public string? PickFileToOpen(string title) => FileToOpen;
+
+    public string? PickFileToSave(string title, string suggestedName) => FileToSave;
 }
 
 // Reversible stand-in for DPAPI, so tests can see what would be stored.

@@ -1,12 +1,14 @@
 #include "DatabaseConnection.h"
 #include "CoreErrors.h"
+#include "DatabaseTransaction.h"
 #include "Interop.h"
+#include "QueryResultConversion.h"
+#include "SchemaConversion.h"
 
 #include <brezee/core/connection.h>
 #include <brezee/core/metadata.h>
 #include <brezee/core/query.h>
-
-#include <type_traits>
+#include <brezee/core/schema.h>
 
 namespace {
 
@@ -30,77 +32,25 @@ brezee::core::ConnectionParameters ToNative(ConnectionSettings^ settings)
     return parameters;
 }
 
-// Converts one core value to the .NET type documented on ResultColumnKind.
-System::Object^ ToManagedValue(const brezee::core::Value& value)
+// Runs one of the core's describe_* functions on a name and converts what it returns.
+template <typename Definition>
+auto DescribeObject(brezee::core::Connection* connection, System::String^ name,
+    Definition (*describe)(brezee::core::Connection&, std::string_view))
 {
-    using namespace brezee::core;
+    if (connection == nullptr)
+        throw gcnew System::ObjectDisposedException("DatabaseConnection");
+    if (name == nullptr)
+        throw gcnew System::ArgumentNullException("name");
 
-    return std::visit([](const auto& v) -> System::Object^ {
-        using T = std::decay_t<decltype(v)>;
-        if constexpr (std::is_same_v<T, std::monostate>)
-            return nullptr;
-        else if constexpr (std::is_same_v<T, bool> || std::is_same_v<T, std::int64_t> || std::is_same_v<T, double>)
-            return v;
-        else if constexpr (std::is_same_v<T, Decimal>)
-        {
-            auto text = Interop::ToManaged(v.text);
-            System::Decimal parsed;
-            // Values beyond System.Decimal's 28-29 digits stay text, so nothing is rounded.
-            if (System::Decimal::TryParse(text, System::Globalization::NumberStyles::Float,
-                    System::Globalization::CultureInfo::InvariantCulture, parsed))
-                return parsed;
-            return text;
-        }
-        else if constexpr (std::is_same_v<T, std::string>)
-            return Interop::ToManaged(v);
-        else if constexpr (std::is_same_v<T, Date>)
-            return System::DateOnly(v.year, v.month, v.day);
-        else if constexpr (std::is_same_v<T, Time>)
-            return System::TimeOnly(System::TimeSpan(v.hours, v.minutes, v.seconds).Ticks + v.fractions * 1000LL);
-        else if constexpr (std::is_same_v<T, Timestamp>)
-            return System::DateTime(v.date.year, v.date.month, v.date.day, v.time.hours, v.time.minutes, v.time.seconds)
-                .AddTicks(v.time.fractions * 1000LL);
-        else if constexpr (std::is_same_v<T, Bytes>)
-        {
-            auto bytes = gcnew array<System::Byte>(static_cast<int>(v.size()));
-            for (int i = 0; i < bytes->Length; ++i)
-                bytes[i] = v[static_cast<std::size_t>(i)];
-            return bytes;
-        }
-        else
-            return nullptr;
-    }, value);
-}
-
-QueryResultData^ ToManaged(const brezee::core::QueryResult& result)
-{
-    auto columns = gcnew System::Collections::Generic::List<ResultColumn^>(static_cast<int>(result.columns.size()));
-    for (const auto& column : result.columns)
+    const auto native = Interop::ToNative(name);
+    try
     {
-        auto managed = gcnew ResultColumn();
-        managed->Name = Interop::ToManaged(column.name);
-        managed->Field = Interop::ToManaged(column.field);
-        managed->Relation = Interop::ToManaged(column.relation);
-        managed->TypeName = Interop::ToManaged(column.type);
-        managed->Kind = static_cast<ResultColumnKind>(static_cast<int>(column.kind));
-        managed->IsNullable = column.nullable;
-        columns->Add(managed);
+        return ToManaged(describe(*connection, native));
     }
-
-    auto rows = gcnew System::Collections::Generic::List<array<System::Object^>^>(static_cast<int>(result.rows.size()));
-    for (const auto& row : result.rows)
+    catch (const std::exception& e)
     {
-        auto values = gcnew array<System::Object^>(static_cast<int>(row.size()));
-        for (int i = 0; i < values->Length; ++i)
-            values[i] = ToManagedValue(row[static_cast<std::size_t>(i)]);
-        rows->Add(values);
+        throw ToManagedException(e);
     }
-
-    auto data = gcnew QueryResultData();
-    data->Columns = columns->AsReadOnly();
-    data->Rows = rows->AsReadOnly();
-    data->Truncated = result.truncated;
-    return data;
 }
 
 } // namespace
@@ -214,7 +164,7 @@ System::Collections::Generic::IReadOnlyList<DatabaseObjectInfo^>^ DatabaseConnec
 }
 
 QueryResultData^ DatabaseConnection::Execute(
-    System::String^ sql, System::Collections::Generic::IList<System::String^>^ parameters, int maxRows)
+    System::String^ sql, System::Collections::Generic::IList<System::Object^>^ parameters, int maxRows)
 {
     if (_connection == nullptr)
         throw gcnew System::ObjectDisposedException("DatabaseConnection");
@@ -223,17 +173,7 @@ QueryResultData^ DatabaseConnection::Execute(
     if (maxRows < 0)
         throw gcnew System::ArgumentOutOfRangeException("maxRows");
 
-    brezee::core::Parameters native;
-    if (parameters != nullptr)
-    {
-        for each (System::String^ parameter in parameters)
-        {
-            if (parameter == nullptr)
-                native.push_back(std::nullopt);
-            else
-                native.push_back(Interop::ToNative(parameter));
-        }
-    }
+    const auto native = ToNativeParameters(parameters);
 
     brezee::core::QueryOptions options;
     if (maxRows > 0)
@@ -242,7 +182,74 @@ QueryResultData^ DatabaseConnection::Execute(
     const auto text = Interop::ToNative(sql);
     try
     {
-        return ToManaged(_connection->execute(text, native, options));
+        return ToManagedQueryResult(_connection->execute(text, native, options));
+    }
+    catch (const std::exception& e)
+    {
+        throw ToManagedException(e);
+    }
+}
+
+System::Collections::Generic::IReadOnlyList<System::String^>^ DatabaseConnection::GetPrimaryKeyColumns(System::String^ table)
+{
+    if (_connection == nullptr)
+        throw gcnew System::ObjectDisposedException("DatabaseConnection");
+    if (table == nullptr)
+        throw gcnew System::ArgumentNullException("table");
+
+    try
+    {
+        const auto columns = brezee::core::get_primary_key_columns(*_connection, Interop::ToNative(table));
+
+        auto result = gcnew System::Collections::Generic::List<System::String^>(static_cast<int>(columns.size()));
+        for (const auto& column : columns)
+            result->Add(Interop::ToManaged(column));
+        return result->AsReadOnly();
+    }
+    catch (const std::exception& e)
+    {
+        throw ToManagedException(e);
+    }
+}
+
+TableDefinition^ DatabaseConnection::DescribeTable(System::String^ name)
+{
+    return DescribeObject(_connection, name, &brezee::core::describe_table);
+}
+
+ViewDefinition^ DatabaseConnection::DescribeView(System::String^ name)
+{
+    return DescribeObject(_connection, name, &brezee::core::describe_view);
+}
+
+IndexDefinition^ DatabaseConnection::DescribeIndex(System::String^ name)
+{
+    return DescribeObject(_connection, name, &brezee::core::describe_index);
+}
+
+DomainDefinition^ DatabaseConnection::DescribeDomain(System::String^ name)
+{
+    return DescribeObject(_connection, name, &brezee::core::describe_domain);
+}
+
+ExceptionDefinition^ DatabaseConnection::DescribeException(System::String^ name)
+{
+    return DescribeObject(_connection, name, &brezee::core::describe_exception);
+}
+
+GeneratorDefinition^ DatabaseConnection::DescribeGenerator(System::String^ name)
+{
+    return DescribeObject(_connection, name, &brezee::core::describe_generator);
+}
+
+DatabaseTransaction^ DatabaseConnection::BeginTransaction()
+{
+    if (_connection == nullptr)
+        throw gcnew System::ObjectDisposedException("DatabaseConnection");
+
+    try
+    {
+        return gcnew DatabaseTransaction(_connection->begin_transaction().release());
     }
     catch (const std::exception& e)
     {
