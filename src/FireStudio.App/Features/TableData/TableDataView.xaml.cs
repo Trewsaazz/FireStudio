@@ -18,6 +18,10 @@ public partial class TableDataView : UserControl
     {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
+
+        // Row numbers. Rows are only ever appended (new rows, more pages) or all reloaded, so a
+        // row keeps its number while shown; recycled rows get theirs again here.
+        Grid.LoadingRow += (_, e) => e.Row.Header = (e.Row.GetIndex() + 1).ToString("N0", CultureInfo.CurrentCulture);
     }
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -222,6 +226,11 @@ public partial class TableDataView : UserControl
         isNull.Setters.Add(new Setter(TextBlock.ForegroundProperty, new DynamicResourceExtension("Brush.Text.Muted")));
         isNull.Setters.Add(new Setter(TextBlock.FontStyleProperty, FontStyles.Italic));
         style.Triggers.Add(isNull);
+
+        // A row staged for deletion is struck through.
+        var deleted = new DataTrigger { Binding = new Binding(nameof(TableRow.IsDeleted)), Value = true };
+        deleted.Setters.Add(new Setter(TextBlock.TextDecorationsProperty, TextDecorations.Strikethrough));
+        style.Triggers.Add(deleted);
         return style;
     }
 
