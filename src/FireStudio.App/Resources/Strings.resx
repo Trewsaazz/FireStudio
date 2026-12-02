@@ -511,9 +511,6 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Index_Table" xml:space="preserve">
     <value>_Table</value>
   </data>
-  <data name="Index_Columns" xml:space="preserve">
-    <value>C_olumns</value>
-  </data>
   <data name="Index_ColumnsHint" xml:space="preserve">
     <value>Tick the columns in the order the index should use them.</value>
   </data>
@@ -609,5 +606,17 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Explorer_DropGesture" xml:space="preserve">
     <value>Del</value>
     <comment>The Delete key, shown next to Drop in the explorer menu</comment>
+  </data>
+  <data name="Index_KeyLabel" xml:space="preserve">
+    <value>_Key</value>
+  </data>
+  <data name="Index_OnColumns" xml:space="preserve">
+    <value>On c_olumns</value>
+  </data>
+  <data name="Index_OnExpression" xml:space="preserve">
+    <value>On an e_xpression</value>
+  </data>
+  <data name="Index_ExpressionHint" xml:space="preserve">
+    <value>An SQL expression on the table's columns, e.g. UPPER(last_name). Queries use the index when they filter or sort by the same expression.</value>
   </data>
 </root>
