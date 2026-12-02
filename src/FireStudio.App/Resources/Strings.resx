@@ -549,4 +549,41 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="View_Select" xml:space="preserve">
     <value>_SELECT</value>
   </data>
+  <data name="Table_Columns" xml:space="preserve">
+    <value>C_olumns</value>
+  </data>
+  <data name="Table_ColumnName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Table_ColumnType" xml:space="preserve">
+    <value>Type or domain</value>
+  </data>
+  <data name="Table_ColumnDefault" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="Table_ColumnNotNull" xml:space="preserve">
+    <value>Not null</value>
+  </data>
+  <data name="Table_ColumnKey" xml:space="preserve">
+    <value>Key</value>
+  </data>
+  <data name="Table_ColumnKeyHint" xml:space="preserve">
+    <value>Part of the primary key. Its columns are NOT NULL, in the order they were ticked.</value>
+  </data>
+  <data name="Table_AddColumn" xml:space="preserve">
+    <value>Add _column</value>
+  </data>
+  <data name="Table_RemoveColumn" xml:space="preserve">
+    <value>Remove this column</value>
+  </data>
+  <data name="Table_ColumnsHint" xml:space="preserve">
+    <value>Removing an existing column drops it, with its data, on Apply.</value>
+  </data>
+  <data name="Table_Computed" xml:space="preserve">
+    <value>computed by ({0})</value>
+    <comment>{0} = SQL expression</comment>
+  </data>
+  <data name="Table_Identity" xml:space="preserve">
+    <value>identity</value>
+  </data>
 </root>
