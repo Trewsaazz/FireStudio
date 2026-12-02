@@ -12,25 +12,24 @@
         ResizeMode="NoResize"
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
-        FocusManager.FocusedElement="{Binding ElementName=DatabaseBox}">
+        FocusManager.FocusedElement="{Binding ElementName=DatabaseBox}"
+        Style="{DynamicResource Window.Base}">
 
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
-        <Style TargetType="Label">
+        <Style TargetType="Label" BasedOn="{StaticResource {x:Type Label}}">
             <Setter Property="Padding" Value="0,0,12,0" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        <Style TargetType="TextBox">
-            <Setter Property="Padding" Value="4,3" />
+        <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
             <Setter Property="Margin" Value="0,4" />
         </Style>
-        <Style TargetType="PasswordBox">
-            <Setter Property="Padding" Value="4,3" />
+        <Style TargetType="PasswordBox" BasedOn="{StaticResource {x:Type PasswordBox}}">
             <Setter Property="Margin" Value="0,4" />
         </Style>
         <Style x:Key="Hint" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="Gray" />
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Muted}" />
+            <Setter Property="FontSize" Value="{DynamicResource FontSize.Caption}" />
             <Setter Property="Margin" Value="0,0,0,4" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
@@ -118,7 +117,7 @@
                   IsChecked="{Binding RememberPassword}"
                   IsEnabled="{Binding IsBusy, Converter={x:Static local:InverseBooleanConverter.Instance}}">
             <CheckBox.Style>
-                <Style TargetType="CheckBox">
+                <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
                     <Setter Property="Visibility" Value="Collapsed" />
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding SaveConnection}" Value="True">
@@ -133,8 +132,7 @@
         </CheckBox>
 
         <TextBlock Margin="0,12,0,0"
-                   Foreground="Firebrick"
-                   TextWrapping="Wrap"
+                   Style="{DynamicResource Text.Error}"
                    Text="{Binding ErrorMessage}"
                    Visibility="{Binding ErrorMessage, Converter={x:Static local:NotEmptyToVisibilityConverter.Instance}}" />
 

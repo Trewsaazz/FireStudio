@@ -3,6 +3,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ListBox ItemsSource="{Binding Lines}"
              BorderThickness="0"
-             FontFamily="Cascadia Mono, Consolas, Courier New"
-             FontSize="12" />
+             FontFamily="{DynamicResource Font.Code}"
+             FontSize="{DynamicResource FontSize.Code}" />
 </UserControl>
