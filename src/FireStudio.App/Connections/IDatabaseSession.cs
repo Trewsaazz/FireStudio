@@ -31,6 +31,10 @@ public interface IDatabaseSession : IDisposable
     // blocking the UI. An object that does not exist has none. Throws CoreException on failure.
     Task<DependencyList> GetDependenciesAsync(DatabaseObjectType type, string name, CancellationToken cancellationToken = default);
 
+    // Everything the properties viewer shows about the database (see DatabaseConnection.GetProperties),
+    // read fresh each time, without blocking the UI. Throws CoreException on failure.
+    Task<DatabaseProperties> GetPropertiesAsync(CancellationToken cancellationToken = default);
+
     // Each reads one object's definition without blocking the UI. Throws CoreException if there
     // is no such object.
     Task<TableDefinition> DescribeTableAsync(string name, CancellationToken cancellationToken = default);

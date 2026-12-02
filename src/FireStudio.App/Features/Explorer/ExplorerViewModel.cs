@@ -43,7 +43,7 @@ public sealed partial class ExplorerViewModel : ToolViewModel
 
     // The database the selection belongs to; the target of Connect, Disconnect, ...
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(DisconnectCommand), nameof(RemoveCommand), nameof(ForgetPasswordCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(DisconnectCommand), nameof(RemoveCommand), nameof(ForgetPasswordCommand), nameof(ShowPropertiesCommand))]
     public partial DatabaseNodeViewModel? SelectedDatabase { get; set; }
 
     partial void OnSelectedNodeChanged(ExplorerNode? value)
@@ -147,6 +147,18 @@ public sealed partial class ExplorerViewModel : ToolViewModel
             _connections.Disconnect(active);
     }
 
+    // Raised when the user asks for a connected database's properties; the shell opens a document.
+    public event EventHandler<DatabaseNodeViewModel>? ShowPropertiesRequested;
+
+    private bool CanShowProperties(DatabaseNodeViewModel? node) => Target(node) is { IsConnected: true };
+
+    [RelayCommand(CanExecute = nameof(CanShowProperties))]
+    private void ShowProperties(DatabaseNodeViewModel? node)
+    {
+        if (Target(node) is { IsConnected: true } target)
+            ShowPropertiesRequested?.Invoke(this, target);
+    }
+
     private bool CanForgetPassword(DatabaseNodeViewModel? node) => Target(node) is { HasSavedPassword: true };
 
     [RelayCommand(CanExecute = nameof(CanForgetPassword))]
@@ -240,5 +252,6 @@ public sealed partial class ExplorerViewModel : ToolViewModel
         DisconnectCommand.NotifyCanExecuteChanged();
         RemoveCommand.NotifyCanExecuteChanged();
         ForgetPasswordCommand.NotifyCanExecuteChanged();
+        ShowPropertiesCommand.NotifyCanExecuteChanged();
     }
 }

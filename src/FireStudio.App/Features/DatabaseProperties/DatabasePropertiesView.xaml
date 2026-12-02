@@ -1,0 +1,57 @@
+<UserControl x:Class="FireStudio.App.Features.DatabaseProperties.DatabasePropertiesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:local="clr-namespace:FireStudio.App.Features.DatabaseProperties"
+             xmlns:connect="clr-namespace:FireStudio.App.Features.Connect"
+             xmlns:theming="clr-namespace:FireStudio.App.Theming"
+             xmlns:res="clr-namespace:FireStudio.App.Resources"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance local:DatabasePropertiesViewModel}">
+    <DockPanel>
+        <!-- Which database, and Refresh. -->
+        <DockPanel DockPanel.Dock="Top" Margin="16,14,16,10">
+            <Button DockPanel.Dock="Right" VerticalAlignment="Center" Style="{DynamicResource Button.Ghost}"
+                    theming:ButtonIcon.Glyph="{DynamicResource Icon.RefreshCw}" Content="{x:Static res:Strings.Properties_Refresh}"
+                    ToolTip="{x:Static res:Strings.Properties_RefreshHint}" Command="{Binding RefreshCommand}" />
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Style="{DynamicResource Text.Caption}" Text="{x:Static res:Strings.Properties_Caption}" />
+                <TextBlock Text="{Binding DatabaseName}" FontSize="{DynamicResource FontSize.Large}"
+                           FontWeight="{DynamicResource FontWeight.Medium}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </DockPanel>
+
+        <TextBlock DockPanel.Dock="Top" Margin="16,0,16,10" Style="{DynamicResource Text.Error}"
+                   Text="{Binding ErrorMessage}"
+                   Visibility="{Binding ErrorMessage, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+
+        <!-- One section per group, each a two-column list: labels share one width across sections. -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <ItemsControl ItemsSource="{Binding Sections}" Margin="16,0,16,16" MaxWidth="760" HorizontalAlignment="Left"
+                          Grid.IsSharedSizeScope="True" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type local:PropertySection}">
+                        <StackPanel Margin="0,0,0,18">
+                            <TextBlock Style="{DynamicResource Text.Subtitle}" Text="{Binding Title}" Margin="0,0,0,6" />
+                            <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type local:PropertyRow}">
+                                        <Grid Margin="0,3">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" MinWidth="160" SharedSizeGroup="Label" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Style="{DynamicResource Text.Muted}" Text="{Binding Label}" Margin="0,0,24,0" />
+                                            <TextBox Grid.Column="1" Style="{DynamicResource TextBox.Value}" Text="{Binding Value, Mode=OneWay}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

@@ -48,6 +48,7 @@ FireStudio.Core/
 │   ├── connection.h                ConnectionParameters, Connection, Transaction, DatabaseInfo
 │   ├── query.h                     Value, ColumnKind, Column, QueryResult, QueryOptions, Parameters
 │   ├── metadata.h                  ObjectType, DatabaseObject, list_objects, get_primary/foreign_key_columns
+│   ├── properties.h                DatabaseProperties, get_database_properties
 │   ├── runtime.h                   initialize()
 │   ├── error.h                     Error, ErrorKind
 │   ├── log.h                       LogLevel, set_log_sink, log
@@ -98,6 +99,8 @@ FireStudio.App/
 ├── Features/                       One folder per feature: view + view model + helpers
 │   ├── BlobEditor/                 Value viewer/editor dialog: BlobContent (image detection, hex dump)
 │   ├── Connect/                    Connect dialog (+ shared converters)
+│   ├── DatabaseProperties/         Read-only properties document of an open database (Alt+Enter)
+│   ├── Dependencies/               Bottom panel: what the selected object uses and what uses it
 │   ├── Explorer/                   Database tree: DatabaseNode, ObjectFolderNode, ObjectNode
 │   ├── ObjectEditor/               Object editors: ObjectEditorViewModel (base), one view model + form per type, Ddl
 │   ├── TableData/                  Table grid: TableQuery, TableRow, TableEdit, ValueFormatter, ValueParser

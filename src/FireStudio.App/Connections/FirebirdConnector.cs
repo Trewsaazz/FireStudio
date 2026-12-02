@@ -45,6 +45,9 @@ public sealed class FirebirdConnector : IDatabaseConnector
         public Task<DependencyList> GetDependenciesAsync(DatabaseObjectType type, string name, CancellationToken cancellationToken = default) =>
             Task.Run(() => connection.GetDependencies(type, name), cancellationToken);
 
+        public Task<DatabaseProperties> GetPropertiesAsync(CancellationToken cancellationToken = default) =>
+            Task.Run(connection.GetProperties, cancellationToken);
+
         public Task<TableDefinition> DescribeTableAsync(string name, CancellationToken cancellationToken = default) =>
             Task.Run(() => connection.DescribeTable(name), cancellationToken);
 

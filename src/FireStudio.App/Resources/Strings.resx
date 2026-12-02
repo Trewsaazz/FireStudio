@@ -797,4 +797,198 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Dependencies_ItsTable" xml:space="preserve">
     <value>its table</value>
   </data>
+  <data name="Command_DatabaseProperties" xml:space="preserve">
+    <value>Database _Properties</value>
+  </data>
+  <data name="Command_ShowProperties" xml:space="preserve">
+    <value>P_roperties</value>
+  </data>
+  <data name="Properties_Gesture" xml:space="preserve">
+    <value>Alt+Enter</value>
+    <comment>The shortcut shown next to Properties in the explorer menu</comment>
+  </data>
+  <data name="Properties_Title" xml:space="preserve">
+    <value>Properties ({0})</value>
+    <comment>{0} is the database name</comment>
+  </data>
+  <data name="Properties_Caption" xml:space="preserve">
+    <value>Database properties</value>
+  </data>
+  <data name="Properties_Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Properties_RefreshHint" xml:space="preserve">
+    <value>Read the properties from the database again</value>
+  </data>
+  <data name="Properties_General" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="Properties_Storage" xml:space="preserve">
+    <value>Storage</value>
+  </data>
+  <data name="Properties_State" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="Properties_Transactions" xml:space="preserve">
+    <value>Transactions</value>
+  </data>
+  <data name="Properties_Engine" xml:space="preserve">
+    <value>Engine</value>
+  </data>
+  <data name="Properties_EngineEmbedded" xml:space="preserve">
+    <value>Firebird {0}, built-in engine</value>
+    <comment>{0} is the engine version, e.g. 5.0.4</comment>
+  </data>
+  <data name="Properties_EngineBundled" xml:space="preserve">
+    <value>Firebird {0}, bundled engine for Firebird 3.0 databases</value>
+    <comment>{0} is the engine version, e.g. 3.0.14</comment>
+  </data>
+  <data name="Properties_EngineServer" xml:space="preserve">
+    <value>Firebird {0}, server</value>
+    <comment>{0} is the engine version, e.g. 5.0.4</comment>
+  </data>
+  <data name="Properties_ServerVersion" xml:space="preserve">
+    <value>Server version</value>
+  </data>
+  <data name="Properties_Ods" xml:space="preserve">
+    <value>On-disk structure</value>
+  </data>
+  <data name="Properties_OdsValue" xml:space="preserve">
+    <value>{0} (Firebird {1})</value>
+    <comment>{0} is the ODS, e.g. 13.1; {1} the Firebird version that writes it</comment>
+  </data>
+  <data name="Properties_Dialect" xml:space="preserve">
+    <value>SQL dialect</value>
+  </data>
+  <data name="Properties_CharacterSet" xml:space="preserve">
+    <value>Default character set</value>
+  </data>
+  <data name="Properties_Owner" xml:space="preserve">
+    <value>Owner</value>
+  </data>
+  <data name="Properties_Created" xml:space="preserve">
+    <value>Created</value>
+  </data>
+  <data name="Properties_Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Properties_SqlSecurity" xml:space="preserve">
+    <value>Default SQL security</value>
+  </data>
+  <data name="Properties_Guid" xml:space="preserve">
+    <value>GUID</value>
+  </data>
+  <data name="Properties_File" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="Properties_Size" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="Properties_SizeValue" xml:space="preserve">
+    <value>{0} ({1} pages)</value>
+    <comment>{0} is a size such as 12 MB, {1} a page count</comment>
+  </data>
+  <data name="Properties_PageSize" xml:space="preserve">
+    <value>Page size</value>
+  </data>
+  <data name="Properties_PageBuffers" xml:space="preserve">
+    <value>Page buffers</value>
+  </data>
+  <data name="Properties_PageBuffersValue" xml:space="preserve">
+    <value>{0} pages ({1})</value>
+    <comment>{0} is a page count, {1} the memory they take, e.g. 16 MB</comment>
+  </data>
+  <data name="Properties_ForcedWrites" xml:space="preserve">
+    <value>Forced writes</value>
+  </data>
+  <data name="Properties_ReserveSpace" xml:space="preserve">
+    <value>Reserve space</value>
+  </data>
+  <data name="Properties_ReadOnly" xml:space="preserve">
+    <value>Read-only</value>
+  </data>
+  <data name="Properties_SecondaryFile" xml:space="preserve">
+    <value>Secondary file</value>
+  </data>
+  <data name="Properties_SecondaryFileValue" xml:space="preserve">
+    <value>{0} (from page {1})</value>
+    <comment>{0} is a file path, {1} its first page</comment>
+  </data>
+  <data name="Properties_Shutdown" xml:space="preserve">
+    <value>Access</value>
+  </data>
+  <data name="Properties_ShutdownOnline" xml:space="preserve">
+    <value>Online</value>
+  </data>
+  <data name="Properties_ShutdownMulti" xml:space="preserve">
+    <value>Shut down: owner and SYSDBA only</value>
+  </data>
+  <data name="Properties_ShutdownSingle" xml:space="preserve">
+    <value>Shut down: one attachment only</value>
+  </data>
+  <data name="Properties_ShutdownFull" xml:space="preserve">
+    <value>Shut down: no attachments</value>
+  </data>
+  <data name="Properties_Backup" xml:space="preserve">
+    <value>nbackup state</value>
+  </data>
+  <data name="Properties_BackupNormal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="Properties_BackupStalled" xml:space="preserve">
+    <value>Locked: changes go to the delta file</value>
+  </data>
+  <data name="Properties_BackupMerge" xml:space="preserve">
+    <value>Merging the delta file</value>
+  </data>
+  <data name="Properties_Replica" xml:space="preserve">
+    <value>Replica mode</value>
+  </data>
+  <data name="Properties_ReplicaNone" xml:space="preserve">
+    <value>Not a replica</value>
+  </data>
+  <data name="Properties_ReplicaReadOnly" xml:space="preserve">
+    <value>Read-only replica</value>
+  </data>
+  <data name="Properties_ReplicaReadWrite" xml:space="preserve">
+    <value>Read-write replica</value>
+  </data>
+  <data name="Properties_Linger" xml:space="preserve">
+    <value>Linger</value>
+  </data>
+  <data name="Properties_Seconds" xml:space="preserve">
+    <value>{0} s</value>
+    <comment>{0} is a number of seconds</comment>
+  </data>
+  <data name="Properties_Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Properties_NextTransaction" xml:space="preserve">
+    <value>Next transaction</value>
+  </data>
+  <data name="Properties_OldestActive" xml:space="preserve">
+    <value>Oldest active</value>
+  </data>
+  <data name="Properties_OldestSnapshot" xml:space="preserve">
+    <value>Oldest snapshot</value>
+  </data>
+  <data name="Properties_OldestInteresting" xml:space="preserve">
+    <value>Oldest interesting</value>
+  </data>
+  <data name="Properties_SweepInterval" xml:space="preserve">
+    <value>Automatic sweep</value>
+  </data>
+  <data name="Properties_SweepOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Properties_SweepValue" xml:space="preserve">
+    <value>Every {0} transactions</value>
+    <comment>{0} is the sweep interval</comment>
+  </data>
+  <data name="Properties_Yes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="Properties_No" xml:space="preserve">
+    <value>No</value>
+  </data>
 </root>

@@ -8,6 +8,7 @@
 #include <firestudio/core/connection.h>
 #include <firestudio/core/dependencies.h>
 #include <firestudio/core/metadata.h>
+#include <firestudio/core/properties.h>
 #include <firestudio/core/query.h>
 #include <firestudio/core/schema.h>
 
@@ -143,6 +144,72 @@ DatabaseDetails^ DatabaseConnection::GetDetails()
         details->PageSize = info.page_size;
         details->SqlDialect = info.sql_dialect;
         return details;
+    }
+    catch (const std::exception& e)
+    {
+        throw ToManagedException(e);
+    }
+}
+
+DatabaseProperties^ DatabaseConnection::GetProperties()
+{
+    if (_connection == nullptr)
+        throw gcnew System::ObjectDisposedException("DatabaseConnection");
+
+    try
+    {
+        const auto p = firestudio::core::get_database_properties(*_connection);
+
+        auto result = gcnew DatabaseProperties();
+        result->EngineVersion = Interop::ToManaged(p.engine_version);
+        result->ServerVersion = Interop::ToManaged(p.server_version);
+        result->OdsMajor = p.ods_major;
+        result->OdsMinor = p.ods_minor;
+        result->SqlDialect = p.sql_dialect;
+        result->CharacterSet = Interop::ToManaged(p.character_set);
+        result->Owner = Interop::ToManaged(p.owner);
+        if (p.created)
+        {
+            const auto& c = *p.created;
+            result->Created = System::DateTime(c.date.year, c.date.month, c.date.day, c.time.hours, c.time.minutes, c.time.seconds)
+                .AddTicks(c.time.fractions * 1000LL);
+        }
+        result->Description = Interop::ToManaged(p.description);
+        result->Guid = p.guid ? Interop::ToManaged(*p.guid) : nullptr;
+        if (p.sql_security_definer)
+            result->SqlSecurityDefiner = *p.sql_security_definer;
+
+        result->File = Interop::ToManaged(p.file);
+        result->PageSize = p.page_size;
+        result->Pages = p.pages;
+        result->Size = p.size;
+        result->PageBuffers = p.page_buffers;
+        result->ReserveSpace = p.reserve_space;
+        result->ForcedWrites = p.forced_writes;
+        result->ReadOnly = p.read_only;
+        auto files = gcnew System::Collections::Generic::List<SecondaryFileInfo^>(static_cast<int>(p.secondary_files.size()));
+        for (const auto& file : p.secondary_files)
+        {
+            auto info = gcnew SecondaryFileInfo();
+            info->Name = Interop::ToManaged(file.name);
+            info->StartPage = file.start_page;
+            info->Length = file.length;
+            files->Add(info);
+        }
+        result->SecondaryFiles = files->AsReadOnly();
+
+        result->Shutdown = static_cast<ShutdownMode>(static_cast<int>(p.shutdown_mode));
+        result->Backup = static_cast<BackupState>(static_cast<int>(p.backup_state));
+        if (p.replica_mode)
+            result->Replica = static_cast<ReplicaMode>(static_cast<int>(*p.replica_mode));
+        result->Linger = p.linger;
+
+        result->NextTransaction = p.next_transaction;
+        result->OldestActive = p.oldest_active;
+        result->OldestSnapshot = p.oldest_snapshot;
+        result->OldestInteresting = p.oldest_interesting;
+        result->SweepInterval = p.sweep_interval;
+        return result;
     }
     catch (const std::exception& e)
     {

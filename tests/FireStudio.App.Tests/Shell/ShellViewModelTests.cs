@@ -1,5 +1,6 @@
 using FireStudio.App.Commands;
 using FireStudio.App.Connections;
+using FireStudio.App.Features.DatabaseProperties;
 using FireStudio.App.Features.Dependencies;
 using FireStudio.App.Features.Explorer;
 using FireStudio.App.Features.ObjectEditor;
@@ -74,6 +75,7 @@ public sealed class ShellViewModelTests : IDisposable
     [Theory]
     [InlineData("file.connect")]
     [InlineData("database.disconnect")]
+    [InlineData("database.properties")]
     [InlineData("file.exit")]
     [InlineData("view.explorer")]
     [InlineData("view.output")]
@@ -272,6 +274,57 @@ public sealed class ShellViewModelTests : IDisposable
 
         Assert.Null(_dependencies.Subject);
         Assert.Empty(_dependencies.UsedBy);
+    }
+
+    [Fact]
+    public void Properties_OpensATabForTheSelectedDatabase_AndReusesIt()
+    {
+        var session = new FakeSession();
+        _connections.Add(session);
+
+        _commands["database.properties"].Execute(null);
+        _commands["database.properties"].Execute(null);
+
+        var properties = Assert.Single(_shell.Documents.OfType<DatabasePropertiesViewModel>());
+        Assert.Same(properties, _shell.ActiveDocument);
+        Assert.Equal(4, properties.Sections.Count);
+        Assert.Equal(2, session.PropertiesCalls); // Opening it again reads them again.
+    }
+
+    [Fact]
+    public void Properties_FromTheExplorerMenu_OpensThatDatabasesTab()
+    {
+        _connections.Add(new FakeSession("C:/data/a.fdb"));
+        _connections.Add(new FakeSession("C:/data/b.fdb"));
+        var first = _explorer.Databases.First(d => d.Name == "a.fdb");
+
+        _explorer.ShowPropertiesCommand.Execute(first);
+
+        var properties = Assert.Single(_shell.Documents.OfType<DatabasePropertiesViewModel>());
+        Assert.Same(first.Active, properties.Connection);
+        Assert.Equal("a.fdb", properties.DatabaseName);
+    }
+
+    [Fact]
+    public void Properties_NeedsAConnectedDatabase_AndHasAltEnter()
+    {
+        var command = _commands["database.properties"];
+        Assert.False(command.CanExecute(null));
+        Assert.Equal((System.Windows.Input.Key.Enter, System.Windows.Input.ModifierKeys.Alt), (command.Gesture!.Key, command.Gesture.Modifiers));
+
+        _connections.Add(new FakeSession());
+        Assert.True(command.CanExecute(null));
+    }
+
+    [Fact]
+    public void Disconnecting_ClosesThatDatabasesPropertiesTab()
+    {
+        _connections.Add(new FakeSession());
+        _commands["database.properties"].Execute(null);
+
+        _connections.Disconnect(_connections.Connections.Single());
+
+        Assert.Empty(_shell.Documents.OfType<DatabasePropertiesViewModel>());
     }
 
     [Fact]
