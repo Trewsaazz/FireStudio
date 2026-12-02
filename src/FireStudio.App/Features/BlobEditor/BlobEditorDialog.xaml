@@ -65,7 +65,7 @@
                      IsReadOnly="{Binding IsReadOnly}"
                      AcceptsReturn="True" AcceptsTab="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                     FontFamily="{DynamicResource Font.Code}" Padding="4" />
+                     Style="{DynamicResource TextBox.Code}" Padding="4" />
 
             <!-- Binary values: image preview (if it is one) and hex dump -->
             <TabControl x:Name="BinaryTabs" Visibility="{Binding IsBinary, Converter={StaticResource BoolToVisibility}}">
@@ -81,7 +81,7 @@
                         <TextBlock DockPanel.Dock="Bottom" Margin="4" Style="{DynamicResource Text.Muted}" Text="{Binding HexDumpNote}"
                                    Visibility="{Binding HexDumpNote, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
                         <TextBox Text="{Binding HexDump, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" VerticalContentAlignment="Top"
-                                 FontFamily="{DynamicResource Font.Code}" Padding="4"
+                                 Style="{DynamicResource TextBox.Code}" Padding="4"
                                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" />
                     </DockPanel>
                 </TabItem>
