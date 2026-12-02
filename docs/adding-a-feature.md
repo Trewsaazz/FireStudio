@@ -53,6 +53,12 @@ start at step 4.
 - Icons: `<theming:Icon Glyph="{DynamicResource Icon.Name}" />`. A new one is a Lucide SVG copied to
   `third_party/lucide/icons` plus `./eng/generate-icons.ps1` (see `third_party/lucide/README.md`).
 - Need a dialog or confirmation? Add it to `IDialogService` (and `FakeDialogService`).
+- A document that works on one database implements `Shell/IDatabaseDocument`, so it closes when
+  its connection does.
+- An editor for another kind of object: derive from `ObjectEditorViewModel` (load, reset for a
+  new one, build the statements), add a form `UserControl` and its `DataTemplate` in
+  `ObjectEditorView.xaml`, and add the type to `ObjectEditors`. Test the statements with the
+  fakes and Apply against a real database in `ObjectEditorDatabaseTests`.
 
 ## 5. Tests
 

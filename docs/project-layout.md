@@ -95,6 +95,7 @@ FireStudio.App/
 │   ├── BlobEditor/                 Value viewer/editor dialog: BlobContent (image detection, hex dump)
 │   ├── Connect/                    Connect dialog (+ shared converters)
 │   ├── Explorer/                   Database tree: DatabaseNode, ObjectFolderNode, ObjectNode
+│   ├── ObjectEditor/               Object editors: ObjectEditorViewModel (base), one view model + form per type, Ddl
 │   ├── TableData/                  Table grid: TableQuery, TableRow, TableEdit, ValueFormatter, ValueParser
 │   ├── Output/                     Log panel
 │   └── Welcome/                    Start page
