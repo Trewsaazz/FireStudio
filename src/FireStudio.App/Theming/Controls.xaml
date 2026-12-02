@@ -20,6 +20,7 @@
     <!-- Buttons -->
     <Style TargetType="Button">
         <Setter Property="Padding" Value="{DynamicResource Padding.Button}" />
+        <Setter Property="MinHeight" Value="{DynamicResource Height.Control}" />
     </Style>
 
     <!-- A button that looks like a link. -->
@@ -44,15 +45,20 @@
     <!-- Inputs -->
     <Style TargetType="TextBox">
         <Setter Property="Padding" Value="{DynamicResource Padding.Input}" />
+        <Setter Property="MinHeight" Value="{DynamicResource Height.Control}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
 
     <Style TargetType="PasswordBox">
         <Setter Property="Padding" Value="{DynamicResource Padding.Input}" />
+        <Setter Property="MinHeight" Value="{DynamicResource Height.Control}" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
 
     <!-- Data grid -->
     <Style TargetType="DataGrid">
         <Setter Property="FontFamily" Value="{DynamicResource Font.UI}" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSize.Grid}" />
         <Setter Property="VerticalGridLinesBrush" Value="{DynamicResource Brush.Grid.Line}" />
         <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource Brush.Grid.Line}" />
         <Setter Property="AlternatingRowBackground" Value="{DynamicResource Brush.Grid.RowAlternate}" />
@@ -61,12 +67,19 @@
     <!-- Text -->
     <Style x:Key="Text.Display" TargetType="TextBlock">
         <Setter Property="FontSize" Value="{DynamicResource FontSize.Display}" />
-        <Setter Property="FontWeight" Value="{DynamicResource FontWeight.Strong}" />
+        <Setter Property="FontWeight" Value="{DynamicResource FontWeight.Medium}" />
     </Style>
 
+    <!-- Page title. -->
     <Style x:Key="Text.Title" TargetType="TextBlock">
         <Setter Property="FontSize" Value="{DynamicResource FontSize.Title}" />
-        <Setter Property="FontWeight" Value="{DynamicResource FontWeight.Strong}" />
+        <Setter Property="FontWeight" Value="{DynamicResource FontWeight.Medium}" />
+    </Style>
+
+    <!-- Section or panel heading. -->
+    <Style x:Key="Text.Subtitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="{DynamicResource FontSize.Lead}" />
+        <Setter Property="FontWeight" Value="{DynamicResource FontWeight.Medium}" />
     </Style>
 
     <Style x:Key="Text.Lead" TargetType="TextBlock">

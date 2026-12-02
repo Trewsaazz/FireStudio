@@ -97,7 +97,7 @@ FireStudio.App/
 ├── Resources/Strings.resx          Every UI string
 ├── Shell/                          ShellViewModel, pane base classes, dialogs, pane templates
 └── Theming/                        Colours, fonts and base styles (see architecture.md#theming)
-    ├── Palettes/Light.xaml, Dark.xaml   Brushes by role; ThemeService swaps between them
+    ├── Palettes/Linen.xaml, Merlot.xaml   Brushes by role; ThemeService swaps between them
     ├── Typography.xaml             Font families and the type scale
     ├── Metrics.xaml                Sizes shared by control styles
     ├── Controls.xaml               Base styles for controls, windows and text

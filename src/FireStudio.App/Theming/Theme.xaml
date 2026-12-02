@@ -1,5 +1,5 @@
 <!--
-    Everything that is the same in every palette. App.xaml merges the light palette before this;
+    Everything that is the same in every palette. App.xaml merges the Linen palette before this;
     ThemeService swaps it at runtime.
 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"

@@ -59,15 +59,15 @@ The new look, specified in [docs/theme.md](docs/theme.md): Merlot (dark, default
 ### Tokens and assets
 
 - [ ] `design-tokens.json` as the single source, generating the `Theming/` XAML (and later the website CSS)
-- [ ] Merlot and Linen palettes, new surface/border/accent/tooltip keys, shape, size and motion tokens
+- [x] Merlot and Linen palettes, new surface/border/accent/tooltip keys, shape and size tokens
 - [ ] Bundled fonts: Inter (Regular, Medium, SemiBold), Inter Display, JetBrains Mono, with their OFL licences in `third_party/`
 - [ ] Icon system — Lucide SVGs converted to `Icons.xaml` geometries, an `Icon` control, object-type tints
-- [ ] Reduced motion — all durations to 0 when Windows animations are off
+- [ ] Motion tokens (`Motion.*`, `Easing.*`) and short fades for hover and state changes in the control templates; reduced motion sets every duration to 0 when Windows animations are off
 
 ### Controls
 
 - [ ] Control templates from the tokens (`feature/control-templates`)
-  - [ ] Merlot and Linen palettes and shape/size tokens they need (the "Merlot and Linen palettes" item above)
+  - [x] Merlot and Linen palettes and shape/size tokens they need (the "Merlot and Linen palettes" item above)
   - [ ] Control gallery — renders every control in both themes, to review them and to catch template errors in tests
   - [ ] Buttons — secondary (default), primary, ghost, danger; default buttons in dialogs look primary
   - [ ] Text inputs, password box and dropdown

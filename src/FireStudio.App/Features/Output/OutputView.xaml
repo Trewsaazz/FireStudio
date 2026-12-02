@@ -4,5 +4,5 @@
     <ListBox ItemsSource="{Binding Lines}"
              BorderThickness="0"
              FontFamily="{DynamicResource Font.Code}"
-             FontSize="{DynamicResource FontSize.Code}" />
+             FontSize="{DynamicResource FontSize.Grid}" />
 </UserControl>
