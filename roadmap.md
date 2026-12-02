@@ -1,4 +1,4 @@
-# FirebirdStudio Roadmap
+# FireStudio Roadmap
 
 The long-term goal: match and eventually beat  what other clients can do, with a modern UI and none of the 2004-era baggage. This list is essentially what a firebird client should do, broken into phases so the project has a sane build order instead of trying to do everything at once.
 
@@ -84,7 +84,8 @@ The new look, specified in [docs/theme.md](docs/theme.md): Merlot (dark, default
 - [ ] Connect and blob editor dialogs on the new components
 - [ ] Settings store and Preferences — theme (Merlot / Linen / Follow Windows), ligatures, zebra rows, folded menu
 - [ ] Connection colours and the "Production" flag (warning chip, confirmation before Commit)
-- [ ] Visible name FireStudio — window title, strings, app icon and wordmark (internal name stays Brezee)
+- [x] FireStudio as the only name — solution, projects, namespaces, executable, strings and data folders (saved connections move from the old folder on first start)
+- [ ] App icon and wordmark
 
 ## Phase 2 — SQL & Development Tools
 

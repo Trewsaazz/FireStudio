@@ -22,7 +22,7 @@ jobs:
         uses: microsoft/setup-msbuild@v2
 
       - name: Build solution
-        run: msbuild Brezee.sln -restore -m -p:Configuration=${{ matrix.configuration }} -p:Platform=x64 "-flp1:ErrorsOnly;LogFile=msbuild-errors.log" "-flp2:WarningsOnly;LogFile=msbuild-warnings.log"
+        run: msbuild FireStudio.sln -restore -m -p:Configuration=${{ matrix.configuration }} -p:Platform=x64 "-flp1:ErrorsOnly;LogFile=msbuild-errors.log" "-flp2:WarningsOnly;LogFile=msbuild-warnings.log"
 
       # Turn MSBuild errors and warnings into annotations so they are readable without opening the full log.
       - name: Report build diagnostics
@@ -48,6 +48,6 @@ jobs:
         if: matrix.configuration == 'Release'
         uses: actions/upload-artifact@v4
         with:
-          name: Brezee-win-x64
-          path: src/Brezee.App/bin/x64/Release/net10.0-windows/
+          name: FireStudio-win-x64
+          path: src/FireStudio.App/bin/x64/Release/net10.0-windows/
           if-no-files-found: error

@@ -19,7 +19,7 @@
 <br>
 
 [About](#-about) •
-[Why Brezee](#-why-brezee) •
+[Why FireStudio](#-why-firestudio) •
 [Goals](#-goals) •
 [Tech Stack](#%EF%B8%8F-tech-stack) •
 [Building](#-building) •
@@ -33,20 +33,20 @@
 
 ## 📖 About
 
-**Brezee** is a source-available desktop client for [Firebird SQL](https://firebirdsql.org/), free for non-commercial use.
+**FireStudio** is a source-available desktop client for [Firebird SQL](https://firebirdsql.org/), free for non-commercial use.
 
 Firebird is a powerful, mature, and reliable relational database that has quietly powered
 countless businesses and applications for decades. Its tooling, however, hasn't always kept
-pace with what developers and database administrators expect today. Brezee aims to close that
+pace with what developers and database administrators expect today. FireStudio aims to close that
 gap with a clean, responsive, and approachable interface for everyday database work.
 
 > [!NOTE]
-> Brezee exists for one reason: **to help people.** It's free for personal use, study, research
+> FireStudio exists for one reason: **to help people.** It's free for personal use, study, research
 > and non-profits. No telemetry, just a useful tool, built in the open.
 
 ---
 
-## 💡 Why Brezee?
+## 💡 Why FireStudio?
 
 <table>
 <tr>
@@ -83,7 +83,7 @@ Free for personal use, study, research and non-profits. Built by the community, 
 
 ## 🎯 Goals
 
-Brezee is at the very beginning of its journey. These are the core ideas guiding it. The
+FireStudio is at the very beginning of its journey. These are the core ideas guiding it. The
 detailed plan lives in the [roadmap](roadmap.md), and this section will grow as features land.
 
 - 🔌 **Connections**: connect to Firebird servers, or open a local `.fdb` file directly with the built-in engine
@@ -106,7 +106,7 @@ detailed plan lives in the [roadmap](roadmap.md), and this section will grow as 
 
 ```
 ┌──────────────────┐     ┌──────────────────┐     ┌──────────────────┐
-│   Brezee.App     │ ──▶ │  Brezee.Bridge   │ ──▶ │   Brezee.Core    │ ──▶  Firebird
+│  FireStudio.App  │ ──▶ │ FireStudio.Bridge│ ──▶ │  FireStudio.Core │ ──▶  Firebird
 │   WPF · C#       │     │  C++/CLI         │     │   native C++20   │
 └──────────────────┘     └──────────────────┘     └──────────────────┘
 ```
@@ -120,7 +120,7 @@ detailed plan lives in the [roadmap](roadmap.md), and this section will grow as 
 ## 🔨 Building
 
 > [!IMPORTANT]
-> WPF and C++/CLI are Windows-only, so Brezee builds and runs on **Windows 10/11 (x64)**.
+> WPF and C++/CLI are Windows-only, so FireStudio builds and runs on **Windows 10/11 (x64)**.
 
 **Requirements**
 
@@ -131,15 +131,15 @@ detailed plan lives in the [roadmap](roadmap.md), and this section will grow as 
 
 **Build**
 
-Open `Brezee.sln` in Visual Studio, select the `x64` platform, and press <kbd>F5</kbd>.
+Open `FireStudio.sln` in Visual Studio, select the `x64` platform, and press <kbd>F5</kbd>.
 
 The first build downloads the official Firebird 5.0.4 kit (about 25 MB) into `third_party/firebird/`
-and checks its SHA-256. Brezee uses its headers and ships its client library, `fbclient.dll`.
+and checks its SHA-256. FireStudio uses its headers and ships its client library, `fbclient.dll`.
 
 Or build from a *Developer PowerShell for VS 2026*:
 
 ```powershell
-msbuild Brezee.sln -restore -p:Configuration=Release -p:Platform=x64
+msbuild FireStudio.sln -restore -p:Configuration=Release -p:Platform=x64
 ```
 
 **Run the tests**
@@ -150,14 +150,14 @@ msbuild Brezee.sln -restore -p:Configuration=Release -p:Platform=x64
 
 | Suite | Framework | Covers |
 | ----- | --------- | ------ |
-| `tests/Brezee.Core.Tests` | [doctest](https://github.com/doctest/doctest) | Native C++ core, including real databases through Firebird's embedded engine |
-| `tests/Brezee.App.Tests` | [xUnit v3](https://xunit.net/) | View models and commands, plus the C++/CLI bridge end to end |
+| `tests/FireStudio.Core.Tests` | [doctest](https://github.com/doctest/doctest) | Native C++ core, including real databases through Firebird's embedded engine |
+| `tests/FireStudio.App.Tests` | [xUnit v3](https://xunit.net/) | View models and commands, plus the C++/CLI bridge end to end |
 
-Network tests against a real server run when `BREZEE_TEST_SERVER` is set:
+Network tests against a real server run when `FIRESTUDIO_TEST_SERVER` is set:
 `./eng/start-test-server.ps1` starts one from the kit (CI always does this).
 
 The xUnit suite also shows up in Visual Studio's Test Explorer. The doctest suite is a plain
-executable (`x64\<Configuration>\Brezee.Core.Tests.exe`), so set it as the startup project to debug it.
+executable (`x64\<Configuration>\FireStudio.Core.Tests.exe`), so set it as the startup project to debug it.
 
 Every push is built and tested by [GitHub Actions](.github/workflows/build.yml), which uploads a
 ready-to-run build as an artifact.
@@ -167,7 +167,7 @@ ready-to-run build as an artifact.
 ## 🚧 Project Status
 
 > [!WARNING]
-> Brezee is in **early development** and is not ready for use yet. Things will change quickly,
+> FireStudio is in **early development** and is not ready for use yet. Things will change quickly,
 > and nothing is stable.
 
 Progress is tracked task by task in the [roadmap](roadmap.md). Screenshots and usage guides
@@ -177,7 +177,7 @@ will be added here as the project takes shape.
 
 ## 🤝 Contributing
 
-Brezee is built to help people, and help building it is always welcome. Whether it's code,
+FireStudio is built to help people, and help building it is always welcome. Whether it's code,
 ideas, bug reports, documentation, or simply sharing the project, every contribution counts.
 
 Contribution guidelines are coming soon. In the meantime, feel free to open an issue to start
@@ -187,7 +187,7 @@ a conversation.
 
 ## 📄 License
 
-Brezee is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE).
+FireStudio is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE).
 
 - **Free for non-commercial use:** personal use, hobby projects, study, research, and use by
   non-profits, educational institutions and public bodies.

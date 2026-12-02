@@ -1,6 +1,6 @@
 @echo off
 REM Locates the installed Visual Studio Build Tools, loads the x64 developer
-REM environment (so msbuild/cl.exe are on PATH), then builds Brezee.sln.
+REM environment (so msbuild/cl.exe are on PATH), then builds FireStudio.sln.
 REM Usage: eng\build.cmd [Configuration] [Platform]
 REM   e.g. eng\build.cmd Debug x64   (defaults shown)
 
@@ -32,10 +32,10 @@ call "%VSPATH%\Common7\Tools\VsDevCmd.bat" -arch=x64 -no_logo
 if errorlevel 1 exit /b %errorlevel%
 
 echo.
-echo === Building Brezee.sln (%CONFIG%^|%PLATFORM%) ===
+echo === Building FireStudio.sln (%CONFIG%^|%PLATFORM%) ===
 echo.
 
 cd /d "%~dp0.."
-msbuild Brezee.sln -restore -p:Configuration=%CONFIG% -p:Platform=%PLATFORM% -nologo -verbosity:minimal
+msbuild FireStudio.sln -restore -p:Configuration=%CONFIG% -p:Platform=%PLATFORM% -nologo -verbosity:minimal
 
 exit /b %errorlevel%

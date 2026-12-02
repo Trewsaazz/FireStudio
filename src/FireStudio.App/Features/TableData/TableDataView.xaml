@@ -1,0 +1,116 @@
+<UserControl x:Class="FireStudio.App.Features.TableData.TableDataView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:local="clr-namespace:FireStudio.App.Features.TableData"
+             xmlns:connect="clr-namespace:FireStudio.App.Features.Connect"
+             xmlns:res="clr-namespace:FireStudio.App.Resources"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance local:TableDataViewModel}">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </UserControl.Resources>
+
+    <DockPanel>
+        <!-- Filter bar -->
+        <DockPanel DockPanel.Dock="Top" Margin="8,6">
+            <Label DockPanel.Dock="Left" Padding="0,0,8,0" VerticalAlignment="Center"
+                   Target="{Binding ElementName=FilterBox}" Content="{x:Static res:Strings.TableData_Filter}" />
+            <Button DockPanel.Dock="Right" Margin="6,0,0,0"
+                    Content="{x:Static res:Strings.Command_Refresh}" Command="{Binding RefreshCommand}" />
+            <Button DockPanel.Dock="Right" Margin="6,0,0,0"
+                    Content="{x:Static res:Strings.TableData_Apply}" Command="{Binding ApplyFilterCommand}" />
+            <TextBox x:Name="FilterBox" FontFamily="{DynamicResource Font.Code}"
+                     Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}"
+                     ToolTip="{x:Static res:Strings.TableData_FilterHint}">
+                <TextBox.InputBindings>
+                    <KeyBinding Key="Enter" Command="{Binding ApplyFilterCommand}" />
+                </TextBox.InputBindings>
+            </TextBox>
+        </DockPanel>
+
+        <!-- Edit bar: staged changes are only sent by Commit. -->
+        <DockPanel DockPanel.Dock="Top" Margin="8,0,8,6" LastChildFill="False">
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal"
+                        Visibility="{Binding IsEditable, Converter={StaticResource BoolToVisibility}}">
+                <Button Content="{x:Static res:Strings.TableData_AddRow}"
+                        ToolTip="{x:Static res:Strings.TableData_AddRowHint}"
+                        Command="{Binding AddNewRowCommand}" Click="OnAddRowClick" />
+                <Button Margin="6,0,0,0" Content="{x:Static res:Strings.TableData_DeleteRows}"
+                        ToolTip="{x:Static res:Strings.TableData_DeleteRowsHint}"
+                        Command="{Binding DeleteRowsCommand}" Click="OnDeleteRowsClick" />
+                <Separator Margin="8,2" Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" />
+                <Button FontWeight="{DynamicResource FontWeight.Strong}" Content="{x:Static res:Strings.TableData_Commit}"
+                        ToolTip="{x:Static res:Strings.TableData_CommitHint}"
+                        Command="{Binding CommitCommand}" Click="OnCommitClick" />
+                <Button Margin="6,0,0,0" Content="{x:Static res:Strings.TableData_Rollback}"
+                        ToolTip="{x:Static res:Strings.TableData_RollbackHint}"
+                        Command="{Binding RollbackCommand}" Click="OnRollbackClick" />
+                <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Style="{DynamicResource Text.Muted}"
+                           Text="{x:Static res:Strings.TableData_EditHint}" />
+            </StackPanel>
+            <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Style="{DynamicResource Text.Muted}"
+                       Text="{x:Static res:Strings.TableData_ReadOnly}"
+                       Visibility="{Binding IsEditable, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}" />
+        </DockPanel>
+
+        <TextBlock DockPanel.Dock="Top" Margin="8,0,8,6" Style="{DynamicResource Text.Error}"
+                   Text="{Binding ErrorMessage}"
+                   Visibility="{Binding ErrorMessage, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+
+        <!-- Status bar -->
+        <DockPanel DockPanel.Dock="Bottom" Margin="8,4" LastChildFill="False">
+            <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Style="{DynamicResource Text.Muted}" Text="{Binding StatusText}" />
+            <ProgressBar DockPanel.Dock="Left" Width="100" Height="4" Margin="12,0,0,0" IsIndeterminate="True"
+                         Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" />
+            <Button DockPanel.Dock="Right"
+                    Content="{x:Static res:Strings.TableData_LoadMore}" Command="{Binding LoadMoreCommand}"
+                    Visibility="{Binding HasMoreRows, Converter={StaticResource BoolToVisibility}}" />
+        </DockPanel>
+
+        <!-- Columns are created in code from the result (see TableDataView.xaml.cs). -->
+        <DataGrid x:Name="Grid"
+                  ItemsSource="{Binding Rows}"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="True"
+                  CanUserAddRows="False"
+                  CanUserDeleteRows="False"
+                  CanUserSortColumns="True"
+                  CanUserReorderColumns="True"
+                  EnableRowVirtualization="True"
+                  EnableColumnVirtualization="True"
+                  VirtualizingPanel.VirtualizationMode="Recycling"
+                  HeadersVisibility="All"
+                  GridLinesVisibility="Vertical"
+                  SelectionUnit="CellOrRowHeader"
+                  ClipboardCopyMode="IncludeHeader"
+                  Sorting="OnSorting"
+                  PreviewKeyDown="OnGridPreviewKeyDown"
+                  MouseDoubleClick="OnGridDoubleClick"
+                  PreviewMouseRightButtonDown="OnGridRightButtonDown">
+            <DataGrid.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="{x:Static res:Strings.TableData_EditValue}" InputGestureText="Ctrl+Enter" Click="OnEditValueClick" />
+                </ContextMenu>
+            </DataGrid.ContextMenu>
+            <!-- Staged state: yellow edited, green new, struck-through red deleted (later triggers win). -->
+            <DataGrid.RowStyle>
+                <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsDirty}" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource Brush.Row.Modified}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsNew}" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource Brush.Row.Added}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsDeleted}" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource Brush.Row.Deleted}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Brush.Row.DeletedText}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </DataGrid.RowStyle>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

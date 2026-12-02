@@ -1,0 +1,81 @@
+﻿using FireStudio.Bridge;
+
+namespace FireStudio.App.Connections;
+
+// Connects through the native core.
+public sealed class FirebirdConnector : IDatabaseConnector
+{
+    public Task<IDatabaseSession> ConnectAsync(ConnectionSettings settings, CancellationToken cancellationToken = default) =>
+        // Attaching is a blocking network call, so it runs off the UI thread.
+        Task.Run<IDatabaseSession>(() =>
+        {
+            var connection = DatabaseConnection.Open(settings);
+            try
+            {
+                return new Session(connection, settings, connection.GetDetails());
+            }
+            catch
+            {
+                connection.Dispose();
+                throw;
+            }
+        }, cancellationToken);
+
+    private sealed class Session(DatabaseConnection connection, ConnectionSettings settings, DatabaseDetails details)
+        : IDatabaseSession
+    {
+        public ConnectionSettings Settings { get; } = settings;
+
+        public DatabaseDetails Details { get; } = details;
+
+        public Task<IReadOnlyList<DatabaseObjectInfo>> ListObjectsAsync(
+            DatabaseObjectType type, bool includeSystem = false, CancellationToken cancellationToken = default) =>
+            Task.Run(() => connection.ListObjects(type, includeSystem), cancellationToken);
+
+        public Task<QueryResultData> ExecuteAsync(
+            string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default) =>
+            Task.Run(() => connection.Execute(sql, parameters?.ToList() ?? [], maxRows), cancellationToken);
+
+        public Task<IReadOnlyList<string>> GetPrimaryKeyColumnsAsync(string table, CancellationToken cancellationToken = default) =>
+            Task.Run<IReadOnlyList<string>>(() => connection.GetPrimaryKeyColumns(table), cancellationToken);
+
+        public Task<TableDefinition> DescribeTableAsync(string name, CancellationToken cancellationToken = default) =>
+            Task.Run(() => connection.DescribeTable(name), cancellationToken);
+
+        public Task<ViewDefinition> DescribeViewAsync(string name, CancellationToken cancellationToken = default) =>
+            Task.Run(() => connection.DescribeView(name), cancellationToken);
+
+        public Task<IndexDefinition> DescribeIndexAsync(string name, CancellationToken cancellationToken = default) =>
+            Task.Run(() => connection.DescribeIndex(name), cancellationToken);
+
+        public Task<DomainDefinition> DescribeDomainAsync(string name, CancellationToken cancellationToken = default) =>
+            Task.Run(() => connection.DescribeDomain(name), cancellationToken);
+
+        public Task<ExceptionDefinition> DescribeExceptionAsync(string name, CancellationToken cancellationToken = default) =>
+            Task.Run(() => connection.DescribeException(name), cancellationToken);
+
+        public Task<GeneratorDefinition> DescribeGeneratorAsync(string name, CancellationToken cancellationToken = default) =>
+            Task.Run(() => connection.DescribeGenerator(name), cancellationToken);
+
+        public Task<IDatabaseTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default) =>
+            Task.Run<IDatabaseTransaction>(() => new Transaction(connection.BeginTransaction()), cancellationToken);
+
+        public void Dispose() => connection.Dispose();
+    }
+
+    // Wraps a native DatabaseTransaction, moving every call off the UI thread.
+    private sealed class Transaction(DatabaseTransaction transaction) : IDatabaseTransaction
+    {
+        public Task<QueryResultData> ExecuteAsync(
+            string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default) =>
+            Task.Run(() => transaction.Execute(sql, parameters?.ToList() ?? [], maxRows), cancellationToken);
+
+        public Task CommitAsync(CancellationToken cancellationToken = default) =>
+            Task.Run(transaction.Commit, cancellationToken);
+
+        public Task RollbackAsync(CancellationToken cancellationToken = default) =>
+            Task.Run(transaction.Rollback, cancellationToken);
+
+        public void Dispose() => transaction.Dispose();
+    }
+}

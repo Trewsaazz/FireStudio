@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Downloads and unpacks the Firebird kit described in Firebird.props, verifying its SHA-256.
-  Imported only by Brezee.Core, which every other project builds after, so the download runs once.
+  Imported only by FireStudio.Core, which every other project builds after, so the download runs once.
 -->
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Target Name="FetchFirebirdKit"

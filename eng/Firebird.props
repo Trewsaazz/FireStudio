@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The Firebird kit Brezee builds against: public headers, fbclient and (later) the embedded engine.
+  The Firebird kit FireStudio builds against: public headers, fbclient and (later) the embedded engine.
   Downloaded once by Firebird.targets into third_party/firebird/<version>/ (not checked in).
   To upgrade: change the version, URL and SHA-256 together.
 -->
@@ -13,10 +13,10 @@
     <FirebirdIncludeDir>$(FirebirdKitDir)include\</FirebirdIncludeDir>
   </PropertyGroup>
   <!--
-    Files shipped next to Brezee.exe: the client (fbclient + firebird.msg for error texts) and the
+    Files shipped next to FireStudio.exe: the client (fbclient + firebird.msg for error texts) and the
     embedded engine with its dependencies (ICU, character sets, time zones, UDR support), so local
     database files open without a server. The Visual C++ runtime DLLs in the kit are deliberately
-    not shipped: Brezee's own build needs a newer runtime than Firebird's copies.
+    not shipped: FireStudio's own build needs a newer runtime than Firebird's copies.
   -->
   <ItemGroup>
     <FirebirdRuntimeFile Include="$(FirebirdKitDir)fbclient.dll" Link="fbclient.dll" />
