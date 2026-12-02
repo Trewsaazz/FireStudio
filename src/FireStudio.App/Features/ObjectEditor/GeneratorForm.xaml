@@ -28,7 +28,7 @@
         <!-- Only for a new generator: an existing one cannot be renamed. -->
         <Label Style="{DynamicResource Label.Form}" Target="{Binding ElementName=NameBox}" Content="{x:Static res:Strings.Editor_Name}"
                Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}}" />
-        <TextBox x:Name="NameBox" Grid.Column="1" Margin="0,4" Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}"
+        <TextBox x:Name="NameBox" Grid.Column="1" Margin="0,4" Style="{DynamicResource TextBox.Code}" Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}"
                  Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}}" />
         <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,0,0,8" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap"
                    Text="{x:Static res:Strings.Editor_NameHint}"

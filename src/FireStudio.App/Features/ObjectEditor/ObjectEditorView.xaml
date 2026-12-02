@@ -14,6 +14,9 @@
         <DataTemplate DataType="{x:Type local:GeneratorEditorViewModel}">
             <local:GeneratorForm />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type local:ExceptionEditorViewModel}">
+            <local:ExceptionForm />
+        </DataTemplate>
     </UserControl.Resources>
 
     <DockPanel>
