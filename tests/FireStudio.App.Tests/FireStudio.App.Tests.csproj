@@ -26,4 +26,9 @@
     <ProjectReference Include="..\..\src\FireStudio.App\FireStudio.App.csproj" />
   </ItemGroup>
 
+  <!-- Test databases made by older Firebird versions (eng/make-test-databases.ps1). Tests open copies. -->
+  <ItemGroup>
+    <None Include="..\fixtures\*.fdb" Link="fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
 </Project>

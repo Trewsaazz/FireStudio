@@ -37,8 +37,13 @@
   <PropertyGroup>
     <!-- Third-party headers are "external": their own warnings are not ours to fix. -->
     <ExternalIncludePath>$(MSBuildThisFileDirectory)..\..\third_party\doctest;$(ExternalIncludePath)</ExternalIncludePath>
-    <!-- Integration tests use the embedded engine from the Firebird kit (see test_support.h). -->
-    <LocalDebuggerEnvironment>FIRESTUDIO_FIREBIRD_ROOT=$(FirebirdKitDir)</LocalDebuggerEnvironment>
+    <!--
+      Integration tests use the embedded engines from the same Firebird files FireStudio ships, copied into
+      $(OutDir)firebird\ after the build (see test_support.h and the CopyFirebirdRuntime target below).
+    -->
+    <FirestudioTestFirebirdRoot>$(OutDir)firebird\</FirestudioTestFirebirdRoot>
+    <LocalDebuggerEnvironment>FIRESTUDIO_FIREBIRD_ROOT=$(FirestudioTestFirebirdRoot)
+FIRESTUDIO_TEST_FIXTURES=$(OutDir)fixtures\</LocalDebuggerEnvironment>
   </PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile>
@@ -55,6 +60,7 @@
     <ClInclude Include="test_support.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="compatibility_tests.cpp" />
     <ClCompile Include="connection_tests.cpp" />
     <ClCompile Include="dependencies_tests.cpp" />
     <ClCompile Include="error_tests.cpp" />
@@ -72,4 +78,19 @@
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ItemGroup>
+    <TestFixtureFile Include="$(MSBuildThisFileDirectory)..\fixtures\*.fdb" />
+  </ItemGroup>
+  <!--
+    The Firebird runtime as FireStudio ships it (both engines, FireStudio's firebird.conf) and the test
+    databases, next to the test executable. Tests copy a fixture to a temp file before opening it.
+  -->
+  <Target Name="CopyFirebirdRuntime" AfterTargets="Build">
+    <Copy SourceFiles="@(FirebirdRuntimeFile)"
+          DestinationFiles="@(FirebirdRuntimeFile->'$(FirestudioTestFirebirdRoot)%(Link)')"
+          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(TestFixtureFile)"
+          DestinationFolder="$(OutDir)fixtures\"
+          SkipUnchangedFiles="true" />
+  </Target>
 </Project>

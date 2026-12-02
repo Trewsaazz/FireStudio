@@ -1,0 +1,2 @@
+# Firebird database files (test fixtures) are binary: no line-ending conversion, no text diffs.
+*.fdb binary
