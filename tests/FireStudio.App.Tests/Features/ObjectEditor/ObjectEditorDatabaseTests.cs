@@ -185,6 +185,26 @@ public sealed class ObjectEditorDatabaseTests : IDisposable
         Assert.False((await _session.DescribeIndexAsync("SALES_BY_CUSTOMER", TestContext.Current.CancellationToken)).Active);
     }
 
+    [Fact]
+    public async Task Index_OnAnExpression_IsStoredWithIt()
+    {
+        await RunAsync("create table people (last_name varchar(30))");
+        var editor = new IndexEditorViewModel(_connection, "test.fdb", name: null);
+        await editor.LoadAsync();
+        editor.NewName = "people_by_name";
+        editor.Table = "PEOPLE";
+        editor.OnExpression = true;
+        editor.Expression = "upper(last_name)";
+
+        await editor.ApplyCommand.ExecuteAsync(null);
+
+        Assert.Null(editor.ErrorMessage);
+        var created = await _session.DescribeIndexAsync("PEOPLE_BY_NAME", TestContext.Current.CancellationToken);
+        Assert.Equal("upper(last_name)", created.Expression);
+        Assert.Empty(created.Columns);
+        Assert.Equal("Key: computed by upper(last_name)", editor.KeyText);
+    }
+
     // The real session completes on another thread; the editor fills in after it.
     private static async Task WaitUntil(Func<bool> condition)
     {

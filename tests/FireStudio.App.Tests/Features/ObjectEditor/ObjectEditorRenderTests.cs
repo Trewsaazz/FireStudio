@@ -83,6 +83,26 @@ public class ObjectEditorRenderTests
 
     [Theory]
     [MemberData(nameof(ControlGalleryTests.Themes), MemberType = typeof(ControlGalleryTests))]
+    public void ExpressionIndexEditor_RendersWithoutBindingErrors(AppTheme theme) => Sta.Run(() =>
+    {
+        var session = new FakeSession().WithObjects(DatabaseObjectType.Table, "EMPLOYEE");
+        session.Definitions["EMPLOYEE"] = new TableDefinition
+        {
+            Name = "EMPLOYEE", Description = string.Empty, PrimaryKeyName = string.Empty, PrimaryKey = [],
+            Columns = [new FireStudio.Bridge.ColumnDefinition { Name = "LAST_NAME", DataType = "VARCHAR(20)" }],
+        };
+        var editor = new IndexEditorViewModel(new ActiveConnection(session, null), "employee.fdb", name: null);
+        editor.LoadAsync().GetAwaiter().GetResult();
+        editor.NewName = "employee_by_name";
+        editor.Table = "EMPLOYEE";
+        editor.OnExpression = true;
+        editor.Expression = "upper(last_name)";
+
+        Render(editor, theme, "index-expression");
+    });
+
+    [Theory]
+    [MemberData(nameof(ControlGalleryTests.Themes), MemberType = typeof(ControlGalleryTests))]
     public void ViewEditor_RendersWithoutBindingErrors(AppTheme theme) => Sta.Run(() =>
     {
         var session = new FakeSession();
