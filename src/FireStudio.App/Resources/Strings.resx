@@ -540,4 +540,13 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Index_Active" xml:space="preserve">
     <value>Acti_ve: kept up to date and used by queries</value>
   </data>
+  <data name="View_Columns" xml:space="preserve">
+    <value>C_olumns</value>
+  </data>
+  <data name="View_ColumnsHint" xml:space="preserve">
+    <value>Optional names for the view's columns, separated by commas. Empty to use the names the SELECT gives them.</value>
+  </data>
+  <data name="View_Select" xml:space="preserve">
+    <value>_SELECT</value>
+  </data>
 </root>

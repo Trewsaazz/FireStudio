@@ -192,4 +192,34 @@ public sealed class ObjectEditorDatabaseTests : IDisposable
             await Task.Delay(25, TestContext.Current.CancellationToken);
         Assert.True(condition());
     }
+
+    [Fact]
+    public async Task View_CreateThenChange_StoresWhatTheFormShows()
+    {
+        await RunAsync("create table customer (cust_no integer, name varchar(40), city varchar(30))");
+        var editor = new ViewEditorViewModel(_connection, "test.fdb", name: null);
+        await editor.LoadAsync();
+        editor.NewName = "customers";
+        editor.Select = "select cust_no, name from customer;";
+        editor.Description = "Everyone";
+
+        await editor.ApplyCommand.ExecuteAsync(null);
+
+        Assert.Null(editor.ErrorMessage);
+        var created = await _session.DescribeViewAsync("CUSTOMERS", TestContext.Current.CancellationToken);
+        Assert.Equal(["CUST_NO", "NAME"], created.Columns);
+        Assert.Equal("select cust_no, name from customer", created.Source);
+        Assert.Equal("CUST_NO, NAME", editor.ColumnNames);
+        Assert.False(editor.HasChanges);
+
+        editor.ColumnNames = "id, \"Customer name\", city";
+        editor.Select = "select cust_no, name, city from customer";
+        await editor.ApplyCommand.ExecuteAsync(null);
+
+        Assert.Null(editor.ErrorMessage);
+        var changed = await _session.DescribeViewAsync("CUSTOMERS", TestContext.Current.CancellationToken);
+        Assert.Equal(["ID", "Customer name", "CITY"], changed.Columns);
+        Assert.Equal("ID, \"Customer name\", CITY", editor.ColumnNames);
+        Assert.False(editor.HasChanges);
+    }
 }

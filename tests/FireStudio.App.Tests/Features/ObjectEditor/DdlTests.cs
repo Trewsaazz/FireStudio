@@ -35,4 +35,21 @@ public class DdlTests
     {
         Assert.Equal($"a;{Environment.NewLine}{Environment.NewLine}b;", Ddl.Script(["a", "b"]));
     }
+
+    [Theory]
+    [InlineData("FULL_NAME", "FULL_NAME")]
+    [InlineData("Full Name", "\"Full Name\"")]
+    [InlineData("Abc", "\"Abc\"")]
+    public void TypedName_TypesBackToTheSameStoredName(string stored, string typed)
+    {
+        Assert.Equal(typed, Ddl.TypedName(stored));
+        Assert.Equal(stored, Ddl.StoredName(typed));
+    }
+
+    [Fact]
+    public void SplitNames_KeepsCommasInsideQuotes()
+    {
+        Assert.Equal(["a", "\"b, c\"", "D"], Ddl.SplitNames(" a, \"b, c\" ,, D "));
+        Assert.Empty(Ddl.SplitNames("  "));
+    }
 }

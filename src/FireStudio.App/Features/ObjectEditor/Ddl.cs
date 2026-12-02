@@ -23,6 +23,40 @@ public static partial class Ddl
         return PlainIdentifier().IsMatch(name) ? name.ToUpperInvariant() : name;
     }
 
+    // The inverse of StoredName: how to type a stored name so it stays the same. Plain upper-case
+    // names as they are; anything else (mixed case, spaces, reserved-looking text) in quotes.
+    public static string TypedName(string stored) =>
+        StoredUpperIdentifier().IsMatch(stored) ? stored : Quote(stored);
+
+    // Splits "A, \"B, c\", D" into its names, leaving commas inside quotes alone; empty parts are
+    // dropped. Each part is returned as typed (see StoredName).
+    public static IReadOnlyList<string> SplitNames(string typed)
+    {
+        var names = new List<string>();
+        var current = new System.Text.StringBuilder();
+        var quoted = false;
+        foreach (var c in typed)
+        {
+            if (c == '"')
+                quoted = !quoted;
+            if (c == ',' && !quoted)
+            {
+                Add();
+                continue;
+            }
+            current.Append(c);
+        }
+        Add();
+        return names;
+
+        void Add()
+        {
+            if (current.ToString().Trim() is { Length: > 0 } name)
+                names.Add(name);
+            current.Clear();
+        }
+    }
+
     // COMMENT ON for an object's description; an empty description removes it.
     public static string Comment(string objectKind, string name, string description) =>
         $"comment on {objectKind} {Quote(name)} is {(string.IsNullOrWhiteSpace(description) ? "null" : Literal(description))}";
@@ -33,4 +67,7 @@ public static partial class Ddl
 
     [GeneratedRegex("^[A-Za-z][A-Za-z0-9_$]*$")]
     private static partial Regex PlainIdentifier();
+
+    [GeneratedRegex("^[A-Z][A-Z0-9_$]*$")]
+    private static partial Regex StoredUpperIdentifier();
 }

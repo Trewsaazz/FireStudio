@@ -81,6 +81,23 @@ public class ObjectEditorRenderTests
         Render(editor, theme, "index");
     });
 
+    [Theory]
+    [MemberData(nameof(ControlGalleryTests.Themes), MemberType = typeof(ControlGalleryTests))]
+    public void ViewEditor_RendersWithoutBindingErrors(AppTheme theme) => Sta.Run(() =>
+    {
+        var session = new FakeSession();
+        session.Definitions["PHONE_LIST"] = new ViewDefinition
+        {
+            Name = "PHONE_LIST", Description = string.Empty, Columns = ["EMP_NO", "FIRST_NAME", "LAST_NAME", "PHONE_EXT"],
+            Source = "SELECT\n    emp_no, first_name, last_name, phone_ext\nFROM employee\nWHERE phone_ext IS NOT NULL",
+        };
+        var editor = new ViewEditorViewModel(new ActiveConnection(session, null), "employee.fdb", "PHONE_LIST");
+        editor.LoadAsync().GetAwaiter().GetResult();
+        editor.Select += "\nORDER BY last_name";
+
+        Render(editor, theme, "view");
+    });
+
     private static void Render(ObjectEditorViewModel editor, AppTheme theme, string kind)
     {
         using var errors = new BindingErrors();
