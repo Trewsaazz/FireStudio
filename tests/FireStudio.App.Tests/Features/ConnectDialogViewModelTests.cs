@@ -79,6 +79,19 @@ public class ConnectDialogViewModelTests
         Assert.False(_dialog.IsBusy);
     }
 
+    // The dialog closes on Connected and refuses to close while busy, so Connected must come after.
+    [Fact]
+    public async Task Connect_Success_RaisesConnectedOnceNoLongerBusy()
+    {
+        _dialog.Database = "employee";
+        bool? busyWhenConnected = null;
+        _dialog.Connected += (_, _) => busyWhenConnected = _dialog.IsBusy;
+
+        await _dialog.ConnectCommand.ExecuteAsync(null);
+
+        Assert.False(busyWhenConnected);
+    }
+
     [Fact]
     public async Task Connect_Failure_ShowsFirebirdMessageAndStaysOpen()
     {

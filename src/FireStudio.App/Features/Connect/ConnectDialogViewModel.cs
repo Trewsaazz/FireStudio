@@ -158,7 +158,6 @@ public sealed partial class ConnectDialogViewModel : ObservableObject
         try
         {
             Session = await _connector.ConnectAsync(ToSettings());
-            Connected?.Invoke(this, EventArgs.Empty);
         }
         catch (CoreException ex)
         {
@@ -169,5 +168,10 @@ public sealed partial class ConnectDialogViewModel : ObservableObject
         {
             IsBusy = false;
         }
+
+        // Only once no longer busy: the dialog closes on Connected, and it refuses to close while
+        // a connect attempt is running.
+        if (Session is not null)
+            Connected?.Invoke(this, EventArgs.Empty);
     }
 }

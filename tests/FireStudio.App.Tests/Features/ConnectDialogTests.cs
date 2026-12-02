@@ -1,0 +1,45 @@
+using System.Windows.Threading;
+using FireStudio.App.Connections;
+using FireStudio.App.Features.Connect;
+using FireStudio.App.Tests.Support;
+using FireStudio.Bridge;
+
+namespace FireStudio.App.Tests.Features;
+
+// Shows the real Connect dialog and connects through it, the way a click on Connect does.
+public class ConnectDialogTests
+{
+    // Like a real connector, it completes later, on the UI thread's message loop.
+    private sealed class SlowConnector : IDatabaseConnector
+    {
+        public async Task<IDatabaseSession> ConnectAsync(ConnectionSettings settings, CancellationToken cancellationToken = default)
+        {
+            await Task.Delay(50, cancellationToken);
+            return new FakeSession(settings.Database, settings.Host);
+        }
+    }
+
+    [Fact]
+    public void Connecting_ClosesTheDialogWithTheSession() => Sta.Run(() =>
+    {
+        var viewModel = new ConnectDialogViewModel(new SlowConnector(), new FakeProtector())
+        {
+            IsLocal = true,
+            Database = @"C:\data\employee.fdb",
+            User = "SYSDBA",
+        };
+        var dialog = new ConnectDialog(viewModel) { ShowActivated = false, Left = -10000, Top = -10000 };
+        dialog.Loaded += (_, _) => viewModel.ConnectCommand.Execute(null);
+
+        // Fail rather than hang if the dialog never closes.
+        var timeout = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
+        timeout.Tick += (_, _) => { timeout.Stop(); dialog.Close(); };
+        timeout.Start();
+
+        var result = dialog.ShowDialog();
+        timeout.Stop();
+
+        Assert.True(result);
+        Assert.NotNull(viewModel.Session);
+    });
+}
