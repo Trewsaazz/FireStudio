@@ -481,4 +481,31 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Exception_MessageHint" xml:space="preserve">
     <value>Up to 1021 characters. @1, @2… are replaced by the values given in EXCEPTION … USING (…).</value>
   </data>
+  <data name="Domain_DataType" xml:space="preserve">
+    <value>Data _type</value>
+  </data>
+  <data name="Domain_DataTypeHint" xml:space="preserve">
+    <value>As written after AS, e.g. VARCHAR(40), NUMERIC(10,2) or INTEGER.</value>
+  </data>
+  <data name="Domain_Collation" xml:space="preserve">
+    <value>_Collation</value>
+  </data>
+  <data name="Domain_Default" xml:space="preserve">
+    <value>De_fault</value>
+  </data>
+  <data name="Domain_DefaultHint" xml:space="preserve">
+    <value>An SQL value or expression, e.g. 0, 'N' or CURRENT_DATE. Empty for none.</value>
+  </data>
+  <data name="Domain_NotNull" xml:space="preserve">
+    <value>Not n_ull: values are required</value>
+  </data>
+  <data name="Domain_Check" xml:space="preserve">
+    <value>C_heck</value>
+  </data>
+  <data name="Domain_CheckHint" xml:space="preserve">
+    <value>A condition on VALUE, e.g. VALUE &gt; 0. Empty for none.</value>
+  </data>
+  <data name="Domain_CollationHint" xml:space="preserve">
+    <value>Optional, e.g. UNICODE_CI. It is chosen when the domain is created; Firebird cannot change it later.</value>
+  </data>
 </root>
