@@ -43,19 +43,48 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 - [ ] Dependencies viewer — what references a given object, and what it depends on
 - [ ] Database properties viewer (ODS version, character set, size, etc.)
 
-## Design foundation
+## Design system & redesign
 
-Groundwork for a modern look (in the spirit of Google's, Antigravity's and OpenAI's current design), done before the object editors so every new screen is built on it. See [docs/architecture.md](docs/architecture.md#theming).
+The new look, specified in [docs/theme.md](docs/theme.md): Merlot (dark, default) and Linen (light), burgundy accent, Inter and JetBrains Mono, Lucide icons, panels as islands. Done before the object editors so every new screen is built on it. How it is wired: [docs/architecture.md](docs/architecture.md#theming).
+
+### Foundation
 
 - [x] Design tokens — palette, type scale and metrics in `Theming/`, used through `DynamicResource`
 - [x] Every hard-coded colour, font and size in views and code replaced with tokens
-- [x] Theme service — swaps the palette at runtime (light finished; dark palette drafted, not offered yet)
-- [x] AvalonDock colours driven by the same palette (VS2013 templates for now)
+- [x] Theme service — swaps the palette at runtime
+- [x] AvalonDock colours driven by the same palette
 - [x] Rule tests — fail on colour or font literals, unknown resource keys, or view styles that skip the theme's base style
-- [ ] Design direction — moodboard and a mockup of the main window (palette, type, spacing, radii, icon style)
-- [ ] Control templates — restyle every standard control (buttons, inputs, grid, tree, tabs, menus, scrollbars, tooltips) from the tokens
-- [ ] Icon system — one open-licence vector icon set (e.g. Lucide or Material Symbols), used from a single resource
-- [ ] Bundled UI font with an open licence (e.g. Inter or Geist), set in `Font.UI`
+- [x] Design direction — decided in [docs/theme.md](docs/theme.md)
+
+### Tokens and assets
+
+- [ ] `design-tokens.json` as the single source, generating the `Theming/` XAML (and later the website CSS)
+- [ ] Merlot and Linen palettes, new surface/border/accent/tooltip keys, shape, size and motion tokens
+- [ ] Bundled fonts: Inter (Regular, Medium, SemiBold), Inter Display, JetBrains Mono, with their OFL licences in `third_party/`
+- [ ] Icon system — Lucide SVGs converted to `Icons.xaml` geometries, an `Icon` control, object-type tints
+- [ ] Reduced motion — all durations to 0 when Windows animations are off
+
+### Controls
+
+- [ ] Control templates from the tokens: buttons (primary, secondary, ghost, danger), text inputs, checkbox, toggle, radio, dropdown, menus and context menus, tooltips, scrollbars, tabs, tree, list, progress bar, keyboard focus ring
+- [ ] Data grid restyle — row height, horizontal lines, header with type and key icons, row numbers, NULL and BLOB chips, selection, staged-edit marks and icons
+
+### Shell
+
+- [ ] Custom title bar (`WindowChrome`) with integrated menu, search pill, connection chip and Windows 11 Snap Layouts
+- [ ] Activity bar and island layout — a custom AvalonDock theme that draws docked panes as islands, editor-style tabs and own docking indicators
+- [ ] Status bar with connection, transaction and query information
+- [ ] Command palette (Ctrl+K) over the command registry, with fuzzy search of commands, objects and connections
+- [ ] Toast notifications for background events
+- [ ] Overlay dialogs for short dialogs (scrim, scale + fade)
+
+### Screens and settings
+
+- [ ] Welcome page redesign — hero, glow, saved connections as cards, recent databases, shortcuts
+- [ ] Connect and blob editor dialogs on the new components
+- [ ] Settings store and Preferences — theme (Merlot / Linen / Follow Windows), ligatures, zebra rows, folded menu
+- [ ] Connection colours and the "Production" flag (warning chip, confirmation before Commit)
+- [ ] Visible name FireStudio — window title, strings, app icon and wordmark (internal name stays Brezee)
 
 ## Phase 2 — SQL & Development Tools
 
@@ -118,18 +147,18 @@ Groundwork for a modern look (in the spirit of Google's, Antigravity's and OpenA
 
 ### Visual design & polish
 
-The default AvalonDock look is functional but dated — this is the pass to make Brezee feel like a modern app instead of a 2004-era tool clone.
+Follow-ups after the redesign above.
 
-- [ ] Visual redesign pass — modern theme (spacing, iconography, color palette), applied consistently across panels, dialogs, and the welcome page
-- [ ] Light/dark theme support with a consistent, polished look in both, and a setting to choose
-- [ ] Custom docking look and title bar, replacing the VS2013 docking theme and the standard window frame
-- [ ] Micro-animations and transitions — panel docking, tab switches, loading/progress states, dialog open/close
+- [ ] Compact density setting (Compact / Normal)
+- [ ] More themes from the same keys: Graphite, Abyss, Paper
+- [ ] High contrast palette from Windows system colours
+- [ ] Optional Mica background for Linen
 
 ## Website
 
-Separate from the app's phases; it will be built later.
+Separate from the app's phases; it will be built later. Design in [docs/theme.md](docs/theme.md#15-website): Merlot, editorial layout, self-hosted fonts, tokens generated from the same `design-tokens.json`.
 
-- [ ] Project website
+- [ ] Project website — hero, feature sections with real screenshots, licence section
 - [ ] Commercial license page — where companies can buy a license (linked from `LICENSE` and the README)
 - [ ] Downloads page
 

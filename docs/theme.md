@@ -1,0 +1,363 @@
+# FireStudio design specification
+
+The agreed look and feel of FireStudio (app and website). It is the source of truth for the
+redesign: tokens in `src/Brezee.App/Theming/`, control templates, icons, motion and the website
+all follow it. How the theme is wired in code is in [architecture.md](architecture.md#theming).
+
+Decided on 2026-12-02. Change it here first, then in code.
+
+## 1. Direction
+
+- **Personality:** calm, precise, premium, with a touch of warmth from the burgundy. A modern
+  JetBrains-style IDE with the restraint of OpenAI's website: dark, quiet, very legible, very
+  little colour, so every touch of colour stands out.
+- **References (weight):** Antigravity / IntelliJ new UI "Islands" 45 % (structure and density:
+  floating panels on a dark canvas, high-contrast text, scarce accents) · OpenAI and Bending
+  Spoons 35 % (type first, space, almost monochrome, no decoration) · Google / Material 3 and
+  Gemini 20 % (motion: scale + fade, soft curves, shimmer while loading).
+  Secondary: Linear and Raycast (command palette), Zed (cleanliness).
+- **Density:** medium by default; tree and data grid one step denser. A Compact/Normal setting
+  comes later.
+- **Never:** decorative gradients (one exception: a very faint burgundy radial glow on the
+  welcome page and the website hero), hard shadows, borders everywhere, multicolour icons,
+  low-contrast grey text, interaction animations over 300 ms, bounces or springs, modal popups
+  for information that needs no decision, IBExpert-era chrome (Windows 2000 grey, crowded
+  toolbars).
+
+## 2. Brand
+
+- **Visible name: FireStudio** everywhere. Brezee stays the internal name (solution, namespaces,
+  projects).
+- **Brand colour:** burgundy `#8A1D48` (wine leaning to mulberry, hue 336°). It links to
+  Firebird's fire without being the red of errors (coral, hue 7–9°). Rules: an error is never
+  colour alone (always icon + text); the accent is never used for destructive actions.
+- **Logo (provisional):** a geometric flame made of three stacked arcs that recall the discs of
+  a database cylinder (two arcs at 16 px). One ink: burgundy on light, or off-white `#F2EDF0` on
+  a burgundy plate for the app icon (rounded square, 22 % radius, like Windows 11 icons).
+- **Wordmark:** "FireStudio" in Inter Display 600, tracking −2 %.
+
+## 3. Themes
+
+- **Merlot** (dark, default, designed first): near-black canvas tinted with wine, panels one
+  step lighter, lit burgundy accent.
+- **Linen** (light): warm off-white. Never pure white as a background; white only for inputs
+  and menus.
+- Preferences: Merlot / Linen / Follow Windows. Default Merlot, in the app and on the website.
+- Neutrals are tinted with the accent hue at very low saturation (4–8 %).
+- Solid window background (no Mica). The app ignores the Windows accent colour.
+- **Accessibility:** WCAG AA is mandatory: 4.5:1 for normal text, 3:1 for control boundaries,
+  icons and focus indicators (WCAG 1.4.11). High contrast later (detect
+  `SystemParameters.HighContrast`, load a palette made of system colours).
+- Future themes use the same keys, so each one is just a new palette file: **Graphite** (neutral
+  monochrome dark, off-white accent), **Abyss** (cold petrol blue, teal accent `#2BB3A3`),
+  **Paper** (maximum-contrast neutral light), **High Contrast** (Windows system colours).
+
+## 4. Palettes
+
+Keys already in `Theming/Palettes/*.xaml` keep their names; *new* keys must be added.
+Contrast was checked with the WCAG 2.x formula (see [Open points](#17-open-points) for two
+exceptions).
+
+| Key | Merlot | Linen | Use |
+| --- | --- | --- | --- |
+| `Brush.Surface.Window` | `#121013` | `#ECE8E5` | Canvas behind the islands |
+| `Brush.Surface.Panel` *new* | `#1A171A` | `#F7F5F3` | Islands |
+| `Brush.Surface.Sunken` | `#151216` | `#FFFFFF` | Inputs, editor background |
+| `Brush.Surface.Overlay` *new* | `#241F24` | `#FFFFFF` | Menus, dialogs, toasts |
+| `Brush.Surface.Hover` *new* | `#2A242A` | `#E8E2DF` | |
+| `Brush.Surface.Pressed` *new* | `#322B32` | `#DED6D2` | |
+| `Brush.Surface.Selection` *new* | `#3D1C2B` | `#F0DAE3` | Selected row or item |
+| `Brush.Overlay.Scrim` *new* | `#000000` at 50 % | `#1E181B` at 30 % | Behind dialogs |
+| `Brush.Border.Subtle` *new* | `#2B252B` | `#E0D9D5` | Separators inside an island |
+| `Brush.Border.Default` *new* | `#3B343B` | `#CFC6C1` | Inputs, menus, dialogs |
+| `Brush.Border.Focus` *new* | `#F08CB2` | `#8A1D48` | Focus ring |
+| `Brush.Text.Primary` | `#F2EDF0` | `#1E181B` | |
+| `Brush.Text.Secondary` | `#C4BAC0` | `#4B4046` | |
+| `Brush.Text.Muted` | `#968B92` | `#6B5F66` | |
+| `Brush.Text.OnAccent` | `#FFFFFF` | `#FFFFFF` | |
+| `Brush.Link` | `#F08CB2` | `#8A1D48` | |
+| `Brush.Link.Hover` | `#F6AFC9` | `#A0275A` | |
+| `Brush.Accent` | `#B5386A` | `#8A1D48` | |
+| `Brush.Accent.Hover` | `#C04476` | `#A0275A` | |
+| `Brush.Accent.Pressed` *new* | `#9E2E5B` | `#74173C` | |
+| `Brush.Accent.Text` *new* | `#F08CB2` | `#8A1D48` | Accent as text or icon |
+| `Brush.Status.Success` | `#4CC38A` | `#1A6E45` | |
+| `Brush.Status.Warning` | `#E3AE3B` | `#855800` | |
+| `Brush.Status.Error` | `#FF6B57` | `#B5341E` | |
+| `Brush.Status.Info` *new* | `#7AA7F5` | `#2A57B8` | |
+| `Brush.Status.Neutral` | `#968B92` | `#6B5F66` | |
+| `Brush.Grid.Line` | `#2B252B` | `#E6E0DC` | |
+| `Brush.Grid.RowAlternate` | `#1E1A1E` | `#F2EFEC` | Only when zebra rows are on |
+| `Brush.Row.Modified` | `#2E2716` | `#FAF0D9` | Side mark: Warning |
+| `Brush.Row.Added` | `#14291F` | `#E3F2E9` | Side mark: Success |
+| `Brush.Row.Deleted` | `#33191A` | `#FBE5E1` | Side mark: Error |
+| `Brush.Row.DeletedText` | `#B9A9AF` | `#6B5F66` | Struck through |
+| `Brush.Tooltip.Background` *new* | `#E9E3E6` | `#2A2328` | Inverted against the theme |
+| `Brush.Tooltip.Text` *new* | `#1E181B` | `#F2EDF0` | |
+
+**Docking** (`DockTheme`): `Dock.Background` = `Surface.Window`, `Dock.Border` = transparent
+(islands have no border), `Dock.Text` = `Text.Primary`, `Dock.TextSecondary` = `Text.Secondary`,
+`Dock.TextMuted` = `Text.Muted`, `Dock.TabSelected` = `Surface.Panel`, `Dock.TabSelectedText` =
+`Text.Primary` (plus the accent line), `Dock.TabInactive` = transparent.
+
+**Object icons in the explorer** (muted; no type uses red or burgundy):
+
+| Object | Merlot | Linen |
+| --- | --- | --- |
+| Table | `#8DAED8` | `#3E6596` |
+| View | `#8CC7A4` | `#2F7650` |
+| Procedure, function, package | `#B7A2E8` | `#6A4FB8` |
+| Trigger | `#E3B862` | `#8A5D00` |
+| Generator | `#9FB3BF` | `#506570` |
+| Domain, exception, role, index | `Text.Secondary` | `Text.Secondary` |
+
+**SQL syntax** (on `Surface.Panel`; theme "Merlot", structure of Darcula / Islands Dark and
+Tokyo Night, keywords in the accent pink so the editor is recognisably FireStudio):
+
+| Token | Merlot | Linen |
+| --- | --- | --- |
+| Keyword | `#F08CB2` | `#8A1D48` |
+| String | `#9FD3A8` | `#2D7044` |
+| Number | `#F2B482` | `#9A4A12` |
+| Comment (italic allowed) | `#8C8189` | `#74686F` |
+| Type, built-in function | `#B5A3F0` | `#5B3FB0` |
+| Function call | `#8CC2F5` | `#1F5AA8` |
+| Variable, parameter (`:param`) | `#7DD3C8` | `#0F6E68` |
+| Operator, punctuation | `#C4BAC0` | `#4B4046` |
+| Identifier | `Text.Primary` | `Text.Primary` |
+| Syntax error | wavy underline `#FF6B57` | `#B5341E` |
+
+**Connection colours:** each saved connection can have one of 8 muted tones from the same
+family as the object colours (no red, no burgundy).
+
+## 5. Typography
+
+- **UI:** Inter (OFL), bundled as static TTFs: Regular 400, Medium 500, SemiBold 600 (WPF does
+  not handle variable-font axes well). **Inter Display** (same family, OFL) for large titles.
+- **Code:** JetBrains Mono (OFL). Ligatures off by default, on in Preferences. 13 px in the
+  editor, 12 px in the grid and the log.
+- **Scale (app):** 11 caption · 12 secondary and grid · 13 body · 15 panel subtitle · 20 dialog
+  title · 28 page title · 44 welcome hero. Minimum 11 px.
+
+  | Token | Size | Use |
+  | --- | --- | --- |
+  | `FontSize.Caption` | 11 | Footers, labels |
+  | `FontSize.Grid` *new* | 12 | Data grid, log, secondary text |
+  | `FontSize.Body` | 13 | Body |
+  | `FontSize.Code` | 13 | SQL editor |
+  | `FontSize.Lead` | 15 | Panel subtitle |
+  | `FontSize.Large` | 20 | Dialog title |
+  | `FontSize.Title` | 28 | Page title |
+  | `FontSize.Display` | 44 | Welcome hero (Inter Display) |
+
+- **Line height:** 1.4 for body text, 1.15 for titles. **Tracking:** −1 % from 20 px, −2.5 % on
+  the hero.
+- **Weights:** titles and heroes Medium 500 (large and light, like OpenAI); SemiBold 600 only
+  for occasional emphasis (group headers, a key figure). Never 700 or more in the app.
+- **Numbers:** tabular figures (`Typography.NumeralAlignment="Tabular"`) for numbers, dates and
+  times; numbers right-aligned, text left-aligned.
+
+## 6. Shape and space
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `Radius.Small` | 4 | Checkbox, active cell, grid chips |
+| `Radius.Control` | 6 | Buttons, inputs, dropdowns, tooltips, list and menu item hover |
+| `Radius.Menu` | 8 | Menus, open dropdowns, toasts |
+| `Radius.Panel` | 10 | Islands |
+| `Radius.Dialog` | 12 | Dialogs |
+| `Radius.Pill` | 999 | Website buttons, welcome buttons, search pill |
+| `Space.1` … `Space.8` | 4, 8, 12, 16, 24, 32 | 4 px base scale: 2, 4, 6, 8, 12, 16, 20, 24, 32, 48, 64 |
+| `Gap.Island` | 6 (4 compact) | Gap between islands |
+| `Height.Control` | 28 | Buttons, inputs (32 in dialogs: `Height.ControlLarge`) |
+| `Height.TitleBar` | 40 | |
+| `Height.Tab` | 32 | |
+| `Height.StatusBar` | 24 | |
+| `Height.TreeItem` | 24 (22 compact) | |
+| `Height.GridRow` | 28 (24 compact) | |
+| Menu item | 28 | |
+
+- **Islands:** the canvas (`Surface.Window`) is the darkest tone. Explorer, documents and output
+  are panels with 10 px corners, 6 px apart, no border. Inside an island, separate by tone and,
+  where needed, a 1 px `Border.Subtle` line. Title bar and status bar sit on the canvas, outside
+  the islands.
+- **Shadows only on floating elements.** Merlot: elevation is shown by a lighter surface
+  (`Surface.Overlay`) + 1 px `Border.Default` + black shadow at 40 %, blur 24. Linen: soft shadow
+  tinted with the text colour (`#1E181B` at 12–16 %), blur 16–24, offset y 4–8. Never pure black.
+
+## 7. Icons
+
+- **Lucide** (ISC). SVGs are converted to `Geometry` in one `Theming/Icons.xaml` and drawn by an
+  `Icon` control. The licence goes in `third_party/`.
+- Stroke icons, effective stroke 1.5 px, round caps. 16 px in tree, menus, tabs and buttons;
+  20 px in the activity bar; 32 px in empty states.
+- Monochrome (text colour); accent only when active. The explorer adds the muted per-type tint
+  (section 4).
+- Icons in toolbars, the tree and main actions; in menus only where they help.
+
+## 8. Window and layout
+
+- **Title bar:** custom (`WindowChrome`), 40 px, on the canvas. Left: logo + integrated menu.
+  Centre: a search pill that opens the command palette ("Search or run a command  Ctrl K") and a
+  chip with the active connection (its colour dot + alias). Right: window buttons with the
+  standard Windows hover (close `#C42B1C` is the system convention and allowed). **Must support
+  Windows 11 Snap Layouts** on maximise (answer `HTMAXBUTTON` in `WM_NCHITTEST`).
+- **Menu:** integrated in the title bar, plus the command palette. A Preferences option folds it
+  into a single menu button (like IntelliJ's new UI).
+- **Command palette:** Ctrl+K (main), Ctrl+Shift+P (alias), double Shift optional. Centred at the
+  top, 640 px wide, over the content. Groups: Commands, Objects, Connections, Recent. Fuzzy
+  search, shortcuts right-aligned. Built on the existing `CommandRegistry`.
+- **Layout:** a thin activity bar (44 px) on the left, on the canvas, then the side panel, the
+  documents and the output at the bottom, each in its own island. Docking stays.
+- **Docking:** docked panels are drawn as islands. Own docking indicators (drop zone with the
+  accent at 16 % and an accent border), shown only while dragging.
+- **Document tabs:** editor style inside the documents island. Inactive: no background,
+  `Text.Secondary`. Active: `Text.Primary` + 2 px accent line at the bottom. Hover:
+  `Surface.Hover`, 6 px corners. Document-type icon on the left. Close button on hover and on the
+  active tab; documents with unsaved changes show a dot instead. A thin line in the connection's
+  colour marks the tabs of that connection.
+- **Status bar:** 24 px on the canvas, 12 px `Text.Secondary`. Left: status dot + connection
+  (alias, server), transaction state. Right: rows, query time, character set, ODS. Colour only in
+  occasional chips (open transaction = amber chip, lost connection = error chip). Never the whole
+  bar coloured.
+- **Welcome page:** a hero greeting in Inter Display 44/500 ("Good evening.") and a secondary
+  line ("Open a database to get started."), with the faint burgundy radial glow drifting slowly
+  behind it (20–30 s cycle, off with reduced motion). Below: two pill buttons (Connect primary,
+  Open .fdb secondary), saved connections as card rows with their colour, recent databases and
+  3–4 shortcuts.
+
+## 9. Components
+
+- **Buttons:** primary filled with the accent (one per view; the burgundy is the seal of the main
+  action). 6 px corners in the app; pills on the welcome page and website. Secondary: tonal,
+  `Surface.Hover`, no border. Ghost: text only, tonal hover. Danger: error-coloured text; filled
+  with the error colour on the final confirmation.
+- **Text fields:** subtle `Border.Default` on `Surface.Sunken` (one step below the panel). Hover:
+  border one step lighter. Focus: `Border.Focus` + 2 px outer ring (accent at 35 %). Error: error
+  border + message with an icon below. Placeholder in `Text.Muted`.
+- **Checkbox** 16 px, 4 px corners, filled with the accent when checked. **Toggle** 32 × 18 px
+  pill; toggles in Preferences, checkboxes in forms.
+- **Menus and context menus:** `Surface.Overlay`, 8 px corners, 1 px `Border.Default`, soft
+  shadow, 4 px inner padding, 28 px items with a 6 px rounded hover inset (like Gemini or macOS),
+  shortcuts in `Text.Muted` with tabular figures, separators with 4 px margin, submenus open after
+  150 ms.
+- **Tooltips:** inverted against the theme (dark in Linen, light in Merlot), 6 px corners, 12 px
+  text, max 320 px wide, 400 ms delay; once one is showing, neighbours appear immediately
+  (`ToolTipService.BetweenShowDelay`).
+- **Dialogs:** short dialogs as overlays inside the main window over a scrim; large editors as
+  real windows. 12 px corners; appear with scale 0.98 → 1 + fade in 160 ms. Primary button on the
+  right; Enter = primary, Esc = cancel.
+- **Notifications:** inline for errors in the current task; toasts for background events. Toasts
+  bottom right, above the status bar: 360 px, `Surface.Overlay`, status icon and an optional
+  action ("View", "Undo"). They hide after 5 s; errors stay until closed. At most 3 stacked.
+- **Empty states:** 32 px Lucide icon in `Text.Muted`, 15 px title, one line of explanation and a
+  button.
+- **Loading:** a thin progress bar for operations, skeletons for lists and tables. Long queries:
+  a shimmer sweep along the 2 px bar; skeletons with a soft shimmer in 1.6 s cycles. Spinners only
+  inside buttons.
+- **Scrollbars:** 6 px, 10 px on hover, thumb `Text.Muted` at 40 % (70 % on hover), no arrows, no
+  visible track.
+- **Keyboard focus:** 2 px ring in `Border.Focus` with a 2 px gap, keyboard only
+  (`FocusVisualStyle`).
+
+## 10. Data grid
+
+- Rows 28 px (24 compact). Horizontal lines only, very subtle (`Grid.Line`), no zebra (optional
+  in Preferences). Vertical lines only in the header, for resizing.
+- **Header:** type icon + name on `Surface.Panel`, 12 px Medium 500, `Text.Secondary`; full type in
+  the tooltip; key icon on the primary key, link icon on foreign keys. Option: type as a second
+  line, 11 px `Text.Muted`.
+- **NULL:** "NULL" 11 px in `Text.Muted`, not italic. An empty string shows empty, so it is never
+  confused with NULL. BLOBs as a chip: "BLOB · 12 KB".
+- **Selection:** active cell with a 2 px accent border (2 px corners); row on `Surface.Selection`;
+  the active column header and row number in `Text.Primary` on `Surface.Hover`.
+- **Row numbers:** 44 px column, `Text.Muted`, tabular figures, right-aligned. Columns can be
+  frozen from the header's context menu; frozen primary key optional.
+- **Staged edits:** a very subtle background + a 3 px side mark on the left edge + an icon in the
+  row-number column (pencil = modified, plus = added, minus = deleted). Deleted rows are struck
+  through and dimmed.
+
+## 11. SQL editor (Phase 2)
+
+Line numbers and current line, yes; minimap, no. Subtle indent guides, matching bracket, yes;
+visible whitespace, no. Colours in section 4.
+
+## 12. Motion
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `Motion.Fast` | 90 ms | Hover, colour |
+| `Motion.Normal` | 150 ms | Menus, tooltips, tabs |
+| `Motion.Slow` | 240 ms | Panels, dialogs |
+| `Easing.Standard` | KeySpline `0.2,0 0,1` | Enter (cubic-bezier(0.2, 0, 0, 1)) |
+| `Easing.Exit` | KeySpline `0.3,0 1,1` | Exit, 30 % shorter than the enter |
+
+- Subtle and fast, with three signature moments: command palette and dialogs (scale 0.97 → 1 +
+  fade, 160 ms), the Gemini-style shimmer on long loads, and the slow welcome glow.
+- Nothing above 300 ms except ambient effects. No bounces, no springs.
+- **Reduced motion is always respected:** when `SystemParameters.ClientAreaAnimation` is false,
+  every duration becomes 0 and the shimmer and glow are off.
+
+## 13. Text and tone
+
+- English first; Spanish once the UI settles (strings are already in `Strings.resx`).
+- Friendly and clear ("Couldn't connect. Check the server name."), sentence case. Errors say what
+  happened and what to do; Firebird's technical message (SQLCODE / GDSCODE) goes in "Details",
+  copyable. No exclamation marks, no "Oops".
+
+## 14. Features that come with the design
+
+- **Connection colours** (like DataGrip): shown in the title bar chip, the status bar and as a
+  thin line on that connection's tabs. A **"Production"** option adds a warning chip and asks for
+  confirmation before Commit.
+- **Preferences** for theme (Merlot / Linen / Follow Windows), density, ligatures, zebra rows and
+  the folded menu.
+
+## 15. Website
+
+- **Theme:** the same Merlot, generated from the same `design-tokens.json`. Dark only at first;
+  Linen through `prefers-color-scheme` later.
+- **Type:** Inter Display for headlines, Inter for text, JetBrains Mono for SQL snippets, all
+  self-hosted (no Google Fonts, for privacy and speed). Scale: body 17 px, lead 21, H3 28, H2 44,
+  hero 72–96 (clamp by width), weight 500, tracking −3 % on the hero. Line length 60–70
+  characters.
+- **Composition** (editorial, Bending Spoons / OpenAI): 128–160 px sections, content centred at
+  max 1200 px, one idea per section: huge headline, one sentence, one screenshot.
+  - Hero: headline, subtitle, two pill buttons (Download for Windows, View on GitHub) and a large
+    app screenshot inside an island with the burgundy glow behind it (the only gradient).
+  - Three or four feature sections: explorer, data grid, SQL editor, comparer, each with a
+    screenshot or a short looping video.
+  - A licence section (see [Open points](#17-open-points)), link to the repo and the roadmap.
+  - Minimal footer.
+- **Components:** pill buttons (accent primary, tonal secondary). Feature cards on
+  `Surface.Panel`, 16 px corners, no border. Sticky translucent navigation bar (canvas at 72 % +
+  backdrop blur), 64 px, with a `Border.Subtle` bottom border that appears on scroll.
+- **Motion:** reveal on scroll (12 px up + fade, 400 ms, `Easing.Standard`, once per element),
+  slow hero glow, light parallax on screenshots (max 24 px). All off with
+  `prefers-reduced-motion`.
+- **Images:** real Merlot screenshots at 2x in WebP or AVIF. No generic illustrations or stock
+  photos.
+
+## 16. Single source of truth
+
+A `design-tokens.json` generates the XAML palettes and metrics in `Theming/` and the website's
+CSS, so the app and the site never drift apart.
+
+## 17. Open points
+
+Found while checking the decisions; to be settled before the tokens go in:
+
+1. **Merlot accent on `Surface.Overlay`:** `#B5386A` on `#241F24` is 2.88:1, below the 3:1 that
+   section 3 requires for controls (a checked checkbox or the primary button in a dialog or
+   menu). It passes on the canvas (3.37) and panels (3.16). Proposal: accent `#BE3B6F` (3.12 on
+   overlays, white text 5.19:1).
+2. **Control borders:** `Border.Default` is 1.3–1.7:1 against the surfaces, so inputs and
+   checkboxes would not meet the 3:1 boundary rule. Proposal: keep `Border.Default` for menus and
+   dialogs (decorative) and add `Brush.Border.Control` for input and checkbox outlines: Merlot
+   `#756A72` (3.4:1 on panels), Linen `#8E8289` (3.4:1 on panels).
+3. **Website licence wording:** the project is under the PolyForm Noncommercial licence, so it
+   is source-available, not open source. The section should say "Free for non-commercial use"
+   with a link to the commercial licence, not "Open source".
+4. **Internal name in visible places:** the executable is `Brezee.exe` and settings live in
+   `%APPDATA%\Brezee`. Renaming them shows FireStudio everywhere but needs a one-time migration
+   of saved connections.
