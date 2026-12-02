@@ -1,4 +1,6 @@
+using System.Globalization;
 using FireStudio.App.Connections;
+using FireStudio.App.Resources;
 using FireStudio.Bridge;
 
 namespace FireStudio.App.Features.ObjectEditor;
@@ -21,4 +23,34 @@ public static class ObjectEditors
             DatabaseObjectType.Table => new TableEditorViewModel(connection, databaseName, name),
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, "No editor for this object type."),
         };
+
+    // DROP for an object of a type with an editor.
+    public static string DropStatement(DatabaseObjectType type, string name)
+    {
+        var keyword = type switch
+        {
+            DatabaseObjectType.Table => "table",
+            DatabaseObjectType.View => "view",
+            DatabaseObjectType.Index => "index",
+            DatabaseObjectType.Domain => "domain",
+            DatabaseObjectType.Exception => "exception",
+            DatabaseObjectType.Generator => "sequence",
+            _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Cannot drop this object type."),
+        };
+        return $"drop {keyword} {Ddl.Quote(name)}";
+    }
+
+    // Drops an object in its own transaction. Throws CoreException when Firebird refuses (for
+    // example, because another object depends on it).
+    public static async Task DropAsync(ActiveConnection connection, DatabaseObjectType type, string name)
+    {
+        using var transaction = await connection.Session.BeginTransactionAsync();
+        await transaction.ExecuteAsync(DropStatement(type, name));
+        await transaction.CommitAsync();
+    }
+
+    // The question asked before dropping: a table also loses its rows.
+    public static string DropPrompt(DatabaseObjectType type, string name) => type == DatabaseObjectType.Table
+        ? string.Format(CultureInfo.CurrentCulture, Strings.Drop_TablePrompt, name)
+        : string.Format(CultureInfo.CurrentCulture, Strings.Drop_Prompt, ObjectEditorViewModel.KindName(type), name);
 }

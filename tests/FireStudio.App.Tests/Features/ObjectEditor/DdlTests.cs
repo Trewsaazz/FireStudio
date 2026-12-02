@@ -52,4 +52,13 @@ public class DdlTests
         Assert.Equal(["a", "\"b, c\"", "D"], Ddl.SplitNames(" a, \"b, c\" ,, D "));
         Assert.Empty(Ddl.SplitNames("  "));
     }
+
+    [Fact]
+    public void Drop_NamesTheObjectAndWarnsAboutATablesRows()
+    {
+        Assert.Equal("drop sequence \"ORDER_NUMBERS\"", ObjectEditors.DropStatement(FireStudio.Bridge.DatabaseObjectType.Generator, "ORDER_NUMBERS"));
+        Assert.Equal("drop index \"IX\"", ObjectEditors.DropStatement(FireStudio.Bridge.DatabaseObjectType.Index, "IX"));
+        Assert.Equal("Drop the table CUSTOMER and all its rows? This cannot be undone.",
+            ObjectEditors.DropPrompt(FireStudio.Bridge.DatabaseObjectType.Table, "CUSTOMER"));
+    }
 }

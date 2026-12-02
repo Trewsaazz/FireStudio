@@ -221,6 +221,12 @@ Every object editor derives from `ObjectEditorViewModel`, which does the shared 
   (`ExplorerViewModel.ReloadFolderAsync`) so new objects appear. **Revert** reloads.
 - `ObjectEditors` says which object types have an editor and creates one. The explorer offers
   "Edit" on those objects (double-click on objects without data) and "New …" on their folders.
+- **Drop** (editor button, explorer menu or Del) goes through the shell: it asks with
+  `ObjectEditors.DropPrompt`, runs `ObjectEditors.DropAsync` in its own transaction, then closes
+  the object's editor and data tabs and reloads the folder. When Firebird refuses (another object
+  depends on it), the reason shows inline in the object's editor, opened if it was not.
+- Some forms need choices from the database before a new object can be filled in (an index's
+  tables); they override `PrepareNewAsync`.
 - `ObjectEditorView` is the shared frame (header, actions, error line, form, DDL preview); it
   picks the form for the editor's type with a `DataTemplate` (`GeneratorForm`, …).
 - `Ddl` holds the SQL helpers: quoting, string literals, `COMMENT ON`, and `StoredName`, which
