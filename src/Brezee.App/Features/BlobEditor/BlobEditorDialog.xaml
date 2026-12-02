@@ -11,12 +11,12 @@
         Title="{Binding Title}"
         Width="720" Height="520" MinWidth="420" MinHeight="300"
         ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner">
+        WindowStartupLocation="CenterOwner"
+        Style="{DynamicResource Window.Base}">
 
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
-        <Style TargetType="Button">
-            <Setter Property="Padding" Value="12,3" />
+        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="MinWidth" Value="80" />
         </Style>
     </Window.Resources>
@@ -24,18 +24,18 @@
     <DockPanel Margin="12">
         <!-- Size and format -->
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-            <TextBlock FontWeight="SemiBold" Text="{Binding SizeText}" />
-            <TextBlock Margin="8,0,0,0" Foreground="Gray" Text="{Binding ImageFormat}"
+            <TextBlock FontWeight="{DynamicResource FontWeight.Strong}" Text="{Binding SizeText}" />
+            <TextBlock Margin="8,0,0,0" Style="{DynamicResource Text.Muted}" Text="{Binding ImageFormat}"
                        Visibility="{Binding IsImage, Converter={StaticResource BoolToVisibility}}" />
-            <TextBlock Margin="12,0,0,0" Foreground="Gray" Text="{x:Static res:Strings.Blob_ReadOnly}"
+            <TextBlock Margin="12,0,0,0" Style="{DynamicResource Text.Muted}" Text="{x:Static res:Strings.Blob_ReadOnly}"
                        Visibility="{Binding IsReadOnly, Converter={StaticResource BoolToVisibility}}" />
         </StackPanel>
 
-        <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8" Foreground="DarkGoldenrod" TextWrapping="Wrap"
+        <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8" Style="{DynamicResource Text.Warning}"
                    Text="{x:Static res:Strings.Blob_PartiallyLoaded}"
                    Visibility="{Binding IsPartiallyLoaded, Converter={StaticResource BoolToVisibility}}" />
 
-        <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8" Foreground="Firebrick" TextWrapping="Wrap"
+        <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8" Style="{DynamicResource Text.Error}"
                    Text="{Binding ErrorMessage}"
                    Visibility="{Binding ErrorMessage, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
 
@@ -62,23 +62,23 @@
                      IsReadOnly="{Binding IsReadOnly}"
                      AcceptsReturn="True" AcceptsTab="True" TextWrapping="Wrap"
                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                     FontFamily="Cascadia Mono, Consolas, Courier New" Padding="4" />
+                     FontFamily="{DynamicResource Font.Code}" Padding="4" />
 
             <!-- Binary values: image preview (if it is one) and hex dump -->
             <TabControl x:Name="BinaryTabs" Visibility="{Binding IsBinary, Converter={StaticResource BoolToVisibility}}">
                 <TabItem x:Name="ImageTab" Header="{x:Static res:Strings.Blob_ImageTab}"
                          Visibility="{Binding IsImage, Converter={StaticResource BoolToVisibility}}">
-                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="#F4F4F4">
+                    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="{DynamicResource Brush.Surface.Sunken}">
                         <Image Source="{Binding Bytes, Converter={x:Static local:BytesToImageConverter.Instance}}"
                                Stretch="None" Margin="8" />
                     </ScrollViewer>
                 </TabItem>
                 <TabItem x:Name="HexTab" Header="{x:Static res:Strings.Blob_HexTab}">
                     <DockPanel>
-                        <TextBlock DockPanel.Dock="Bottom" Margin="4" Foreground="Gray" Text="{Binding HexDumpNote}"
+                        <TextBlock DockPanel.Dock="Bottom" Margin="4" Style="{DynamicResource Text.Muted}" Text="{Binding HexDumpNote}"
                                    Visibility="{Binding HexDumpNote, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
                         <TextBox Text="{Binding HexDump, Mode=OneWay}" IsReadOnly="True" BorderThickness="0"
-                                 FontFamily="Cascadia Mono, Consolas, Courier New" Padding="4"
+                                 FontFamily="{DynamicResource Font.Code}" Padding="4"
                                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" />
                     </DockPanel>
                 </TabItem>

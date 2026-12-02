@@ -1,4 +1,3 @@
-using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Controls;
 using Brezee.App.Connections;
@@ -11,22 +10,6 @@ namespace Brezee.App.Tests.Features.TableData;
 // Builds the real WPF view, so XAML and binding mistakes fail here instead of in the app.
 public class TableDataViewTests
 {
-    private static void OnStaThread(Action action)
-    {
-        ExceptionDispatchInfo? failure = null;
-        var thread = new Thread(() =>
-        {
-            try { action(); }
-            catch (Exception ex) { failure = ExceptionDispatchInfo.Capture(ex); }
-            finally { System.Windows.Threading.Dispatcher.CurrentDispatcher.InvokeShutdown(); }
-        });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.IsBackground = true;
-        thread.Start();
-        thread.Join();
-        failure?.Throw();
-    }
-
     private static TableDataViewModel LoadedTable(bool withPrimaryKey)
     {
         var session = new FakeSession
@@ -59,7 +42,7 @@ public class TableDataViewTests
     }
 
     [Fact]
-    public void EditableTable_MakesItsCellsEditable_ExceptBinaryOnes() => OnStaThread(() =>
+    public void EditableTable_MakesItsCellsEditable_ExceptBinaryOnes() => Sta.Run(() =>
     {
         var grid = Show(LoadedTable(withPrimaryKey: true));
 
@@ -70,7 +53,7 @@ public class TableDataViewTests
     });
 
     [Fact]
-    public void TableWithoutPrimaryKey_IsReadOnly() => OnStaThread(() =>
+    public void TableWithoutPrimaryKey_IsReadOnly() => Sta.Run(() =>
     {
         var grid = Show(LoadedTable(withPrimaryKey: false));
 

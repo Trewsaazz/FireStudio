@@ -1,0 +1,23 @@
+<!--
+    Typography: font families and the type scale. Views use these keys instead of font names or
+    sizes. Bundling a custom UI font later only changes Font.UI.
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <FontFamily x:Key="Font.UI">Segoe UI</FontFamily>
+    <FontFamily x:Key="Font.Code">Cascadia Mono, Consolas, Courier New</FontFamily>
+
+    <!-- Type scale, smallest to largest -->
+    <sys:Double x:Key="FontSize.Caption">11</sys:Double>
+    <sys:Double x:Key="FontSize.Body">12</sys:Double>
+    <sys:Double x:Key="FontSize.Code">12</sys:Double>
+    <sys:Double x:Key="FontSize.Large">14</sys:Double>
+    <sys:Double x:Key="FontSize.Lead">16</sys:Double>
+    <sys:Double x:Key="FontSize.Title">18</sys:Double>
+    <sys:Double x:Key="FontSize.Display">40</sys:Double>
+
+    <FontWeight x:Key="FontWeight.Strong">SemiBold</FontWeight>
+
+</ResourceDictionary>

@@ -7,7 +7,6 @@
         xmlns:avalonDockControls="clr-namespace:AvalonDock.Controls;assembly=AvalonDock"
         xmlns:avalonDockConverters="clr-namespace:AvalonDock.Converters;assembly=AvalonDock"
         xmlns:commands="clr-namespace:Brezee.App.Commands"
-        xmlns:avalonDockThemes="clr-namespace:AvalonDock.Themes;assembly=AvalonDock.Themes.VS2013"
         xmlns:shell="clr-namespace:Brezee.App.Shell"
         xmlns:res="clr-namespace:Brezee.App.Resources"
         mc:Ignorable="d"
@@ -15,13 +14,14 @@
         Title="{x:Static res:Strings.App_Name}"
         Width="1280" Height="800"
         MinWidth="640" MinHeight="400"
-        WindowStartupLocation="CenterScreen">
+        WindowStartupLocation="CenterScreen"
+        Style="{DynamicResource Window.Base}">
 
     <Window.Resources>
         <avalonDockConverters:BoolToVisibilityConverter x:Key="BoolToVisibility" />
 
         <!-- Menu items bound to an AppCommand take their text and shortcut from it. -->
-        <Style TargetType="{x:Type MenuItem}">
+        <Style TargetType="{x:Type MenuItem}" BasedOn="{StaticResource {x:Type MenuItem}}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Command, RelativeSource={RelativeSource Self}, Converter={x:Static commands:IsAppCommandConverter.Instance}}" Value="True">
                     <Setter Property="Header" Value="{Binding Command.Text, RelativeSource={RelativeSource Self}}" />
@@ -41,12 +41,12 @@
                           ItemsSource="{Binding Recent.Items}"
                           IsEnabled="{Binding Recent.Items.Count, Converter={x:Static shell:NonZeroConverter.Instance}}">
                     <MenuItem.ItemContainerStyle>
-                        <Style TargetType="MenuItem">
+                        <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
                             <Setter Property="Header">
                                 <Setter.Value>
                                     <TextBlock>
                                         <Run Text="{Binding Name, Mode=OneWay}" />
-                                        <Run Text="{Binding Location, Mode=OneWay}" Foreground="Gray" />
+                                        <Run Text="{Binding Location, Mode=OneWay}" Foreground="{DynamicResource Brush.Text.Muted}" />
                                     </TextBlock>
                                 </Setter.Value>
                             </Setter>
@@ -74,13 +74,11 @@
                            ContentStringFormat="{x:Static res:Strings.App_CoreVersion}" />
         </StatusBar>
 
-        <avalonDock:DockingManager AnchorablesSource="{Binding Tools}"
+        <!-- The theme is set from code (see MainWindow.xaml.cs) so it follows the palette. -->
+        <avalonDock:DockingManager x:Name="Dock"
+                                   AnchorablesSource="{Binding Tools}"
                                    DocumentsSource="{Binding Documents}"
                                    ActiveContent="{Binding ActiveDocument, Mode=TwoWay, Converter={x:Static shell:ActiveDocumentConverter.Instance}}">
-
-            <avalonDock:DockingManager.Theme>
-                <avalonDockThemes:Vs2013LightTheme />
-            </avalonDock:DockingManager.Theme>
 
             <avalonDock:DockingManager.LayoutUpdateStrategy>
                 <shell:ToolLayoutStrategy />

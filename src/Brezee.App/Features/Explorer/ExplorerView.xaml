@@ -44,10 +44,10 @@
             <DockPanel Margin="0,2" ToolTip="{Binding Details}" ContextMenu="{StaticResource DatabaseMenu}"
                        Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TreeView}}">
                 <Ellipse x:Name="Dot" DockPanel.Dock="Left" Width="8" Height="8" Margin="0,5,6,0"
-                         VerticalAlignment="Top" Stroke="Gray" StrokeThickness="1" />
+                         VerticalAlignment="Top" Stroke="{DynamicResource Brush.Status.Neutral}" StrokeThickness="1" />
                 <StackPanel>
                     <TextBlock x:Name="NameText" Text="{Binding Name}" />
-                    <TextBlock Foreground="Gray" FontSize="11" TextTrimming="CharacterEllipsis">
+                    <TextBlock Style="{DynamicResource Text.Caption}" TextTrimming="CharacterEllipsis">
                         <Run Text="{Binding Location, Mode=OneWay}" />
                         <Run Text=" · " />
                         <Run Text="{Binding Status, Mode=OneWay}" />
@@ -56,9 +56,9 @@
             </DockPanel>
             <HierarchicalDataTemplate.Triggers>
                 <DataTrigger Binding="{Binding IsConnected}" Value="True">
-                    <Setter TargetName="Dot" Property="Fill" Value="#2EA44F" />
-                    <Setter TargetName="Dot" Property="Stroke" Value="#2EA44F" />
-                    <Setter TargetName="NameText" Property="FontWeight" Value="SemiBold" />
+                    <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource Brush.Status.Success}" />
+                    <Setter TargetName="Dot" Property="Stroke" Value="{DynamicResource Brush.Status.Success}" />
+                    <Setter TargetName="NameText" Property="FontWeight" Value="{DynamicResource FontWeight.Strong}" />
                 </DataTrigger>
             </HierarchicalDataTemplate.Triggers>
         </HierarchicalDataTemplate>
@@ -67,7 +67,7 @@
         <HierarchicalDataTemplate DataType="{x:Type local:ObjectFolderNode}" ItemsSource="{Binding Children}">
             <StackPanel Orientation="Horizontal" Margin="0,1" ContextMenu="{StaticResource FolderMenu}">
                 <TextBlock Text="{Binding Title}" />
-                <TextBlock Text="{Binding CountText}" Margin="6,0,0,0" Foreground="Gray" />
+                <TextBlock Text="{Binding CountText}" Margin="6,0,0,0" Foreground="{DynamicResource Brush.Text.Muted}" />
             </StackPanel>
         </HierarchicalDataTemplate>
 
@@ -85,24 +85,24 @@
                     </Style>
                 </StackPanel.Style>
                 <TextBlock x:Name="NameText" Text="{Binding Name}" />
-                <TextBlock Text="{Binding Parent}" Margin="6,0,0,0" Foreground="Gray"
+                <TextBlock Text="{Binding Parent}" Margin="6,0,0,0" Foreground="{DynamicResource Brush.Text.Muted}"
                            Visibility="{Binding HasParent, Converter={StaticResource BoolToVisibility}}" />
-                <TextBlock Text="{Binding FlagsText}" Margin="6,0,0,0" Foreground="Gray" />
+                <TextBlock Text="{Binding FlagsText}" Margin="6,0,0,0" Foreground="{DynamicResource Brush.Text.Muted}" />
             </StackPanel>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding IsInactive}" Value="True">
-                    <Setter TargetName="NameText" Property="Foreground" Value="Gray" />
+                    <Setter TargetName="NameText" Property="Foreground" Value="{DynamicResource Brush.Text.Muted}" />
                     <Setter TargetName="NameText" Property="FontStyle" Value="Italic" />
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
 
         <DataTemplate DataType="{x:Type local:MessageNode}">
-            <TextBlock x:Name="MessageText" Text="{Binding Text}" Foreground="Gray" FontStyle="Italic"
+            <TextBlock x:Name="MessageText" Text="{Binding Text}" Foreground="{DynamicResource Brush.Text.Muted}" FontStyle="Italic"
                        TextWrapping="Wrap" MaxWidth="320" />
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding IsError}" Value="True">
-                    <Setter TargetName="MessageText" Property="Foreground" Value="Firebrick" />
+                    <Setter TargetName="MessageText" Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
                     <Setter TargetName="MessageText" Property="FontStyle" Value="Normal" />
                 </DataTrigger>
             </DataTemplate.Triggers>
@@ -111,7 +111,7 @@
 
     <Grid>
         <TextBlock Text="{x:Static res:Strings.Explorer_NoConnections}"
-                   Foreground="Gray"
+                   Foreground="{DynamicResource Brush.Text.Muted}"
                    TextAlignment="Center"
                    TextWrapping="Wrap"
                    Margin="16"
@@ -137,7 +137,7 @@
                 <KeyBinding Key="Delete" Command="{Binding RemoveCommand}" />
             </TreeView.InputBindings>
             <TreeView.ItemContainerStyle>
-                <Style TargetType="TreeViewItem">
+                <Style TargetType="TreeViewItem" BasedOn="{StaticResource {x:Type TreeViewItem}}">
                     <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
                     <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
                 </Style>

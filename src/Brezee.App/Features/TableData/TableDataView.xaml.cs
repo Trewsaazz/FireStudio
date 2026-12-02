@@ -219,7 +219,7 @@ public partial class TableDataView : UserControl
             style.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Right));
 
         var isNull = new DataTrigger { Binding = new Binding(path), Value = null };
-        isNull.Setters.Add(new Setter(TextBlock.ForegroundProperty, Brushes.Gray));
+        isNull.Setters.Add(new Setter(TextBlock.ForegroundProperty, new DynamicResourceExtension("Brush.Text.Muted")));
         isNull.Setters.Add(new Setter(TextBlock.FontStyleProperty, FontStyles.Italic));
         style.Triggers.Add(isNull);
         return style;

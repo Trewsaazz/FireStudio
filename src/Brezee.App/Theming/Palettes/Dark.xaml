@@ -1,0 +1,51 @@
+<!--
+    Dark palette: the same keys as Light.xaml. A first pass, so the runtime switch can be built and
+    tested; the standard controls still use WPF's default (light) templates until the redesign
+    restyles them, so the dark theme is not offered to users yet.
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Surfaces -->
+    <SolidColorBrush x:Key="Brush.Surface.Window" Color="#1E1E1E" />
+    <SolidColorBrush x:Key="Brush.Surface.Sunken" Color="#252526" />
+
+    <!-- Text -->
+    <SolidColorBrush x:Key="Brush.Text.Primary" Color="#F1F1F1" />
+    <SolidColorBrush x:Key="Brush.Text.Secondary" Color="#C8C8C8" />
+    <SolidColorBrush x:Key="Brush.Text.Muted" Color="#9A9A9A" />
+    <SolidColorBrush x:Key="Brush.Text.OnAccent" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Brush.Link" Color="#4DA3FF" />
+    <SolidColorBrush x:Key="Brush.Link.Hover" Color="#80BDFF" />
+
+    <!-- Accent -->
+    <SolidColorBrush x:Key="Brush.Accent" Color="#007ACC" />
+    <SolidColorBrush x:Key="Brush.Accent.Hover" Color="#1C97EA" />
+
+    <!-- Status -->
+    <SolidColorBrush x:Key="Brush.Status.Success" Color="#3FB950" />
+    <SolidColorBrush x:Key="Brush.Status.Warning" Color="#D29922" />
+    <SolidColorBrush x:Key="Brush.Status.Error" Color="#F85149" />
+    <SolidColorBrush x:Key="Brush.Status.Neutral" Color="#9A9A9A" />
+
+    <!-- Data grid -->
+    <SolidColorBrush x:Key="Brush.Grid.Line" Color="#3F3F46" />
+    <SolidColorBrush x:Key="Brush.Grid.RowAlternate" Color="#252526" />
+
+    <!-- Staged row edits in the data grid -->
+    <SolidColorBrush x:Key="Brush.Row.Modified" Color="#3D3418" />
+    <SolidColorBrush x:Key="Brush.Row.Added" Color="#1F3A24" />
+    <SolidColorBrush x:Key="Brush.Row.Deleted" Color="#45201F" />
+    <SolidColorBrush x:Key="Brush.Row.DeletedText" Color="#F0A0A0" />
+
+    <!-- Docking (panels, tabs, captions), applied to AvalonDock by DockTheme -->
+    <SolidColorBrush x:Key="Brush.Dock.Background" Color="#2D2D30" />
+    <SolidColorBrush x:Key="Brush.Dock.Border" Color="#3F3F46" />
+    <SolidColorBrush x:Key="Brush.Dock.Text" Color="#F1F1F1" />
+    <SolidColorBrush x:Key="Brush.Dock.TextSecondary" Color="#D0D0D0" />
+    <SolidColorBrush x:Key="Brush.Dock.TextMuted" Color="#A0A0A0" />
+    <SolidColorBrush x:Key="Brush.Dock.TabSelected" Color="#252526" />
+    <SolidColorBrush x:Key="Brush.Dock.TabSelectedText" Color="#4DA3FF" />
+    <SolidColorBrush x:Key="Brush.Dock.TabInactive" Color="#3F3F46" />
+
+</ResourceDictionary>
