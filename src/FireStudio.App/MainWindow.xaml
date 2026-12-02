@@ -9,6 +9,8 @@
         xmlns:commands="clr-namespace:FireStudio.App.Commands"
         xmlns:shell="clr-namespace:FireStudio.App.Shell"
         xmlns:res="clr-namespace:FireStudio.App.Resources"
+        xmlns:theming="clr-namespace:FireStudio.App.Theming"
+        xmlns:connect="clr-namespace:FireStudio.App.Features.Connect"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance shell:ShellViewModel}"
         Title="{x:Static res:Strings.App_Name}"
@@ -16,6 +18,13 @@
         MinWidth="640" MinHeight="400"
         WindowStartupLocation="CenterScreen"
         Style="{DynamicResource Window.Base}">
+
+    <!-- The app draws its own title bar (docs/theme.md, section 8). A one-pixel glass frame keeps
+         Windows' shadow and, on Windows 11, the rounded corners. -->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="40" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1"
+                      CornerRadius="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
 
     <Window.Resources>
         <avalonDockConverters:BoolToVisibilityConverter x:Key="BoolToVisibility" />
@@ -31,41 +40,80 @@
         </Style>
     </Window.Resources>
 
-    <DockPanel>
-        <Menu DockPanel.Dock="Top">
-            <MenuItem Header="{x:Static res:Strings.Menu_File}">
-                <MenuItem Command="{Binding Commands[file.connect]}" />
-                <MenuItem Command="{Binding Commands[database.disconnect]}" />
-                <Separator />
-                <MenuItem Header="{x:Static res:Strings.Menu_RecentConnections}"
-                          ItemsSource="{Binding Recent.Items}"
-                          IsEnabled="{Binding Recent.Items.Count, Converter={x:Static shell:NonZeroConverter.Instance}}">
-                    <MenuItem.ItemContainerStyle>
-                        <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
-                            <Setter Property="Header">
-                                <Setter.Value>
-                                    <TextBlock>
-                                        <Run Text="{Binding Name, Mode=OneWay}" />
-                                        <Run Text="{Binding Location, Mode=OneWay}" Foreground="{DynamicResource Brush.Text.Muted}" />
-                                    </TextBlock>
-                                </Setter.Value>
-                            </Setter>
-                            <Setter Property="ToolTip" Value="{Binding Database}" />
-                            <Setter Property="Command" Value="{Binding DataContext.OpenRecentCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
-                            <Setter Property="CommandParameter" Value="{Binding}" />
-                        </Style>
-                    </MenuItem.ItemContainerStyle>
-                </MenuItem>
-                <Separator />
-                <MenuItem Command="{Binding Commands[file.exit]}" />
-            </MenuItem>
-            <MenuItem Header="{x:Static res:Strings.Menu_View}">
-                <MenuItem Command="{Binding Commands[view.explorer]}" />
-                <MenuItem Command="{Binding Commands[view.output]}" />
-                <Separator />
-                <MenuItem Command="{Binding Commands[view.welcome]}" />
-            </MenuItem>
-        </Menu>
+    <!-- MainWindow.xaml.cs pads Root while maximised, because Windows then pushes the frame off screen. -->
+    <DockPanel x:Name="Root">
+        <!-- Title bar: logo and menu, the active connection, the window buttons. -->
+        <Grid DockPanel.Dock="Top" Height="{DynamicResource Height.TitleBar}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <!-- Provisional mark until the logo exists (roadmap: App icon and wordmark). -->
+                <theming:Icon Glyph="{DynamicResource Icon.Flame}" Size="18" Margin="14,0,8,0"
+                              Foreground="{DynamicResource Brush.Accent.Text}" />
+                <Menu x:Name="MainMenu" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
+                    <MenuItem Header="{x:Static res:Strings.Menu_File}">
+                        <MenuItem Command="{Binding Commands[file.connect]}" />
+                        <MenuItem Command="{Binding Commands[database.disconnect]}" />
+                        <Separator />
+                        <MenuItem Header="{x:Static res:Strings.Menu_RecentConnections}"
+                                  ItemsSource="{Binding Recent.Items}"
+                                  IsEnabled="{Binding Recent.Items.Count, Converter={x:Static shell:NonZeroConverter.Instance}}">
+                            <MenuItem.ItemContainerStyle>
+                                <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                                    <Setter Property="Header">
+                                        <Setter.Value>
+                                            <TextBlock>
+                                                <Run Text="{Binding Name, Mode=OneWay}" />
+                                                <Run Text="{Binding Location, Mode=OneWay}" Foreground="{DynamicResource Brush.Text.Muted}" />
+                                            </TextBlock>
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Setter Property="ToolTip" Value="{Binding Database}" />
+                                    <Setter Property="Command" Value="{Binding DataContext.OpenRecentCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                                    <Setter Property="CommandParameter" Value="{Binding}" />
+                                </Style>
+                            </MenuItem.ItemContainerStyle>
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Command="{Binding Commands[file.exit]}" />
+                    </MenuItem>
+                    <MenuItem Header="{x:Static res:Strings.Menu_View}">
+                        <MenuItem Command="{Binding Commands[view.explorer]}" />
+                        <MenuItem Command="{Binding Commands[view.output]}" />
+                        <Separator />
+                        <MenuItem Command="{Binding Commands[view.welcome]}" />
+                    </MenuItem>
+                </Menu>
+            </StackPanel>
+
+            <!-- The database the active document works on. -->
+            <Border Grid.Column="1" Style="{DynamicResource Border.Chip}"
+                    ToolTip="{x:Static res:Strings.TitleBar_ActiveConnection}"
+                    Visibility="{Binding ActiveConnectionName, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" Margin="0,1,7,0" VerticalAlignment="Center"
+                             Fill="{DynamicResource Brush.Status.Success}" />
+                    <TextBlock Text="{Binding ActiveConnectionName}" FontSize="{DynamicResource FontSize.Grid}" />
+                </StackPanel>
+            </Border>
+
+            <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                <Button Style="{DynamicResource Button.Caption}" Content="&#xE921;"
+                        ToolTip="{x:Static res:Strings.Window_Minimize}"
+                        AutomationProperties.Name="{x:Static res:Strings.Window_Minimize}"
+                        Command="{x:Static SystemCommands.MinimizeWindowCommand}" />
+                <Button x:Name="MaximizeButton" Style="{DynamicResource Button.Caption}"
+                        Command="{x:Static SystemCommands.MaximizeWindowCommand}" />
+                <Button Style="{DynamicResource Button.CaptionClose}" Content="&#xE8BB;"
+                        ToolTip="{x:Static res:Strings.Window_Close}"
+                        AutomationProperties.Name="{x:Static res:Strings.Window_Close}"
+                        Command="{x:Static SystemCommands.CloseWindowCommand}" />
+            </StackPanel>
+        </Grid>
 
         <StatusBar DockPanel.Dock="Bottom">
             <StatusBarItem Content="{x:Static res:Strings.Status_Ready}" />
@@ -75,7 +123,35 @@
         </StatusBar>
 
         <!-- The theme is set from code (see MainWindow.xaml.cs) so it follows the palette. -->
-        <avalonDock:DockingManager x:Name="Dock"
+        <!-- Activity bar: one button per tool panel, to show or hide it. -->
+        <ItemsControl DockPanel.Dock="Left" Width="44" ItemsSource="{Binding Tools}" Focusable="False">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type shell:ToolViewModel}">
+                    <ToggleButton Style="{DynamicResource ToggleButton.Activity}" IsChecked="{Binding IsVisible, Mode=TwoWay}"
+                                  ToolTip="{Binding Title}" AutomationProperties.Name="{Binding Title}">
+                        <theming:Icon Size="20">
+                            <theming:Icon.Style>
+                                <Style TargetType="theming:Icon">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ContentId}" Value="explorer">
+                                            <Setter Property="Glyph" Value="{DynamicResource Icon.Database}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding ContentId}" Value="output">
+                                            <Setter Property="Glyph" Value="{DynamicResource Icon.Terminal}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </theming:Icon.Style>
+                        </theming:Icon>
+                    </ToggleButton>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Docked panes are islands (Theming/Docking.xaml) on the canvas, 6 px from the window's edge. -->
+        <avalonDock:DockingManager x:Name="Dock" Margin="0,0,6,0"
+                                   DocumentPaneControlStyle="{DynamicResource Dock.DocumentPane}"
+                                   AnchorablePaneControlStyle="{DynamicResource Dock.ToolPane}"
                                    AnchorablesSource="{Binding Tools}"
                                    DocumentsSource="{Binding Documents}"
                                    ActiveContent="{Binding ActiveDocument, Mode=TwoWay, Converter={x:Static shell:ActiveDocumentConverter.Instance}}">

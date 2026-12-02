@@ -74,6 +74,10 @@
     <Color x:Key="Color.Shadow">#1E181B</Color>
     <sys:Double x:Key="Opacity.Shadow">0.14</sys:Double>
 
+    <!-- The window's Close button: Windows' own red, the same in both themes. -->
+    <SolidColorBrush x:Key="Brush.Window.CloseHover" Color="#C42B1C" />
+    <SolidColorBrush x:Key="Brush.Window.ClosePressed" Color="#A32518" />
+
     <!-- Docking (panels, tabs, captions), applied to AvalonDock by DockTheme -->
     <SolidColorBrush x:Key="Brush.Dock.Background" Color="#ECE8E5" />
     <SolidColorBrush x:Key="Brush.Dock.Border" Color="#00000000" />
@@ -83,5 +87,7 @@
     <SolidColorBrush x:Key="Brush.Dock.TabSelected" Color="#F7F5F3" />
     <SolidColorBrush x:Key="Brush.Dock.TabSelectedText" Color="#1E181B" />
     <SolidColorBrush x:Key="Brush.Dock.TabInactive" Color="#00000000" />
+    <!-- Where a dragged panel will land: the accent at 16 %. -->
+    <SolidColorBrush x:Key="Brush.Dock.DropZone" Color="#298A1D48" />
 
 </ResourceDictionary>

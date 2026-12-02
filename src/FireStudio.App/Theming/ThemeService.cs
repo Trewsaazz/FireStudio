@@ -60,6 +60,14 @@ public sealed class ThemeService : IThemeService
 
     public event EventHandler? Changed;
 
+    // Environment variable that picks the theme at startup, for development until Preferences exist.
+    public const string PreviewVariable = "FIRESTUDIO_THEME";
+
+    // The theme named by text such as "merlot" (any case), or null if it names none.
+    public static AppTheme? Parse(string? name) =>
+        Enum.GetValues<AppTheme>().Cast<AppTheme?>()
+            .FirstOrDefault(theme => string.Equals(theme.ToString(), name?.Trim(), StringComparison.OrdinalIgnoreCase));
+
     public void Apply(AppTheme theme)
     {
         if (theme == Current)

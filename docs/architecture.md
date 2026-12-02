@@ -127,6 +127,14 @@ dispose the provider, which flushes the log files.
   it disconnects.
 - **`PaneViewModel` → `ToolViewModel` / `DocumentViewModel`**: base classes for anything docked.
   `ContentId` is the stable id AvalonDock uses for layouts; documents raise `CloseRequested`.
+- **The title bar** is the app's own (`WindowChrome` in `MainWindow.xaml`): the logo, the menu,
+  a chip with `ShellViewModel.ActiveConnectionName` and the window buttons (`Button.Caption` in
+  `Theming/Controls/Window.xaml`). `MainWindow.xaml.cs` keeps what the standard frame did for free:
+  padding while maximised, and Windows 11 Snap Layouts, by reporting the maximise button as
+  `HTMAXBUTTON` from `WM_NCHITTEST` and handling its hover (`Chrome.IsHot`) and click itself.
+- **The activity bar** (left of the docking area in `MainWindow.xaml`) lists `ShellViewModel.Tools`
+  as toggle buttons bound to each tool's `IsVisible`; a new tool panel needs only its icon added to
+  the `ContentId` triggers there.
 - **`PaneTemplates.xaml`** maps each view model type to its view with implicit `DataTemplate`s,
   so view models never reference views.
 - **`IDialogService`** is how view models open dialogs (Connect, confirmations) without touching
@@ -212,7 +220,7 @@ switch between light and dark at runtime:
 | `Metrics.xaml` | Sizes shared by control styles (`Padding.Button`, `Padding.Input`) |
 | `Controls/*.xaml` | Control templates and base styles: `Base.xaml` (`Window.Base`, `Focus.Ring`, text styles `Text.Title`, `Text.Muted`, `Text.Caption`, `Text.Error`, …), `Buttons.xaml` (`Button.Primary`, `Button.Ghost`, `Button.Danger`, `Button.Link`), `Inputs.xaml`, `Choices.xaml` (`CheckBox.Toggle`), … |
 | `ThemeService.cs` | `IThemeService`: swaps the palette dictionary in the application resources |
-| `DockTheme.cs` | AvalonDock's theme: VS2013 templates with their main brushes taken from the palette |
+| `DockTheme.cs`, `Docking.xaml` | AvalonDock's theme: the VS2013 theme with our island templates for docked panes on top (`Dock.DocumentPane`, `Dock.ToolPane`, document tab and tool window header styles; adapted from AvalonDock, Ms-PL, see `third_party/avalondock`), its brushes taken from the palette |
 
 Rules:
 
@@ -229,6 +237,9 @@ Rules:
 - **AvalonDock is the exception:** it reads colours from its theme object, so `MainWindow` sets
   `DockingManager.Theme` from `IThemeService.DockTheme` and replaces it on `Changed`.
   `DockTheme.BrushMap` lists which VS2013 brushes follow the palette.
+
+To see the app in another theme before Preferences exist, set `FIRESTUDIO_THEME=Merlot` (or
+`Linen`) in the environment that starts it.
 
 `ControlGalleryTests` renders `tests/FireStudio.App.Tests/Theming/ControlGallery.xaml` (every
 standard control in its common states), an open context menu and a tooltip in each palette, and

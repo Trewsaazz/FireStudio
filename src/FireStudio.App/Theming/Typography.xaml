@@ -11,6 +11,8 @@
     <!-- Large titles (welcome hero, page titles): Inter's cut for big sizes. -->
     <FontFamily x:Key="Font.Display">pack://application:,,,/FireStudio;component/Theming/Fonts/#Inter Display, Segoe UI</FontFamily>
     <!-- SQL, values, filters and the log. Its ligatures are off by default (see TextBox.Code). -->
+    <!-- Windows' symbol font, for the window buttons only (Segoe MDL2 Assets on Windows 10). -->
+    <FontFamily x:Key="Font.Symbols">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
     <FontFamily x:Key="Font.Code">pack://application:,,,/FireStudio;component/Theming/Fonts/#JetBrains Mono, Cascadia Mono, Consolas</FontFamily>
 
     <!-- Type scale, smallest to largest -->

@@ -13,8 +13,10 @@
     <CornerRadius x:Key="Radius.Control">6</CornerRadius>
     <CornerRadius x:Key="Radius.Menu">8</CornerRadius>
     <CornerRadius x:Key="Radius.Panel">10</CornerRadius>
+    <CornerRadius x:Key="Radius.Pill">999</CornerRadius>
 
     <!-- Heights -->
+    <sys:Double x:Key="Height.TitleBar">40</sys:Double>
     <sys:Double x:Key="Height.Control">28</sys:Double>
     <sys:Double x:Key="Height.ControlLarge">32</sys:Double>
     <sys:Double x:Key="Height.MenuItem">28</sys:Double>

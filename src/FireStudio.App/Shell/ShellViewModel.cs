@@ -41,6 +41,8 @@ public sealed partial class ShellViewModel : ObservableObject
 
         explorer.OpenDataRequested += (_, node) => OpenTableData(node);
         connections.Removed += (_, connection) => CloseDocumentsOf(connection);
+        connections.Added += (_, _) => OnPropertyChanged(nameof(ActiveConnectionName));
+        connections.Removed += (_, _) => OnPropertyChanged(nameof(ActiveConnectionName));
         CoreVersion = CoreInfo.Version;
 
         Tools = [explorer, output];
@@ -66,6 +68,22 @@ public sealed partial class ShellViewModel : ObservableObject
 
     [ObservableProperty]
     public partial DocumentViewModel? ActiveDocument { get; set; }
+
+    // The database shown in the title bar: the active document's, or the only open one when the
+    // active document has none (the welcome page). Null when it would be ambiguous or none is open.
+    public string? ActiveConnectionName
+    {
+        get
+        {
+            var connected = _explorer.Databases.Where(database => database.IsConnected).ToList();
+            if (ActiveDocument is TableDataViewModel table)
+                return connected.FirstOrDefault(database => database.Active == table.Connection)?.Name;
+
+            return connected.Count == 1 ? connected[0].Name : null;
+        }
+    }
+
+    partial void OnActiveDocumentChanged(DocumentViewModel? value) => OnPropertyChanged(nameof(ActiveConnectionName));
 
     public void OpenDocument(DocumentViewModel document)
     {

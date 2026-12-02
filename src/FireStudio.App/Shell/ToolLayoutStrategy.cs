@@ -11,10 +11,9 @@ public sealed class ToolLayoutStrategy : ILayoutUpdateStrategy
 
     public bool BeforeInsertAnchorable(LayoutRoot layout, LayoutAnchorable anchorableToShow, ILayoutContainer destinationContainer)
     {
-        // Respect an explicit destination, e.g. when the user drags a panel somewhere.
-        if (destinationContainer is LayoutAnchorablePane)
-            return false;
-
+        // AvalonDock proposes a destination even for panels added from AnchorablesSource (the first
+        // tool pane), so the pane named for the tool's location comes first; the proposal is only a
+        // fallback, for example when the user has closed that pane.
         if (anchorableToShow.Content is not ToolViewModel tool)
             return false;
 
