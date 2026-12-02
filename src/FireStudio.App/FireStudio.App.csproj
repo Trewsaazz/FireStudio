@@ -53,6 +53,11 @@
     <ProjectReference Include="..\FireStudio.Bridge\FireStudio.Bridge.vcxproj" />
   </ItemGroup>
 
+  <!-- Bundled fonts (third_party/fonts), served at Theming/Fonts/ for Typography.xaml. -->
+  <ItemGroup>
+    <Resource Include="..\..\third_party\fonts\**\*.ttf" Link="Theming\Fonts\%(Filename)%(Extension)" Visible="false" />
+  </ItemGroup>
+
   <!-- Firebird client runtime and embedded engine, from the kit FireStudio.Core downloads (see eng/Firebird.props). -->
   <Import Project="..\..\eng\Firebird.props" />
   <ItemGroup>

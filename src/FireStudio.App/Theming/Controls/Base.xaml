@@ -49,12 +49,14 @@
 
     <!-- Text -->
     <Style x:Key="Text.Display" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{DynamicResource Font.Display}" />
         <Setter Property="FontSize" Value="{DynamicResource FontSize.Display}" />
         <Setter Property="FontWeight" Value="{DynamicResource FontWeight.Medium}" />
     </Style>
 
     <!-- Page title. -->
     <Style x:Key="Text.Title" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{DynamicResource Font.Display}" />
         <Setter Property="FontSize" Value="{DynamicResource FontSize.Title}" />
         <Setter Property="FontWeight" Value="{DynamicResource FontWeight.Medium}" />
     </Style>

@@ -17,6 +17,7 @@ FireStudio/
 │   └── start-test-server.ps1       Starts a Firebird server from the kit (network tests)
 ├── .github/workflows/build.yml     CI: build Debug + Release, run tests, upload the app
 ├── third_party/firebird/<ver>/     Downloaded Firebird kit (not checked in)
+├── third_party/fonts/              Inter and JetBrains Mono (OFL), embedded into the app
 │
 ├── src/
 │   ├── FireStudio.Core/                Native C++20 static library: all database logic

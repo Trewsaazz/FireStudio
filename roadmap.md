@@ -70,7 +70,8 @@ New screens get the later polish for free: the theme rule tests make them use th
 
 - [ ] `design-tokens.json` as the single source, generating the `Theming/` XAML (and later the website CSS)
 - [x] Merlot and Linen palettes, new surface/border/accent/tooltip keys, shape and size tokens
-- [ ] Bundled fonts: Inter (Regular, Medium, SemiBold), Inter Display, JetBrains Mono, with their OFL licences in `third_party/`
+- [x] Bundled fonts: Inter (Regular, Medium, SemiBold), Inter Display, JetBrains Mono, with their OFL licences in `third_party/`
+- [ ] Line height 1.4 for multi-line body text (a paragraph text style), when a screen first shows paragraphs; single-line text keeps the font's own line height so control heights do not change
 - [ ] Icon system — Lucide SVGs converted to `Icons.xaml` geometries, an `Icon` control, object-type tints
 - [ ] Motion tokens (`Motion.*`, `Easing.*`) and short fades for hover and state changes in the control templates; reduced motion sets every duration to 0 and stops the progress bar shimmer when Windows animations are off
 
