@@ -79,9 +79,6 @@ public sealed partial class TableEditorViewModel : ObjectEditorViewModel
 
     protected override string NewObjectName => Ddl.StoredName(NewName);
 
-    // The table's name in statements: as stored, or as typed for a new one.
-    private string TableName => Name ?? NewObjectName;
-
     [RelayCommand]
     private void AddColumn()
     {
