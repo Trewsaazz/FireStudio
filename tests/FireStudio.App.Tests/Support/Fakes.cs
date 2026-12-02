@@ -99,6 +99,53 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
         return Dependencies.TryGetValue((type, name), out var list) ? list : new DependencyList { Uses = [], UsedBy = [] };
     }
 
+    // Served by GetPropertiesAsync: a Firebird 5 database by default.
+    public DatabaseProperties Properties { get; set; } = new()
+    {
+        EngineVersion = "5.0.4",
+        ServerVersion = "WI-V5.0.4.1812 Firebird 5.0",
+        OdsMajor = 13,
+        OdsMinor = 1,
+        SqlDialect = 3,
+        CharacterSet = "UTF8",
+        Owner = "SYSDBA",
+        Created = new DateTime(2026, 3, 1, 9, 30, 0),
+        Description = string.Empty,
+        Guid = "{17ACA2CD-3841-4513-BF69-09DE1B657BF6}",
+        SqlSecurityDefiner = false,
+        File = @"C:\DATA\EMPLOYEE.FDB",
+        PageSize = 16384,
+        Pages = 1280,
+        Size = 1280L * 16384,
+        PageBuffers = 2048,
+        ReserveSpace = true,
+        ForcedWrites = true,
+        ReadOnly = false,
+        SecondaryFiles = [],
+        Shutdown = ShutdownMode.Online,
+        Backup = BackupState.Normal,
+        Replica = ReplicaMode.None,
+        Linger = 0,
+        NextTransaction = 1234,
+        OldestActive = 1230,
+        OldestSnapshot = 1230,
+        OldestInteresting = 1229,
+        SweepInterval = 20000,
+    };
+
+    // When set, GetPropertiesAsync fails with this.
+    public Exception? PropertiesFailure { get; set; }
+
+    public int PropertiesCalls { get; private set; }
+
+    public Task<DatabaseProperties> GetPropertiesAsync(CancellationToken cancellationToken = default)
+    {
+        PropertiesCalls++;
+        return PropertiesFailure is not null
+            ? Task.FromException<DatabaseProperties>(PropertiesFailure)
+            : Task.FromResult(Properties);
+    }
+
     // Definitions served by the Describe*Async methods, by object name. Unknown names fail like
     // the core does, with a CoreException.
     public Dictionary<string, object> Definitions { get; } = [];

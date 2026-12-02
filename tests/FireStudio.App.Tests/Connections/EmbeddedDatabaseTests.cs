@@ -165,6 +165,41 @@ public sealed class EmbeddedDatabaseTests : IDisposable
     }
 
     [Fact]
+    public async Task Session_ReadsTheDatabaseProperties()
+    {
+        DatabaseConnection.Create(Local).Dispose();
+        using var session = await new FirebirdConnector().ConnectAsync(Local, TestContext.Current.CancellationToken);
+
+        var properties = await session.GetPropertiesAsync(TestContext.Current.CancellationToken);
+
+        Assert.StartsWith("5.0.", properties.EngineVersion);
+        Assert.Equal((13, 1), (properties.OdsMajor, properties.OdsMinor));
+        Assert.Equal("UTF8", properties.CharacterSet);
+        Assert.Equal("SYSDBA", properties.Owner);
+        Assert.Equal(DateTime.Today, properties.Created?.Date);
+        Assert.Equal(properties.Pages * properties.PageSize, properties.Size);
+        Assert.NotNull(properties.Guid);
+        Assert.Equal(ReplicaMode.None, properties.Replica);
+        Assert.Equal(ShutdownMode.Online, properties.Shutdown);
+        Assert.Empty(properties.SecondaryFiles);
+    }
+
+    [Fact]
+    public async Task Session_ReadsTheProperties_OfAFirebird3Database()
+    {
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "fixtures", "fb3-ods12.fdb"), _path);
+        using var session = await new FirebirdConnector().ConnectAsync(Local, TestContext.Current.CancellationToken);
+
+        var properties = await session.GetPropertiesAsync(TestContext.Current.CancellationToken);
+
+        Assert.StartsWith("3.0.", properties.EngineVersion);
+        Assert.Equal(12, properties.OdsMajor);
+        Assert.Null(properties.Guid);
+        Assert.Null(properties.SqlSecurityDefiner);
+        Assert.Null(properties.Replica);
+    }
+
+    [Fact]
     public async Task Session_ReadsTheKeyColumnsOfATable()
     {
         using (var connection = DatabaseConnection.Create(Local))
