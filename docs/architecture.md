@@ -217,7 +217,7 @@ switch between light and dark at runtime:
 | `Metrics.xaml` | Sizes shared by control styles (`Padding.Button`, `Padding.Input`) |
 | `Controls/*.xaml` | Control templates and base styles: `Base.xaml` (`Window.Base`, `Focus.Ring`, text styles `Text.Title`, `Text.Muted`, `Text.Caption`, `Text.Error`, …), `Buttons.xaml` (`Button.Primary`, `Button.Ghost`, `Button.Danger`, `Button.Link`), `Inputs.xaml`, `Choices.xaml` (`CheckBox.Toggle`), … |
 | `ThemeService.cs` | `IThemeService`: swaps the palette dictionary in the application resources |
-| `DockTheme.cs` | AvalonDock's theme: VS2013 templates with their main brushes taken from the palette |
+| `DockTheme.cs`, `Docking.xaml` | AvalonDock's theme: the VS2013 theme with our island templates for docked panes on top (`Dock.DocumentPane`, `Dock.ToolPane`, document tab and tool window header styles; adapted from AvalonDock, Ms-PL, see `third_party/avalondock`), its brushes taken from the palette |
 
 Rules:
 

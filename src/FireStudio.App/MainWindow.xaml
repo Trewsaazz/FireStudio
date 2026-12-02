@@ -123,7 +123,10 @@
         </StatusBar>
 
         <!-- The theme is set from code (see MainWindow.xaml.cs) so it follows the palette. -->
-        <avalonDock:DockingManager x:Name="Dock"
+        <!-- Docked panes are islands (Theming/Docking.xaml) on the canvas, 6 px from the window's edges. -->
+        <avalonDock:DockingManager x:Name="Dock" Margin="6,0,6,0"
+                                   DocumentPaneControlStyle="{DynamicResource Dock.DocumentPane}"
+                                   AnchorablePaneControlStyle="{DynamicResource Dock.ToolPane}"
                                    AnchorablesSource="{Binding Tools}"
                                    DocumentsSource="{Binding Documents}"
                                    ActiveContent="{Binding ActiveDocument, Mode=TwoWay, Converter={x:Static shell:ActiveDocumentConverter.Instance}}">
