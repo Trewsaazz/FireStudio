@@ -41,7 +41,7 @@
                         ToolTip="{x:Static res:Strings.TableData_DeleteRowsHint}"
                         Command="{Binding DeleteRowsCommand}" Click="OnDeleteRowsClick" />
                 <Separator Margin="8,2" Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" />
-                <Button FontWeight="{DynamicResource FontWeight.Strong}" Content="{x:Static res:Strings.TableData_Commit}"
+                <Button Style="{DynamicResource Button.Primary}" Content="{x:Static res:Strings.TableData_Commit}"
                         ToolTip="{x:Static res:Strings.TableData_CommitHint}"
                         Command="{Binding CommitCommand}" Click="OnCommitClick" />
                 <Button Margin="6,0,0,0" Content="{x:Static res:Strings.TableData_Rollback}"

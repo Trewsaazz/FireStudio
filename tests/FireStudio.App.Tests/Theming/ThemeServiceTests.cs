@@ -9,8 +9,8 @@ namespace FireStudio.App.Tests.Theming;
 
 public class ThemeServiceTests
 {
-    private static ResourceDictionary LightPalette() =>
-        new() { Source = new Uri("/FireStudio;component/Theming/Palettes/Light.xaml", UriKind.Relative) };
+    private static ResourceDictionary LinenPalette() =>
+        new() { Source = new Uri("/FireStudio;component/Theming/Palettes/Linen.xaml", UriKind.Relative) };
 
     private static Color ColorOf(object? brush) => Assert.IsType<SolidColorBrush>(brush).Color;
 
@@ -18,23 +18,23 @@ public class ThemeServiceTests
     public void Constructor_TakesOverTheMergedPalette() => Sta.Run(() =>
     {
         var resources = new ResourceDictionary();
-        resources.MergedDictionaries.Add(LightPalette());
+        resources.MergedDictionaries.Add(LinenPalette());
 
         var themes = new ThemeService(resources);
 
-        Assert.Equal(AppTheme.Light, themes.Current);
+        Assert.Equal(AppTheme.Linen, themes.Current);
         Assert.Single(resources.MergedDictionaries);
     });
 
     [Fact]
-    public void Constructor_AddsTheLightPaletteWhenThereIsNone() => Sta.Run(() =>
+    public void Constructor_AddsLinenWhenThereIsNoPalette() => Sta.Run(() =>
     {
         var resources = new ResourceDictionary();
 
         var themes = new ThemeService(resources);
 
-        Assert.Equal(AppTheme.Light, themes.Current);
-        Assert.Equal(Color.FromRgb(0xFF, 0xFF, 0xFF), ColorOf(resources["Brush.Surface.Window"]));
+        Assert.Equal(AppTheme.Linen, themes.Current);
+        Assert.Equal(Color.FromRgb(0xEC, 0xE8, 0xE5), ColorOf(resources["Brush.Surface.Window"]));
     });
 
     [Fact]
@@ -45,12 +45,12 @@ public class ThemeServiceTests
         var changes = 0;
         themes.Changed += (_, _) => changes++;
 
-        themes.Apply(AppTheme.Dark);
+        themes.Apply(AppTheme.Merlot);
 
-        Assert.Equal(AppTheme.Dark, themes.Current);
+        Assert.Equal(AppTheme.Merlot, themes.Current);
         Assert.Equal(1, changes);
         Assert.Single(resources.MergedDictionaries);
-        Assert.Equal(Color.FromRgb(0x1E, 0x1E, 0x1E), ColorOf(resources["Brush.Surface.Window"]));
+        Assert.Equal(Color.FromRgb(0x12, 0x10, 0x13), ColorOf(resources["Brush.Surface.Window"]));
     });
 
     [Fact]
@@ -60,7 +60,7 @@ public class ThemeServiceTests
         var changes = 0;
         themes.Changed += (_, _) => changes++;
 
-        themes.Apply(AppTheme.Light);
+        themes.Apply(AppTheme.Linen);
 
         Assert.Equal(0, changes);
     });
@@ -74,7 +74,7 @@ public class ThemeServiceTests
         border.SetResourceReference(Border.BackgroundProperty, "Brush.Surface.Window");
         var before = ColorOf(border.Background);
 
-        themes.Apply(AppTheme.Dark);
+        themes.Apply(AppTheme.Merlot);
 
         Assert.NotEqual(before, ColorOf(border.Background));
         Assert.Equal(ColorOf(resources["Brush.Surface.Window"]), ColorOf(border.Background));
@@ -85,11 +85,11 @@ public class ThemeServiceTests
     {
         var resources = new ResourceDictionary();
         var themes = new ThemeService(resources);
-        var lightDock = themes.DockTheme;
+        var linenDock = themes.DockTheme;
 
-        themes.Apply(AppTheme.Dark);
+        themes.Apply(AppTheme.Merlot);
 
-        Assert.NotSame(lightDock, themes.DockTheme);
+        Assert.NotSame(linenDock, themes.DockTheme);
         Assert.Same(resources["Brush.Dock.Background"], themes.DockTheme.ThemeResourceDictionary[ResourceKeys.Background]);
         Assert.Same(resources["Brush.Accent"], themes.DockTheme.ThemeResourceDictionary[ResourceKeys.ControlAccentBrushKey]);
     });
@@ -97,7 +97,7 @@ public class ThemeServiceTests
     [Fact]
     public void DockTheme_MapsOnlyKeysThePaletteDefines() => Sta.Run(() =>
     {
-        var palette = LightPalette();
+        var palette = LinenPalette();
 
         var missing = DockTheme.BrushMap.Select(entry => entry.Token).Where(token => !palette.Contains(token)).ToList();
 

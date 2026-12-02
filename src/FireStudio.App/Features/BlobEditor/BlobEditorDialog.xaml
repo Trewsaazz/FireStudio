@@ -6,6 +6,7 @@
         xmlns:local="clr-namespace:FireStudio.App.Features.BlobEditor"
         xmlns:connect="clr-namespace:FireStudio.App.Features.Connect"
         xmlns:res="clr-namespace:FireStudio.App.Resources"
+        xmlns:sys="clr-namespace:System;assembly=System.Runtime"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance local:BlobEditorViewModel}"
         Title="{Binding Title}"
@@ -15,6 +16,8 @@
         Style="{DynamicResource Window.Base}">
 
     <Window.Resources>
+        <!-- Dialogs use the larger control height. -->
+        <sys:Double x:Key="Height.Control">32</sys:Double>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
         <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="MinWidth" Value="80" />
@@ -60,7 +63,7 @@
             <TextBox Visibility="{Binding IsText, Converter={StaticResource BoolToVisibility}}"
                      Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}"
                      IsReadOnly="{Binding IsReadOnly}"
-                     AcceptsReturn="True" AcceptsTab="True" TextWrapping="Wrap"
+                     AcceptsReturn="True" AcceptsTab="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                      FontFamily="{DynamicResource Font.Code}" Padding="4" />
 
@@ -77,7 +80,7 @@
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Bottom" Margin="4" Style="{DynamicResource Text.Muted}" Text="{Binding HexDumpNote}"
                                    Visibility="{Binding HexDumpNote, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
-                        <TextBox Text="{Binding HexDump, Mode=OneWay}" IsReadOnly="True" BorderThickness="0"
+                        <TextBox Text="{Binding HexDump, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" VerticalContentAlignment="Top"
                                  FontFamily="{DynamicResource Font.Code}" Padding="4"
                                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" />
                     </DockPanel>

@@ -59,14 +59,25 @@ The new look, specified in [docs/theme.md](docs/theme.md): Merlot (dark, default
 ### Tokens and assets
 
 - [ ] `design-tokens.json` as the single source, generating the `Theming/` XAML (and later the website CSS)
-- [ ] Merlot and Linen palettes, new surface/border/accent/tooltip keys, shape, size and motion tokens
+- [x] Merlot and Linen palettes, new surface/border/accent/tooltip keys, shape and size tokens
 - [ ] Bundled fonts: Inter (Regular, Medium, SemiBold), Inter Display, JetBrains Mono, with their OFL licences in `third_party/`
 - [ ] Icon system — Lucide SVGs converted to `Icons.xaml` geometries, an `Icon` control, object-type tints
-- [ ] Reduced motion — all durations to 0 when Windows animations are off
+- [ ] Motion tokens (`Motion.*`, `Easing.*`) and short fades for hover and state changes in the control templates; reduced motion sets every duration to 0 and stops the progress bar shimmer when Windows animations are off
 
 ### Controls
 
-- [ ] Control templates from the tokens: buttons (primary, secondary, ghost, danger), text inputs, checkbox, toggle, radio, dropdown, menus and context menus, tooltips, scrollbars, tabs, tree, list, progress bar, keyboard focus ring
+- [x] Control templates from the tokens (`feature/control-templates`)
+  - [x] Merlot and Linen palettes and shape/size tokens they need (the "Merlot and Linen palettes" item above)
+  - [x] Control gallery — renders every control in both themes, to review them and to catch template errors in tests
+  - [x] Buttons — secondary (default), primary, ghost, danger; default buttons in dialogs look primary
+  - [x] Text inputs, password box and dropdown
+  - [x] Checkbox, radio button and toggle
+  - [x] Menus, context menus and tooltips
+  - [x] Scrollbars
+  - [x] Tabs, tree, list, progress bar and status bar
+  - [x] Keyboard focus ring
+- [ ] Placeholder text in empty inputs (an attached property; WPF has none), when a screen first needs one
+- [ ] Editable dropdown (only the non-editable one is styled), when a screen first needs one
 - [ ] Data grid restyle — row height, horizontal lines, header with type and key icons, row numbers, NULL and BLOB chips, selection, staged-edit marks and icons
 
 ### Shell
@@ -82,6 +93,7 @@ The new look, specified in [docs/theme.md](docs/theme.md): Merlot (dark, default
 
 - [ ] Welcome page redesign — hero, glow, saved connections as cards, recent databases, shortcuts
 - [ ] Connect and blob editor dialogs on the new components
+- [ ] Merlot as the default theme — once the control templates, the data grid restyle and the island docking are done (until then the dark palette would sit on light, unstyled controls)
 - [ ] Settings store and Preferences — theme (Merlot / Linen / Follow Windows), ligatures, zebra rows, folded menu
 - [ ] Connection colours and the "Production" flag (warning chip, confirmation before Commit)
 - [x] FireStudio as the only name — solution, projects, namespaces, executable, strings and data folders (saved connections move from the old folder on first start)

@@ -1,5 +1,5 @@
 <!--
-    Everything that is the same in every palette. App.xaml merges the light palette before this;
+    Everything that is the same in every palette. App.xaml merges the Linen palette before this;
     ThemeService swaps it at runtime.
 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -7,6 +7,14 @@
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="Typography.xaml" />
         <ResourceDictionary Source="Metrics.xaml" />
-        <ResourceDictionary Source="Controls.xaml" />
+        <ResourceDictionary Source="Controls/Base.xaml" />
+        <ResourceDictionary Source="Controls/Buttons.xaml" />
+        <ResourceDictionary Source="Controls/Inputs.xaml" />
+        <ResourceDictionary Source="Controls/Choices.xaml" />
+        <ResourceDictionary Source="Controls/Menus.xaml" />
+        <ResourceDictionary Source="Controls/ScrollBars.xaml" />
+        <ResourceDictionary Source="Controls/Lists.xaml" />
+        <ResourceDictionary Source="Controls/Tabs.xaml" />
+        <ResourceDictionary Source="Controls/Progress.xaml" />
     </ResourceDictionary.MergedDictionaries>
 </ResourceDictionary>

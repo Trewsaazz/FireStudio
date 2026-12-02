@@ -206,10 +206,10 @@ switch between light and dark at runtime:
 
 | File | Holds |
 | ---- | ----- |
-| `Palettes/Light.xaml`, `Palettes/Dark.xaml` | Brushes by role: `Brush.Surface.*`, `Brush.Text.*`, `Brush.Accent`, `Brush.Status.*`, `Brush.Grid.*`, `Brush.Row.*`, `Brush.Dock.*`. Both define the same keys. |
+| `Palettes/Linen.xaml`, `Palettes/Merlot.xaml` | Brushes by role (values in [theme.md](theme.md#4-palettes)): `Brush.Surface.*`, `Brush.Border.*`, `Brush.Text.*`, `Brush.Accent*`, `Brush.Status.*`, `Brush.Grid.*`, `Brush.Row.*`, `Brush.Tooltip.*`, `Brush.Dock.*`. Both define the same keys. |
 | `Typography.xaml` | `Font.UI`, `Font.Code`, the type scale (`FontSize.Caption` … `FontSize.Display`), `FontWeight.Strong` |
 | `Metrics.xaml` | Sizes shared by control styles (`Padding.Button`, `Padding.Input`) |
-| `Controls.xaml` | Base styles: implicit ones for standard controls, `Window.Base`, `Button.Link` and text styles (`Text.Title`, `Text.Muted`, `Text.Caption`, `Text.Error`, …) |
+| `Controls/*.xaml` | Control templates and base styles: `Base.xaml` (`Window.Base`, `Focus.Ring`, text styles `Text.Title`, `Text.Muted`, `Text.Caption`, `Text.Error`, …), `Buttons.xaml` (`Button.Primary`, `Button.Ghost`, `Button.Danger`, `Button.Link`), `Inputs.xaml`, `Choices.xaml` (`CheckBox.Toggle`), … |
 | `ThemeService.cs` | `IThemeService`: swaps the palette dictionary in the application resources |
 | `DockTheme.cs` | AvalonDock's theme: VS2013 templates with their main brushes taken from the palette |
 
@@ -228,6 +228,11 @@ Rules:
 - **AvalonDock is the exception:** it reads colours from its theme object, so `MainWindow` sets
   `DockingManager.Theme` from `IThemeService.DockTheme` and replaces it on `Changed`.
   `DockTheme.BrushMap` lists which VS2013 brushes follow the palette.
+
+`ControlGalleryTests` renders `tests/FireStudio.App.Tests/Theming/ControlGallery.xaml` (every
+standard control in its common states), an open context menu and a tooltip in each palette, and
+writes the images to `gallery/` next to the test binaries. Use them to review a template change in
+both themes; a template that throws or has a broken binding fails the test.
 
 `ThemeRulesTests` enforce these rules by reading the source files: a colour or font literal, an
 unknown resource key or a view style without `BasedOn` fails the build's tests with its file and line.

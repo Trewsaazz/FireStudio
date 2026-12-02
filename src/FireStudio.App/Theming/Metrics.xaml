@@ -1,11 +1,29 @@
 <!--
-    Metrics: sizes shared by the control styles. Layout margins inside a view stay in the view;
-    anything that defines how a kind of control looks everywhere belongs here.
+    Metrics (docs/theme.md, section 6): sizes and corner radii shared by the control styles.
+    Layout margins inside a view stay in the view; anything that defines how a kind of control
+    looks everywhere belongs here. A window can override a key in its own resources, for example
+    a dialog sets Height.Control to 32 so its controls are larger.
 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
 
-    <Thickness x:Key="Padding.Button">10,2</Thickness>
-    <Thickness x:Key="Padding.Input">4,3</Thickness>
+    <!-- Corner radii -->
+    <CornerRadius x:Key="Radius.Small">4</CornerRadius>
+    <CornerRadius x:Key="Radius.Control">6</CornerRadius>
+    <CornerRadius x:Key="Radius.Menu">8</CornerRadius>
+    <CornerRadius x:Key="Radius.Panel">10</CornerRadius>
+
+    <!-- Heights -->
+    <sys:Double x:Key="Height.Control">28</sys:Double>
+    <sys:Double x:Key="Height.ControlLarge">32</sys:Double>
+    <sys:Double x:Key="Height.MenuItem">28</sys:Double>
+    <sys:Double x:Key="Height.TreeItem">24</sys:Double>
+    <sys:Double x:Key="Height.Tab">32</sys:Double>
+    <sys:Double x:Key="Height.StatusBar">24</sys:Double>
+
+    <!-- Padding inside controls -->
+    <Thickness x:Key="Padding.Button">12,0</Thickness>
+    <Thickness x:Key="Padding.Input">8,4</Thickness>
 
 </ResourceDictionary>

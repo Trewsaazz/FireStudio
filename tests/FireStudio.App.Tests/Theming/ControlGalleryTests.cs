@@ -1,0 +1,175 @@
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using FireStudio.App.Tests.Support;
+using FireStudio.App.Theming;
+
+namespace FireStudio.App.Tests.Theming;
+
+// Renders the control gallery, an open context menu and a tooltip in every theme. The images go
+// to gallery/ next to the test binaries for review; a template that throws or has a broken
+// binding fails here.
+public class ControlGalleryTests
+{
+    private const double Scale = 1.5;
+
+    public static readonly TheoryData<AppTheme> Themes = [AppTheme.Linen, AppTheme.Merlot];
+
+    public static string OutputDirectory { get; } = Path.Combine(AppContext.BaseDirectory, "gallery");
+
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public void Gallery_RendersWithoutBindingErrors(AppTheme theme) => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        var gallery = new ControlGallery();
+        ApplyTheme(gallery.Resources, theme);
+
+        Save(gallery, $"{theme}.png");
+
+        Assert.Empty(errors.Messages);
+    });
+
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public void Popups_RenderWithoutBindingErrors(AppTheme theme) => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        var menu = new ContextMenu();
+        menu.Items.Add(new MenuItem { Header = "Open data", InputGestureText = "Enter" });
+        menu.Items.Add(new MenuItem { Header = "Refresh", InputGestureText = "F5" });
+        menu.Items.Add(new MenuItem { Header = "Show system objects", IsCheckable = true, IsChecked = true });
+        menu.Items.Add(new Separator());
+        var export = new MenuItem { Header = "Export" };
+        export.Items.Add(new MenuItem { Header = "CSV" });
+        menu.Items.Add(export);
+        menu.Items.Add(new MenuItem { Header = "Drop table", IsEnabled = false });
+
+        var tip = new ToolTip { Content = "BLOB SUB_TYPE TEXT, nullable" };
+
+        // Popups cannot have a parent, so each is laid out on its own and drawn onto a panel.
+        Save($"{theme}-popups.png", theme, menu, tip);
+
+        Assert.Empty(errors.Messages);
+    });
+
+    private static void ApplyTheme(ResourceDictionary resources, AppTheme theme)
+    {
+        new ThemeService(resources).Apply(theme);
+        resources.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri("/FireStudio;component/Theming/Theme.xaml", UriKind.Relative),
+        });
+    }
+
+    private static void Save(FrameworkElement element, string fileName)
+    {
+        Layout(element);
+        var size = element.RenderSize;
+        var bitmap = new RenderTargetBitmap((int)Math.Ceiling(size.Width * Scale), (int)Math.Ceiling(size.Height * Scale),
+            96 * Scale, 96 * Scale, PixelFormats.Pbgra32);
+        bitmap.Render(element);
+        Write(bitmap, fileName);
+    }
+
+    // Lays out each popup element on its own (with the theme in its resources) and draws them side
+    // by side on a panel-coloured background.
+    private static void Save(string fileName, AppTheme theme, params FrameworkElement[] elements)
+    {
+        const double gap = 24;
+        var palette = new ResourceDictionary();
+        ApplyTheme(palette, theme);
+
+        var drawing = new DrawingVisual();
+        using (var context = drawing.RenderOpen())
+        {
+            var x = gap;
+            var height = 0.0;
+            foreach (var element in elements)
+            {
+                element.Resources.MergedDictionaries.Add(palette);
+                element.SetResourceReference(TextElement.FontFamilyProperty, "Font.UI");
+                element.SetResourceReference(TextElement.FontSizeProperty, "FontSize.Body");
+                Layout(element);
+                height = Math.Max(height, element.RenderSize.Height);
+            }
+
+            context.DrawRectangle((Brush)palette["Brush.Surface.Panel"], null,
+                new Rect(0, 0, gap + elements.Sum(e => e.RenderSize.Width + gap), height + 2 * gap));
+            foreach (var element in elements)
+            {
+                context.DrawRectangle(new VisualBrush(element), null, new Rect(new Point(x, gap), element.RenderSize));
+                x += element.RenderSize.Width + gap;
+            }
+        }
+
+        var bounds = drawing.ContentBounds;
+        var bitmap = new RenderTargetBitmap((int)Math.Ceiling(bounds.Right * Scale), (int)Math.Ceiling(bounds.Bottom * Scale),
+            96 * Scale, 96 * Scale, PixelFormats.Pbgra32);
+        bitmap.Render(drawing);
+        Write(bitmap, fileName);
+    }
+
+    private static void Layout(FrameworkElement element)
+    {
+        element.Measure(new Size(element.Width is > 0 ? element.Width : double.PositiveInfinity, double.PositiveInfinity));
+        element.Arrange(new Rect(element.DesiredSize));
+        element.UpdateLayout();
+    }
+
+    private static void Write(BitmapSource bitmap, string fileName)
+    {
+        Directory.CreateDirectory(OutputDirectory);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using var file = File.Create(Path.Combine(OutputDirectory, fileName));
+        encoder.Save(file);
+    }
+
+    // Collects WPF binding errors raised on the current thread while it is alive. Other tests run
+    // in parallel, so errors from other threads are ignored.
+    private sealed class BindingErrors : TraceListener
+    {
+        private readonly int _threadId = Environment.CurrentManagedThreadId;
+        private readonly List<string> _messages = [];
+
+        public BindingErrors()
+        {
+            PresentationTraceSources.Refresh();
+            PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
+            PresentationTraceSources.DataBindingSource.Listeners.Add(this);
+        }
+
+        public IReadOnlyList<string> Messages
+        {
+            get
+            {
+                lock (_messages)
+                    return [.. _messages];
+            }
+        }
+
+        public override void Write(string? message)
+        {
+        }
+
+        public override void WriteLine(string? message)
+        {
+            if (message is not null && Environment.CurrentManagedThreadId == _threadId)
+            {
+                lock (_messages)
+                    _messages.Add(message);
+            }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            PresentationTraceSources.DataBindingSource.Listeners.Remove(this);
+            base.Dispose(disposing);
+        }
+    }
+}
