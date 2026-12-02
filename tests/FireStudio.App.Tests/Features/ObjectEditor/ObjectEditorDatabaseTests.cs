@@ -291,6 +291,66 @@ public sealed class ObjectEditorDatabaseTests : IDisposable
         Assert.False(editor.HasChanges);
     }
 
+    [Fact]
+    public async Task Table_ColumnDetailsAndConstraints_StoreWhatTheFormShows()
+    {
+        await RunAsync("create table country (code char(3) not null primary key, name varchar(30))");
+        var editor = new TableEditorViewModel(_connection, "test.fdb", name: null);
+        await editor.LoadAsync();
+        Assert.Contains("COUNTRY", editor.Tables);
+        editor.NewName = "customer";
+        editor.Columns[0].Name = "id";
+        editor.Columns[0].DataType = "integer";
+        editor.Columns[0].IsPrimaryKey = true;
+        editor.AddColumnCommand.Execute(null);
+        editor.Columns[1].Name = "name";
+        editor.Columns[1].DataType = "varchar(40)";
+        editor.Columns[1].Collation = "unicode_ci";
+        editor.Columns[1].Description = "Full name";
+        editor.AddColumnCommand.Execute(null);
+        editor.Columns[2].Name = "country";
+        editor.Columns[2].DataType = "char(3)";
+        editor.AddCheckCommand.Execute(null);
+        editor.Checks[0].Condition = "id > 0";
+        editor.AddUniqueKeyCommand.Execute(null);
+        editor.UniqueKeys[0].Columns = "name, country";
+        editor.AddForeignKeyCommand.Execute(null);
+        editor.ForeignKeys[0].Columns = "country";
+        editor.ForeignKeys[0].ReferencedTable = "COUNTRY";
+        editor.ForeignKeys[0].OnDelete = "SET NULL";
+
+        await editor.ApplyCommand.ExecuteAsync(null);
+
+        Assert.Null(editor.ErrorMessage);
+        var created = await _session.DescribeTableAsync("CUSTOMER", TestContext.Current.CancellationToken);
+        Assert.Equal("UNICODE_CI", created.Columns[1].Collation);
+        Assert.Equal("Full name", created.Columns[1].Description);
+        Assert.Equal("id > 0", Assert.Single(created.Checks).Condition);
+        Assert.Equal(["NAME", "COUNTRY"], Assert.Single(created.UniqueKeys).Columns);
+        var foreign = Assert.Single(created.ForeignKeys);
+        Assert.Equal(["CODE"], foreign.ReferencedColumns); // Its primary key.
+        Assert.Equal("SET NULL", foreign.OnDelete);
+        Assert.False(editor.HasChanges); // What was read back matches the form.
+
+        // Move a column, change the check (dropped and added again), drop the unique key and
+        // clear a description.
+        editor.SelectedColumn = editor.Columns.Single(c => c.Name == "COUNTRY");
+        editor.MoveColumnUpCommand.Execute(null);
+        editor.Checks[0].Condition = "id >= 0";
+        editor.RemoveConstraintCommand.Execute(editor.UniqueKeys[0]);
+        editor.Columns.Single(c => c.Name == "NAME").Description = string.Empty;
+        await editor.ApplyCommand.ExecuteAsync(null);
+
+        Assert.Null(editor.ErrorMessage);
+        var changed = await _session.DescribeTableAsync("CUSTOMER", TestContext.Current.CancellationToken);
+        Assert.Equal(["ID", "COUNTRY", "NAME"], changed.Columns.Select(c => c.Name));
+        Assert.True(string.IsNullOrEmpty(changed.Columns[2].Description));
+        Assert.Equal("id >= 0", Assert.Single(changed.Checks).Condition);
+        Assert.Empty(changed.UniqueKeys);
+        Assert.Single(changed.ForeignKeys);
+        Assert.False(editor.HasChanges);
+    }
+
     [Theory]
     [InlineData(DatabaseObjectType.Generator, "create sequence gone")]
     [InlineData(DatabaseObjectType.Exception, "create exception gone 'x'")]

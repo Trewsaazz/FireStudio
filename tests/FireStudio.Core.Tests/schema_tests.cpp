@@ -132,6 +132,67 @@ TEST_CASE("describe_table reads the primary key")
     CHECK(logs.primary_key.empty());
 }
 
+TEST_CASE("describe_table reads CHECK, UNIQUE and FOREIGN KEY constraints")
+{
+    Database db({
+        "create table country (code char(3) not null primary key, name varchar(30) not null unique)",
+        "create table customer ("
+        " id integer not null primary key, name varchar(40), country char(3), country_name varchar(30), qty integer,"
+        " constraint qty_positive check (qty > 0),"
+        " check ((qty < 1000)),"
+        " constraint uq_name unique (name, country),"
+        " constraint fk_country foreign key (country) references country on update cascade on delete set null,"
+        " constraint fk_country_name foreign key (country_name) references country (name))",
+        "create table plain (id integer)",
+    });
+
+    const auto table = describe_table(*db.connection, "CUSTOMER");
+
+    // In name order; the unnamed one got an INTEG_n name, and NOT NULL is not listed.
+    REQUIRE(table.checks.size() == 2);
+    CHECK(table.checks[0].name.rfind("INTEG_", 0) == 0);
+    CHECK(table.checks[0].condition == "qty < 1000");
+    CHECK(table.checks[1].name == "QTY_POSITIVE");
+    CHECK(table.checks[1].condition == "qty > 0");
+
+    REQUIRE(table.unique_keys.size() == 1);
+    CHECK(table.unique_keys[0].name == "UQ_NAME");
+    CHECK(table.unique_keys[0].columns == std::vector<std::string>{"NAME", "COUNTRY"});
+
+    REQUIRE(table.foreign_keys.size() == 2);
+    const auto& by_code = table.foreign_keys[0];
+    CHECK(by_code.name == "FK_COUNTRY");
+    CHECK(by_code.columns == std::vector<std::string>{"COUNTRY"});
+    CHECK(by_code.referenced_table == "COUNTRY");
+    CHECK(by_code.referenced_columns == std::vector<std::string>{"CODE"}); // The primary key, as none was named.
+    CHECK(by_code.on_update == "CASCADE");
+    CHECK(by_code.on_delete == "SET NULL");
+
+    const auto& by_name = table.foreign_keys[1];
+    CHECK(by_name.referenced_columns == std::vector<std::string>{"NAME"}); // A UNIQUE key.
+    CHECK(by_name.on_update == "NO ACTION"); // Stored as RESTRICT.
+    CHECK(by_name.on_delete == "NO ACTION");
+
+    const auto plain = describe_table(*db.connection, "PLAIN");
+    CHECK(plain.checks.empty());
+    CHECK(plain.unique_keys.empty());
+    CHECK(plain.foreign_keys.empty());
+}
+
+TEST_CASE("describe_table reads a foreign key over several columns in key order")
+{
+    Database db({
+        "create table orders (order_id integer not null, line_no integer not null, constraint pk_orders primary key (order_id, line_no))",
+        "create table notes (line integer, ord integer, constraint fk_line foreign key (ord, line) references orders (order_id, line_no))",
+    });
+
+    const auto notes = describe_table(*db.connection, "NOTES");
+
+    REQUIRE(notes.foreign_keys.size() == 1);
+    CHECK(notes.foreign_keys[0].columns == std::vector<std::string>{"ORD", "LINE"});
+    CHECK(notes.foreign_keys[0].referenced_columns == std::vector<std::string>{"ORDER_ID", "LINE_NO"});
+}
+
 TEST_CASE("describe_table rejects unknown tables and views")
 {
     Database db({

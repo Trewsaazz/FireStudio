@@ -59,7 +59,14 @@ public static partial class Ddl
 
     // COMMENT ON for an object's description; an empty description removes it.
     public static string Comment(string objectKind, string name, string description) =>
-        $"comment on {objectKind} {Quote(name)} is {(string.IsNullOrWhiteSpace(description) ? "null" : Literal(description))}";
+        $"comment on {objectKind} {Quote(name)} is {DescriptionValue(description)}";
+
+    // COMMENT ON COLUMN for a column's description; an empty description removes it.
+    public static string ColumnComment(string table, string column, string description) =>
+        $"comment on column {Quote(table)}.{Quote(column)} is {DescriptionValue(description)}";
+
+    private static string DescriptionValue(string description) =>
+        string.IsNullOrWhiteSpace(description) ? "null" : Literal(description);
 
     // The statements as one script, each ending with ";", for the preview.
     public static string Script(IEnumerable<string> statements) =>
