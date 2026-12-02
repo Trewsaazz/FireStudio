@@ -7,6 +7,9 @@
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="Typography.xaml" />
         <ResourceDictionary Source="Metrics.xaml" />
-        <ResourceDictionary Source="Controls.xaml" />
+        <ResourceDictionary Source="Controls/Base.xaml" />
+        <ResourceDictionary Source="Controls/Buttons.xaml" />
+        <ResourceDictionary Source="Controls/Inputs.xaml" />
+        <ResourceDictionary Source="Controls/Choices.xaml" />
     </ResourceDictionary.MergedDictionaries>
 </ResourceDictionary>

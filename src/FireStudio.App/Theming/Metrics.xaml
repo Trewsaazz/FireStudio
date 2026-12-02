@@ -12,6 +12,7 @@
     <CornerRadius x:Key="Radius.Small">4</CornerRadius>
     <CornerRadius x:Key="Radius.Control">6</CornerRadius>
     <CornerRadius x:Key="Radius.Menu">8</CornerRadius>
+    <CornerRadius x:Key="Radius.Panel">10</CornerRadius>
 
     <!-- Heights -->
     <sys:Double x:Key="Height.Control">28</sys:Double>

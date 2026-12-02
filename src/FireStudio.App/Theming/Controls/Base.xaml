@@ -1,9 +1,11 @@
 <!--
-    Base styles. Implicit styles (no x:Key) style every control of that type in the app; keyed
-    styles are opt-in variants. All values come from the palette, Typography.xaml and Metrics.xaml
-    through DynamicResource, so a palette swap restyles everything.
+    Base styles shared by everything: windows, the keyboard focus ring, text styles and the data
+    grid (restyled later). Control templates live in the other files of this folder; Theme.xaml
+    merges them all. Values come from the palette, Typography.xaml and Metrics.xaml through
+    DynamicResource, so a palette swap restyles everything.
 
-    A view that needs its own implicit style for a control must base it on this one, or it hides it:
+    A view that needs its own implicit or keyed style for a control must base it on the theme's,
+    or it hides it:
         <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -15,47 +17,28 @@
         <Setter Property="FontSize" Value="{DynamicResource FontSize.Body}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
         <Setter Property="Background" Value="{DynamicResource Brush.Surface.Window}" />
+        <Setter Property="UseLayoutRounding" Value="True" />
     </Style>
 
-    <!-- Buttons -->
-    <Style TargetType="Button">
-        <Setter Property="Padding" Value="{DynamicResource Padding.Button}" />
-        <Setter Property="MinHeight" Value="{DynamicResource Height.Control}" />
-    </Style>
-
-    <!-- A button that looks like a link. -->
-    <Style x:Key="Button.Link" TargetType="Button">
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Link}" />
-        <Setter Property="HorizontalAlignment" Value="Left" />
-        <Setter Property="Template">
+    <!-- Keyboard focus: a 2 px ring with a 2 px gap around the control. WPF shows focus visuals
+         only when focus moves by keyboard, never on a click. -->
+    <Style x:Key="Focus.Ring">
+        <Setter Property="Control.Template">
             <Setter.Value>
-                <ControlTemplate TargetType="Button">
-                    <ContentPresenter />
+                <ControlTemplate>
+                    <Border Margin="-4" BorderThickness="2" CornerRadius="{DynamicResource Radius.Panel}"
+                            BorderBrush="{DynamicResource Brush.Border.Focus}" SnapsToDevicePixels="True" />
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
-        <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Foreground" Value="{DynamicResource Brush.Link.Hover}" />
-            </Trigger>
-        </Style.Triggers>
     </Style>
 
-    <!-- Inputs -->
-    <Style TargetType="TextBox">
-        <Setter Property="Padding" Value="{DynamicResource Padding.Input}" />
-        <Setter Property="MinHeight" Value="{DynamicResource Height.Control}" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
+    <!-- Labels next to inputs. -->
+    <Style TargetType="Label">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
     </Style>
 
-    <Style TargetType="PasswordBox">
-        <Setter Property="Padding" Value="{DynamicResource Padding.Input}" />
-        <Setter Property="MinHeight" Value="{DynamicResource Height.Control}" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-
-    <!-- Data grid -->
+    <!-- Data grid (fully restyled by the data grid item of the roadmap). -->
     <Style TargetType="DataGrid">
         <Setter Property="FontFamily" Value="{DynamicResource Font.UI}" />
         <Setter Property="FontSize" Value="{DynamicResource FontSize.Grid}" />

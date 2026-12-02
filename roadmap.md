@@ -69,9 +69,11 @@ The new look, specified in [docs/theme.md](docs/theme.md): Merlot (dark, default
 - [ ] Control templates from the tokens (`feature/control-templates`)
   - [x] Merlot and Linen palettes and shape/size tokens they need (the "Merlot and Linen palettes" item above)
   - [x] Control gallery — renders every control in both themes, to review them and to catch template errors in tests
-  - [ ] Buttons — secondary (default), primary, ghost, danger; default buttons in dialogs look primary
-  - [ ] Text inputs, password box and dropdown
-  - [ ] Checkbox, radio button and toggle
+  - [x] Buttons — secondary (default), primary, ghost, danger; default buttons in dialogs look primary
+  - [x] Text inputs, password box and dropdown
+  - [ ] Placeholder text in empty inputs (an attached property; WPF has none)
+  - [ ] Editable dropdown (only the non-editable one is styled; none is used yet)
+  - [x] Checkbox, radio button and toggle
   - [ ] Menus, context menus and tooltips
   - [ ] Scrollbars
   - [ ] Tabs, tree, list, progress bar and status bar

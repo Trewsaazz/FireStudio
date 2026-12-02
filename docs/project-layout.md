@@ -100,7 +100,7 @@ FireStudio.App/
     ├── Palettes/Linen.xaml, Merlot.xaml   Brushes by role; ThemeService swaps between them
     ├── Typography.xaml             Font families and the type scale
     ├── Metrics.xaml                Sizes shared by control styles
-    ├── Controls.xaml               Base styles for controls, windows and text
+    ├── Controls/                   Control templates: Base (windows, focus, text), Buttons, Inputs, Choices, …
     ├── Theme.xaml                  Merges the three above (App.xaml adds the palette)
     ├── ThemeService.cs             IThemeService, AppTheme
     └── DockTheme.cs                AvalonDock theme fed by the palette

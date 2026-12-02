@@ -209,7 +209,7 @@ switch between light and dark at runtime:
 | `Palettes/Linen.xaml`, `Palettes/Merlot.xaml` | Brushes by role (values in [theme.md](theme.md#4-palettes)): `Brush.Surface.*`, `Brush.Border.*`, `Brush.Text.*`, `Brush.Accent*`, `Brush.Status.*`, `Brush.Grid.*`, `Brush.Row.*`, `Brush.Tooltip.*`, `Brush.Dock.*`. Both define the same keys. |
 | `Typography.xaml` | `Font.UI`, `Font.Code`, the type scale (`FontSize.Caption` … `FontSize.Display`), `FontWeight.Strong` |
 | `Metrics.xaml` | Sizes shared by control styles (`Padding.Button`, `Padding.Input`) |
-| `Controls.xaml` | Base styles: implicit ones for standard controls, `Window.Base`, `Button.Link` and text styles (`Text.Title`, `Text.Muted`, `Text.Caption`, `Text.Error`, …) |
+| `Controls/*.xaml` | Control templates and base styles: `Base.xaml` (`Window.Base`, `Focus.Ring`, text styles `Text.Title`, `Text.Muted`, `Text.Caption`, `Text.Error`, …), `Buttons.xaml` (`Button.Primary`, `Button.Ghost`, `Button.Danger`, `Button.Link`), `Inputs.xaml`, `Choices.xaml` (`CheckBox.Toggle`), … |
 | `ThemeService.cs` | `IThemeService`: swaps the palette dictionary in the application resources |
 | `DockTheme.cs` | AvalonDock's theme: VS2013 templates with their main brushes taken from the palette |
 

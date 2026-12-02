@@ -5,6 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:FireStudio.App.Features.Connect"
         xmlns:res="clr-namespace:FireStudio.App.Resources"
+        xmlns:sys="clr-namespace:System;assembly=System.Runtime"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance local:ConnectDialogViewModel}"
         Title="{x:Static res:Strings.Connect_Title}"
@@ -16,6 +17,8 @@
         Style="{DynamicResource Window.Base}">
 
     <Window.Resources>
+        <!-- Dialogs use the larger control height. -->
+        <sys:Double x:Key="Height.Control">32</sys:Double>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
         <Style TargetType="Label" BasedOn="{StaticResource {x:Type Label}}">
             <Setter Property="Padding" Value="0,0,12,0" />
