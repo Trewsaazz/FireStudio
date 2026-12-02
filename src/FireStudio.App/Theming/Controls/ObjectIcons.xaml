@@ -1,0 +1,56 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:theming="clr-namespace:FireStudio.App.Theming"
+                    xmlns:bridge="clr-namespace:FireStudio.Bridge;assembly=FireStudio.Bridge">
+
+    <!-- The icon of a database object: one per type, tinted for the most used ones
+         (docs/theme.md, section 4); the rest in Text.Secondary. Its DataContext needs a
+         Type property (DatabaseObjectType): the explorer's nodes, the dependencies panel's rows. -->
+    <Style x:Key="ObjectIcon" TargetType="theming:Icon">
+        <Setter Property="Margin" Value="0,0,6,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Domain}">
+                <Setter Property="Glyph" Value="{DynamicResource Icon.Shapes}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Table}">
+                <Setter Property="Glyph" Value="{DynamicResource Icon.Table}" />
+                <Setter Property="Foreground" Value="{DynamicResource Brush.Object.Table}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.View}">
+                <Setter Property="Glyph" Value="{DynamicResource Icon.Eye}" />
+                <Setter Property="Foreground" Value="{DynamicResource Brush.Object.View}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Procedure}">
+                <Setter Property="Glyph" Value="{DynamicResource Icon.SquareFunction}" />
+                <Setter Property="Foreground" Value="{DynamicResource Brush.Object.Routine}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Function}">
+                <Setter Property="Glyph" Value="{DynamicResource Icon.Parentheses}" />
+                <Setter Property="Foreground" Value="{DynamicResource Brush.Object.Routine}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Package}">
+                <Setter Property="Glyph" Value="{DynamicResource Icon.Package}" />
+                <Setter Property="Foreground" Value="{DynamicResource Brush.Object.Routine}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Trigger}">
+                <Setter Property="Glyph" Value="{DynamicResource Icon.Zap}" />
+                <Setter Property="Foreground" Value="{DynamicResource Brush.Object.Trigger}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Generator}">
+                <Setter Property="Glyph" Value="{DynamicResource Icon.Hash}" />
+                <Setter Property="Foreground" Value="{DynamicResource Brush.Object.Generator}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Exception}">
+                <Setter Property="Glyph" Value="{DynamicResource Icon.TriangleExclamationPoint}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Role}">
+                <Setter Property="Glyph" Value="{DynamicResource Icon.ShieldCheck}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Index}">
+                <Setter Property="Glyph" Value="{DynamicResource Icon.ArrowDownAZ}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+</ResourceDictionary>

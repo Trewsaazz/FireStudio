@@ -12,56 +12,6 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
 
-        <!-- The icon of a database object: one per type, tinted for the most used ones
-             (docs/theme.md, section 4); the rest in Text.Secondary. -->
-        <Style x:Key="ObjectIcon" TargetType="theming:Icon">
-            <Setter Property="Margin" Value="0,0,6,0" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Domain}">
-                    <Setter Property="Glyph" Value="{DynamicResource Icon.Shapes}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Table}">
-                    <Setter Property="Glyph" Value="{DynamicResource Icon.Table}" />
-                    <Setter Property="Foreground" Value="{DynamicResource Brush.Object.Table}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.View}">
-                    <Setter Property="Glyph" Value="{DynamicResource Icon.Eye}" />
-                    <Setter Property="Foreground" Value="{DynamicResource Brush.Object.View}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Procedure}">
-                    <Setter Property="Glyph" Value="{DynamicResource Icon.SquareFunction}" />
-                    <Setter Property="Foreground" Value="{DynamicResource Brush.Object.Routine}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Function}">
-                    <Setter Property="Glyph" Value="{DynamicResource Icon.Parentheses}" />
-                    <Setter Property="Foreground" Value="{DynamicResource Brush.Object.Routine}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Package}">
-                    <Setter Property="Glyph" Value="{DynamicResource Icon.Package}" />
-                    <Setter Property="Foreground" Value="{DynamicResource Brush.Object.Routine}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Trigger}">
-                    <Setter Property="Glyph" Value="{DynamicResource Icon.Zap}" />
-                    <Setter Property="Foreground" Value="{DynamicResource Brush.Object.Trigger}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Generator}">
-                    <Setter Property="Glyph" Value="{DynamicResource Icon.Hash}" />
-                    <Setter Property="Foreground" Value="{DynamicResource Brush.Object.Generator}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Exception}">
-                    <Setter Property="Glyph" Value="{DynamicResource Icon.TriangleExclamationPoint}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Role}">
-                    <Setter Property="Glyph" Value="{DynamicResource Icon.ShieldCheck}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Index}">
-                    <Setter Property="Glyph" Value="{DynamicResource Icon.ArrowDownAZ}" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-
         <!-- Context menus. Their DataContext is the node; commands on the explorer come through
              PlacementTarget.Tag, which each template sets to the explorer view model. -->
         <ContextMenu x:Key="DatabaseMenu">
@@ -111,6 +61,13 @@
                       Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibility}}">
                 <MenuItem.Icon>
                     <theming:Icon Glyph="{DynamicResource Icon.Pencil}" />
+                </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="{x:Static res:Strings.Command_ShowDependencies}"
+                      Command="{Binding PlacementTarget.Tag.ShowDependenciesCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding}">
+                <MenuItem.Icon>
+                    <theming:Icon Glyph="{DynamicResource Icon.Link}" />
                 </MenuItem.Icon>
             </MenuItem>
             <Separator Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibility}}" />
@@ -186,17 +143,10 @@
                         Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TreeView}}">
                 <StackPanel.Style>
                     <Style TargetType="StackPanel">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding HasData}" Value="True">
-                                <Setter Property="ContextMenu" Value="{StaticResource ObjectMenu}" />
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding CanEdit}" Value="True">
-                                <Setter Property="ContextMenu" Value="{StaticResource ObjectMenu}" />
-                            </DataTrigger>
-                        </Style.Triggers>
+                        <Setter Property="ContextMenu" Value="{StaticResource ObjectMenu}" />
                     </Style>
                 </StackPanel.Style>
-                <theming:Icon Style="{StaticResource ObjectIcon}" />
+                <theming:Icon Style="{DynamicResource ObjectIcon}" />
                 <TextBlock x:Name="NameText" Text="{Binding Name}" VerticalAlignment="Center" />
                 <TextBlock Text="{Binding Parent}" Margin="6,0,0,0" Foreground="{DynamicResource Brush.Text.Muted}"
                            Visibility="{Binding HasParent, Converter={StaticResource BoolToVisibility}}" />
