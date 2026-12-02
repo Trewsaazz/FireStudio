@@ -5,6 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:FireStudio.App.Features.Connect"
         xmlns:res="clr-namespace:FireStudio.App.Resources"
+        xmlns:theming="clr-namespace:FireStudio.App.Theming"
         xmlns:sys="clr-namespace:System;assembly=System.Runtime"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance local:ConnectDialogViewModel}"
@@ -78,7 +79,7 @@
             <Label Grid.Row="1" Target="{Binding ElementName=DatabaseBox}" Content="{x:Static res:Strings.Connect_Database}" />
             <DockPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3">
                 <Button DockPanel.Dock="Right" Margin="8,4,0,4" Padding="10,0"
-                        Content="{x:Static res:Strings.Connect_Browse}"
+                        theming:ButtonIcon.Glyph="{DynamicResource Icon.FolderOpen}" Content="{x:Static res:Strings.Connect_Browse}"
                         Click="OnBrowse"
                         Visibility="{Binding IsLocal, Converter={StaticResource BoolToVisibility}}" />
                 <TextBox x:Name="DatabaseBox" Text="{Binding Database, UpdateSourceTrigger=PropertyChanged}" />

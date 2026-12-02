@@ -8,7 +8,8 @@
       - Button.Link: looks like a link.
 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:theming="clr-namespace:FireStudio.App.Theming">
 
     <ControlTemplate x:Key="ButtonTemplate" TargetType="ButtonBase">
         <Border x:Name="Surface"
@@ -17,13 +18,20 @@
                 BorderThickness="{TemplateBinding BorderThickness}"
                 CornerRadius="{DynamicResource Radius.Control}"
                 SnapsToDevicePixels="True">
-            <ContentPresenter Margin="{TemplateBinding Padding}"
-                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                              RecognizesAccessKey="True"
-                              SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+            <!-- Optional icon (ButtonIcon.Glyph) before the content. -->
+            <StackPanel Orientation="Horizontal" Margin="{TemplateBinding Padding}"
+                        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+                <theming:Icon x:Name="Icon" Glyph="{TemplateBinding theming:ButtonIcon.Glyph}"
+                              Margin="0,0,6,0" VerticalAlignment="Center" />
+                <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="True"
+                                  SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+            </StackPanel>
         </Border>
         <ControlTemplate.Triggers>
+            <Trigger Property="theming:ButtonIcon.Glyph" Value="{x:Null}">
+                <Setter TargetName="Icon" Property="Visibility" Value="Collapsed" />
+            </Trigger>
             <Trigger Property="IsEnabled" Value="False">
                 <Setter TargetName="Surface" Property="Opacity" Value="0.45" />
             </Trigger>

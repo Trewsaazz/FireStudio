@@ -6,6 +6,7 @@
              xmlns:local="clr-namespace:FireStudio.App.Features.TableData"
              xmlns:connect="clr-namespace:FireStudio.App.Features.Connect"
              xmlns:res="clr-namespace:FireStudio.App.Resources"
+             xmlns:theming="clr-namespace:FireStudio.App.Theming"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance local:TableDataViewModel}">
     <UserControl.Resources>
@@ -18,9 +19,9 @@
             <Label DockPanel.Dock="Left" Padding="0,0,8,0" VerticalAlignment="Center"
                    Target="{Binding ElementName=FilterBox}" Content="{x:Static res:Strings.TableData_Filter}" />
             <Button DockPanel.Dock="Right" Margin="6,0,0,0"
-                    Content="{x:Static res:Strings.Command_Refresh}" Command="{Binding RefreshCommand}" />
+                    theming:ButtonIcon.Glyph="{DynamicResource Icon.RefreshCw}" Content="{x:Static res:Strings.Command_Refresh}" Command="{Binding RefreshCommand}" />
             <Button DockPanel.Dock="Right" Margin="6,0,0,0"
-                    Content="{x:Static res:Strings.TableData_Apply}" Command="{Binding ApplyFilterCommand}" />
+                    theming:ButtonIcon.Glyph="{DynamicResource Icon.Search}" Content="{x:Static res:Strings.TableData_Apply}" Command="{Binding ApplyFilterCommand}" />
             <TextBox x:Name="FilterBox" Style="{DynamicResource TextBox.Code}"
                      Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}"
                      ToolTip="{x:Static res:Strings.TableData_FilterHint}">
@@ -34,17 +35,17 @@
         <DockPanel DockPanel.Dock="Top" Margin="8,0,8,6" LastChildFill="False">
             <StackPanel DockPanel.Dock="Left" Orientation="Horizontal"
                         Visibility="{Binding IsEditable, Converter={StaticResource BoolToVisibility}}">
-                <Button Content="{x:Static res:Strings.TableData_AddRow}"
+                <Button theming:ButtonIcon.Glyph="{DynamicResource Icon.Plus}" Content="{x:Static res:Strings.TableData_AddRow}"
                         ToolTip="{x:Static res:Strings.TableData_AddRowHint}"
                         Command="{Binding AddNewRowCommand}" Click="OnAddRowClick" />
-                <Button Margin="6,0,0,0" Content="{x:Static res:Strings.TableData_DeleteRows}"
+                <Button Margin="6,0,0,0" theming:ButtonIcon.Glyph="{DynamicResource Icon.Trash}" Content="{x:Static res:Strings.TableData_DeleteRows}"
                         ToolTip="{x:Static res:Strings.TableData_DeleteRowsHint}"
                         Command="{Binding DeleteRowsCommand}" Click="OnDeleteRowsClick" />
                 <Separator Margin="8,2" Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" />
-                <Button Style="{DynamicResource Button.Primary}" Content="{x:Static res:Strings.TableData_Commit}"
+                <Button Style="{DynamicResource Button.Primary}" theming:ButtonIcon.Glyph="{DynamicResource Icon.Check}" Content="{x:Static res:Strings.TableData_Commit}"
                         ToolTip="{x:Static res:Strings.TableData_CommitHint}"
                         Command="{Binding CommitCommand}" Click="OnCommitClick" />
-                <Button Margin="6,0,0,0" Content="{x:Static res:Strings.TableData_Rollback}"
+                <Button Margin="6,0,0,0" theming:ButtonIcon.Glyph="{DynamicResource Icon.Undo2}" Content="{x:Static res:Strings.TableData_Rollback}"
                         ToolTip="{x:Static res:Strings.TableData_RollbackHint}"
                         Command="{Binding RollbackCommand}" Click="OnRollbackClick" />
                 <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Style="{DynamicResource Text.Muted}"
@@ -65,7 +66,7 @@
             <ProgressBar DockPanel.Dock="Left" Width="100" Height="4" Margin="12,0,0,0" IsIndeterminate="True"
                          Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" />
             <Button DockPanel.Dock="Right"
-                    Content="{x:Static res:Strings.TableData_LoadMore}" Command="{Binding LoadMoreCommand}"
+                    theming:ButtonIcon.Glyph="{DynamicResource Icon.ChevronDown}" Content="{x:Static res:Strings.TableData_LoadMore}" Command="{Binding LoadMoreCommand}"
                     Visibility="{Binding HasMoreRows, Converter={StaticResource BoolToVisibility}}" />
         </DockPanel>
 

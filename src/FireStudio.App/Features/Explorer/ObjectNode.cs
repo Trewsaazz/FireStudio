@@ -11,6 +11,8 @@ public sealed class ObjectNode(DatabaseNodeViewModel database, DatabaseObjectInf
 
     public string Name => Info.Name;
 
+    public DatabaseObjectType Type => Info.Type;
+
     // The owning table for triggers and indices, shown next to the name.
     public string Parent => Info.Parent;
 
