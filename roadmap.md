@@ -96,10 +96,14 @@ New screens get the later polish for free: the theme rule tests make them use th
 
 ### Shell
 
-- [ ] Custom title bar (`WindowChrome`) with integrated menu, search pill, connection chip and Windows 11 Snap Layouts
-- [ ] Activity bar and island layout — a custom AvalonDock theme that draws docked panes as islands, editor-style tabs and own docking indicators
+- [ ] Island docking and the custom title bar (`feature/islands-titlebar`)
+  - [ ] Theme preview for development: `FIRESTUDIO_THEME=Merlot` (or `Linen`) picks the palette at startup, until Preferences exist
+  - [ ] Custom title bar (`WindowChrome`, 40 px): logo, integrated menu, active connection chip, window buttons with Windows 11 Snap Layouts; resizing, maximising and DPI as with the standard frame
+  - [ ] Island layout — a custom AvalonDock theme that draws docked panes as rounded islands on the canvas, with editor-style document tabs and quiet tool window headers
+  - [ ] Own docking indicators while dragging a panel (drop zones in the accent at 16 %)
+  - [ ] Activity bar (44 px) on the left to show and hide the side and bottom panels
 - [ ] Status bar with connection, transaction and query information
-- [ ] Command palette (Ctrl+K) over the command registry, with fuzzy search of commands, objects and connections
+- [ ] Command palette (Ctrl+K) over the command registry, with fuzzy search of commands, objects and connections; it brings the search pill in the centre of the title bar
 - [ ] Toast notifications for background events
 - [ ] Overlay dialogs for short dialogs (scrim, scale + fade)
 
