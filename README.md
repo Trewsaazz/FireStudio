@@ -101,7 +101,7 @@ detailed plan lives in the [roadmap](roadmap.md), and this section will grow as 
 | **Core**       | Native C++20: all database logic, no .NET dependencies  |
 | **Bridge**     | C++/CLI: a thin managed wrapper around the core         |
 | **UI**         | WPF on .NET 10                                          |
-| **Database**   | Firebird SQL 3.0 and newer                              |
+| **Database**   | Firebird SQL 3.0 and newer ([compatibility](#%EF%B8%8F-database-compatibility)) |
 | **Build**      | Visual Studio 2026 / MSBuild, GitHub Actions CI         |
 
 ```
@@ -110,6 +110,23 @@ detailed plan lives in the [roadmap](roadmap.md), and this section will grow as 
 │   WPF · C#       │     │  C++/CLI         │     │   native C++20   │
 └──────────────────┘     └──────────────────┘     └──────────────────┘
 ```
+
+### 🗄️ Database compatibility
+
+| Database made by | On-disk structure (ODS) | Local `.fdb` files (built-in engine) | Through a server |
+| ---------------- | ----------------------- | ------------------------------------ | ---------------- |
+| Firebird 5.0     | 13.1                    | ✅ Engine13 (Firebird 5.0.4)          | ✅ Firebird 3.0 or newer server that can open it |
+| Firebird 4.0     | 13.0                    | ✅ Engine13 (Firebird 5.0.4)          | ✅ |
+| Firebird 3.0     | 12.0                    | ✅ Engine12 (Firebird 3.0.14), bundled | ✅ |
+| Firebird 2.5 and older | 11.x and older    | ❌ not supported                      | ❌ FireStudio needs a Firebird 3.0+ server |
+
+- **Local files** open with the engines that ship inside FireStudio, so no Firebird installation is needed.
+  Firebird 5's engine opens ODS 13.x. Only when it turns a file down because of its on-disk structure does
+  FireStudio try the bundled Firebird 3.0 engine, which opens ODS 12.0 files.
+- **FireStudio never upgrades or rewrites a database's ODS.** A Firebird 3.0 database stays a Firebird 3.0
+  database and can still be opened by Firebird 3.0 afterwards.
+- **New local databases** are created by the Firebird 5 engine, as ODS 13.1.
+- **Through a server**, the server opens the file, so what it supports applies.
 
 **Developer docs:** [architecture](docs/architecture.md) (layers, threading, errors, logging) ·
 [project layout](docs/project-layout.md) (where everything lives) ·
@@ -133,8 +150,12 @@ detailed plan lives in the [roadmap](roadmap.md), and this section will grow as 
 
 Open `FireStudio.sln` in Visual Studio, select the `x64` platform, and press <kbd>F5</kbd>.
 
-The first build downloads the official Firebird 5.0.4 kit (about 25 MB) into `third_party/firebird/`
-and checks its SHA-256. FireStudio uses its headers and ships its client library, `fbclient.dll`.
+The first build downloads two official Firebird kits and checks their SHA-256:
+
+- **Firebird 5.0.4** (about 25 MB) into `third_party/firebird/`. FireStudio uses its headers and ships its
+  client library, `fbclient.dll`, and its embedded engine.
+- **Firebird 3.0.14** (about 14 MB) into `third_party/firebird-engine12/`. FireStudio takes only its engine
+  (`engine12.dll`, with ICU 52 and the Visual C++ 2010 runtime it needs), so local Firebird 3.0 databases open.
 
 Or build from a *Developer PowerShell for VS 2026*:
 
@@ -150,7 +171,7 @@ msbuild FireStudio.sln -restore -p:Configuration=Release -p:Platform=x64
 
 | Suite | Framework | Covers |
 | ----- | --------- | ------ |
-| `tests/FireStudio.Core.Tests` | [doctest](https://github.com/doctest/doctest) | Native C++ core, including real databases through Firebird's embedded engine |
+| `tests/FireStudio.Core.Tests` | [doctest](https://github.com/doctest/doctest) | Native C++ core, including real databases through Firebird's embedded engines, and Firebird 3.0 and 4.0 databases from `tests/fixtures` |
 | `tests/FireStudio.App.Tests` | [xUnit v3](https://xunit.net/) | View models and commands, plus the C++/CLI bridge end to end |
 
 Network tests against a real server run when `FIRESTUDIO_TEST_SERVER` is set:

@@ -81,4 +81,29 @@ private:
     std::filesystem::path path_;
 };
 
+// A checked-in test database from tests/fixtures (made by eng/make-test-databases.ps1), which the build
+// copies next to the tests. FIRESTUDIO_TEST_FIXTURES names that folder (eng/run-tests.ps1 and the
+// Visual Studio debugger settings set it).
+inline std::filesystem::path fixture_path(const std::string& name)
+{
+    const auto folder = environment("FIRESTUDIO_TEST_FIXTURES");
+    REQUIRE_MESSAGE(!folder.empty(),
+        "FIRESTUDIO_TEST_FIXTURES is not set. Point it at the fixtures folder next to the tests, "
+        "or run the tests with eng/run-tests.ps1.");
+
+    auto path = std::filesystem::path(folder) / name;
+    REQUIRE_MESSAGE(std::filesystem::exists(path), "Test database not found: " << path.string());
+    return path;
+}
+
+// A temporary copy of a fixture, so tests never change the checked-in file.
+class FixtureCopy : public TempDatabase
+{
+public:
+    explicit FixtureCopy(const std::string& name)
+    {
+        std::filesystem::copy_file(fixture_path(name), path(), std::filesystem::copy_options::overwrite_existing);
+    }
+};
+
 } // namespace test_support

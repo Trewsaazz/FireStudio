@@ -16,16 +16,17 @@ param(
 $root = Split-Path -Parent $PSScriptRoot
 $onCi = $env:GITHUB_ACTIONS -eq 'true'
 
-# The core's integration tests run against the embedded engine in the Firebird kit the build downloads.
-$kit = Get-ChildItem (Join-Path $root 'third_party/firebird') -Directory -ErrorAction SilentlyContinue |
-    Where-Object { Test-Path (Join-Path $_.FullName 'fbclient.dll') } |
-    Sort-Object Name -Descending | Select-Object -First 1
-if (-not $kit) {
-    Write-Host 'Firebird kit not found in third_party/firebird. Build the solution first; it downloads the kit.'
-    if ($onCi) { Write-Host '::error title=Tests::Firebird kit not found in third_party/firebird' }
+# The core's integration tests run against the embedded engines exactly as FireStudio ships them (both
+# engines and FireStudio's firebird.conf), which the core tests' build copies into firebird/ next to them,
+# with the test databases from tests/fixtures in fixtures/.
+$runtime = Join-Path $root "x64/$Configuration/firebird"
+if (-not (Test-Path (Join-Path $runtime 'fbclient.dll'))) {
+    Write-Host "Firebird runtime not found in $runtime. Build the solution first."
+    if ($onCi) { Write-Host "::error title=Tests::Firebird runtime not found: x64/$Configuration/firebird" }
     exit 1
 }
-$env:FIRESTUDIO_FIREBIRD_ROOT = $kit.FullName
+$env:FIRESTUDIO_FIREBIRD_ROOT = $runtime
+$env:FIRESTUDIO_TEST_FIXTURES = Join-Path $root "x64/$Configuration/fixtures"
 
 $suites = @(
     @{ Name = 'Core'; Path = "x64/$Configuration/FireStudio.Core.Tests.exe" }

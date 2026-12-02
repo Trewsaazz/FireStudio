@@ -1,25 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Downloads and unpacks the Firebird kit described in Firebird.props, verifying its SHA-256.
-  Imported only by FireStudio.Core, which every other project builds after, so the download runs once.
+  Downloads and unpacks each Firebird kit described in Firebird.props (@(FirebirdKit)), verifying its SHA-256.
+  Imported only by FireStudio.Core, which every other project builds after, so the downloads run once.
+  The target runs once per kit (batched on the kit); a kit whose folder is complete is skipped.
 -->
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Target Name="FetchFirebirdKit"
           BeforeTargets="PrepareForBuild"
-          Condition="!Exists('$(FirebirdKitDir).complete')">
-    <Message Importance="high" Text="Downloading Firebird $(FirebirdVersion) kit..." />
+          Outputs="%(FirebirdKit.Identity)">
+    <PropertyGroup>
+      <_FirebirdKitName>%(FirebirdKit.Identity)</_FirebirdKitName>
+      <_FirebirdKitDir>%(FirebirdKit.Dir)</_FirebirdKitDir>
+      <_FirebirdKitUrl>%(FirebirdKit.Url)</_FirebirdKitUrl>
+      <_FirebirdKitSha256>%(FirebirdKit.Sha256)</_FirebirdKitSha256>
+      <_FirebirdKitMissing>false</_FirebirdKitMissing>
+      <_FirebirdKitMissing Condition="!Exists('$(_FirebirdKitDir).complete')">true</_FirebirdKitMissing>
+    </PropertyGroup>
 
-    <DownloadFile SourceUrl="$(FirebirdKitUrl)"
-                  DestinationFolder="$(FirebirdKitDir)..\download"
+    <Message Condition="$(_FirebirdKitMissing)" Importance="high" Text="Downloading $(_FirebirdKitName) kit..." />
+
+    <DownloadFile Condition="$(_FirebirdKitMissing)"
+                  SourceUrl="$(_FirebirdKitUrl)"
+                  DestinationFolder="$(_FirebirdKitDir)..\download"
                   Retries="3">
-      <Output TaskParameter="DownloadedFile" ItemName="_FirebirdKitArchive" />
+      <Output TaskParameter="DownloadedFile" PropertyName="_FirebirdKitArchive" />
     </DownloadFile>
 
-    <VerifyFileHash File="@(_FirebirdKitArchive)" Hash="$(FirebirdKitSha256)" Algorithm="SHA256" />
+    <VerifyFileHash Condition="$(_FirebirdKitMissing)" File="$(_FirebirdKitArchive)" Hash="$(_FirebirdKitSha256)" Algorithm="SHA256" />
 
-    <RemoveDir Directories="$(FirebirdKitDir)" />
-    <Unzip SourceFiles="@(_FirebirdKitArchive)" DestinationFolder="$(FirebirdKitDir)" />
-    <Touch Files="$(FirebirdKitDir).complete" AlwaysCreate="true" />
-    <Delete Files="@(_FirebirdKitArchive)" />
+    <RemoveDir Condition="$(_FirebirdKitMissing)" Directories="$(_FirebirdKitDir)" />
+    <Unzip Condition="$(_FirebirdKitMissing)" SourceFiles="$(_FirebirdKitArchive)" DestinationFolder="$(_FirebirdKitDir)" />
+    <Touch Condition="$(_FirebirdKitMissing)" Files="$(_FirebirdKitDir).complete" AlwaysCreate="true" />
+    <Delete Condition="$(_FirebirdKitMissing)" Files="$(_FirebirdKitArchive)" />
   </Target>
 </Project>

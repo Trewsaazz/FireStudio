@@ -150,6 +150,21 @@ public sealed class EmbeddedDatabaseTests : IDisposable
     }
 
     [Fact]
+    public async Task Connector_OpensAFirebird3Database()
+    {
+        // A Firebird 3.0 database (ODS 12.0) from tests/fixtures: only the bundled Engine12 opens it.
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "fixtures", "fb3-ods12.fdb"), _path);
+
+        using var session = await new FirebirdConnector().ConnectAsync(Local, TestContext.Current.CancellationToken);
+
+        Assert.Equal(12, session.Details.OdsMajor);
+        Assert.Equal(0, session.Details.OdsMinor);
+        Assert.Contains("Firebird 3.0", session.Details.ServerVersion);
+        Assert.Equal(["ID"], await session.GetPrimaryKeyColumnsAsync("ORDERS", TestContext.Current.CancellationToken));
+        Assert.Equal(["CUSTOMER_ID"], await session.GetForeignKeyColumnsAsync("ORDERS", TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task Session_ReadsTheKeyColumnsOfATable()
     {
         using (var connection = DatabaseConnection.Create(Local))

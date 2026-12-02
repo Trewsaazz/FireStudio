@@ -33,10 +33,13 @@ Firebird::IXpbBuilder* build_dpb(Status& status, const ConnectionParameters& par
     if (!parameters.charset.empty())
         dpb->insertString(status.get(), isc_dpb_lc_ctype, parameters.charset.c_str());
 
-    // Without a host, always use the embedded engine. Otherwise fbclient would first try a Firebird
+    // Without a host, always use the embedded engines. Otherwise fbclient would first try a Firebird
     // server running on this machine, which behaves differently (passwords, file locks).
+    // Engine13 (Firebird 5) comes first: it opens ODS 13.x and creates every new database. Only when it
+    // rejects a file's on-disk structure does Firebird try Engine12 (Firebird 3.0), which opens ODS 12.0
+    // as it is. When neither engine can open a file, Firebird's error reaches the caller unchanged.
     if (parameters.host.empty())
-        dpb->insertString(status.get(), isc_dpb_config, "Providers=Engine13");
+        dpb->insertString(status.get(), isc_dpb_config, "Providers=Engine13,Engine12");
 
     return dpb;
 }
