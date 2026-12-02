@@ -45,6 +45,7 @@ Static library in `src/FireStudio.Core`. Public API in `include/firestudio/core/
 | `connection.h` | `Connection` (attach, create, `info()`, `execute()`), `Transaction` (multi-statement) |
 | `query.h` | `Value` (a `std::variant` of every value kind), `Column`, `QueryResult`, `Parameters` |
 | `metadata.h` | `list_objects()` for the explorer, `get_primary_key_columns()`, `get_foreign_key_columns()` |
+| `dependencies.h` | `get_dependencies()`: what an object uses and what uses it, for the Dependencies panel |
 | `error.h` | `Error` with an `ErrorKind`: the only exception type the core throws |
 | `log.h` | `set_log_sink()` / `log()`: routes log messages to the host |
 | `version.h` | `version()` |
@@ -71,6 +72,13 @@ Key rules:
 - **Transactions.** `Connection::execute()` runs one statement in its own transaction and commits
   it. `Connection::begin_transaction()` returns a `Transaction` for several statements that must
   succeed or fail together; destroying it without `commit()` rolls back.
+- **Dependencies are reported as the user sees them.** Firebird records most in
+  `RDB$DEPENDENCIES`, but under its own names: a CHECK constraint is a `CHECK_n` trigger, a
+  computed column an `RDB$n` field, a call into a package the routine with its package. The core
+  maps these back to the table (with the constraint or column as `via`) and the package (with the
+  routine in `parts`). It adds what that table does not record: foreign keys
+  (`RDB$REF_CONSTRAINTS`), columns based on a domain, a trigger's or index's table. Each entry says
+  how it arises (`DependencyKind`), from the dependent's side.
 
 ## FireStudio.Bridge (C++/CLI)
 
@@ -80,7 +88,8 @@ the `FireStudio.Bridge` namespace.
 | Managed type | Wraps / mirrors |
 | ------------ | --------------- |
 | `CoreRuntime` | `initialize()` plus the log sink (`CoreLogHandler` delegate) |
-| `DatabaseConnection` | `Connection` (Open, Create, GetDetails, Execute, ListObjects, BeginTransaction, GetPrimaryKeyColumns, GetForeignKeyColumns) |
+| `DatabaseConnection` | `Connection` (Open, Create, GetDetails, Execute, ListObjects, BeginTransaction, GetPrimaryKeyColumns, GetForeignKeyColumns, GetDependencies, Describe…) |
+| `DependencyList`, `DependencyInfo`, `DependencyKind` | `Dependencies`, `Dependency`, `DependencyKind` |
 | `DatabaseTransaction` | `Transaction` |
 | `ConnectionSettings`, `DatabaseDetails`, `DatabaseObjectInfo` | the matching core structs |
 | `QueryResultData`, `ResultColumn`, `ResultColumnKind` | `QueryResult`, `Column`, `ColumnKind` |
@@ -122,7 +131,7 @@ dispose the provider, which flushes the log files.
 ### The shell
 
 - **`ShellViewModel`** owns the two pane collections AvalonDock binds to: `Tools` (Explorer,
-  Output) and `Documents` (the welcome page, table data tabs, and later SQL editors). It opens
+  Output, Dependencies) and `Documents` (the welcome page, table data tabs, and later SQL editors). It opens
   documents, reuses a tab if the same object is already open, and closes a database's tabs when
   it disconnects.
 - **`PaneViewModel` → `ToolViewModel` / `DocumentViewModel`**: base classes for anything docked.
@@ -188,6 +197,7 @@ Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model an
 | `ObjectEditor` | A document per database object: a form, the DDL it will run, Apply and Revert |
 | `BlobEditor` | The value viewer/editor dialog: text, image preview, hex dump, load/save files |
 | `Output` | The log panel |
+| `Dependencies` | A panel listing what the selected object uses and what uses it |
 | `Welcome` | The start page with recent connections |
 
 #### Example: the table data grid
@@ -242,6 +252,20 @@ Every object editor derives from `ObjectEditorViewModel`, which does the shared 
   names as typed).
 - Documents tied to a database implement `Shell/IDatabaseDocument`, so the shell closes them when
   the connection goes away. Closing an editor with unapplied changes asks first.
+
+#### Example: the dependencies panel
+
+- `DependenciesViewModel` is a bottom tool panel. The shell feeds it the explorer's selection
+  (`FollowAsync`); while the panel is hidden it only remembers the object and reads it once shown,
+  so browsing the tree costs nothing. "Show dependencies" in the explorer's object menu opens the
+  panel on that object.
+- Opening an entry (double-click or Enter) shows that object's dependencies and pushes the current
+  one for **Back**. A new object from the explorer starts a new history.
+- Each read is numbered; a slow one finishing after a newer one started is dropped, so the panel
+  always shows the last object asked for. Disconnecting the database clears the panel.
+- `DependencyRow.Describe` turns the core's kind, `via` and `parts` into the muted text after each
+  name ("foreign key FK_ORDERS_COUNTRY (CODE)", "uses AMOUNT, ID").
+- The rows use the same `ObjectIcon` style as the explorer (`Theming/Controls/ObjectIcons.xaml`).
 
 ### Theming
 

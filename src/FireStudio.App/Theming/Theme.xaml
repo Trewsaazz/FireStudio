@@ -19,5 +19,6 @@
         <ResourceDictionary Source="Controls/Tabs.xaml" />
         <ResourceDictionary Source="Controls/Progress.xaml" />
         <ResourceDictionary Source="Controls/Window.xaml" />
+        <ResourceDictionary Source="Controls/ObjectIcons.xaml" />
     </ResourceDictionary.MergedDictionaries>
 </ResourceDictionary>

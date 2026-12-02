@@ -63,6 +63,16 @@ public sealed partial class ExplorerViewModel : ToolViewModel
 
     public event EventHandler<ObjectFolderNode>? NewObjectRequested;
 
+    // Raised when the user asks to see what an object uses and what uses it.
+    public event EventHandler<ObjectNode>? ShowDependenciesRequested;
+
+    [RelayCommand]
+    private void ShowDependencies(ObjectNode? node)
+    {
+        if ((node ?? SelectedNode as ObjectNode) is { Database.IsConnected: true } target)
+            ShowDependenciesRequested?.Invoke(this, target);
+    }
+
     // Raised when the user asks to drop an object; the shell confirms and drops it.
     public event EventHandler<ObjectNode>? DropObjectRequested;
 

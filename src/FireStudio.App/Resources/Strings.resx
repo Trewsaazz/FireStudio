@@ -704,4 +704,97 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Index_ExpressionHint" xml:space="preserve">
     <value>An SQL expression on the table's columns, e.g. UPPER(last_name). Queries use the index when they filter or sort by the same expression.</value>
   </data>
+  <data name="ObjectKind_Procedure" xml:space="preserve">
+    <value>procedure</value>
+  </data>
+  <data name="ObjectKind_Function" xml:space="preserve">
+    <value>function</value>
+  </data>
+  <data name="ObjectKind_Package" xml:space="preserve">
+    <value>package</value>
+  </data>
+  <data name="ObjectKind_Trigger" xml:space="preserve">
+    <value>trigger</value>
+  </data>
+  <data name="ObjectKind_Role" xml:space="preserve">
+    <value>role</value>
+  </data>
+  <data name="Command_ViewDependencies" xml:space="preserve">
+    <value>_Dependencies</value>
+  </data>
+  <data name="Command_ShowDependencies" xml:space="preserve">
+    <value>Show de_pendencies</value>
+  </data>
+  <data name="Dependencies_Title" xml:space="preserve">
+    <value>Dependencies</value>
+  </data>
+  <data name="Dependencies_NoSubject" xml:space="preserve">
+    <value>Select an object in the explorer to see what it uses and what uses it.</value>
+  </data>
+  <data name="Dependencies_Loading" xml:space="preserve">
+    <value>Reading dependencies…</value>
+  </data>
+  <data name="Dependencies_Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Dependencies_BackHint" xml:space="preserve">
+    <value>Back to the object shown before</value>
+  </data>
+  <data name="Dependencies_RefreshHint" xml:space="preserve">
+    <value>Read the dependencies again</value>
+  </data>
+  <data name="Dependencies_OpenHint" xml:space="preserve">
+    <value>Double-click an entry to see its own dependencies.</value>
+  </data>
+  <data name="Dependencies_Uses" xml:space="preserve">
+    <value>Uses ({0})</value>
+    <comment>{0} = number of objects</comment>
+  </data>
+  <data name="Dependencies_UsedBy" xml:space="preserve">
+    <value>Used by ({0})</value>
+    <comment>{0} = number of objects</comment>
+  </data>
+  <data name="Dependencies_UsesNothing" xml:space="preserve">
+    <value>Uses no other object.</value>
+  </data>
+  <data name="Dependencies_UsedByNothing" xml:space="preserve">
+    <value>No other object uses it.</value>
+  </data>
+  <data name="Dependencies_UsesParts" xml:space="preserve">
+    <value>uses {0}</value>
+    <comment>{0} = column names</comment>
+  </data>
+  <data name="Dependencies_Calls" xml:space="preserve">
+    <value>calls {0}</value>
+    <comment>{0} = names of the package's routines</comment>
+  </data>
+  <data name="Dependencies_ForeignKey" xml:space="preserve">
+    <value>foreign key {0}</value>
+    <comment>{0} = constraint name</comment>
+  </data>
+  <data name="Dependencies_ForeignKeyColumns" xml:space="preserve">
+    <value>foreign key {0} ({1})</value>
+    <comment>{0} = constraint name, {1} = the referenced column names</comment>
+  </data>
+  <data name="Dependencies_Column" xml:space="preserve">
+    <value>column {0}</value>
+    <comment>{0} = column name</comment>
+  </data>
+  <data name="Dependencies_Check" xml:space="preserve">
+    <value>check constraint {0}</value>
+    <comment>{0} = constraint name</comment>
+  </data>
+  <data name="Dependencies_Computed" xml:space="preserve">
+    <value>computed column {0}</value>
+    <comment>{0} = column name</comment>
+  </data>
+  <data name="Dependencies_TriggerOnIt" xml:space="preserve">
+    <value>trigger on it</value>
+  </data>
+  <data name="Dependencies_IndexOnIt" xml:space="preserve">
+    <value>index on it</value>
+  </data>
+  <data name="Dependencies_ItsTable" xml:space="preserve">
+    <value>its table</value>
+  </data>
 </root>

@@ -6,6 +6,7 @@
 #include "SchemaConversion.h"
 
 #include <firestudio/core/connection.h>
+#include <firestudio/core/dependencies.h>
 #include <firestudio/core/metadata.h>
 #include <firestudio/core/query.h>
 #include <firestudio/core/schema.h>
@@ -30,6 +31,27 @@ firestudio::core::ConnectionParameters ToNative(ConnectionSettings^ settings)
     parameters.role = Interop::ToNative(settings->Role);
     parameters.charset = Interop::ToNative(settings->Charset);
     return parameters;
+}
+
+System::Collections::Generic::IReadOnlyList<DependencyInfo^>^ ToManagedDependencies(const std::vector<firestudio::core::Dependency>& list)
+{
+    auto result = gcnew System::Collections::Generic::List<DependencyInfo^>(static_cast<int>(list.size()));
+    for (const auto& dependency : list)
+    {
+        auto parts = gcnew System::Collections::Generic::List<System::String^>(static_cast<int>(dependency.parts.size()));
+        for (const auto& part : dependency.parts)
+            parts->Add(Interop::ToManaged(part));
+
+        auto info = gcnew DependencyInfo();
+        info->Type = static_cast<DatabaseObjectType>(static_cast<int>(dependency.type));
+        info->Name = Interop::ToManaged(dependency.name);
+        info->Parent = Interop::ToManaged(dependency.parent);
+        info->Kind = static_cast<DependencyKind>(static_cast<int>(dependency.kind));
+        info->Via = Interop::ToManaged(dependency.via);
+        info->Parts = parts->AsReadOnly();
+        result->Add(info);
+    }
+    return result->AsReadOnly();
 }
 
 // Runs one of the core's describe_* functions on a name and converts what it returns.
@@ -227,6 +249,29 @@ System::Collections::Generic::IReadOnlyList<System::String^>^ DatabaseConnection
         for (const auto& column : columns)
             result->Add(Interop::ToManaged(column));
         return result->AsReadOnly();
+    }
+    catch (const std::exception& e)
+    {
+        throw ToManagedException(e);
+    }
+}
+
+DependencyList^ DatabaseConnection::GetDependencies(DatabaseObjectType type, System::String^ name)
+{
+    if (_connection == nullptr)
+        throw gcnew System::ObjectDisposedException("DatabaseConnection");
+    if (name == nullptr)
+        throw gcnew System::ArgumentNullException("name");
+
+    try
+    {
+        const auto dependencies = firestudio::core::get_dependencies(
+            *_connection, static_cast<firestudio::core::ObjectType>(static_cast<int>(type)), Interop::ToNative(name));
+
+        auto result = gcnew DependencyList();
+        result->Uses = ToManagedDependencies(dependencies.uses);
+        result->UsedBy = ToManagedDependencies(dependencies.used_by);
+        return result;
     }
     catch (const std::exception& e)
     {

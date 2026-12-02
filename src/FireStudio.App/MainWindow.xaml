@@ -84,6 +84,7 @@
                     <MenuItem Header="{x:Static res:Strings.Menu_View}">
                         <MenuItem Command="{Binding Commands[view.explorer]}" />
                         <MenuItem Command="{Binding Commands[view.output]}" />
+                        <MenuItem Command="{Binding Commands[view.dependencies]}" />
                         <Separator />
                         <MenuItem Command="{Binding Commands[view.welcome]}" />
                     </MenuItem>
@@ -138,6 +139,9 @@
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding ContentId}" Value="output">
                                             <Setter Property="Glyph" Value="{DynamicResource Icon.Terminal}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding ContentId}" Value="dependencies">
+                                            <Setter Property="Glyph" Value="{DynamicResource Icon.Link}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>

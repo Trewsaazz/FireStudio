@@ -79,6 +79,11 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
         DatabaseObjectType.Domain => Strings.ObjectKind_Domain,
         DatabaseObjectType.Exception => Strings.ObjectKind_Exception,
         DatabaseObjectType.Generator => Strings.ObjectKind_Generator,
+        DatabaseObjectType.Procedure => Strings.ObjectKind_Procedure,
+        DatabaseObjectType.Function => Strings.ObjectKind_Function,
+        DatabaseObjectType.Package => Strings.ObjectKind_Package,
+        DatabaseObjectType.Trigger => Strings.ObjectKind_Trigger,
+        DatabaseObjectType.Role => Strings.ObjectKind_Role,
         _ => type.ToString().ToLowerInvariant(),
     };
 

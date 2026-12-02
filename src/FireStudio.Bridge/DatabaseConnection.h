@@ -67,6 +67,62 @@ public:
     property System::Collections::Generic::IReadOnlyList<System::String^>^ Flags;
 };
 
+// How one object depends on another, read from the dependent's side. Mirrors
+// firestudio::core::DependencyKind.
+public enum class DependencyKind
+{
+    // Its code or definition refers to the other object.
+    Reference,
+
+    // Its foreign key Via references the other table.
+    ForeignKey,
+
+    // Its column Via is based on the other object, a domain.
+    Column,
+
+    // Its CHECK constraint Via refers to the other object.
+    CheckConstraint,
+
+    // Its computed column Via refers to the other object.
+    ComputedColumn,
+
+    // It is a trigger on the other object.
+    Trigger,
+
+    // It is an index on the other object.
+    Index,
+};
+
+// The object on the other side of a dependency. Mirrors firestudio::core::Dependency.
+public ref class DependencyInfo sealed
+{
+public:
+    property DatabaseObjectType Type;
+    property System::String^ Name;
+
+    // The table or view of a trigger or index; empty otherwise.
+    property System::String^ Parent;
+
+    property DependencyKind Kind;
+
+    // The constraint or column the dependency goes through; empty for Reference, Trigger, Index.
+    property System::String^ Via;
+
+    // The depended-on object's columns (or package routines) involved; empty for the whole object.
+    property System::Collections::Generic::IReadOnlyList<System::String^>^ Parts;
+};
+
+// Both sides of an object's dependencies. Mirrors firestudio::core::Dependencies.
+public ref class DependencyList sealed
+{
+public:
+    // What the object depends on.
+    property System::Collections::Generic::IReadOnlyList<DependencyInfo^>^ Uses;
+
+    // What depends on the object.
+    property System::Collections::Generic::IReadOnlyList<DependencyInfo^>^ UsedBy;
+};
+
 // Facts about an open database. Mirrors firestudio::core::DatabaseInfo.
 public ref class DatabaseDetails sealed
 {
@@ -111,6 +167,9 @@ public:
 
     // Column names of a table that are in any of its foreign keys, each once; empty if it has none.
     System::Collections::Generic::IReadOnlyList<System::String^>^ GetForeignKeyColumns(System::String^ table);
+
+    // What an object uses and what uses it, each ordered by type, then name.
+    DependencyList^ GetDependencies(DatabaseObjectType type, System::String^ name);
 
     // Each reads one object's definition; throws CoreException if there is no such object.
     TableDefinition^ DescribeTable(System::String^ name);

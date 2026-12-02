@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Input;
 using FireStudio.App.Commands;
 using FireStudio.App.Connections;
+using FireStudio.App.Features.Dependencies;
 using FireStudio.App.Features.Explorer;
 using FireStudio.App.Features.ObjectEditor;
 using FireStudio.App.Features.Output;
@@ -31,6 +32,7 @@ public sealed partial class ShellViewModel : ObservableObject
         RecentConnections recent,
         ExplorerViewModel explorer,
         OutputViewModel output,
+        DependenciesViewModel dependencies,
         IDialogService dialogs,
         ILogger<ShellViewModel> logger)
     {
@@ -44,14 +46,21 @@ public sealed partial class ShellViewModel : ObservableObject
         explorer.EditObjectRequested += (_, node) => OpenEditor(node.Database, node.Type, node.Name);
         explorer.NewObjectRequested += (_, folder) => OpenEditor(folder.Database, folder.Type, name: null);
         explorer.DropObjectRequested += (_, node) => _ = DropObjectAsync(node.Database, node.Type, node.Name);
+        explorer.ShowDependenciesRequested += (_, node) => ShowDependencies(dependencies, node);
+        explorer.PropertyChanged += (_, e) =>
+        {
+            // The panel follows the object selected in the explorer.
+            if (e.PropertyName == nameof(ExplorerViewModel.SelectedNode) && SubjectOf(explorer.SelectedNode as ObjectNode) is { } subject)
+                _ = dependencies.FollowAsync(subject);
+        };
         connections.Removed += (_, connection) => CloseDocumentsOf(connection);
         connections.Added += (_, _) => OnPropertyChanged(nameof(ActiveConnectionName));
         connections.Removed += (_, _) => OnPropertyChanged(nameof(ActiveConnectionName));
         CoreVersion = CoreInfo.Version;
 
-        Tools = [explorer, output];
+        Tools = [explorer, output, dependencies];
 
-        RegisterCommands(explorer, output);
+        RegisterCommands(explorer, output, dependencies);
 
         _welcome = new WelcomeViewModel(CoreVersion, recent, OpenRecentCommand, Commands["file.connect"]);
         OpenDocument(_welcome);
@@ -100,7 +109,7 @@ public sealed partial class ShellViewModel : ObservableObject
         ActiveDocument = document;
     }
 
-    private void RegisterCommands(ExplorerViewModel explorer, OutputViewModel output)
+    private void RegisterCommands(ExplorerViewModel explorer, OutputViewModel output, DependenciesViewModel dependencies)
     {
         Commands.Register("file.connect", Strings.Command_FileConnect,
             new RelayCommand(() => Connect(explorer)),
@@ -120,8 +129,27 @@ public sealed partial class ShellViewModel : ObservableObject
             new RelayCommand(output.Show),
             new KeyGesture(Key.O, ModifierKeys.Control | ModifierKeys.Alt));
 
+        Commands.Register("view.dependencies", Strings.Command_ViewDependencies,
+            new RelayCommand(dependencies.Show),
+            new KeyGesture(Key.D, ModifierKeys.Control | ModifierKeys.Alt));
+
         Commands.Register("view.welcome", Strings.Command_ViewWelcome,
             new RelayCommand(() => OpenDocument(_welcome)));
+    }
+
+    // The dependencies panel's view of an explorer object; null unless it is in an open database.
+    private static DependencySubject? SubjectOf(ObjectNode? node) =>
+        node is { Database: { Active: { } connection } database }
+            ? new DependencySubject(connection, database.Name, node.Type, node.Name, node.Parent ?? string.Empty)
+            : null;
+
+    private static void ShowDependencies(DependenciesViewModel dependencies, ObjectNode node)
+    {
+        if (SubjectOf(node) is not { } subject)
+            return;
+        // Shown first, so opening the panel does not load what the explorer selected before.
+        _ = dependencies.ShowAsync(subject);
+        dependencies.Show();
     }
 
     private void Connect(ExplorerViewModel explorer)

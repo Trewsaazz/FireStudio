@@ -27,6 +27,10 @@ public interface IDatabaseSession : IDisposable
     // Throws CoreException on failure.
     Task<IReadOnlyList<string>> GetForeignKeyColumnsAsync(string table, CancellationToken cancellationToken = default);
 
+    // What an object uses and what uses it (see DatabaseConnection.GetDependencies), without
+    // blocking the UI. An object that does not exist has none. Throws CoreException on failure.
+    Task<DependencyList> GetDependenciesAsync(DatabaseObjectType type, string name, CancellationToken cancellationToken = default);
+
     // Each reads one object's definition without blocking the UI. Throws CoreException if there
     // is no such object.
     Task<TableDefinition> DescribeTableAsync(string name, CancellationToken cancellationToken = default);
