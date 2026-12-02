@@ -4,6 +4,8 @@ The long-term goal: match and eventually beat  what other clients can do, with a
 
 Nothing here is set in stone — phases can reorder, and some items may get cut if they turn out to be dead weight nobody actually uses.
 
+**Release 1.0 = every item in this roadmap done**, including the release items at the end. Until then releases are previews (0.x).
+
 ## Technical decisions
 
 - **Architecture:** native C++ core → thin C++/CLI bridge → C# WPF application
@@ -201,6 +203,17 @@ Separate from the app's phases; it will be built later. Design in [docs/theme.md
 - [ ] Project website — hero, feature sections with real screenshots, licence section
 - [ ] Commercial license page — where companies can buy a license (linked from `LICENSE` and the README)
 - [ ] Downloads page
+
+## Release
+
+What it takes to ship FireStudio to other people; needed for 1.0, and the first items already for a 0.x preview.
+
+- [ ] Version numbering (0.x previews, 1.0) shown in the app, and a changelog
+- [ ] Installer for Windows x64 that ships the Firebird runtime (MSIX or Inno Setup), with uninstall and a Start menu entry
+- [ ] CI workflow that builds the installer for a tagged release and publishes it on GitHub Releases
+- [ ] Code signing, so Windows does not warn on install (needs a signing certificate)
+- [ ] App icon and wordmark in the installer, the taskbar and the window (the "App icon and wordmark" item above)
+- [ ] Check for updates (a notice when a newer release exists)
 
 ## Explicitly out of scope for now
 
