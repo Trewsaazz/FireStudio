@@ -18,6 +18,9 @@
     <!-- chevron-right.svg -->
     <Geometry x:Key="Icon.ChevronRight">M 9 18 l 6 -6 -6 -6</Geometry>
 
+    <!-- chevron-up.svg -->
+    <Geometry x:Key="Icon.ChevronUp">M 18 15 l -6 -6 -6 6</Geometry>
+
     <!-- circle-exclamation-point.svg -->
     <Geometry x:Key="Icon.CircleExclamationPoint">M 2 12 a 10 10 0 1 0 20 0 a 10 10 0 1 0 -20 0 Z M 12 8 L 12 12 M 12 16 L 12.01 16</Geometry>
 
