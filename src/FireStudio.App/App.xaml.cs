@@ -57,6 +57,13 @@ public partial class App : Application
             return;
         }
 
+        // Development preview of the themes until Preferences exist: FIRESTUDIO_THEME=Merlot.
+        if (ThemeService.Parse(Environment.GetEnvironmentVariable(ThemeService.PreviewVariable)) is { } previewTheme)
+        {
+            _services.GetRequiredService<IThemeService>().Apply(previewTheme);
+            logger.LogInformation("Theme {Theme} from {Variable}", previewTheme, ThemeService.PreviewVariable);
+        }
+
         var window = _services.GetRequiredService<MainWindow>();
         MainWindow = window;
         window.Show();
