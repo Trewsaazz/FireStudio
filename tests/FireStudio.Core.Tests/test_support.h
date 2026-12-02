@@ -9,6 +9,7 @@
 #include <doctest.h>
 
 #include <atomic>
+#include <cctype>
 #include <chrono>
 #include <cstdlib>
 #include <filesystem>
@@ -80,6 +81,18 @@ public:
 private:
     std::filesystem::path path_;
 };
+
+// Whether `text` contains `part`, ignoring ASCII letter case (Firebird reports Windows paths upper-cased).
+inline bool contains_ignoring_case(std::string text, std::string part)
+{
+    const auto lower = [](std::string& s) {
+        for (auto& c : s)
+            c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    };
+    lower(text);
+    lower(part);
+    return text.find(part) != std::string::npos;
+}
 
 // A checked-in test database from tests/fixtures (made by eng/make-test-databases.ps1), which the build
 // copies next to the tests. FIRESTUDIO_TEST_FIXTURES names that folder (eng/run-tests.ps1 and the

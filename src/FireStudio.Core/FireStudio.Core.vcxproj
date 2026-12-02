@@ -50,6 +50,7 @@
     <ClInclude Include="include\firestudio\core\error.h" />
     <ClInclude Include="include\firestudio\core\log.h" />
     <ClInclude Include="include\firestudio\core\metadata.h" />
+    <ClInclude Include="include\firestudio\core\properties.h" />
     <ClInclude Include="include\firestudio\core\query.h" />
     <ClInclude Include="include\firestudio\core\runtime.h" />
     <ClInclude Include="include\firestudio\core\schema.h" />
@@ -64,6 +65,7 @@
     <ClCompile Include="src\firebird\statement.cpp" />
     <ClCompile Include="src\log.cpp" />
     <ClCompile Include="src\metadata.cpp" />
+    <ClCompile Include="src\properties.cpp" />
     <ClCompile Include="src\runtime.cpp" />
     <ClCompile Include="src\schema.cpp" />
     <ClCompile Include="src\version.cpp" />
