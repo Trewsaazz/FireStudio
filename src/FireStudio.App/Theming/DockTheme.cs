@@ -4,9 +4,10 @@ using AvalonDock.Themes.VS2013.Themes;
 
 namespace FireStudio.App.Theming;
 
-// AvalonDock's look: the VS2013 theme's templates, with its main brushes taken from our palette so
-// the docking area follows the app's colours. VS2013 brushes not listed in BrushMap keep their
-// own value. A fully custom docking look replaces the VS2013 base here.
+// AvalonDock's look: the VS2013 theme with our templates for docked panes on top (Docking.xaml:
+// islands, editor-style tabs, quiet tool window headers) and its brushes taken from our palette,
+// so the parts still drawn by VS2013 (floating windows, the navigator, auto-hidden panes) follow
+// the app's colours too. VS2013 brushes not listed in BrushMap keep their own value.
 public sealed class DockTheme : DictionaryTheme
 {
     // Each VS2013 brush key we restyle and the palette key it takes its brush from.
@@ -71,6 +72,10 @@ public sealed class DockTheme : DictionaryTheme
         resources.MergedDictionaries.Add(theme == AppTheme.Merlot
             ? new Vs2013DarkTheme().ThemeResourceDictionary
             : new Vs2013LightTheme().ThemeResourceDictionary);
+        resources.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri("/FireStudio;component/Theming/Docking.xaml", UriKind.Relative),
+        });
 
         foreach (var (key, token) in BrushMap)
             resources[key] = palette[token];

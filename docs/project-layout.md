@@ -20,6 +20,7 @@ FireStudio/
 ├── third_party/firebird/<ver>/     Downloaded Firebird kit (not checked in)
 ├── third_party/fonts/              Inter and JetBrains Mono (OFL), embedded into the app
 ├── third_party/lucide/             The Lucide icons the app uses (ISC), source of Theming/Icons.xaml
+├── third_party/avalondock/         Licence of the AvalonDock templates adapted in Theming/Docking.xaml
 │
 ├── src/
 │   ├── FireStudio.Core/                Native C++20 static library: all database logic
