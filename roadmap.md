@@ -70,7 +70,7 @@ The new look, specified in [docs/theme.md](docs/theme.md): Merlot (dark, default
 4. Object editors (Phase 1), already on the final design — done
 5. Polish, interleaved with features: command palette, toasts, welcome page, Preferences, motion, connection colours — **current step**
 
-**Next up:** Phase 1 is done. Phase 2 starts with the SQL editor (its scope is under Phase 2), with the polish items above fitted in between.
+**Next up:** the query results grid with export (Phase 2), with the polish items above fitted in between.
 
 New screens get the later polish for free: the theme rule tests make them use the tokens and base styles.
 
@@ -144,14 +144,15 @@ New screens get the later polish for free: the theme rule tests make them use th
 
 ## Phase 2 — SQL & Development Tools
 
-- [ ] SQL editor with syntax highlighting, multiple tabs and simple themes (`feature/sql-editor`)
-  - [ ] Editor tabs: "New SQL Editor" (Ctrl+N, File menu, the explorer's database menu) opens a tab on the selected database, as many as wanted ("SQL 1 (employee.fdb)"); built on AvalonEdit
-  - [ ] Firebird SQL highlighting from FireStudio's own lexer (keywords, types and built-in functions, strings including `q'{…}'`, quoted identifiers, numbers, `--` and `/* */` comments, `:parameters`), in the theme's syntax colours (docs/theme.md, section 4), switching live with the theme
-  - [ ] Editor chrome as in docs/theme.md section 11: JetBrains Mono, line numbers, current line, matching bracket, indent guides, themed selection and search panel (Ctrl+F, F3), Ctrl+/ comments lines, Tab / Shift+Tab indent, auto-indent
-  - [ ] Files: open (Ctrl+O) and save (Ctrl+S, Save As) `.sql` files; a modified tab shows it and asks before closing
-  - [ ] Run the selection, or the statement at the caret (Ctrl+Enter, F9), split on `;` outside strings, comments and `BEGIN … END` / `CASE … END`; each run in its own transaction, committed on success
-  - [ ] Results under the editor: rows in the themed grid (first 1,000, with a note when there are more), "N rows affected" for INSERT/UPDATE/DELETE (the core now reports it), "Statement executed" for DDL, elapsed time; Firebird's error inline, with the caret moved to the line and column it names
-  - [ ] An editor keeps its text when its database disconnects: Run is disabled ("Not connected") until that database is connected again
+- [x] SQL editor with syntax highlighting, multiple tabs and simple themes (`feature/sql-editor`)
+  - [x] Editor tabs: "New SQL Editor" (Ctrl+N, File menu, the explorer's database menu) opens a tab on the selected database, as many as wanted ("SQL 1 (employee.fdb)"); built on AvalonEdit
+  - [x] Firebird SQL highlighting from FireStudio's own lexer (keywords, types and built-in functions, strings including `q'{…}'`, quoted identifiers, numbers, `--` and `/* */` comments, `:parameters`), in the theme's syntax colours (docs/theme.md, section 4), switching live with the theme
+  - [x] Editor chrome as in docs/theme.md section 11: JetBrains Mono, line numbers, current line, matching bracket, indent guides, themed selection and search panel (Ctrl+F, F3), Ctrl+/ comments lines, Tab / Shift+Tab indent, auto-indent
+  - [x] Files: open (Ctrl+O) and save (Ctrl+S, Save As) `.sql` files; a modified tab shows it and asks before closing
+  - [x] Run the selection, or the statement at the caret (Ctrl+Enter, F9), split on `;` outside strings, comments and `BEGIN … END` / `CASE … END`; each run in its own transaction, committed on success
+  - [x] Results under the editor: rows in the themed grid (first 1,000, with a note when there are more), "N rows affected" for INSERT/UPDATE/DELETE (the core now reports it), "Statement executed" for DDL, elapsed time; Firebird's error inline, with the caret moved to the line and column it names
+  - [x] An editor keeps its text when its database disconnects: Run is disabled ("Not connected") until that database is connected again
+  - [x] Quitting asks first when any tab has unsaved SQL, unapplied object changes or uncommitted rows
 - [ ] Query results grid with export
   - [ ] Cancel a running statement (Firebird's cancel operation, from another thread)
   - [ ] Load more rows past the first 1,000, sort and filter results, copy as CSV/TSV/INSERTs
