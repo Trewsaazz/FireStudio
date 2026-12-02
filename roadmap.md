@@ -66,7 +66,16 @@ The new look, specified in [docs/theme.md](docs/theme.md): Merlot (dark, default
 
 ### Controls
 
-- [ ] Control templates from the tokens: buttons (primary, secondary, ghost, danger), text inputs, checkbox, toggle, radio, dropdown, menus and context menus, tooltips, scrollbars, tabs, tree, list, progress bar, keyboard focus ring
+- [ ] Control templates from the tokens (`feature/control-templates`)
+  - [ ] Merlot and Linen palettes and shape/size tokens they need (the "Merlot and Linen palettes" item above)
+  - [ ] Control gallery — renders every control in both themes, to review them and to catch template errors in tests
+  - [ ] Buttons — secondary (default), primary, ghost, danger; default buttons in dialogs look primary
+  - [ ] Text inputs, password box and dropdown
+  - [ ] Checkbox, radio button and toggle
+  - [ ] Menus, context menus and tooltips
+  - [ ] Scrollbars
+  - [ ] Tabs, tree, list, progress bar and status bar
+  - [ ] Keyboard focus ring
 - [ ] Data grid restyle — row height, horizontal lines, header with type and key icons, row numbers, NULL and BLOB chips, selection, staged-edit marks and icons
 
 ### Shell
@@ -82,6 +91,7 @@ The new look, specified in [docs/theme.md](docs/theme.md): Merlot (dark, default
 
 - [ ] Welcome page redesign — hero, glow, saved connections as cards, recent databases, shortcuts
 - [ ] Connect and blob editor dialogs on the new components
+- [ ] Merlot as the default theme — once the control templates, the data grid restyle and the island docking are done (until then the dark palette would sit on light, unstyled controls)
 - [ ] Settings store and Preferences — theme (Merlot / Linen / Follow Windows), ligatures, zebra rows, folded menu
 - [ ] Connection colours and the "Production" flag (warning chip, confirmation before Commit)
 - [x] FireStudio as the only name — solution, projects, namespaces, executable, strings and data folders (saved connections move from the old folder on first start)
