@@ -129,25 +129,42 @@ public class ObjectEditorRenderTests
             Columns =
             [
                 new FireStudio.Bridge.ColumnDefinition { Name = "CUST_NO", DataType = "INTEGER", NotNull = true },
-                new FireStudio.Bridge.ColumnDefinition { Name = "CUSTOMER", DataType = "VARCHAR(25)", NotNull = true },
+                new FireStudio.Bridge.ColumnDefinition
+                {
+                    Name = "CUSTOMER", DataType = "VARCHAR(25)", NotNull = true, Collation = "UNICODE_CI", Description = "Who buys",
+                },
                 new FireStudio.Bridge.ColumnDefinition { Name = "COUNTRY", DataType = "VARCHAR(15)", Domain = "COUNTRYNAME" },
                 new FireStudio.Bridge.ColumnDefinition { Name = "ON_HOLD", DataType = "CHAR(1)", DefaultValue = "NULL" },
                 new FireStudio.Bridge.ColumnDefinition { Name = "LABEL", DataType = "VARCHAR(60)", ComputedBy = "customer || ' (' || country || ')'" },
             ],
+            Checks = [new CheckConstraint { Name = "INTEG_61", Condition = "on_hold is null or on_hold = '*'" }],
+            UniqueKeys = [new UniqueConstraint { Name = "UQ_CUSTOMER", Columns = ["CUSTOMER", "COUNTRY"] }],
+            ForeignKeys =
+            [
+                new ForeignKeyConstraint
+                {
+                    Name = "INTEG_60", Columns = ["COUNTRY"], ReferencedTable = "COUNTRY", ReferencedColumns = ["COUNTRY"],
+                    OnUpdate = "CASCADE", OnDelete = "NO ACTION",
+                },
+            ],
         };
+        session.WithObjects(DatabaseObjectType.Table, "COUNTRY", "CUSTOMER");
         var editor = new TableEditorViewModel(new ActiveConnection(session, null), "employee.fdb", "CUSTOMER");
         editor.LoadAsync().GetAwaiter().GetResult();
         editor.AddColumnCommand.Execute(null);
         editor.Columns[^1].Name = "phone_no";
         editor.Columns[^1].DataType = "varchar(20)";
+        editor.Columns[^1].Description = "With the country code";
+        editor.ForeignKeys[0].OnDelete = "SET NULL";
 
-        Render(editor, theme, "table");
+        // Tall enough to show the column details and every constraint section.
+        Render(editor, theme, "table", height: 1180);
     });
 
-    private static void Render(ObjectEditorViewModel editor, AppTheme theme, string kind)
+    private static void Render(ObjectEditorViewModel editor, AppTheme theme, string kind, double height = 620)
     {
         using var errors = new BindingErrors();
-        var view = new ObjectEditorView { Width = 900, Height = 620 };
+        var view = new ObjectEditorView { Width = 900, Height = height };
         var panel = new Border { Child = view };
         panel.SetResourceReference(Border.BackgroundProperty, "Brush.Surface.Panel");
         panel.SetResourceReference(System.Windows.Documents.TextElement.FontFamilyProperty, "Font.UI");
