@@ -30,6 +30,22 @@ public static class ValueFormatter
         _ => Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty,
     };
 
+    // A byte count the way people read it: "900 B", "12 KB", "3.4 MB".
+    public static string FormatSize(long bytes, CultureInfo culture) => bytes switch
+    {
+        < 1024 => string.Create(culture, $"{bytes} B"),
+        < 1024 * 1024 => string.Create(culture, $"{Math.Round(bytes / 1024.0):0} KB"),
+        < 1024L * 1024 * 1024 => string.Create(culture, $"{bytes / (1024.0 * 1024):0.#} MB"),
+        _ => string.Create(culture, $"{bytes / (1024.0 * 1024 * 1024):0.#} GB"),
+    };
+
+    // Text for one grid cell: line breaks become a visible mark, so a multi-line value keeps the row
+    // one line high. The value itself is not changed.
+    public static string SingleLine(string text) =>
+        text.Contains('\n') || text.Contains('\r')
+            ? text.Replace("\r\n", " \u23CE ").Replace('\n', '\u23CE').Replace('\r', '\u23CE')
+            : text;
+
     private static string FormatBytes(byte[] bytes)
     {
         var shown = Convert.ToHexString(bytes, 0, Math.Min(bytes.Length, MaxBinaryBytes));
