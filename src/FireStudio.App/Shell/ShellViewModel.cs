@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Input;
 using FireStudio.App.Commands;
 using FireStudio.App.Connections;
+using FireStudio.App.Features.DatabaseProperties;
 using FireStudio.App.Features.Dependencies;
 using FireStudio.App.Features.Explorer;
 using FireStudio.App.Features.ObjectEditor;
@@ -47,6 +48,7 @@ public sealed partial class ShellViewModel : ObservableObject
         explorer.NewObjectRequested += (_, folder) => OpenEditor(folder.Database, folder.Type, name: null);
         explorer.DropObjectRequested += (_, node) => _ = DropObjectAsync(node.Database, node.Type, node.Name);
         explorer.ShowDependenciesRequested += (_, node) => ShowDependencies(dependencies, node);
+        explorer.ShowPropertiesRequested += (_, database) => OpenProperties(database);
         explorer.PropertyChanged += (_, e) =>
         {
             // The panel follows the object selected in the explorer.
@@ -118,6 +120,10 @@ public sealed partial class ShellViewModel : ObservableObject
         Commands.Register("database.disconnect", Strings.Command_Disconnect,
             explorer.DisconnectCommand);
 
+        Commands.Register("database.properties", Strings.Command_DatabaseProperties,
+            explorer.ShowPropertiesCommand,
+            new KeyGesture(Key.Enter, ModifierKeys.Alt));
+
         Commands.Register("file.exit", Strings.Command_FileExit,
             new RelayCommand(() => Application.Current.Shutdown()));
 
@@ -163,6 +169,25 @@ public sealed partial class ShellViewModel : ObservableObject
     {
         if (await _coordinator.ConnectRecentAsync(recent) is not null)
             _explorer.Show();
+    }
+
+    // Shows a connected database's properties, reusing its tab if already open (and reading them
+    // again, as they change while the database is used).
+    private void OpenProperties(DatabaseNodeViewModel database)
+    {
+        if (database.Active is not { } connection)
+            return;
+
+        if (Documents.FirstOrDefault(d => d.ContentId == DatabasePropertiesViewModel.ContentIdFor(connection)) is DatabasePropertiesViewModel existing)
+        {
+            ActiveDocument = existing;
+            _ = existing.LoadAsync();
+            return;
+        }
+
+        var document = new DatabasePropertiesViewModel(connection, database.Name);
+        OpenDocument(document);
+        _ = document.LoadAsync();
     }
 
     // Shows a table's or view's rows, reusing its tab if already open.

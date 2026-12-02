@@ -58,6 +58,7 @@
                     <MenuItem Header="{x:Static res:Strings.Menu_File}">
                         <MenuItem Command="{Binding Commands[file.connect]}" />
                         <MenuItem Command="{Binding Commands[database.disconnect]}" />
+                        <MenuItem Command="{Binding Commands[database.properties]}" />
                         <Separator />
                         <MenuItem Header="{x:Static res:Strings.Menu_RecentConnections}"
                                   ItemsSource="{Binding Recent.Items}"
