@@ -1,0 +1,174 @@
+using System.IO;
+using System.Text.RegularExpressions;
+using System.Windows.Controls;
+using System.Xml;
+using System.Xml.Linq;
+
+namespace Brezee.App.Tests.Theming;
+
+// Keeps the look in one place. Views and code outside src/Brezee.App/Theming must take colours and
+// fonts from the theme, so the visual redesign (and light/dark switching) reaches every screen.
+// These read the source files, so a rule broken anywhere fails here with the file and line.
+public partial class ThemeRulesTests
+{
+    private static readonly string AppDirectory = Path.Combine(FindRepositoryRoot(), "src", "Brezee.App");
+    private static readonly string ThemeDirectory = Path.Combine(AppDirectory, "Theming");
+
+    // Properties that take a colour: Foreground, Background, BorderBrush, Fill, Stroke, Color and
+    // anything ending in Brush (VerticalGridLinesBrush, CaretBrush, ...).
+    private static bool IsColourProperty(string name) =>
+        Last(name) is var n && (n.EndsWith("Foreground") || n.EndsWith("Background") || n.EndsWith("Brush")
+            || n is "Fill" or "Stroke" or "Color");
+
+    private static bool IsFontProperty(string name) => Last(name) is "FontFamily" or "FontSize" or "FontWeight";
+
+    // "TextElement.Foreground" -> "Foreground".
+    private static string Last(string name) => name[(name.LastIndexOf('.') + 1)..];
+
+    private static bool IsMarkupExtension(string value) => value.TrimStart().StartsWith('{');
+
+    [Fact]
+    public void Views_UseNoColourLiterals() =>
+        AssertNoViolations(PropertyLiterals(IsColourProperty));
+
+    [Fact]
+    public void Views_UseNoFontLiterals() =>
+        AssertNoViolations(PropertyLiterals(IsFontProperty));
+
+    [Fact]
+    public void Code_UsesNoColourOrFontLiterals()
+    {
+        var violations =
+            from file in SourceFiles("*.cs")
+            from line in File.ReadLines(file).Select((text, index) => (text, number: index + 1))
+            where CodeLiteral().IsMatch(line.text) && !line.text.TrimStart().StartsWith("//")
+            select $"{Relative(file)}({line.number}): {line.text.Trim()}";
+
+        AssertNoViolations(violations);
+    }
+
+    // DynamicResource never fails: a mistyped key just leaves the default look. This catches it.
+    [Fact]
+    public void Views_UseOnlyResourceKeysThatExist()
+    {
+        var themeKeys = SourceFiles("*.xaml", includeTheme: true)
+            .Where(file => file.StartsWith(ThemeDirectory, StringComparison.OrdinalIgnoreCase))
+            .SelectMany(KeysDefinedIn)
+            .ToHashSet();
+
+        var violations =
+            from file in SourceFiles("*.xaml").Concat(SourceFiles("*.cs"))
+            let localKeys = file.EndsWith(".xaml") ? KeysDefinedIn(file).ToHashSet() : []
+            from line in File.ReadLines(file).Select((text, index) => (text, number: index + 1))
+            from Match match in ResourceReference().Matches(line.text)
+            let key = match.Groups["key"].Value
+            where !themeKeys.Contains(key) && !localKeys.Contains(key)
+            select $"{Relative(file)}({line.number}): unknown resource key '{key}'";
+
+        AssertNoViolations(violations);
+    }
+
+    [Fact]
+    public void Palettes_DefineTheSameKeys()
+    {
+        var light = KeysDefinedIn(Path.Combine(ThemeDirectory, "Palettes", "Light.xaml")).ToHashSet();
+        var dark = KeysDefinedIn(Path.Combine(ThemeDirectory, "Palettes", "Dark.xaml")).ToHashSet();
+
+        Assert.Empty(light.Except(dark));
+        Assert.Empty(dark.Except(light));
+    }
+
+    // A view's own implicit or keyed style for a control replaces the theme's base style unless
+    // it is based on it, which would silently drop that control out of the redesign.
+    [Fact]
+    public void Views_BaseControlStylesOnTheThemeStyle()
+    {
+        var violations =
+            from file in SourceFiles("*.xaml")
+            from style in Load(file).Descendants().Where(e => e.Name.LocalName == "Style")
+            let targetType = TargetTypeOf(style)
+            where targetType is not null && typeof(Control).IsAssignableFrom(targetType)
+                && style.Attribute("BasedOn") is null
+            select $"{Relative(file)}({Line(style)}): Style for {targetType.Name} needs BasedOn=\"{{StaticResource {{x:Type {targetType.Name}}}}}\"";
+
+        AssertNoViolations(violations);
+    }
+
+    // Attribute and Setter values for the matching properties that are literals instead of
+    // resource references.
+    private static IEnumerable<string> PropertyLiterals(Func<string, bool> isProperty) =>
+        from file in SourceFiles("*.xaml")
+        from element in Load(file).Descendants()
+        from violation in ElementLiterals(element, isProperty)
+        select $"{Relative(file)}({Line(element)}): {violation}";
+
+    private static IEnumerable<string> ElementLiterals(XElement element, Func<string, bool> isProperty)
+    {
+        foreach (var attribute in element.Attributes())
+        {
+            if (!attribute.IsNamespaceDeclaration && isProperty(attribute.Name.LocalName) && !IsMarkupExtension(attribute.Value))
+                yield return $"{attribute.Name.LocalName}=\"{attribute.Value}\"";
+        }
+
+        if (element.Name.LocalName == "Setter"
+            && element.Attribute("Property")?.Value is { } property && isProperty(property)
+            && element.Attribute("Value")?.Value is { } value && !IsMarkupExtension(value))
+        {
+            yield return $"Setter {property} = \"{value}\"";
+        }
+    }
+
+    // The type a Style targets, if it is a WPF control written without a namespace prefix.
+    private static Type? TargetTypeOf(XElement style)
+    {
+        var name = style.Attribute("TargetType")?.Value;
+        if (name is null)
+            return null;
+
+        name = name.Replace("{x:Type", "").Trim(' ', '{', '}');
+        return name.Contains(':') ? null : typeof(Control).Assembly.GetType($"System.Windows.Controls.{name}");
+    }
+
+    private static IEnumerable<string> KeysDefinedIn(string file) =>
+        Load(file).Descendants()
+            .Select(e => e.Attribute(XName.Get("Key", "http://schemas.microsoft.com/winfx/2006/xaml"))?.Value)
+            .OfType<string>();
+
+    private static IEnumerable<string> SourceFiles(string pattern, bool includeTheme = false) =>
+        Directory.EnumerateFiles(AppDirectory, pattern, SearchOption.AllDirectories)
+            .Where(file => !IsUnder(file, "bin") && !IsUnder(file, "obj"))
+            .Where(file => includeTheme || !file.StartsWith(ThemeDirectory, StringComparison.OrdinalIgnoreCase));
+
+    private static bool IsUnder(string file, string folder) =>
+        Path.GetRelativePath(AppDirectory, file).StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+
+    private static XDocument Load(string file) => XDocument.Load(file, LoadOptions.SetLineInfo);
+
+    private static int Line(XElement element) => ((IXmlLineInfo)element).LineNumber;
+
+    private static string Relative(string file) => Path.GetRelativePath(AppDirectory, file);
+
+    private static void AssertNoViolations(IEnumerable<string> violations)
+    {
+        var list = violations.ToList();
+        Assert.True(list.Count == 0, "Use the theme's resources instead:" + Environment.NewLine + string.Join(Environment.NewLine, list));
+    }
+
+    private static string FindRepositoryRoot()
+    {
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "Brezee.sln")))
+                return directory.FullName;
+        }
+
+        throw new InvalidOperationException("Could not find Brezee.sln above " + AppContext.BaseDirectory);
+    }
+
+    [GeneratedRegex(@"\bBrushes\.\w|\bColors\.\w|\bColor\.From(Rgb|Argb|ScRgb)\b|new\s+FontFamily\s*\(")]
+    private static partial Regex CodeLiteral();
+
+    // {DynamicResource Key}, {StaticResource Key} and DynamicResourceExtension("Key"), for plain keys.
+    [GeneratedRegex(@"\{(?:Dynamic|Static)Resource\s+(?<key>[\w.]+)\s*\}|DynamicResourceExtension\(""(?<key>[\w.]+)""\)")]
+    private static partial Regex ResourceReference();
+}
