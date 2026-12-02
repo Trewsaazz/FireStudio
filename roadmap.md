@@ -42,10 +42,21 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 - [ ] Visual editors for creating/altering objects without hand-writing DDL: tables, fields, views, indices, domains, exceptions, generators
 - [ ] Dependencies viewer — what references a given object, and what it depends on
 - [ ] Database properties viewer (ODS version, character set, size, etc.)
+- [ ] Check by hand: connecting from a recent (not saved) connection through the Connect dialog did not show the database in the explorer when the app was driven with UI Automation (same on `main`); confirm with a real click and fix if it reproduces
 
 ## Design system & redesign
 
 The new look, specified in [docs/theme.md](docs/theme.md): Merlot (dark, default) and Linen (light), burgundy accent, Inter and JetBrains Mono, Lucide icons, panels as islands. Done before the object editors so every new screen is built on it. How it is wired: [docs/architecture.md](docs/architecture.md#theming).
+
+**Order.** First the pieces that change how screens are built, then the object editors, then the polish:
+
+1. Bundled fonts and the icon system
+2. Island docking and the custom title bar (the riskiest part, so it goes early)
+3. Data grid restyle — after it, Merlot becomes the default theme
+4. Object editors (Phase 1), already on the final design
+5. Polish, interleaved with features: command palette, toasts, welcome page, Preferences, motion, connection colours
+
+New screens get the later polish for free: the theme rule tests make them use the tokens and base styles.
 
 ### Foundation
 
@@ -60,8 +71,11 @@ The new look, specified in [docs/theme.md](docs/theme.md): Merlot (dark, default
 
 - [ ] `design-tokens.json` as the single source, generating the `Theming/` XAML (and later the website CSS)
 - [x] Merlot and Linen palettes, new surface/border/accent/tooltip keys, shape and size tokens
-- [ ] Bundled fonts: Inter (Regular, Medium, SemiBold), Inter Display, JetBrains Mono, with their OFL licences in `third_party/`
-- [ ] Icon system — Lucide SVGs converted to `Icons.xaml` geometries, an `Icon` control, object-type tints
+- [x] Bundled fonts: Inter (Regular, Medium, SemiBold), Inter Display, JetBrains Mono, with their OFL licences in `third_party/`
+- [ ] Line height 1.4 for multi-line body text (a paragraph text style), when a screen first shows paragraphs; single-line text keeps the font's own line height so control heights do not change
+- [x] Icon system (`feature/fonts-icons`)
+  - [x] Lucide SVGs converted to `Icons.xaml` geometries by `eng/generate-icons.ps1`, an `Icon` control, an icon sheet in the gallery
+  - [x] Icons in use: explorer tree with object-type tints and folders, explorer context menus, buttons in the data grid bar and the dialogs (`ButtonIcon.Glyph`)
 - [ ] Motion tokens (`Motion.*`, `Easing.*`) and short fades for hover and state changes in the control templates; reduced motion sets every duration to 0 and stops the progress bar shimmer when Windows animations are off
 
 ### Controls

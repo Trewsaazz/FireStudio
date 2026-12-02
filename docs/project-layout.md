@@ -13,10 +13,13 @@ FireStudio/
 │   ├── Firebird.props              Pinned Firebird kit version, URL, SHA-256, shipped runtime files
 │   ├── Firebird.targets            Downloads and verifies the kit on first build
 │   ├── build.cmd                   Finds Visual Studio and builds the solution from any shell
+│   ├── generate-icons.ps1          Regenerates Theming/Icons.xaml from third_party/lucide/icons
 │   ├── run-tests.ps1               Runs both test suites against an existing build
 │   └── start-test-server.ps1       Starts a Firebird server from the kit (network tests)
 ├── .github/workflows/build.yml     CI: build Debug + Release, run tests, upload the app
 ├── third_party/firebird/<ver>/     Downloaded Firebird kit (not checked in)
+├── third_party/fonts/              Inter and JetBrains Mono (OFL), embedded into the app
+├── third_party/lucide/             The Lucide icons the app uses (ISC), source of Theming/Icons.xaml
 │
 ├── src/
 │   ├── FireStudio.Core/                Native C++20 static library: all database logic

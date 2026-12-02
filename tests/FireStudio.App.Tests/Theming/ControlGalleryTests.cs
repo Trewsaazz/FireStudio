@@ -57,7 +57,36 @@ public class ControlGalleryTests
         Assert.Empty(errors.Messages);
     });
 
-    private static void ApplyTheme(ResourceDictionary resources, AppTheme theme)
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public void Icons_RenderWithoutBindingErrors(AppTheme theme) => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        var icons = IconTests.Icons();
+        var sheet = new WrapPanel { Width = 1200, Margin = new Thickness(10) };
+        foreach (var key in icons.Keys.Cast<string>().Order())
+        {
+            var icon = new Icon { Glyph = (Geometry)icons[key], Margin = new Thickness(0, 0, 8, 0) };
+            icon.SetResourceReference(Icon.ForegroundProperty, "Brush.Text.Primary");
+            var label = new TextBlock { Text = key["Icon.".Length..], VerticalAlignment = VerticalAlignment.Center };
+            label.SetResourceReference(TextBlock.StyleProperty, "Text.Caption");
+            var cell = new StackPanel { Orientation = Orientation.Horizontal, Width = 196, Margin = new Thickness(6) };
+            cell.Children.Add(icon);
+            cell.Children.Add(label);
+            sheet.Children.Add(cell);
+        }
+
+        var canvas = new Border { Child = sheet };
+        canvas.SetResourceReference(Border.BackgroundProperty, "Brush.Surface.Panel");
+        canvas.SetResourceReference(TextElement.FontFamilyProperty, "Font.UI");
+        ApplyTheme(canvas.Resources, theme);
+
+        Save(canvas, $"{theme}-icons.png");
+
+        Assert.Empty(errors.Messages);
+    });
+
+    internal static void ApplyTheme(ResourceDictionary resources, AppTheme theme)
     {
         new ThemeService(resources).Apply(theme);
         resources.MergedDictionaries.Add(new ResourceDictionary
@@ -66,7 +95,7 @@ public class ControlGalleryTests
         });
     }
 
-    private static void Save(FrameworkElement element, string fileName)
+    internal static void Save(FrameworkElement element, string fileName)
     {
         Layout(element);
         var size = element.RenderSize;
@@ -128,48 +157,5 @@ public class ControlGalleryTests
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
         using var file = File.Create(Path.Combine(OutputDirectory, fileName));
         encoder.Save(file);
-    }
-
-    // Collects WPF binding errors raised on the current thread while it is alive. Other tests run
-    // in parallel, so errors from other threads are ignored.
-    private sealed class BindingErrors : TraceListener
-    {
-        private readonly int _threadId = Environment.CurrentManagedThreadId;
-        private readonly List<string> _messages = [];
-
-        public BindingErrors()
-        {
-            PresentationTraceSources.Refresh();
-            PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
-            PresentationTraceSources.DataBindingSource.Listeners.Add(this);
-        }
-
-        public IReadOnlyList<string> Messages
-        {
-            get
-            {
-                lock (_messages)
-                    return [.. _messages];
-            }
-        }
-
-        public override void Write(string? message)
-        {
-        }
-
-        public override void WriteLine(string? message)
-        {
-            if (message is not null && Environment.CurrentManagedThreadId == _threadId)
-            {
-                lock (_messages)
-                    _messages.Add(message);
-            }
-        }
-
-        protected override void Dispose(bool disposing)
-        {
-            PresentationTraceSources.DataBindingSource.Listeners.Remove(this);
-            base.Dispose(disposing);
-        }
     }
 }

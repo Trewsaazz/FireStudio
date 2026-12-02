@@ -58,6 +58,13 @@
         <Setter Property="SelectionOpacity" Value="0.4" />
     </Style>
 
+    <!-- SQL, filters and values: the code font. JetBrains Mono draws its ligatures (=> != <=)
+         through contextual alternates, which are off unless the user turns them on. -->
+    <Style x:Key="TextBox.Code" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+        <Setter Property="FontFamily" Value="{DynamicResource Font.Code}" />
+        <Setter Property="Typography.ContextualAlternates" Value="False" />
+    </Style>
+
     <Style TargetType="PasswordBox" BasedOn="{StaticResource InputBase}">
         <Setter Property="CaretBrush" Value="{DynamicResource Brush.Text.Primary}" />
         <Setter Property="SelectionBrush" Value="{DynamicResource Brush.Accent}" />

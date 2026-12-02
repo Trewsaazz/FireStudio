@@ -5,38 +5,114 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:local="clr-namespace:FireStudio.App.Features.Explorer"
              xmlns:res="clr-namespace:FireStudio.App.Resources"
+             xmlns:theming="clr-namespace:FireStudio.App.Theming"
+             xmlns:bridge="clr-namespace:FireStudio.Bridge;assembly=FireStudio.Bridge"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance local:ExplorerViewModel}">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+
+        <!-- The icon of a database object: one per type, tinted for the most used ones
+             (docs/theme.md, section 4); the rest in Text.Secondary. -->
+        <Style x:Key="ObjectIcon" TargetType="theming:Icon">
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Domain}">
+                    <Setter Property="Glyph" Value="{DynamicResource Icon.Shapes}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Table}">
+                    <Setter Property="Glyph" Value="{DynamicResource Icon.Table}" />
+                    <Setter Property="Foreground" Value="{DynamicResource Brush.Object.Table}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.View}">
+                    <Setter Property="Glyph" Value="{DynamicResource Icon.Eye}" />
+                    <Setter Property="Foreground" Value="{DynamicResource Brush.Object.View}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Procedure}">
+                    <Setter Property="Glyph" Value="{DynamicResource Icon.SquareFunction}" />
+                    <Setter Property="Foreground" Value="{DynamicResource Brush.Object.Routine}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Function}">
+                    <Setter Property="Glyph" Value="{DynamicResource Icon.Parentheses}" />
+                    <Setter Property="Foreground" Value="{DynamicResource Brush.Object.Routine}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Package}">
+                    <Setter Property="Glyph" Value="{DynamicResource Icon.Package}" />
+                    <Setter Property="Foreground" Value="{DynamicResource Brush.Object.Routine}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Trigger}">
+                    <Setter Property="Glyph" Value="{DynamicResource Icon.Zap}" />
+                    <Setter Property="Foreground" Value="{DynamicResource Brush.Object.Trigger}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Generator}">
+                    <Setter Property="Glyph" Value="{DynamicResource Icon.Hash}" />
+                    <Setter Property="Foreground" Value="{DynamicResource Brush.Object.Generator}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Exception}">
+                    <Setter Property="Glyph" Value="{DynamicResource Icon.TriangleExclamationPoint}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Role}">
+                    <Setter Property="Glyph" Value="{DynamicResource Icon.ShieldCheck}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Type}" Value="{x:Static bridge:DatabaseObjectType.Index}">
+                    <Setter Property="Glyph" Value="{DynamicResource Icon.ArrowDownAZ}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
 
         <!-- Context menus. Their DataContext is the node; commands on the explorer come through
              PlacementTarget.Tag, which each template sets to the explorer view model. -->
         <ContextMenu x:Key="DatabaseMenu">
             <MenuItem Header="{x:Static res:Strings.Command_Connect}"
                       Command="{Binding PlacementTarget.Tag.ConnectCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                      CommandParameter="{Binding}" />
+                      CommandParameter="{Binding}">
+                <MenuItem.Icon>
+                    <theming:Icon Glyph="{DynamicResource Icon.Plug}" />
+                </MenuItem.Icon>
+            </MenuItem>
             <MenuItem Header="{x:Static res:Strings.Command_Disconnect}"
                       Command="{Binding PlacementTarget.Tag.DisconnectCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                      CommandParameter="{Binding}" />
+                      CommandParameter="{Binding}">
+                <MenuItem.Icon>
+                    <theming:Icon Glyph="{DynamicResource Icon.Unplug}" />
+                </MenuItem.Icon>
+            </MenuItem>
             <Separator />
             <MenuItem Header="{x:Static res:Strings.Command_ForgetPassword}"
                       Command="{Binding PlacementTarget.Tag.ForgetPasswordCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                      CommandParameter="{Binding}" />
+                      CommandParameter="{Binding}">
+                <MenuItem.Icon>
+                    <theming:Icon Glyph="{DynamicResource Icon.KeyRound}" />
+                </MenuItem.Icon>
+            </MenuItem>
             <MenuItem Header="{x:Static res:Strings.Command_RemoveSaved}"
                       Command="{Binding PlacementTarget.Tag.RemoveCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                      CommandParameter="{Binding}" />
+                      CommandParameter="{Binding}">
+                <MenuItem.Icon>
+                    <theming:Icon Glyph="{DynamicResource Icon.Trash}" />
+                </MenuItem.Icon>
+            </MenuItem>
         </ContextMenu>
 
         <ContextMenu x:Key="ObjectMenu">
             <MenuItem Header="{x:Static res:Strings.Command_OpenData}"
                       Command="{Binding PlacementTarget.Tag.OpenDataCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                       CommandParameter="{Binding}"
-                      Visibility="{Binding HasData, Converter={StaticResource BoolToVisibility}}" />
+                      Visibility="{Binding HasData, Converter={StaticResource BoolToVisibility}}">
+                <MenuItem.Icon>
+                    <theming:Icon Glyph="{DynamicResource Icon.Table}" />
+                </MenuItem.Icon>
+            </MenuItem>
         </ContextMenu>
 
         <ContextMenu x:Key="FolderMenu">
-            <MenuItem Header="{x:Static res:Strings.Command_Refresh}" Command="{Binding LoadCommand}" />
+            <MenuItem Header="{x:Static res:Strings.Command_Refresh}" Command="{Binding LoadCommand}">
+                <MenuItem.Icon>
+                    <theming:Icon Glyph="{DynamicResource Icon.RefreshCw}" />
+                </MenuItem.Icon>
+            </MenuItem>
         </ContextMenu>
 
         <!-- A database: green dot while connected, hollow ring otherwise. -->
@@ -66,9 +142,16 @@
         <!-- A folder of objects, with the count once loaded. -->
         <HierarchicalDataTemplate DataType="{x:Type local:ObjectFolderNode}" ItemsSource="{Binding Children}">
             <StackPanel Orientation="Horizontal" Margin="0,1" ContextMenu="{StaticResource FolderMenu}">
-                <TextBlock Text="{Binding Title}" />
-                <TextBlock Text="{Binding CountText}" Margin="6,0,0,0" Foreground="{DynamicResource Brush.Text.Muted}" />
+                <theming:Icon x:Name="FolderIcon" Glyph="{DynamicResource Icon.Folder}" Margin="0,0,6,0" VerticalAlignment="Center"
+                              Foreground="{DynamicResource Brush.Text.Muted}" />
+                <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding CountText}" Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Brush.Text.Muted}" />
             </StackPanel>
+            <HierarchicalDataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsExpanded}" Value="True">
+                    <Setter TargetName="FolderIcon" Property="Glyph" Value="{DynamicResource Icon.FolderOpen}" />
+                </DataTrigger>
+            </HierarchicalDataTemplate.Triggers>
         </HierarchicalDataTemplate>
 
         <!-- An object; triggers and indices also show their table. -->
@@ -84,7 +167,8 @@
                         </Style.Triggers>
                     </Style>
                 </StackPanel.Style>
-                <TextBlock x:Name="NameText" Text="{Binding Name}" />
+                <theming:Icon Style="{StaticResource ObjectIcon}" />
+                <TextBlock x:Name="NameText" Text="{Binding Name}" VerticalAlignment="Center" />
                 <TextBlock Text="{Binding Parent}" Margin="6,0,0,0" Foreground="{DynamicResource Brush.Text.Muted}"
                            Visibility="{Binding HasParent, Converter={StaticResource BoolToVisibility}}" />
                 <TextBlock Text="{Binding FlagsText}" Margin="6,0,0,0" Foreground="{DynamicResource Brush.Text.Muted}" />

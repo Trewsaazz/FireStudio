@@ -50,6 +50,8 @@ start at step 4.
 - Take every colour, font and size from `Theming/` through `DynamicResource` (`Brush.*`, `Font.*`,
   `FontSize.*`, `Text.*` styles). Missing a colour? Add it to both palettes, by its role, not its
   look. Windows use `Style="{DynamicResource Window.Base}"`. `ThemeRulesTests` catch literals.
+- Icons: `<theming:Icon Glyph="{DynamicResource Icon.Name}" />`. A new one is a Lucide SVG copied to
+  `third_party/lucide/icons` plus `./eng/generate-icons.ps1` (see `third_party/lucide/README.md`).
 - Need a dialog or confirmation? Add it to `IDialogService` (and `FakeDialogService`).
 
 ## 5. Tests

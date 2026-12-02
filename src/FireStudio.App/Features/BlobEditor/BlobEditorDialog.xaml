@@ -6,6 +6,7 @@
         xmlns:local="clr-namespace:FireStudio.App.Features.BlobEditor"
         xmlns:connect="clr-namespace:FireStudio.App.Features.Connect"
         xmlns:res="clr-namespace:FireStudio.App.Resources"
+        xmlns:theming="clr-namespace:FireStudio.App.Theming"
         xmlns:sys="clr-namespace:System;assembly=System.Runtime"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance local:BlobEditorViewModel}"
@@ -44,10 +45,10 @@
 
         <!-- Buttons -->
         <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" LastChildFill="False">
-            <Button DockPanel.Dock="Left" Content="{x:Static res:Strings.Blob_Load}" Command="{Binding LoadFromFileCommand}"
+            <Button DockPanel.Dock="Left" theming:ButtonIcon.Glyph="{DynamicResource Icon.Upload}" Content="{x:Static res:Strings.Blob_Load}" Command="{Binding LoadFromFileCommand}"
                     Visibility="{Binding IsEditable, Converter={StaticResource BoolToVisibility}}" />
-            <Button DockPanel.Dock="Left" Margin="6,0,0,0" Content="{x:Static res:Strings.Blob_Save}" Command="{Binding SaveToFileCommand}" />
-            <Button DockPanel.Dock="Left" Margin="6,0,0,0" Content="{x:Static res:Strings.Blob_SetNull}" Command="{Binding SetNullCommand}"
+            <Button DockPanel.Dock="Left" Margin="6,0,0,0" theming:ButtonIcon.Glyph="{DynamicResource Icon.Download}" Content="{x:Static res:Strings.Blob_Save}" Command="{Binding SaveToFileCommand}" />
+            <Button DockPanel.Dock="Left" Margin="6,0,0,0" theming:ButtonIcon.Glyph="{DynamicResource Icon.X}" Content="{x:Static res:Strings.Blob_SetNull}" Command="{Binding SetNullCommand}"
                     Visibility="{Binding IsEditable, Converter={StaticResource BoolToVisibility}}" />
 
             <Button DockPanel.Dock="Right" Margin="6,0,0,0" IsCancel="True"
@@ -65,7 +66,7 @@
                      IsReadOnly="{Binding IsReadOnly}"
                      AcceptsReturn="True" AcceptsTab="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                     FontFamily="{DynamicResource Font.Code}" Padding="4" />
+                     Style="{DynamicResource TextBox.Code}" Padding="4" />
 
             <!-- Binary values: image preview (if it is one) and hex dump -->
             <TabControl x:Name="BinaryTabs" Visibility="{Binding IsBinary, Converter={StaticResource BoolToVisibility}}">
@@ -81,7 +82,7 @@
                         <TextBlock DockPanel.Dock="Bottom" Margin="4" Style="{DynamicResource Text.Muted}" Text="{Binding HexDumpNote}"
                                    Visibility="{Binding HexDumpNote, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
                         <TextBox Text="{Binding HexDump, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" VerticalContentAlignment="Top"
-                                 FontFamily="{DynamicResource Font.Code}" Padding="4"
+                                 Style="{DynamicResource TextBox.Code}" Padding="4"
                                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" />
                     </DockPanel>
                 </TabItem>
