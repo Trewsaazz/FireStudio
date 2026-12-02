@@ -18,6 +18,10 @@ public partial class TableDataView : UserControl
     {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
+
+        // Row numbers. Rows are only ever appended (new rows, more pages) or all reloaded, so a
+        // row keeps its number while shown; recycled rows get theirs again here.
+        Grid.LoadingRow += (_, e) => e.Row.Header = (e.Row.GetIndex() + 1).ToString("N0", CultureInfo.CurrentCulture);
     }
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -35,13 +39,13 @@ public partial class TableDataView : UserControl
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(TableDataViewModel.Columns) or nameof(TableDataViewModel.IsEditable))
+        if (e.PropertyName is nameof(TableDataViewModel.Columns) or nameof(TableDataViewModel.IsEditable) or nameof(TableDataViewModel.PrimaryKey) or nameof(TableDataViewModel.ForeignKeyColumns))
             BuildColumns();
         else if (e.PropertyName is nameof(TableDataViewModel.SortColumn) or nameof(TableDataViewModel.SortDescending))
             ShowSortGlyph();
     }
 
-    // One text column per result column, bound by position through TableRow's indexer. Editable
+    // One ValueColumn per result column, bound by position through TableRow's indexer. Editable
     // columns parse what is typed back into the column's type; a bad value marks the cell invalid.
     private void BuildColumns()
     {
@@ -50,25 +54,16 @@ public partial class TableDataView : UserControl
             return;
 
         Grid.IsReadOnly = !_viewModel.IsEditable;
+        var cellEditor = TryFindResource("TextBox.Cell") as Style;
 
         for (var i = 0; i < _viewModel.Columns.Count; i++)
         {
             var column = _viewModel.Columns[i];
-            var path = $"[{i}]";
-            var editable = _viewModel.IsColumnEditable(i);
-
-            Grid.Columns.Add(new DataGridTextColumn
+            Grid.Columns.Add(new ValueColumn(i, column.Kind, _viewModel.IsColumnEditable(i))
             {
-                Header = new TextBlock { Text = column.Name, ToolTip = ColumnToolTip(column) },
+                Header = ColumnHeader.Create(column, _viewModel.PrimaryKey.Contains(column.Name), _viewModel.ForeignKeyColumns.Contains(column.Name)),
                 SortMemberPath = column.Name,
-                IsReadOnly = !editable,
-                Binding = new Binding(path)
-                {
-                    Converter = new CellConverter(column.Kind),
-                    Mode = editable ? BindingMode.TwoWay : BindingMode.OneWay,
-                    ValidatesOnExceptions = true,
-                },
-                ElementStyle = CellStyle(path, IsNumeric(column.Kind)),
+                EditingElementStyle = cellEditor,
             });
         }
 
@@ -202,40 +197,5 @@ public partial class TableDataView : UserControl
             .OfType<TableRow>().Distinct().ToList();
         if (_viewModel.DeleteRowsCommand.CanExecute(rows))
             _viewModel.DeleteRowsCommand.Execute(rows);
-    }
-
-    private static string ColumnToolTip(ResultColumn column) =>
-        column.IsNullable ? column.TypeName : $"{column.TypeName} NOT NULL";
-
-    private static bool IsNumeric(ResultColumnKind kind) =>
-        kind is ResultColumnKind.Integer or ResultColumnKind.Decimal or ResultColumnKind.Float;
-
-    // Numbers right-aligned; NULL shown grey and italic.
-    private static Style CellStyle(string path, bool numeric)
-    {
-        var style = new Style(typeof(TextBlock));
-        style.Setters.Add(new Setter(TextBlock.PaddingProperty, new Thickness(4, 0, 4, 0)));
-        if (numeric)
-            style.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Right));
-
-        var isNull = new DataTrigger { Binding = new Binding(path), Value = null };
-        isNull.Setters.Add(new Setter(TextBlock.ForegroundProperty, new DynamicResourceExtension("Brush.Text.Muted")));
-        isNull.Setters.Add(new Setter(TextBlock.FontStyleProperty, FontStyles.Italic));
-        style.Triggers.Add(isNull);
-        return style;
-    }
-
-    // Shows values as ValueFormatter does and parses edits back with ValueParser. Leaving the
-    // "<null>" placeholder untouched keeps NULL; ValueParser also reads an emptied cell as NULL.
-    private sealed class CellConverter(ResultColumnKind kind) : IValueConverter
-    {
-        public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-            ValueFormatter.Format(value);
-
-        public object? ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
-        {
-            var text = value as string ?? string.Empty;
-            return text == ValueFormatter.NullText ? null : ValueParser.Parse(text, kind);
-        }
     }
 }

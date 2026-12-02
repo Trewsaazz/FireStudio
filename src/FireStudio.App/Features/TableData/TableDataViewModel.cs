@@ -20,7 +20,7 @@ public sealed partial class TableDataViewModel : DocumentViewModel
     public const int PageSize = 200;
 
     private readonly IDialogService _dialogs;
-    private bool _primaryKeyLoaded;
+    private bool _keysLoaded;
 
     public TableDataViewModel(ActiveConnection connection, string databaseName, string table, IDialogService dialogs)
         : base(ContentIdFor(connection, table), $"{table} ({databaseName})")
@@ -45,6 +45,10 @@ public sealed partial class TableDataViewModel : DocumentViewModel
     // The table's primary key columns; empty for views and tables without one.
     [ObservableProperty]
     public partial IReadOnlyList<string> PrimaryKey { get; private set; } = [];
+
+    // The table's columns that take part in a foreign key; shown with a link icon.
+    [ObservableProperty]
+    public partial IReadOnlyList<string> ForeignKeyColumns { get; private set; } = [];
 
     // Whether rows can be edited: only when each one can be targeted through its primary key.
     [ObservableProperty]
@@ -243,10 +247,11 @@ public sealed partial class TableDataViewModel : DocumentViewModel
         ErrorMessage = null;
         try
         {
-            if (!_primaryKeyLoaded)
+            if (!_keysLoaded)
             {
+                ForeignKeyColumns = await Connection.Session.GetForeignKeyColumnsAsync(Table);
                 PrimaryKey = await Connection.Session.GetPrimaryKeyColumnsAsync(Table);
-                _primaryKeyLoaded = true;
+                _keysLoaded = true;
             }
 
             var skip = reset ? 0 : Rows.Count(r => !r.IsNew);

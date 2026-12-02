@@ -72,6 +72,12 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
     public Task<IReadOnlyList<string>> GetPrimaryKeyColumnsAsync(string table, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<string>>(PrimaryKeys.TryGetValue(table, out var columns) ? columns : []);
 
+    // Foreign key columns served by GetForeignKeyColumnsAsync, per table. Tables not listed report none.
+    public Dictionary<string, List<string>> ForeignKeys { get; } = [];
+
+    public Task<IReadOnlyList<string>> GetForeignKeyColumnsAsync(string table, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<string>>(ForeignKeys.TryGetValue(table, out var columns) ? columns : []);
+
     // Definitions served by the Describe*Async methods, by object name. Unknown names fail like
     // the core does, with a CoreException.
     public Dictionary<string, object> Definitions { get; } = [];

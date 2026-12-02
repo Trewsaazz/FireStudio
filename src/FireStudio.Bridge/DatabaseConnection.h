@@ -109,6 +109,9 @@ public:
     // Column names of a table's (or view's) primary key, in key order; empty if it has none.
     System::Collections::Generic::IReadOnlyList<System::String^>^ GetPrimaryKeyColumns(System::String^ table);
 
+    // Column names of a table that are in any of its foreign keys, each once; empty if it has none.
+    System::Collections::Generic::IReadOnlyList<System::String^>^ GetForeignKeyColumns(System::String^ table);
+
     // Each reads one object's definition; throws CoreException if there is no such object.
     TableDefinition^ DescribeTable(System::String^ name);
     ViewDefinition^ DescribeView(System::String^ name);

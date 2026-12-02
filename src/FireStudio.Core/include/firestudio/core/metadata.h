@@ -54,4 +54,9 @@ struct DatabaseObject
 // failure.
 [[nodiscard]] std::vector<std::string> get_primary_key_columns(Connection& connection, std::string_view table);
 
+// Column names of a table that take part in any of its foreign keys, each once, in the order of
+// the constraints' names and the columns' positions in them. Empty if it has none. Throws
+// Error(Database) on failure.
+[[nodiscard]] std::vector<std::string> get_foreign_key_columns(Connection& connection, std::string_view table);
+
 } // namespace firestudio::core

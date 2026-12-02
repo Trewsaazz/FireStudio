@@ -83,7 +83,6 @@
                   EnableColumnVirtualization="True"
                   VirtualizingPanel.VirtualizationMode="Recycling"
                   HeadersVisibility="All"
-                  GridLinesVisibility="Vertical"
                   SelectionUnit="CellOrRowHeader"
                   ClipboardCopyMode="IncludeHeader"
                   Sorting="OnSorting"
@@ -95,19 +94,19 @@
                     <MenuItem Header="{x:Static res:Strings.TableData_EditValue}" InputGestureText="Ctrl+Enter" Click="OnEditValueClick" />
                 </ContextMenu>
             </DataGrid.ContextMenu>
-            <!-- Staged state: yellow edited, green new, struck-through red deleted (later triggers win). -->
+            <!-- Staged edits: the theme shows each GridRow.State (later triggers win: a new or deleted
+                 row is also dirty). Deleted values are struck through by the cell style in code. -->
             <DataGrid.RowStyle>
                 <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding IsDirty}" Value="True">
-                            <Setter Property="Background" Value="{DynamicResource Brush.Row.Modified}" />
+                            <Setter Property="theming:GridRow.State" Value="Modified" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding IsNew}" Value="True">
-                            <Setter Property="Background" Value="{DynamicResource Brush.Row.Added}" />
+                            <Setter Property="theming:GridRow.State" Value="Added" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding IsDeleted}" Value="True">
-                            <Setter Property="Background" Value="{DynamicResource Brush.Row.Deleted}" />
-                            <Setter Property="Foreground" Value="{DynamicResource Brush.Row.DeletedText}" />
+                            <Setter Property="theming:GridRow.State" Value="Deleted" />
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>

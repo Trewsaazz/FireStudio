@@ -2,6 +2,7 @@
 
 #include <firestudio/core/connection.h>
 
+#include <algorithm>
 #include <string>
 
 namespace firestudio::core {
@@ -164,6 +165,28 @@ std::vector<std::string> get_primary_key_columns(Connection& connection, std::st
     columns.reserve(result.rows.size());
     for (const auto& row : result.rows)
         columns.push_back(text_of(row[0]));
+    return columns;
+}
+
+std::vector<std::string> get_foreign_key_columns(Connection& connection, std::string_view table)
+{
+    constexpr auto sql = R"(
+        select seg.rdb$field_name
+        from rdb$relation_constraints con
+        join rdb$index_segments seg on seg.rdb$index_name = con.rdb$index_name
+        where con.rdb$relation_name = ? and con.rdb$constraint_type = 'FOREIGN KEY'
+        order by con.rdb$constraint_name, seg.rdb$field_position)";
+
+    const auto result = connection.execute(sql, {std::string(table)});
+
+    // A column can be in several foreign keys; list it once, where it first appears.
+    std::vector<std::string> columns;
+    for (const auto& row : result.rows)
+    {
+        auto column = text_of(row[0]);
+        if (std::find(columns.begin(), columns.end(), column) == columns.end())
+            columns.push_back(std::move(column));
+    }
     return columns;
 }
 

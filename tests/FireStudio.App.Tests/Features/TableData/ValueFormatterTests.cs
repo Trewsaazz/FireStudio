@@ -1,3 +1,4 @@
+using System.Globalization;
 using FireStudio.App.Features.TableData;
 
 namespace FireStudio.App.Tests.Features.TableData;
@@ -19,6 +20,28 @@ public class ValueFormatterTests
         { new DateTime(2026, 9, 23, 13, 45, 30), "2026-09-23 13:45:30" },
         { new byte[] { 0xCA, 0xFE }, "0xCAFE" },
     };
+
+    [Theory]
+    [InlineData(0L, "0 B")]
+    [InlineData(900L, "900 B")]
+    [InlineData(1023L, "1023 B")]
+    [InlineData(1024L, "1 KB")]
+    [InlineData(12_288L, "12 KB")]
+    [InlineData(3_565_158L, "3.4 MB")]
+    [InlineData(5L * 1024 * 1024 * 1024, "5 GB")]
+    public void FormatSize_ReadsLikePeopleWriteIt(long bytes, string expected)
+    {
+        Assert.Equal(expected, ValueFormatter.FormatSize(bytes, CultureInfo.InvariantCulture));
+    }
+
+    [Theory]
+    [InlineData("one line", "one line")]
+    [InlineData("first\nsecond", "first\u23CEsecond")]
+    [InlineData("first\r\nsecond", "first \u23CE second")]
+    public void SingleLine_MarksLineBreaks(string text, string expected)
+    {
+        Assert.Equal(expected, ValueFormatter.SingleLine(text));
+    }
 
     [Theory]
     [MemberData(nameof(Values))]

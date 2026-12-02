@@ -372,4 +372,22 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Window_Close" xml:space="preserve">
     <value>Close</value>
   </data>
+  <data name="TableData_Null" xml:space="preserve">
+    <value>NULL</value>
+    <comment>Shown in a grid cell whose value is SQL NULL. Usually kept as is.</comment>
+  </data>
+  <data name="TableData_BlobChip" xml:space="preserve">
+    <value>BLOB · {0}</value>
+    <comment>A binary value in a grid cell. {0} = its size, e.g. "12 KB"</comment>
+  </data>
+  <data name="TableData_PrimaryKey" xml:space="preserve">
+    <value>Primary key</value>
+  </data>
+  <data name="TableData_ColumnToolTipKey" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>Tooltip of a key column header. {0} = its type, e.g. "INTEGER NOT NULL", {1} = the kind of key</comment>
+  </data>
+  <data name="TableData_ForeignKey" xml:space="preserve">
+    <value>Foreign key</value>
+  </data>
 </root>

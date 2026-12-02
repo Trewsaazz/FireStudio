@@ -43,7 +43,7 @@ FireStudio.Core/
 ├── include/firestudio/core/            Public API: the only headers the bridge may include
 │   ├── connection.h                ConnectionParameters, Connection, Transaction, DatabaseInfo
 │   ├── query.h                     Value, ColumnKind, Column, QueryResult, QueryOptions, Parameters
-│   ├── metadata.h                  ObjectType, DatabaseObject, list_objects, get_primary_key_columns
+│   ├── metadata.h                  ObjectType, DatabaseObject, list_objects, get_primary/foreign_key_columns
 │   ├── runtime.h                   initialize()
 │   ├── error.h                     Error, ErrorKind
 │   ├── log.h                       LogLevel, set_log_sink, log

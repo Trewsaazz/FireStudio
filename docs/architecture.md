@@ -44,7 +44,7 @@ Static library in `src/FireStudio.Core`. Public API in `include/firestudio/core/
 | `runtime.h` | `initialize()`: loads `fbclient.dll` once at startup |
 | `connection.h` | `Connection` (attach, create, `info()`, `execute()`), `Transaction` (multi-statement) |
 | `query.h` | `Value` (a `std::variant` of every value kind), `Column`, `QueryResult`, `Parameters` |
-| `metadata.h` | `list_objects()` for the explorer, `get_primary_key_columns()` |
+| `metadata.h` | `list_objects()` for the explorer, `get_primary_key_columns()`, `get_foreign_key_columns()` |
 | `error.h` | `Error` with an `ErrorKind`: the only exception type the core throws |
 | `log.h` | `set_log_sink()` / `log()`: routes log messages to the host |
 | `version.h` | `version()` |
@@ -80,7 +80,7 @@ the `FireStudio.Bridge` namespace.
 | Managed type | Wraps / mirrors |
 | ------------ | --------------- |
 | `CoreRuntime` | `initialize()` plus the log sink (`CoreLogHandler` delegate) |
-| `DatabaseConnection` | `Connection` (Open, Create, GetDetails, Execute, ListObjects, BeginTransaction, GetPrimaryKeyColumns) |
+| `DatabaseConnection` | `Connection` (Open, Create, GetDetails, Execute, ListObjects, BeginTransaction, GetPrimaryKeyColumns, GetForeignKeyColumns) |
 | `DatabaseTransaction` | `Transaction` |
 | `ConnectionSettings`, `DatabaseDetails`, `DatabaseObjectInfo` | the matching core structs |
 | `QueryResultData`, `ResultColumn`, `ResultColumnKind` | `QueryResult`, `Column`, `ColumnKind` |
@@ -161,7 +161,7 @@ ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDat
 
 - **`IDatabaseSession`** is the app's view of one open database: `ExecuteAsync` (parameters are
   `string`, `byte[]` or `null`),
-  `ListObjectsAsync`, `GetPrimaryKeyColumnsAsync`, `BeginTransactionAsync`. The real
+  `ListObjectsAsync`, `GetPrimaryKeyColumnsAsync`, `GetForeignKeyColumnsAsync`, `BeginTransactionAsync`. The real
   implementation (`FirebirdConnector.Session`) wraps a `DatabaseConnection` and runs every call
   with `Task.Run`, so **the UI thread never blocks on the database**. Tests use `FakeSession`.
 - **`ConnectionManager`** owns every open session (several databases can be open at once) and

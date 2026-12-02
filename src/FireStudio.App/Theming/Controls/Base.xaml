@@ -38,15 +38,6 @@
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
     </Style>
 
-    <!-- Data grid (fully restyled by the data grid item of the roadmap). -->
-    <Style TargetType="DataGrid">
-        <Setter Property="FontFamily" Value="{DynamicResource Font.UI}" />
-        <Setter Property="FontSize" Value="{DynamicResource FontSize.Grid}" />
-        <Setter Property="VerticalGridLinesBrush" Value="{DynamicResource Brush.Grid.Line}" />
-        <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource Brush.Grid.Line}" />
-        <Setter Property="AlternatingRowBackground" Value="{DynamicResource Brush.Grid.RowAlternate}" />
-    </Style>
-
     <!-- Text -->
     <Style x:Key="Text.Display" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{DynamicResource Font.Display}" />

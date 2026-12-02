@@ -42,7 +42,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 - [ ] Visual editors for creating/altering objects without hand-writing DDL: tables, fields, views, indices, domains, exceptions, generators
 - [ ] Dependencies viewer — what references a given object, and what it depends on
 - [ ] Database properties viewer (ODS version, character set, size, etc.)
-- [ ] Check by hand: connecting from a recent (not saved) connection through the Connect dialog did not show the database in the explorer when the app was driven with UI Automation (same on `main`); confirm with a real click and fix if it reproduces
+- [ ] Fix: connecting through the Connect dialog never returns the connection — `Connected` is raised while `IsBusy` is still true, so the dialog cancels its own close and the session is left open (reproduced in a test; `fix/connect-dialog`)
 
 ## Design system & redesign
 
@@ -90,9 +90,16 @@ New screens get the later polish for free: the theme rule tests make them use th
   - [x] Scrollbars
   - [x] Tabs, tree, list, progress bar and status bar
   - [x] Keyboard focus ring
+- [ ] Empty strings in the data grid: an emptied cell means NULL when editing, so entering and leaving a cell that holds '' without typing may turn it into NULL; check, and give NULL its own gesture (e.g. Ctrl+0) so an empty cell can mean ''
 - [ ] Placeholder text in empty inputs (an attached property; WPF has none), when a screen first needs one
 - [ ] Editable dropdown (only the non-editable one is styled), when a screen first needs one
-- [ ] Data grid restyle — row height, horizontal lines, header with type and key icons, row numbers, NULL and BLOB chips, selection, staged-edit marks and icons
+- [x] Data grid restyle (`feature/data-grid`, docs/theme.md section 10)
+  - [x] Grid templates in the theme: 28 px rows with a subtle bottom line and no zebra, quiet header with resize lines only in it, thin scrollbars, selection on Surface.Selection, current cell with a 2 px accent border
+  - [x] Row numbers (44 px column, tabular figures) and staged edits: a very subtle background, a 3 px side mark and an icon in the row number column (pencil, plus, minus); deleted rows struck through
+  - [x] Values: "NULL" as small muted text (an empty string stays empty), BLOBs as a "BLOB · 12 KB" chip, tabular figures, the theme's cell editor
+  - [x] Column headers: data type icon, key icon on primary key columns, full type in the tooltip
+  - [x] Foreign key columns through the layers (core → bridge → session), shown with a link icon in the header
+  - [x] A render test of the real grid in both themes, with NULLs, BLOBs and every staged-edit state
 
 ### Shell
 
@@ -113,7 +120,7 @@ New screens get the later polish for free: the theme rule tests make them use th
 
 - [ ] Welcome page redesign — hero, glow, saved connections as cards, recent databases, shortcuts
 - [ ] Connect and blob editor dialogs on the new components
-- [ ] Merlot as the default theme — once the control templates, the data grid restyle and the island docking are done (until then the dark palette would sit on light, unstyled controls)
+- [x] Merlot as the default theme — once the control templates, the data grid restyle and the island docking are done (until then the dark palette would sit on light, unstyled controls); the last step of `feature/data-grid`
 - [ ] Settings store and Preferences — theme (Merlot / Linen / Follow Windows), ligatures, zebra rows, folded menu
 - [ ] Connection colours and the "Production" flag (warning chip, confirmation before Commit)
 - [x] FireStudio as the only name — solution, projects, namespaces, executable, strings and data folders (saved connections move from the old folder on first start)

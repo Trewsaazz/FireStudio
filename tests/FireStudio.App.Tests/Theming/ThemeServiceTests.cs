@@ -38,14 +38,15 @@ public class ThemeServiceTests
     });
 
     [Fact]
-    public void Constructor_AddsLinenWhenThereIsNoPalette() => Sta.Run(() =>
+    public void Constructor_AddsTheDefaultPaletteWhenThereIsNone() => Sta.Run(() =>
     {
         var resources = new ResourceDictionary();
 
         var themes = new ThemeService(resources);
 
-        Assert.Equal(AppTheme.Linen, themes.Current);
-        Assert.Equal(Color.FromRgb(0xEC, 0xE8, 0xE5), ColorOf(resources["Brush.Surface.Window"]));
+        Assert.Equal(AppTheme.Merlot, ThemeService.Default);
+        Assert.Equal(AppTheme.Merlot, themes.Current);
+        Assert.Equal(Color.FromRgb(0x12, 0x10, 0x13), ColorOf(resources["Brush.Surface.Window"]));
     });
 
     [Fact]
@@ -56,12 +57,12 @@ public class ThemeServiceTests
         var changes = 0;
         themes.Changed += (_, _) => changes++;
 
-        themes.Apply(AppTheme.Merlot);
+        themes.Apply(AppTheme.Linen);
 
-        Assert.Equal(AppTheme.Merlot, themes.Current);
+        Assert.Equal(AppTheme.Linen, themes.Current);
         Assert.Equal(1, changes);
         Assert.Single(resources.MergedDictionaries);
-        Assert.Equal(Color.FromRgb(0x12, 0x10, 0x13), ColorOf(resources["Brush.Surface.Window"]));
+        Assert.Equal(Color.FromRgb(0xEC, 0xE8, 0xE5), ColorOf(resources["Brush.Surface.Window"]));
     });
 
     [Fact]
@@ -71,7 +72,7 @@ public class ThemeServiceTests
         var changes = 0;
         themes.Changed += (_, _) => changes++;
 
-        themes.Apply(AppTheme.Linen);
+        themes.Apply(ThemeService.Default);
 
         Assert.Equal(0, changes);
     });
@@ -85,7 +86,7 @@ public class ThemeServiceTests
         border.SetResourceReference(Border.BackgroundProperty, "Brush.Surface.Window");
         var before = ColorOf(border.Background);
 
-        themes.Apply(AppTheme.Merlot);
+        themes.Apply(AppTheme.Linen);
 
         Assert.NotEqual(before, ColorOf(border.Background));
         Assert.Equal(ColorOf(resources["Brush.Surface.Window"]), ColorOf(border.Background));
@@ -96,11 +97,11 @@ public class ThemeServiceTests
     {
         var resources = new ResourceDictionary();
         var themes = new ThemeService(resources);
-        var linenDock = themes.DockTheme;
+        var merlotDock = themes.DockTheme;
 
-        themes.Apply(AppTheme.Merlot);
+        themes.Apply(AppTheme.Linen);
 
-        Assert.NotSame(linenDock, themes.DockTheme);
+        Assert.NotSame(merlotDock, themes.DockTheme);
         Assert.Same(resources["Brush.Dock.Background"], themes.DockTheme.ThemeResourceDictionary[ResourceKeys.Background]);
         Assert.Same(resources["Brush.Accent"], themes.DockTheme.ThemeResourceDictionary[ResourceKeys.ControlAccentBrushKey]);
     });

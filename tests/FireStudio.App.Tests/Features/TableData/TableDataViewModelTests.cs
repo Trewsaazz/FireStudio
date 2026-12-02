@@ -169,6 +169,19 @@ public class TableDataViewModelTests
     }
 
     [Fact]
+    public async Task Load_ReadsTheForeignKeyColumnsOnce()
+    {
+        ServeCustomers();
+        _session.ForeignKeys["CUSTOMERS"] = ["COUNTRY"];
+
+        await _table.LoadAsync();
+        _session.ForeignKeys["CUSTOMERS"] = [];
+        await _table.RefreshCommand.ExecuteAsync(null);
+
+        Assert.Equal(["COUNTRY"], _table.ForeignKeyColumns);
+    }
+
+    [Fact]
     public async Task EditingACell_StagesAChange_AndBlocksReloading()
     {
         ServeCustomers();
