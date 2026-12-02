@@ -39,7 +39,7 @@ public partial class TableDataView : UserControl
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(TableDataViewModel.Columns) or nameof(TableDataViewModel.IsEditable))
+        if (e.PropertyName is nameof(TableDataViewModel.Columns) or nameof(TableDataViewModel.IsEditable) or nameof(TableDataViewModel.PrimaryKey))
             BuildColumns();
         else if (e.PropertyName is nameof(TableDataViewModel.SortColumn) or nameof(TableDataViewModel.SortDescending))
             ShowSortGlyph();
@@ -61,7 +61,7 @@ public partial class TableDataView : UserControl
             var column = _viewModel.Columns[i];
             Grid.Columns.Add(new ValueColumn(i, column.Kind, _viewModel.IsColumnEditable(i))
             {
-                Header = new TextBlock { Text = column.Name, ToolTip = ColumnToolTip(column) },
+                Header = ColumnHeader.Create(column, _viewModel.PrimaryKey.Contains(column.Name)),
                 SortMemberPath = column.Name,
                 EditingElementStyle = cellEditor,
             });
@@ -198,7 +198,4 @@ public partial class TableDataView : UserControl
         if (_viewModel.DeleteRowsCommand.CanExecute(rows))
             _viewModel.DeleteRowsCommand.Execute(rows);
     }
-
-    private static string ColumnToolTip(ResultColumn column) =>
-        column.IsNullable ? column.TypeName : $"{column.TypeName} NOT NULL";
 }

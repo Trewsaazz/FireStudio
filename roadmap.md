@@ -97,7 +97,7 @@ New screens get the later polish for free: the theme rule tests make them use th
   - [x] Grid templates in the theme: 28 px rows with a subtle bottom line and no zebra, quiet header with resize lines only in it, thin scrollbars, selection on Surface.Selection, current cell with a 2 px accent border
   - [x] Row numbers (44 px column, tabular figures) and staged edits: a very subtle background, a 3 px side mark and an icon in the row number column (pencil, plus, minus); deleted rows struck through
   - [x] Values: "NULL" as small muted text (an empty string stays empty), BLOBs as a "BLOB · 12 KB" chip, tabular figures, the theme's cell editor
-  - [ ] Column headers: data type icon, key icon on primary key columns, full type in the tooltip
+  - [x] Column headers: data type icon, key icon on primary key columns, full type in the tooltip
   - [ ] Foreign key columns through the layers (core → bridge → session), shown with a link icon in the header
   - [x] A render test of the real grid in both themes, with NULLs, BLOBs and every staged-edit state
 
