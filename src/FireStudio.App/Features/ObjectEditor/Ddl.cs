@@ -1,0 +1,36 @@
+using System.Text.RegularExpressions;
+using FireStudio.App.Features.TableData;
+
+namespace FireStudio.App.Features.ObjectEditor;
+
+// Pieces of DDL text that the object editors build their statements from.
+public static partial class Ddl
+{
+    // An identifier exactly as stored, quoted so mixed case and reserved words survive.
+    public static string Quote(string identifier) => TableQuery.Quote(identifier);
+
+    // A string literal: 'it''s'.
+    public static string Literal(string text) => "'" + text.Replace("'", "''", StringComparison.Ordinal) + "'";
+
+    // The name Firebird would store for what the user typed: a plain identifier (letters, digits,
+    // _ and $, starting with a letter) is upper-cased, as it would be unquoted; a "quoted" one keeps
+    // its case and loses the quotes; anything else is kept as typed (and quoted when written).
+    public static string StoredName(string typed)
+    {
+        var name = typed.Trim();
+        if (name.Length >= 2 && name[0] == '"' && name[^1] == '"')
+            return name[1..^1].Replace("\"\"", "\"", StringComparison.Ordinal);
+        return PlainIdentifier().IsMatch(name) ? name.ToUpperInvariant() : name;
+    }
+
+    // COMMENT ON for an object's description; an empty description removes it.
+    public static string Comment(string objectKind, string name, string description) =>
+        $"comment on {objectKind} {Quote(name)} is {(string.IsNullOrWhiteSpace(description) ? "null" : Literal(description))}";
+
+    // The statements as one script, each ending with ";", for the preview.
+    public static string Script(IEnumerable<string> statements) =>
+        string.Join(Environment.NewLine + Environment.NewLine, statements.Select(statement => statement + ";"));
+
+    [GeneratedRegex("^[A-Za-z][A-Za-z0-9_$]*$")]
+    private static partial Regex PlainIdentifier();
+}

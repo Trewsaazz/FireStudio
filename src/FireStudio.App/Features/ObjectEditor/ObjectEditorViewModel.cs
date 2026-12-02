@@ -1,0 +1,186 @@
+using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using FireStudio.App.Connections;
+using FireStudio.App.Resources;
+using FireStudio.App.Shell;
+using FireStudio.Bridge;
+
+namespace FireStudio.App.Features.ObjectEditor;
+
+// A document that edits one database object, or creates a new one. Subclasses hold the form and
+// turn it into DDL; this class loads the object, shows the DDL the form would run, applies it in
+// one transaction and reverts the form.
+public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDatabaseDocument
+{
+    private string? _lastApplied;
+
+    protected ObjectEditorViewModel(ActiveConnection connection, string databaseName, DatabaseObjectType type, string? name)
+        : base(ContentIdFor(connection, type, name), TitleFor(databaseName, type, name))
+    {
+        Connection = connection;
+        DatabaseName = databaseName;
+        Type = type;
+        Name = name;
+    }
+
+    public ActiveConnection Connection { get; }
+
+    public string DatabaseName { get; }
+
+    public DatabaseObjectType Type { get; }
+
+    // The object's stored name; null until a new object has been created.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsNew), nameof(HeaderName))]
+    public partial string? Name { get; private set; }
+
+    public bool IsNew => Name is null;
+
+    // The header above the form: the object's name, or "New generator".
+    public string HeaderName => Name ?? string.Format(CultureInfo.CurrentCulture, Strings.Editor_NewHeader, KindName(Type));
+
+    // The line above the header: "Generator · employee.fdb".
+    public string Caption => string.Format(CultureInfo.CurrentCulture, Strings.Editor_Caption,
+        CultureInfo.CurrentCulture.TextInfo.ToTitleCase(KindName(Type)), DatabaseName);
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ApplyCommand), nameof(RevertCommand))]
+    public partial bool IsBusy { get; private set; }
+
+    [ObservableProperty]
+    public partial string? ErrorMessage { get; private set; }
+
+    // What the last Apply did, shown until the form changes again.
+    [ObservableProperty]
+    public partial string? StatusText { get; private set; }
+
+    // Whether Apply has something to run: the form differs from the object (or the object is new).
+    public bool HasChanges => BuildStatements().Count > 0;
+
+    // The DDL Apply would run, as a script for the preview; a note when there is nothing to run.
+    public string Script => HasChanges ? Ddl.Script(BuildStatements()) : Strings.Editor_NoChanges;
+
+    // Raised after Apply succeeded, so the explorer can show the new or changed object.
+    public event EventHandler? Applied;
+
+    public static string ContentIdFor(ActiveConnection connection, DatabaseObjectType type, string? name) =>
+        name is null
+            ? $"editor:{connection.Id}:{type}:new:{Guid.NewGuid():N}"
+            : $"editor:{connection.Id}:{type}:{name}";
+
+    // The noun for an object type, as used in titles and menus ("generator", "table").
+    public static string KindName(DatabaseObjectType type) => type switch
+    {
+        DatabaseObjectType.Table => Strings.ObjectKind_Table,
+        DatabaseObjectType.View => Strings.ObjectKind_View,
+        DatabaseObjectType.Index => Strings.ObjectKind_Index,
+        DatabaseObjectType.Domain => Strings.ObjectKind_Domain,
+        DatabaseObjectType.Exception => Strings.ObjectKind_Exception,
+        DatabaseObjectType.Generator => Strings.ObjectKind_Generator,
+        _ => type.ToString().ToLowerInvariant(),
+    };
+
+    private static string TitleFor(string databaseName, DatabaseObjectType type, string? name) =>
+        name is null
+            ? string.Format(CultureInfo.CurrentCulture, Strings.Editor_NewTitle, KindName(type), databaseName)
+            : $"{name} ({databaseName})";
+
+    // Reads the object into the form; a new object starts from its defaults.
+    public async Task LoadAsync()
+    {
+        if (Name is not { } name)
+        {
+            ResetForNew();
+            FormChanged();
+            return;
+        }
+
+        IsBusy = true;
+        ErrorMessage = null;
+        try
+        {
+            await LoadAsync(Connection.Session, name);
+        }
+        catch (CoreException ex)
+        {
+            ErrorMessage = ex.Message;
+        }
+        finally
+        {
+            IsBusy = false;
+            FormChanged();
+        }
+    }
+
+    // Fills the form from the database, recording what it holds so changes can be told apart.
+    protected abstract Task LoadAsync(IDatabaseSession session, string name);
+
+    // Puts a new object's form back to its starting values.
+    protected abstract void ResetForNew();
+
+    // The DDL that makes the database match the form, in order; empty when nothing would change.
+    protected abstract IReadOnlyList<string> BuildStatements();
+
+    // The stored name of a new object, as typed in the form.
+    protected abstract string NewObjectName { get; }
+
+    // For subclasses: call when a form field changes, so the preview and commands follow.
+    protected void FormChanged()
+    {
+        OnPropertyChanged(nameof(HasChanges));
+        OnPropertyChanged(nameof(Script));
+        ApplyCommand.NotifyCanExecuteChanged();
+        RevertCommand.NotifyCanExecuteChanged();
+        if (_lastApplied is not null && HasChanges)
+            StatusText = _lastApplied = null;
+    }
+
+    private bool CanApply() => !IsBusy && HasChanges;
+
+    // Runs the DDL in one transaction: all of it or none. Then reloads the object from the database,
+    // so the form shows what was stored.
+    [RelayCommand(CanExecute = nameof(CanApply))]
+    private async Task ApplyAsync()
+    {
+        var statements = BuildStatements();
+        var name = Name ?? NewObjectName;
+        IsBusy = true;
+        ErrorMessage = null;
+        try
+        {
+            using var transaction = await Connection.Session.BeginTransactionAsync();
+            foreach (var statement in statements)
+                await transaction.ExecuteAsync(statement);
+            await transaction.CommitAsync();
+        }
+        catch (CoreException ex)
+        {
+            ErrorMessage = ex.Message;
+            IsBusy = false;
+            FormChanged();
+            return;
+        }
+
+        if (Name is null)
+        {
+            Name = name;
+            Title = $"{name} ({DatabaseName})";
+        }
+
+        IsBusy = false;
+        await LoadAsync();
+        StatusText = _lastApplied = string.Format(CultureInfo.CurrentCulture, Strings.Editor_Applied, statements.Count);
+        Applied?.Invoke(this, EventArgs.Empty);
+    }
+
+    private bool CanRevert() => !IsBusy && HasChanges;
+
+    // Puts the form back to what the database holds (or, for a new object, to its defaults).
+    [RelayCommand(CanExecute = nameof(CanRevert))]
+    private Task RevertAsync()
+    {
+        ErrorMessage = null;
+        return LoadAsync();
+    }
+}

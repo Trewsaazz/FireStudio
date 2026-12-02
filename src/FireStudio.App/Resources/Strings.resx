@@ -390,4 +390,89 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="TableData_ForeignKey" xml:space="preserve">
     <value>Foreign key</value>
   </data>
+  <data name="Editor_NoChanges" xml:space="preserve">
+    <value>-- No changes to apply.</value>
+    <comment>Shown in the SQL preview of an object editor when the form matches the database. A SQL comment.</comment>
+  </data>
+  <data name="Editor_NewTitle" xml:space="preserve">
+    <value>New {0} ({1})</value>
+    <comment>Tab title of an editor for an object not created yet. {0} = kind of object, e.g. "generator"; {1} = database name</comment>
+  </data>
+  <data name="Editor_Applied" xml:space="preserve">
+    <value>Applied ({0} statement(s)).</value>
+    <comment>{0} = number of DDL statements run</comment>
+  </data>
+  <data name="ObjectKind_Table" xml:space="preserve">
+    <value>table</value>
+  </data>
+  <data name="ObjectKind_View" xml:space="preserve">
+    <value>view</value>
+  </data>
+  <data name="ObjectKind_Index" xml:space="preserve">
+    <value>index</value>
+  </data>
+  <data name="ObjectKind_Domain" xml:space="preserve">
+    <value>domain</value>
+  </data>
+  <data name="ObjectKind_Exception" xml:space="preserve">
+    <value>exception</value>
+  </data>
+  <data name="ObjectKind_Generator" xml:space="preserve">
+    <value>generator</value>
+  </data>
+  <data name="Editor_Apply" xml:space="preserve">
+    <value>_Apply</value>
+  </data>
+  <data name="Editor_ApplyHint" xml:space="preserve">
+    <value>Run the SQL below in one transaction</value>
+  </data>
+  <data name="Editor_Revert" xml:space="preserve">
+    <value>_Revert</value>
+  </data>
+  <data name="Editor_RevertHint" xml:space="preserve">
+    <value>Put the form back to what the database holds</value>
+  </data>
+  <data name="Editor_Sql" xml:space="preserve">
+    <value>SQL to run</value>
+  </data>
+  <data name="Editor_NewHeader" xml:space="preserve">
+    <value>New {0}</value>
+    <comment>{0} = kind of object, e.g. "generator"</comment>
+  </data>
+  <data name="Editor_Caption" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>Above an object editor. {0} = kind of object, e.g. "Generator"; {1} = database name</comment>
+  </data>
+  <data name="Editor_Name" xml:space="preserve">
+    <value>_Name</value>
+  </data>
+  <data name="Editor_NameHint" xml:space="preserve">
+    <value>Typed like SQL: plain names are stored in upper case; put a name in "quotes" to keep its case.</value>
+  </data>
+  <data name="Editor_Description" xml:space="preserve">
+    <value>_Description</value>
+  </data>
+  <data name="Editor_DiscardTitle" xml:space="preserve">
+    <value>Unapplied changes</value>
+  </data>
+  <data name="Editor_DiscardPrompt" xml:space="preserve">
+    <value>Close {0} and discard the changes that were not applied?</value>
+    <comment>{0} = the object, e.g. "ORDER_NUMBERS"</comment>
+  </data>
+  <data name="Generator_CurrentValue" xml:space="preserve">
+    <value>_Current value</value>
+  </data>
+  <data name="Generator_Increment" xml:space="preserve">
+    <value>_Increment by</value>
+  </data>
+  <data name="Generator_CurrentValueHint" xml:space="preserve">
+    <value>The next value it hands out is the current value plus the increment.</value>
+  </data>
+  <data name="Command_EditObject" xml:space="preserve">
+    <value>_Edit</value>
+  </data>
+  <data name="Explorer_NewObject" xml:space="preserve">
+    <value>_New {0}</value>
+    <comment>Folder context menu. {0} = kind of object, e.g. "generator"</comment>
+  </data>
 </root>
