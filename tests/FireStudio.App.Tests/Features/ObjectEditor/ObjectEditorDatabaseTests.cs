@@ -270,4 +270,32 @@ public sealed class ObjectEditorDatabaseTests : IDisposable
         Assert.Equal(["CUST_NO", "FULL_NAME"], changed.PrimaryKey);
         Assert.False(editor.HasChanges);
     }
+
+    [Theory]
+    [InlineData(DatabaseObjectType.Generator, "create sequence gone")]
+    [InlineData(DatabaseObjectType.Exception, "create exception gone 'x'")]
+    [InlineData(DatabaseObjectType.Domain, "create domain gone as integer")]
+    [InlineData(DatabaseObjectType.Table, "create table gone (id integer)")]
+    public async Task Drop_RemovesTheObject(DatabaseObjectType type, string create)
+    {
+        await RunAsync(create);
+
+        await ObjectEditors.DropAsync(_connection, type, "GONE");
+
+        var left = await _session.ListObjectsAsync(type, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.DoesNotContain(left, o => o.Name == "GONE");
+    }
+
+    [Fact]
+    public async Task Drop_ObjectInUse_IsRefusedWithFirebirdsReason()
+    {
+        await RunAsync("create domain money as numeric(10, 2)");
+        await RunAsync("create table prices (amount money)");
+
+        var refused = await Assert.ThrowsAsync<CoreException>(() => ObjectEditors.DropAsync(_connection, DatabaseObjectType.Domain, "MONEY"));
+
+        Assert.Contains("MONEY", refused.Message);
+        var domains = await _session.ListObjectsAsync(DatabaseObjectType.Domain, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Contains(domains, o => o.Name == "MONEY");
+    }
 }

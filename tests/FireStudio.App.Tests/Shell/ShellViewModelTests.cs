@@ -182,9 +182,11 @@ public sealed class ShellViewModelTests : IDisposable
         Assert.Equal("C:/data/employee.fdb", _dialogs.ConnectDialogPrefills.Single()?.Database);
     }
 
-    private ObjectNode ConnectWithGenerator(string generator)
+    private ObjectNode ConnectWithGenerator(string generator) => ConnectWithGenerator(generator, out _);
+
+    private ObjectNode ConnectWithGenerator(string generator, out FakeSession session)
     {
-        var session = new FakeSession().WithObjects(DatabaseObjectType.Generator, generator);
+        session = new FakeSession().WithObjects(DatabaseObjectType.Generator, generator);
         session.Definitions[generator] = new GeneratorDefinition { Name = generator, Description = string.Empty, Increment = 1 };
         _connections.Add(session);
         return new ObjectNode(_explorer.Databases.Single(), new DatabaseObjectInfo
@@ -244,6 +246,70 @@ public sealed class ShellViewModelTests : IDisposable
         _connections.Disconnect(_connections.Connections.Single());
 
         Assert.Empty(_shell.Documents.OfType<GeneratorEditorViewModel>());
+    }
+
+    [Fact]
+    public void DropFromTheExplorer_AsksNamingIt_ThenDropsAndClosesItsEditor()
+    {
+        var node = ConnectWithGenerator("ORDER_NUMBERS", out var session);
+        _explorer.EditObjectCommand.Execute(node);
+        _dialogs.ConfirmAnswer = true;
+
+        _explorer.DropObjectCommand.Execute(node);
+
+        Assert.Equal("Drop the generator ORDER_NUMBERS? This cannot be undone.", Assert.Single(_dialogs.ConfirmMessages));
+        var transaction = Assert.IsType<FakeTransaction>(session.LastTransaction);
+        Assert.Equal(["drop sequence \"ORDER_NUMBERS\""], transaction.ExecutedSql);
+        Assert.True(transaction.Committed);
+        Assert.Empty(_shell.Documents.OfType<GeneratorEditorViewModel>());
+    }
+
+    [Fact]
+    public void DropDeclined_DoesNothing()
+    {
+        var node = ConnectWithGenerator("ORDER_NUMBERS", out var session);
+        _dialogs.ConfirmAnswer = false;
+
+        _explorer.DropObjectCommand.Execute(node);
+
+        Assert.Null(session.LastTransaction);
+    }
+
+    [Fact]
+    public void DropFromTheEditor_ClosesIt()
+    {
+        _explorer.EditObjectCommand.Execute(ConnectWithGenerator("ORDER_NUMBERS"));
+        var editor = _shell.Documents.OfType<GeneratorEditorViewModel>().Single();
+        _dialogs.ConfirmAnswer = true;
+
+        editor.DropCommand.Execute(null);
+
+        Assert.DoesNotContain(editor, _shell.Documents);
+    }
+
+    [Fact]
+    public void DropRefused_ShowsWhyInTheObjectsEditor()
+    {
+        var node = ConnectWithGenerator("ORDER_NUMBERS", out var session);
+        session.TransactionFailure = new CoreException("ORDER_NUMBERS is in use by SET_ORDER_NO", CoreErrorKind.Database);
+        _dialogs.ConfirmAnswer = true;
+
+        _explorer.DropObjectCommand.Execute(node);
+
+        var editor = Assert.Single(_shell.Documents.OfType<GeneratorEditorViewModel>());
+        Assert.Same(editor, _shell.ActiveDocument);
+        Assert.Equal("ORDER_NUMBERS is in use by SET_ORDER_NO", editor.ErrorMessage);
+    }
+
+    [Fact]
+    public void ANewObject_CannotBeDropped()
+    {
+        ConnectWithGenerator("ORDER_NUMBERS");
+        var folder = _explorer.Databases.Single().Children.OfType<ObjectFolderNode>().Single(f => f.Type == DatabaseObjectType.Generator);
+
+        _explorer.NewObjectCommand.Execute(folder);
+
+        Assert.False(_shell.Documents.OfType<GeneratorEditorViewModel>().Single().DropCommand.CanExecute(null));
     }
 
     [Fact]
