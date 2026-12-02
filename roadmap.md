@@ -49,7 +49,8 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
   - [x] Indices: create on a table's columns (unique, descending); activate and deactivate; description
   - [ ] Indices: create an expression index (COMPUTED BY); changing an index's columns means dropping it and creating it again
   - [x] Views: create and change (CREATE OR ALTER VIEW) with the SELECT in a code box
-  - [ ] Tables: create; add, change and drop columns; primary key; description
+  - [x] Tables: create; add, change (name, type or domain, default, NOT NULL) and drop columns; primary key; description
+  - [ ] Tables: column descriptions, column order, collations, and CHECK, UNIQUE and FOREIGN KEY constraints (the core does not read them yet)
   - [ ] Drop an object, from its editor and the explorer, after a confirmation that names it
 - [ ] Dependencies viewer — what references a given object, and what it depends on
 - [ ] Database properties viewer (ODS version, character set, size, etc.)
