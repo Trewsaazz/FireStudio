@@ -134,6 +134,85 @@ public:
     property int SqlDialect;
 };
 
+// Who may attach to the database. Mirrors firestudio::core::ShutdownMode.
+public enum class ShutdownMode
+{
+    Online,
+    Multi,
+    Single,
+    Full,
+};
+
+// The nbackup state. Mirrors firestudio::core::BackupState.
+public enum class BackupState
+{
+    Normal,
+    Stalled,
+    Merge,
+};
+
+// Replication. Mirrors firestudio::core::ReplicaMode.
+public enum class ReplicaMode
+{
+    None,
+    ReadOnly,
+    ReadWrite,
+};
+
+// One secondary file of a multi-file database. Mirrors firestudio::core::SecondaryFile.
+public ref class SecondaryFileInfo sealed
+{
+public:
+    property System::String^ Name;
+    property long long StartPage;
+
+    // In pages; 0 when the file has no fixed length.
+    property long long Length;
+};
+
+// What the properties viewer shows about a database. Mirrors firestudio::core::DatabaseProperties;
+// the nullable properties are only known for Firebird 4 and newer (null for an ODS 12 database).
+public ref class DatabaseProperties sealed
+{
+public:
+    // General
+    property System::String^ EngineVersion;
+    property System::String^ ServerVersion;
+    property int OdsMajor;
+    property int OdsMinor;
+    property int SqlDialect;
+    property System::String^ CharacterSet;
+    property System::String^ Owner;
+    property System::Nullable<System::DateTime> Created;
+    property System::String^ Description;
+    property System::String^ Guid;
+    property System::Nullable<bool> SqlSecurityDefiner;
+
+    // Storage
+    property System::String^ File;
+    property int PageSize;
+    property long long Pages;
+    property long long Size;
+    property long long PageBuffers;
+    property bool ReserveSpace;
+    property bool ForcedWrites;
+    property bool ReadOnly;
+    property System::Collections::Generic::IReadOnlyList<SecondaryFileInfo^>^ SecondaryFiles;
+
+    // State
+    property ShutdownMode Shutdown;
+    property BackupState Backup;
+    property System::Nullable<ReplicaMode> Replica;
+    property long long Linger;
+
+    // Transactions
+    property long long NextTransaction;
+    property long long OldestActive;
+    property long long OldestSnapshot;
+    property long long OldestInteresting;
+    property long long SweepInterval;
+};
+
 // An open attachment to a Firebird database. Dispose it to disconnect.
 // Methods may be called from any thread, one call at a time. Failures throw CoreException.
 public ref class DatabaseConnection sealed
@@ -152,6 +231,9 @@ public:
     property bool IsOpen { bool get(); }
 
     DatabaseDetails^ GetDetails();
+
+    // Reads everything the properties viewer shows (engine, ODS, character set, size, state, ...).
+    DatabaseProperties^ GetProperties();
 
     // Lists the objects of one type, ordered by name; system objects only if asked for.
     System::Collections::Generic::IReadOnlyList<DatabaseObjectInfo^>^ ListObjects(DatabaseObjectType type, bool includeSystem);
