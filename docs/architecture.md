@@ -227,6 +227,14 @@ Every object editor derives from `ObjectEditorViewModel`, which does the shared 
   depends on it), the reason shows inline in the object's editor, opened if it was not.
 - Some forms need choices from the database before a new object can be filled in (an index's
   tables); they override `PrepareNewAsync`.
+- The table editor keeps a row object per column (`TableColumnRow`) and per constraint
+  (`TableConstraintRow`: `CheckConstraintRow`, `UniqueConstraintRow`, `ForeignKeyRow`), each
+  compared with what was loaded. The selected column's description, collation and position are
+  edited under the list. Firebird cannot alter a constraint or an existing column's collation,
+  so a changed constraint is dropped and added again, and collation is only editable on new
+  columns. Statement order matters: constraint drops (foreign keys first), the old primary key,
+  column drops, column changes and adds, `POSITION` moves, the new primary key, constraint
+  adds, then `COMMENT ON` for the table and its columns.
 - `ObjectEditorView` is the shared frame (header, actions, error line, form, DDL preview); it
   picks the form for the editor's type with a `DataTemplate` (`GeneratorForm`, …).
 - `Ddl` holds the SQL helpers: quoting, string literals, `COMMENT ON`, and `StoredName`, which
