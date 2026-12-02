@@ -261,6 +261,11 @@ family as the object colours (no red, no burgundy).
   visible track.
 - **Keyboard focus:** 2 px ring in `Border.Focus` with a 2 px gap, keyboard only
   (`FocusVisualStyle`).
+- **Splitters** between two areas of a document: a 6 px invisible grip; on hover a 1 px line in
+  `Border.Default`, `Border.Focus` while dragging.
+- **Forms** (object editors, settings): labels in a left column in `Text.Secondary`, centred on
+  their input, 16 px before it; inputs 4 px apart; hints under the input in 11 px caption; content
+  at most 640 px wide, aligned left. Values typed as code (numbers, names, SQL) use the code font.
 
 ## 10. Data grid
 

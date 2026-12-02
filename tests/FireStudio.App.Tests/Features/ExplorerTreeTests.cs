@@ -154,4 +154,51 @@ public sealed class ExplorerTreeTests : IDisposable
         Assert.True(node.IsInactive);
         Assert.Equal("Speeds up lookups", node.Description);
     }
+
+    [Fact]
+    public void ObjectsAndFoldersWithAnEditor_CanBeEditedAndCreated()
+    {
+        var database = Connect(new FakeSession());
+
+        Assert.True(Folder(database, DatabaseObjectType.Generator).CanCreate);
+        Assert.Equal("_New generator", Folder(database, DatabaseObjectType.Generator).NewObjectTitle); // menu text, with its access key
+        Assert.False(Folder(database, DatabaseObjectType.Procedure).CanCreate);
+    }
+
+    [Fact]
+    public async Task EditAndNew_AskTheShellForAnEditor()
+    {
+        var session = new FakeSession().WithObjects(DatabaseObjectType.Generator, "ORDER_NUMBERS");
+        var generators = Folder(Connect(session), DatabaseObjectType.Generator);
+        await generators.LoadAsync();
+        var node = Assert.IsType<ObjectNode>(Assert.Single(generators.Children));
+        ObjectNode? edited = null;
+        ObjectFolderNode? created = null;
+        _explorer.EditObjectRequested += (_, n) => edited = n;
+        _explorer.NewObjectRequested += (_, f) => created = f;
+
+        _explorer.EditObjectCommand.Execute(node);
+        _explorer.NewObjectCommand.Execute(generators);
+
+        Assert.Same(node, edited);
+        Assert.Same(generators, created);
+    }
+
+    [Fact]
+    public async Task ReloadFolder_ReloadsAnOpenedFolderOnly()
+    {
+        var session = new FakeSession().WithObjects(DatabaseObjectType.Generator, "A");
+        var database = Connect(session);
+        var active = _connections.Connections.Single();
+
+        await _explorer.ReloadFolderAsync(active, DatabaseObjectType.Generator);
+        Assert.Equal(0, session.ListCalls);
+
+        await Folder(database, DatabaseObjectType.Generator).LoadAsync();
+        session.WithObjects(DatabaseObjectType.Generator, "A", "B");
+        await _explorer.ReloadFolderAsync(active, DatabaseObjectType.Generator);
+
+        Assert.Equal(2, session.ListCalls);
+        Assert.Equal(2, Folder(database, DatabaseObjectType.Generator).Count);
+    }
 }

@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using FireStudio.App.Connections;
 using FireStudio.App.Resources;
 using FireStudio.App.Shell;
+using FireStudio.Bridge;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -55,6 +56,35 @@ public sealed partial class ExplorerViewModel : ToolViewModel
 
     // Raised when the user asks to see a table's or view's data; the shell opens a document.
     public event EventHandler<ObjectNode>? OpenDataRequested;
+
+    // Raised when the user asks to edit an object, or to create one in a folder; the shell opens
+    // an editor.
+    public event EventHandler<ObjectNode>? EditObjectRequested;
+
+    public event EventHandler<ObjectFolderNode>? NewObjectRequested;
+
+    [RelayCommand]
+    private void EditObject(ObjectNode? node)
+    {
+        if ((node ?? SelectedNode as ObjectNode) is { CanEdit: true, Database.IsConnected: true } target)
+            EditObjectRequested?.Invoke(this, target);
+    }
+
+    [RelayCommand]
+    private void NewObject(ObjectFolderNode? folder)
+    {
+        if ((folder ?? SelectedNode as ObjectFolderNode) is { CanCreate: true, Database.IsConnected: true } target)
+            NewObjectRequested?.Invoke(this, target);
+    }
+
+    // Reloads a connected database's folder of one type, if it has been opened: after an editor
+    // created or changed an object there.
+    public Task ReloadFolderAsync(ActiveConnection connection, DatabaseObjectType type)
+    {
+        var folder = Databases.FirstOrDefault(d => d.Active == connection)?.Children
+            .OfType<ObjectFolderNode>().FirstOrDefault(f => f.Type == type);
+        return folder is { IsLoaded: true } ? folder.LoadAsync() : Task.CompletedTask;
+    }
 
     [RelayCommand]
     private void OpenData(ObjectNode? node)

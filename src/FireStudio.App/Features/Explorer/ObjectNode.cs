@@ -1,3 +1,4 @@
+using FireStudio.App.Features.ObjectEditor;
 using FireStudio.Bridge;
 
 namespace FireStudio.App.Features.Explorer;
@@ -22,6 +23,9 @@ public sealed class ObjectNode(DatabaseNodeViewModel database, DatabaseObjectInf
 
     // Flags such as "unique" or "legacy UDF", shown after the name.
     public string FlagsText => Info.Flags.Count == 0 ? string.Empty : $"({string.Join(", ", Info.Flags)})";
+
+    // Objects of a type with an editor can be opened in it.
+    public bool CanEdit => ObjectEditors.Supports(Info.Type);
 
     // Tables and views have rows to show in a data grid.
     public bool HasData => Info.Type is DatabaseObjectType.Table or DatabaseObjectType.View;
