@@ -1,6 +1,11 @@
+using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
 using FireStudio.App.Commands;
+using FireStudio.App.Resources;
 using FireStudio.App.Shell;
 using FireStudio.App.Theming;
 
@@ -8,12 +13,25 @@ namespace FireStudio.App;
 
 public partial class MainWindow : Window
 {
+    private const int WM_NCHITTEST = 0x0084;
+    private const int WM_NCMOUSEMOVE = 0x00A0;
+    private const int WM_NCLBUTTONDOWN = 0x00A1;
+    private const int WM_NCLBUTTONUP = 0x00A2;
+    private const int WM_NCMOUSELEAVE = 0x02A2;
+    private const int HTMAXBUTTON = 9;
+
     private readonly CommandRegistry _commands;
 
     public MainWindow(ShellViewModel shell, CommandRegistry commands, IThemeService themes)
     {
         InitializeComponent();
         DataContext = shell;
+
+        // Start no larger than the screen's work area: centred, a taller window would put the title
+        // bar, the only place to drag it from, above the top of the screen.
+        var workArea = SystemParameters.WorkArea;
+        Width = Math.Min(Width, workArea.Width - 32);
+        Height = Math.Min(Height, workArea.Height - 32);
 
         // AvalonDock takes its colours from a theme object, not from DynamicResource, so it is
         // replaced whenever the palette changes.
@@ -23,6 +41,15 @@ public partial class MainWindow : Window
         _commands = commands;
         _commands.GesturesChanged += (_, _) => ApplyKeyBindings();
         ApplyKeyBindings();
+
+        // The title bar's window buttons.
+        CommandBindings.Add(new CommandBinding(SystemCommands.MinimizeWindowCommand, (_, _) => SystemCommands.MinimizeWindow(this)));
+        CommandBindings.Add(new CommandBinding(SystemCommands.MaximizeWindowCommand, (_, _) => ToggleMaximized()));
+        CommandBindings.Add(new CommandBinding(SystemCommands.CloseWindowCommand, (_, _) => SystemCommands.CloseWindow(this)));
+        StateChanged += (_, _) => UpdateFrame();
+        DpiChanged += (_, _) => UpdateFrame();
+        SourceInitialized += (_, _) => HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)?.AddHook(WndProc);
+        UpdateFrame();
     }
 
     // Rebuilds the window's shortcuts from the command registry.
@@ -36,4 +63,105 @@ public partial class MainWindow : Window
                 InputBindings.Add(new KeyBinding(command, gesture));
         }
     }
+
+    private void ToggleMaximized()
+    {
+        if (WindowState == WindowState.Maximized)
+            SystemCommands.RestoreWindow(this);
+        else
+            SystemCommands.MaximizeWindow(this);
+    }
+
+    // What changes between maximised and normal: the maximise button's glyph and name, and the
+    // padding that keeps the content on screen (a maximised window's frame lies off screen).
+    private void UpdateFrame()
+    {
+        var maximized = WindowState == WindowState.Maximized;
+        var name = maximized ? Strings.Window_Restore : Strings.Window_Maximize;
+        MaximizeButton.Content = maximized ? "" : "";
+        MaximizeButton.ToolTip = name;
+        AutomationProperties.SetName(MaximizeButton, name);
+        Root.Margin = maximized ? OffScreenFrame() : new Thickness(0);
+    }
+
+    // The width of the resize frame Windows puts off screen around a maximised window, in DIPs.
+    private Thickness OffScreenFrame()
+    {
+        const int SM_CXFRAME = 32, SM_CYFRAME = 33, SM_CXPADDEDBORDER = 92;
+        var dpi = VisualTreeHelper.GetDpi(this);
+        var dpiValue = (uint)Math.Round(dpi.PixelsPerInchX);
+        var padded = GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpiValue);
+        var x = (GetSystemMetricsForDpi(SM_CXFRAME, dpiValue) + padded) / dpi.DpiScaleX;
+        var y = (GetSystemMetricsForDpi(SM_CYFRAME, dpiValue) + padded) / dpi.DpiScaleY;
+        return new Thickness(x, y, x, y);
+    }
+
+    // Windows 11 opens Snap Layouts when the pointer rests on the maximise button, but only if the
+    // window reports that spot as HTMAXBUTTON. Then the button is non-client area for Windows, so
+    // its hover state and click are handled here instead of by WPF.
+    private IntPtr WndProc(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        switch (message)
+        {
+            case WM_NCHITTEST:
+                var over = IsOverMaximizeButton(lParam);
+                Chrome.SetIsHot(MaximizeButton, over);
+                if (over)
+                {
+                    handled = true;
+                    return HTMAXBUTTON;
+                }
+                break;
+
+            case WM_NCMOUSEMOVE when wParam == HTMAXBUTTON:
+                // Ask for WM_NCMOUSELEAVE, so the hover clears when the pointer leaves the window.
+                var track = new TRACKMOUSEEVENT { cbSize = (uint)Marshal.SizeOf<TRACKMOUSEEVENT>(), dwFlags = TME_LEAVE | TME_NONCLIENT, hwndTrack = hwnd };
+                TrackMouseEvent(ref track);
+                break;
+
+            case WM_NCMOUSELEAVE:
+                Chrome.SetIsHot(MaximizeButton, false);
+                break;
+
+            case WM_NCLBUTTONDOWN when wParam == HTMAXBUTTON:
+                handled = true;
+                break;
+
+            case WM_NCLBUTTONUP when wParam == HTMAXBUTTON:
+                handled = true;
+                ToggleMaximized();
+                break;
+        }
+
+        return IntPtr.Zero;
+    }
+
+    private bool IsOverMaximizeButton(IntPtr lParam)
+    {
+        if (!MaximizeButton.IsVisible)
+            return false;
+
+        var x = (short)(lParam.ToInt64() & 0xFFFF);
+        var y = (short)((lParam.ToInt64() >> 16) & 0xFFFF);
+        var point = MaximizeButton.PointFromScreen(new Point(x, y));
+        return point.X >= 0 && point.Y >= 0 && point.X < MaximizeButton.ActualWidth && point.Y < MaximizeButton.ActualHeight;
+    }
+
+    private const uint TME_LEAVE = 0x2;
+    private const uint TME_NONCLIENT = 0x10;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct TRACKMOUSEEVENT
+    {
+        public uint cbSize;
+        public uint dwFlags;
+        public IntPtr hwndTrack;
+        public uint dwHoverTime;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool TrackMouseEvent(ref TRACKMOUSEEVENT eventTrack);
+
+    [DllImport("user32.dll")]
+    private static extern int GetSystemMetricsForDpi(int index, uint dpi);
 }

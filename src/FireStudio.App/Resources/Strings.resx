@@ -356,4 +356,20 @@ This is probably a bug in FireStudio. Details were written to the log files in:
 {1}</value>
     <comment>{0} = error message, {1} = log folder path</comment>
   </data>
+  <data name="TitleBar_ActiveConnection" xml:space="preserve">
+    <value>Active connection</value>
+    <comment>Tooltip of the connection chip in the title bar.</comment>
+  </data>
+  <data name="Window_Minimize" xml:space="preserve">
+    <value>Minimize</value>
+  </data>
+  <data name="Window_Maximize" xml:space="preserve">
+    <value>Maximize</value>
+  </data>
+  <data name="Window_Restore" xml:space="preserve">
+    <value>Restore down</value>
+  </data>
+  <data name="Window_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
 </root>

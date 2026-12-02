@@ -181,6 +181,49 @@ public sealed class ShellViewModelTests : IDisposable
         Assert.Equal("C:/data/employee.fdb", _dialogs.ConnectDialogPrefills.Single()?.Database);
     }
 
+    [Fact]
+    public void ActiveConnectionName_IsNullWithoutConnections()
+    {
+        Assert.Null(_shell.ActiveConnectionName);
+    }
+
+    [Fact]
+    public void ActiveConnectionName_ShowsTheOnlyOpenDatabase()
+    {
+        var changes = new List<string?>();
+        _shell.PropertyChanged += (_, e) => changes.Add(e.PropertyName);
+
+        _connections.Add(new FakeSession("C:/data/employee.fdb"));
+
+        Assert.Equal("employee.fdb", _shell.ActiveConnectionName);
+        Assert.Contains(nameof(ShellViewModel.ActiveConnectionName), changes);
+    }
+
+    [Fact]
+    public void ActiveConnectionName_WithSeveralDatabases_FollowsTheActiveDocument()
+    {
+        _connections.Add(new FakeSession("C:/data/sales.fdb"));
+        var node = ConnectWithTable(new FakeSession("C:/data/employee.fdb"), "CUSTOMERS", database: "employee.fdb");
+        Assert.Null(_shell.ActiveConnectionName); // Welcome page active, two databases open.
+
+        _explorer.OpenDataCommand.Execute(node);
+
+        Assert.Equal("employee.fdb", _shell.ActiveConnectionName);
+    }
+
+    private ObjectNode ConnectWithTable(FakeSession session, string table, string? database)
+    {
+        _connections.Add(session);
+        return new ObjectNode(_explorer.Databases.Single(d => d.Name == database), new DatabaseObjectInfo
+        {
+            Type = DatabaseObjectType.Table,
+            Name = table,
+            Parent = string.Empty,
+            Description = string.Empty,
+            Flags = [],
+        });
+    }
+
     private ObjectNode ConnectWithTable(FakeSession session, string table)
     {
         _connections.Add(session);
