@@ -509,6 +509,10 @@ QueryResult execute_prepared(ThrowStatusWrapper* status, Firebird::IAttachment* 
             message.empty() ? nullptr : message.data());
         if (!result.columns.empty())
             result.rows.push_back(read_row());
+
+        // Firebird reports MERGE and UPDATE OR INSERT as one of these three too.
+        if (type == isc_info_sql_stmt_insert || type == isc_info_sql_stmt_update || type == isc_info_sql_stmt_delete)
+            result.rows_affected = static_cast<std::int64_t>(statement->getAffectedRecords(status));
     }
 
     statement->free(status); // Releases the interface on success.
