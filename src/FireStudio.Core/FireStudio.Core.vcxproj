@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Native C++ core: all Firebird and database logic lives here, with no .NET dependencies. -->
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>18.0</VCProjectVersion>
+    <ProjectGuid>{BEB86CE3-0A52-49D1-BB84-19AB19668940}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>FireStudioCore</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>StaticLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v145</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <Import Project="$(MSBuildThisFileDirectory)..\..\eng\FireStudio.Cpp.props" />
+  <Import Project="$(MSBuildThisFileDirectory)..\..\eng\Firebird.props" />
+  <PropertyGroup>
+    <!-- Firebird headers are third-party: their warnings are not ours to fix. -->
+    <ExternalIncludePath>$(FirebirdIncludeDir);$(ExternalIncludePath)</ExternalIncludePath>
+  </PropertyGroup>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(ProjectDir)include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <ExternalWarningLevel>TurnOffAllWarnings</ExternalWarningLevel>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClInclude Include="include\firestudio\core\connection.h" />
+    <ClInclude Include="include\firestudio\core\error.h" />
+    <ClInclude Include="include\firestudio\core\log.h" />
+    <ClInclude Include="include\firestudio\core\metadata.h" />
+    <ClInclude Include="include\firestudio\core\query.h" />
+    <ClInclude Include="include\firestudio\core\runtime.h" />
+    <ClInclude Include="include\firestudio\core\schema.h" />
+    <ClInclude Include="include\firestudio\core\version.h" />
+    <ClInclude Include="src\firebird\client.h" />
+    <ClInclude Include="src\firebird\statement.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\connection.cpp" />
+    <ClCompile Include="src\firebird\client.cpp" />
+    <ClCompile Include="src\firebird\statement.cpp" />
+    <ClCompile Include="src\log.cpp" />
+    <ClCompile Include="src\metadata.cpp" />
+    <ClCompile Include="src\runtime.cpp" />
+    <ClCompile Include="src\schema.cpp" />
+    <ClCompile Include="src\version.cpp" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)..\..\eng\Firebird.targets" />
+</Project>

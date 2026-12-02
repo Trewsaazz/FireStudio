@@ -1,0 +1,26 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:explorer="clr-namespace:FireStudio.App.Features.Explorer"
+                    xmlns:output="clr-namespace:FireStudio.App.Features.Output"
+                    xmlns:welcome="clr-namespace:FireStudio.App.Features.Welcome"
+                    xmlns:tableData="clr-namespace:FireStudio.App.Features.TableData">
+
+    <!-- Maps each pane view model to its view. Add one entry per new panel or document type. -->
+
+    <DataTemplate DataType="{x:Type explorer:ExplorerViewModel}">
+        <explorer:ExplorerView />
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type output:OutputViewModel}">
+        <output:OutputView />
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type welcome:WelcomeViewModel}">
+        <welcome:WelcomeView />
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type tableData:TableDataViewModel}">
+        <tableData:TableDataView />
+    </DataTemplate>
+
+</ResourceDictionary>

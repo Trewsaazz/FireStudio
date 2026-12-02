@@ -5,7 +5,7 @@
 .DESCRIPTION
     Sets the SYSDBA password in the kit's security database (using the embedded engine, before the
     server starts), launches firebird.exe as an application on port 3050 and waits until it accepts
-    connections. Tests find it through BREZEE_TEST_SERVER / BREZEE_TEST_PASSWORD, which this script
+    connections. Tests find it through FIRESTUDIO_TEST_SERVER / FIRESTUDIO_TEST_PASSWORD, which this script
     exports to later GitHub Actions steps.
 
 .EXAMPLE
@@ -25,7 +25,7 @@ if (-not $kit) {
 }
 
 # Create (or reset) SYSDBA while no server holds the security database.
-$script = Join-Path ([IO.Path]::GetTempPath()) 'brezee-init-security.sql'
+$script = Join-Path ([IO.Path]::GetTempPath()) 'firestudio-init-security.sql'
 "create or alter user SYSDBA password '$Password' using plugin Srp;`ncommit;`nexit;" | Set-Content $script -Encoding ascii
 & (Join-Path $kit.FullName 'isql.exe') -user SYSDBA -q -i $script security.db
 if ($LASTEXITCODE -ne 0) {
@@ -54,10 +54,10 @@ if (-not $ready) {
 
 Write-Host "Firebird server from $($kit.Name) is listening on port 3050."
 if ($env:GITHUB_ENV) {
-    "BREZEE_TEST_SERVER=localhost" | Add-Content $env:GITHUB_ENV
-    "BREZEE_TEST_PASSWORD=$Password" | Add-Content $env:GITHUB_ENV
+    "FIRESTUDIO_TEST_SERVER=localhost" | Add-Content $env:GITHUB_ENV
+    "FIRESTUDIO_TEST_PASSWORD=$Password" | Add-Content $env:GITHUB_ENV
 }
 else {
-    $env:BREZEE_TEST_SERVER = 'localhost'
-    $env:BREZEE_TEST_PASSWORD = $Password
+    $env:FIRESTUDIO_TEST_SERVER = 'localhost'
+    $env:FIRESTUDIO_TEST_PASSWORD = $Password
 }

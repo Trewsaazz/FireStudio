@@ -1,11 +1,11 @@
 <#
 .SYNOPSIS
-    Runs every Brezee test suite against an existing build.
+    Runs every FireStudio test suite against an existing build.
 
 .EXAMPLE
     ./eng/run-tests.ps1 -Configuration Debug
 
-    Build first (msbuild Brezee.sln -p:Configuration=Debug -p:Platform=x64). Exits non-zero if any
+    Build first (msbuild FireStudio.sln -p:Configuration=Debug -p:Platform=x64). Exits non-zero if any
     suite fails. On GitHub Actions, failures are also reported as annotations.
 #>
 param(
@@ -25,11 +25,11 @@ if (-not $kit) {
     if ($onCi) { Write-Host '::error title=Tests::Firebird kit not found in third_party/firebird' }
     exit 1
 }
-$env:BREZEE_FIREBIRD_ROOT = $kit.FullName
+$env:FIRESTUDIO_FIREBIRD_ROOT = $kit.FullName
 
 $suites = @(
-    @{ Name = 'Core'; Path = "x64/$Configuration/Brezee.Core.Tests.exe" }
-    @{ Name = 'App';  Path = "tests/Brezee.App.Tests/bin/x64/$Configuration/net10.0-windows/Brezee.App.Tests.exe" }
+    @{ Name = 'Core'; Path = "x64/$Configuration/FireStudio.Core.Tests.exe" }
+    @{ Name = 'App';  Path = "tests/FireStudio.App.Tests/bin/x64/$Configuration/net10.0-windows/FireStudio.App.Tests.exe" }
 )
 
 $failed = @()

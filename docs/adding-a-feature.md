@@ -11,20 +11,20 @@ start at step 4.
 
 ## 1. Core: the database logic
 
-- Declare the function or type in a public header under `src/Brezee.Core/include/brezee/core/`,
+- Declare the function or type in a public header under `src/FireStudio.Core/include/firestudio/core/`,
   with a comment saying what it returns and what it throws.
-- Implement it in `src/Brezee.Core/src/`. If it needs Firebird's API directly (not just SQL), put
+- Implement it in `src/FireStudio.Core/src/`. If it needs Firebird's API directly (not just SQL), put
   that part under `src/firebird/`. Never include Firebird headers from a public header.
-- Throw `brezee::core::Error` with the right `ErrorKind` and a message a user can read.
-- Test it in `tests/Brezee.Core.Tests/<area>_tests.cpp` against a real database
-  (`test_support::TempDatabase`). New test files must be added to `Brezee.Core.Tests.vcxproj`.
+- Throw `firestudio::core::Error` with the right `ErrorKind` and a message a user can read.
+- Test it in `tests/FireStudio.Core.Tests/<area>_tests.cpp` against a real database
+  (`test_support::TempDatabase`). New test files must be added to `FireStudio.Core.Tests.vcxproj`.
 
 ## 2. Bridge: expose it to .NET
 
 - Add a method to the matching ref class (or a new ref class that mirrors a new core type).
 - Convert arguments, call the core, convert the result. Nothing else.
 - Wrap the call: `try { … } catch (const std::exception& e) { throw ToManagedException(e); }`.
-- New `.cpp`/`.h` files go into `Brezee.Bridge.vcxproj`.
+- New `.cpp`/`.h` files go into `FireStudio.Bridge.vcxproj`.
 
 ## 3. App: the session interface
 
@@ -32,7 +32,7 @@ start at step 4.
   `Connections/IDatabaseSession.cs`, documenting what it throws.
 - Implement it in `FirebirdConnector` with `Task.Run(() => connection.Method(...), cancellationToken)`
   so it never blocks the UI thread.
-- Add it to `FakeSession` in `tests/Brezee.App.Tests/Support/Fakes.cs`, configurable by tests.
+- Add it to `FakeSession` in `tests/FireStudio.App.Tests/Support/Fakes.cs`, configurable by tests.
 - Optionally test the bridge end to end in a `*DatabaseTests.cs` class in the `CoreRuntimeTests`
   collection.
 
@@ -54,7 +54,7 @@ start at step 4.
 
 ## 5. Tests
 
-- View model tests in `tests/Brezee.App.Tests/Features/…` using the fakes.
+- View model tests in `tests/FireStudio.App.Tests/Features/…` using the fakes.
 - For views with code-behind logic, build the view on an STA thread with `Sta.Run` (see
   `Features/TableData/TableDataViewTests.cs`) so XAML and binding mistakes fail in tests.
 - Run everything: `eng\build.cmd Debug` then `./eng/run-tests.ps1 -Configuration Debug`.

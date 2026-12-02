@@ -1,6 +1,6 @@
 # Architecture
 
-This document explains how Brezee is put together: the three layers, how a request travels
+This document explains how FireStudio is put together: the three layers, how a request travels
 through them, and the rules each layer follows. For where individual files live, see
 [project-layout.md](project-layout.md). For a step-by-step recipe, see
 [adding-a-feature.md](adding-a-feature.md).
@@ -9,21 +9,21 @@ through them, and the rules each layer follows. For where individual files live,
 
 ```
 ┌───────────────────────────┐   ┌───────────────────────────┐   ┌───────────────────────────┐
-│ Brezee.App                │   │ Brezee.Bridge             │   │ Brezee.Core               │
+│ FireStudio.App            │   │ FireStudio.Bridge         │   │ FireStudio.Core           │
 │ C# · WPF · .NET 10        │──▶│ C++/CLI                   │──▶│ native C++20              │──▶ fbclient.dll ──▶ Firebird
 │                           │   │                           │   │                           │    (server or embedded)
 │ views, view models, DI,   │   │ ref classes that mirror   │   │ all database logic;       │
 │ docking, settings, files  │   │ core types; converts      │   │ the only code that talks  │
 │                           │   │ values and exceptions     │   │ to the Firebird OO API    │
 └───────────────────────────┘   └───────────────────────────┘   └───────────────────────────┘
-        Brezee.exe                    Brezee.Bridge.dll              Brezee.Core.lib (static)
+       FireStudio.exe                FireStudio.Bridge.dll            FireStudio.Core.lib (static)
 ```
 
 | Layer | Knows about | Must not know about |
 | ----- | ----------- | ------------------- |
 | **Core** | Firebird's OO API (`firebird/Interface.h`), the C++ standard library | .NET, WPF, the bridge |
-| **Bridge** | The core's *public* headers (`include/brezee/core/*.h`), .NET types | Firebird headers, WPF, view models |
-| **App** | Bridge types (`Brezee.Bridge` namespace) | Native code, Firebird types |
+| **Bridge** | The core's *public* headers (`include/firestudio/core/*.h`), .NET types | Firebird headers, WPF, view models |
+| **App** | Bridge types (`FireStudio.Bridge` namespace) | Native code, Firebird types |
 
 ### Why split it this way
 
@@ -35,9 +35,9 @@ through them, and the rules each layer follows. For where individual files live,
   the core and convert the result, that logic belongs in the core.
 - **WPF on top** gives a native Windows UI with mature tooling, data binding and MVVM.
 
-## Brezee.Core (native C++20)
+## FireStudio.Core (native C++20)
 
-Static library in `src/Brezee.Core`. Public API in `include/brezee/core/`, implementation in `src/`.
+Static library in `src/FireStudio.Core`. Public API in `include/firestudio/core/`, implementation in `src/`.
 
 | Header | Provides |
 | ------ | -------- |
@@ -72,10 +72,10 @@ Key rules:
   it. `Connection::begin_transaction()` returns a `Transaction` for several statements that must
   succeed or fail together; destroying it without `commit()` rolls back.
 
-## Brezee.Bridge (C++/CLI)
+## FireStudio.Bridge (C++/CLI)
 
-A mixed-mode DLL in `src/Brezee.Bridge` that links the core statically and exposes .NET types in
-the `Brezee.Bridge` namespace.
+A mixed-mode DLL in `src/FireStudio.Bridge` that links the core statically and exposes .NET types in
+the `FireStudio.Bridge` namespace.
 
 | Managed type | Wraps / mirrors |
 | ------------ | --------------- |
@@ -100,9 +100,9 @@ Conventions:
   (`Dispose`) and the finalizer.
 - **Blocking:** bridge calls are synchronous. Moving them off the UI thread is the app's job.
 
-## Brezee.App (WPF, .NET 10)
+## FireStudio.App (WPF, .NET 10)
 
-The executable, `Brezee.exe`, in `src/Brezee.App`. MVVM with
+The executable, `FireStudio.exe`, in `src/FireStudio.App`. MVVM with
 [CommunityToolkit.Mvvm](https://learn.microsoft.com/dotnet/communitytoolkit/mvvm/) source
 generators (`[ObservableProperty]`, `[RelayCommand]`), dependency injection with
 `Microsoft.Extensions.DependencyInjection`, docking with AvalonDock.
@@ -161,9 +161,12 @@ ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDat
   document content ids.
 - **`ConnectionCoordinator`** holds the connect workflows shared by the menu, the explorer and
   the welcome page: ask for details, connect, remember the connection and (encrypted) password.
-- **Persistence:** saved connections in `%APPDATA%\Brezee\connections.json`, recent connections in
-  `%APPDATA%\Brezee\recent.json` (both via `JsonListFile`). Passwords are encrypted with Windows
+- **Persistence:** saved connections in `%APPDATA%\FireStudio\connections.json`, recent connections in
+  `%APPDATA%\FireStudio\recent.json` (both via `JsonListFile`). Passwords are encrypted with Windows
   DPAPI (`DpapiCredentialProtector`, current-user scope) and never stored in plain text.
+  The project was called Brezee before; on first start `AppDataFolder.MigrateLegacyData` moves
+  `%APPDATA%\Brezee` to the new folder, and the DPAPI entropy keeps its old value so earlier
+  passwords still decrypt.
 
 ### Features
 
@@ -251,7 +254,7 @@ be hard-coded in XAML or C#, so the UI can be translated later.
 ### Errors
 
 ```
-brezee::core::Error ──(bridge)──▶ CoreException ──▶ caught by the view model ──▶ shown inline
+firestudio::core::Error ──(bridge)──▶ CoreException ──▶ caught by the view model ──▶ shown inline
                                                   └─ or not caught ──▶ ErrorHandler ──▶ logged + message box
 ```
 
@@ -264,7 +267,7 @@ brezee::core::Error ──(bridge)──▶ CoreException ──▶ caught by th
 ### Logging
 
 ```
-core log() ──▶ CoreRuntime handler ──▶ CoreLogForwarder ──▶ ILogger ──┬─▶ Serilog file (%LOCALAPPDATA%\Brezee\logs\brezee-YYYYMMDD.log, 14 days)
+core log() ──▶ CoreRuntime handler ──▶ CoreLogForwarder ──▶ ILogger ──┬─▶ Serilog file (%LOCALAPPDATA%\FireStudio\logs\firestudio-YYYYMMDD.log, 14 days)
 app ILogger<T> ───────────────────────────────────────────────────────┘─▶ Output panel (OutputPanelLoggerProvider)
 ```
 
@@ -273,11 +276,11 @@ level, release builds at Information.
 
 ## Build and runtime files
 
-- `eng/Brezee.Cpp.props`: shared C++ settings (C++20, warnings as errors).
+- `eng/FireStudio.Cpp.props`: shared C++ settings (C++20, warnings as errors).
 - `eng/Firebird.props` / `Firebird.targets`: the first build downloads the official Firebird kit
   (version pinned, SHA-256 checked) into `third_party/firebird/<version>/`. Its headers compile the
   core, and its client plus the **embedded engine** (`plugins/engine13.dll`, ICU, `intl/`,
-  `tzdata/`, …) are copied next to `Brezee.exe`, so local `.fdb` files open without a server.
+  `tzdata/`, …) are copied next to `FireStudio.exe`, so local `.fdb` files open without a server.
 - `eng/build.cmd`: finds Visual Studio and builds the solution from any shell.
 - `eng/run-tests.ps1`: runs both test suites against an existing build.
 - `eng/start-test-server.ps1`: starts a Firebird server from the kit for network tests.
@@ -288,8 +291,8 @@ level, release builds at Information.
 
 | Suite | Tests | How |
 | ----- | ----- | --- |
-| `tests/Brezee.Core.Tests` (doctest) | the core on its own | Real databases created in the temp folder through the embedded engine; network tests when `BREZEE_TEST_SERVER` is set |
-| `tests/Brezee.App.Tests` (xUnit v3) | view models, commands, stores, the bridge end to end, and WPF views | `Support/Fakes.cs` provides `FakeSession`, `FakeTransaction`, `FakeConnector`, `FakeDialogService`, …; `*DatabaseTests` go through the real bridge and embedded engine; view tests build the real XAML on an STA thread |
+| `tests/FireStudio.Core.Tests` (doctest) | the core on its own | Real databases created in the temp folder through the embedded engine; network tests when `FIRESTUDIO_TEST_SERVER` is set |
+| `tests/FireStudio.App.Tests` (xUnit v3) | view models, commands, stores, the bridge end to end, and WPF views | `Support/Fakes.cs` provides `FakeSession`, `FakeTransaction`, `FakeConnector`, `FakeDialogService`, …; `*DatabaseTests` go through the real bridge and embedded engine; view tests build the real XAML on an STA thread |
 
 Tests that use the native runtime share the `CoreRuntimeTests` xUnit collection so they never run
 in parallel with each other.

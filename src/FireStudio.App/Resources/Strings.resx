@@ -1,0 +1,359 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  All user-visible text in the FireStudio app (English, the neutral language).
+  Key convention: Area_Name. An underscore inside a value marks a menu access key.
+  To translate, add Strings.<culture>.resx (e.g. Strings.es.resx) with the same keys.
+-->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <!-- Application -->
+  <data name="App_Name" xml:space="preserve">
+    <value>FireStudio</value>
+  </data>
+  <data name="App_Tagline" xml:space="preserve">
+    <value>A modern desktop client for Firebird SQL</value>
+  </data>
+  <data name="App_CoreVersion" xml:space="preserve">
+    <value>Core v{0}</value>
+    <comment>{0} = version of the native core, e.g. 0.1.0</comment>
+  </data>
+
+  <!-- Menus -->
+  <data name="Menu_File" xml:space="preserve">
+    <value>_File</value>
+  </data>
+  <data name="Menu_RecentConnections" xml:space="preserve">
+    <value>_Recent Connections</value>
+  </data>
+  <data name="Menu_View" xml:space="preserve">
+    <value>_View</value>
+  </data>
+
+  <!-- Commands -->
+  <data name="Command_FileConnect" xml:space="preserve">
+    <value>_Connect to Database…</value>
+  </data>
+  <data name="Command_Connect" xml:space="preserve">
+    <value>_Connect</value>
+  </data>
+  <data name="Command_RemoveSaved" xml:space="preserve">
+    <value>_Remove from List</value>
+  </data>
+  <data name="Command_ForgetPassword" xml:space="preserve">
+    <value>_Forget Password</value>
+  </data>
+  <data name="Command_Disconnect" xml:space="preserve">
+    <value>_Disconnect</value>
+  </data>
+  <data name="Command_FileExit" xml:space="preserve">
+    <value>E_xit</value>
+  </data>
+  <data name="Command_ViewExplorer" xml:space="preserve">
+    <value>Database _Explorer</value>
+  </data>
+  <data name="Command_ViewOutput" xml:space="preserve">
+    <value>_Output</value>
+  </data>
+  <data name="Command_ViewWelcome" xml:space="preserve">
+    <value>_Welcome Page</value>
+  </data>
+
+  <!-- Status bar -->
+  <data name="Status_Ready" xml:space="preserve">
+    <value>Ready</value>
+  </data>
+
+  <!-- Database Explorer panel -->
+  <data name="Explorer_Title" xml:space="preserve">
+    <value>Database Explorer</value>
+  </data>
+  <data name="Explorer_NoConnections" xml:space="preserve">
+    <value>No databases yet. Use File → Connect to Database… to add one.</value>
+  </data>
+  <data name="Explorer_NotConnected" xml:space="preserve">
+    <value>not connected</value>
+  </data>
+  <data name="Explorer_Connecting" xml:space="preserve">
+    <value>connecting…</value>
+  </data>
+  <data name="Explorer_Tables" xml:space="preserve">
+    <value>Tables</value>
+  </data>
+  <data name="Explorer_Views" xml:space="preserve">
+    <value>Views</value>
+  </data>
+  <data name="Explorer_Procedures" xml:space="preserve">
+    <value>Stored Procedures</value>
+  </data>
+  <data name="Explorer_Functions" xml:space="preserve">
+    <value>Functions</value>
+  </data>
+  <data name="Explorer_Packages" xml:space="preserve">
+    <value>Packages</value>
+  </data>
+  <data name="Explorer_Triggers" xml:space="preserve">
+    <value>Triggers</value>
+  </data>
+  <data name="Explorer_Generators" xml:space="preserve">
+    <value>Generators</value>
+  </data>
+  <data name="Explorer_Domains" xml:space="preserve">
+    <value>Domains</value>
+  </data>
+  <data name="Explorer_Exceptions" xml:space="preserve">
+    <value>Exceptions</value>
+  </data>
+  <data name="Explorer_Roles" xml:space="preserve">
+    <value>Roles</value>
+  </data>
+  <data name="Explorer_Indices" xml:space="preserve">
+    <value>Indices</value>
+  </data>
+  <data name="Explorer_Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="Explorer_None" xml:space="preserve">
+    <value>(none)</value>
+  </data>
+  <data name="Command_Refresh" xml:space="preserve">
+    <value>_Refresh</value>
+  </data>
+  <data name="Explorer_Local" xml:space="preserve">
+    <value>local</value>
+    <comment>Location shown for a database opened without a server</comment>
+  </data>
+  <data name="Explorer_DatabaseDetails" xml:space="preserve">
+    <value>{0}
+{1}
+ODS {2}.{3} · {4} byte pages</value>
+    <comment>{0} = database path, {1} = server version, {2}.{3} = on-disk structure version, {4} = page size</comment>
+  </data>
+
+  <!-- Output panel -->
+  <data name="Output_Title" xml:space="preserve">
+    <value>Output</value>
+  </data>
+
+  <!-- Welcome page -->
+  <data name="Welcome_Title" xml:space="preserve">
+    <value>Welcome</value>
+  </data>
+  <data name="Welcome_Connect" xml:space="preserve">
+    <value>Connect to a database…</value>
+  </data>
+  <data name="Welcome_Recent" xml:space="preserve">
+    <value>Recent</value>
+  </data>
+  <data name="Welcome_NoRecent" xml:space="preserve">
+    <value>Databases you connect to will be listed here.</value>
+  </data>
+
+  <!-- Table data -->
+  <data name="TableData_Filter" xml:space="preserve">
+    <value>_Where</value>
+  </data>
+  <data name="TableData_FilterHint" xml:space="preserve">
+    <value>A SQL condition, e.g. CITY = 'Madrid' AND BALANCE &gt; 100. Press Enter to apply.</value>
+  </data>
+  <data name="TableData_Apply" xml:space="preserve">
+    <value>_Apply</value>
+  </data>
+  <data name="TableData_Rows" xml:space="preserve">
+    <value>{0:N0} rows</value>
+  </data>
+  <data name="TableData_RowsMore" xml:space="preserve">
+    <value>{0:N0} rows loaded, more available</value>
+  </data>
+  <data name="TableData_LoadMore" xml:space="preserve">
+    <value>Load _more</value>
+  </data>
+  <data name="TableData_PendingChanges" xml:space="preserve">
+    <value>{0:N0} unsaved change(s)</value>
+  </data>
+  <data name="TableData_AddRow" xml:space="preserve">
+    <value>Add _row</value>
+  </data>
+  <data name="TableData_AddRowHint" xml:space="preserve">
+    <value>Adds a blank row at the end; columns left untouched get their default value.</value>
+  </data>
+  <data name="TableData_DeleteRows" xml:space="preserve">
+    <value>_Delete</value>
+  </data>
+  <data name="TableData_DeleteRowsHint" xml:space="preserve">
+    <value>Marks the selected rows for deletion (Del). Click again to keep them.</value>
+  </data>
+  <data name="TableData_Commit" xml:space="preserve">
+    <value>_Commit</value>
+  </data>
+  <data name="TableData_CommitHint" xml:space="preserve">
+    <value>Saves every change in one transaction: all of them, or none if one fails.</value>
+  </data>
+  <data name="TableData_Rollback" xml:space="preserve">
+    <value>Roll _back</value>
+  </data>
+  <data name="TableData_RollbackHint" xml:space="preserve">
+    <value>Discards every change made since the last commit.</value>
+  </data>
+  <data name="TableData_EditHint" xml:space="preserve">
+    <value>Empty a cell to set it to NULL.</value>
+  </data>
+  <data name="TableData_ReadOnly" xml:space="preserve">
+    <value>Read-only: only tables with a primary key can be edited here.</value>
+  </data>
+  <data name="TableData_DiscardTitle" xml:space="preserve">
+    <value>Unsaved changes</value>
+  </data>
+  <data name="TableData_DiscardPrompt" xml:space="preserve">
+    <value>{0} has {1:N0} unsaved change(s). Close it and discard them?</value>
+  </data>
+  <data name="Command_OpenData" xml:space="preserve">
+    <value>_View Data</value>
+  </data>
+
+  <!-- Blob editor -->
+  <data name="TableData_EditValue" xml:space="preserve">
+    <value>_Open in value editor…</value>
+  </data>
+  <data name="Blob_Title" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Blob_Null" xml:space="preserve">
+    <value>NULL</value>
+  </data>
+  <data name="Blob_TextSize" xml:space="preserve">
+    <value>{0:N0} characters ({1:N0} bytes as UTF-8)</value>
+  </data>
+  <data name="Blob_BinarySize" xml:space="preserve">
+    <value>{0:N0} bytes</value>
+  </data>
+  <data name="Blob_ReadOnly" xml:space="preserve">
+    <value>Read-only</value>
+  </data>
+  <data name="Blob_PartiallyLoaded" xml:space="preserve">
+    <value>This value is larger than 16 MB and was only partly loaded, so it can't be edited here. Save to file keeps only the loaded part.</value>
+  </data>
+  <data name="Blob_HexTruncated" xml:space="preserve">
+    <value>Showing the first {0:N0} of {1:N0} bytes. Save to file to see all of it.</value>
+  </data>
+  <data name="Blob_ImageTab" xml:space="preserve">
+    <value>Image</value>
+  </data>
+  <data name="Blob_HexTab" xml:space="preserve">
+    <value>Hex</value>
+  </data>
+  <data name="Blob_Load" xml:space="preserve">
+    <value>_Load from file…</value>
+  </data>
+  <data name="Blob_Save" xml:space="preserve">
+    <value>_Save to file…</value>
+  </data>
+  <data name="Blob_SetNull" xml:space="preserve">
+    <value>Set _NULL</value>
+  </data>
+  <data name="Blob_Ok" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="Blob_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Blob_LoadTitle" xml:space="preserve">
+    <value>Load Value from File</value>
+  </data>
+  <data name="Blob_SaveTitle" xml:space="preserve">
+    <value>Save Value to File</value>
+  </data>
+  <data name="Blob_FileFilter" xml:space="preserve">
+    <value>All files (*.*)|*.*</value>
+  </data>
+
+  <!-- Connect dialog -->
+  <data name="Connect_Title" xml:space="preserve">
+    <value>Connect to Database</value>
+  </data>
+  <data name="Connect_ModeServer" xml:space="preserve">
+    <value>Firebird _server</value>
+  </data>
+  <data name="Connect_ModeLocal" xml:space="preserve">
+    <value>_Local database file</value>
+  </data>
+  <data name="Connect_LocalDatabaseHint" xml:space="preserve">
+    <value>A .fdb file on this computer. FireStudio opens it directly with its built-in Firebird engine; no server is needed.</value>
+  </data>
+  <data name="Connect_Browse" xml:space="preserve">
+    <value>_Browse…</value>
+  </data>
+  <data name="Connect_BrowseTitle" xml:space="preserve">
+    <value>Open Database File</value>
+  </data>
+  <data name="Connect_BrowseFilter" xml:space="preserve">
+    <value>Firebird databases (*.fdb;*.gdb)|*.fdb;*.gdb|All files (*.*)|*.*</value>
+  </data>
+  <data name="Connect_Server" xml:space="preserve">
+    <value>_Server</value>
+  </data>
+  <data name="Connect_Port" xml:space="preserve">
+    <value>_Port</value>
+  </data>
+  <data name="Connect_Database" xml:space="preserve">
+    <value>_Database</value>
+  </data>
+  <data name="Connect_DatabaseHint" xml:space="preserve">
+    <value>File path on the server (e.g. C:\Data\employee.fdb) or an alias from databases.conf</value>
+  </data>
+  <data name="Connect_User" xml:space="preserve">
+    <value>_User</value>
+  </data>
+  <data name="Connect_Password" xml:space="preserve">
+    <value>Pass_word</value>
+  </data>
+  <data name="Connect_Role" xml:space="preserve">
+    <value>_Role</value>
+  </data>
+  <data name="Connect_Charset" xml:space="preserve">
+    <value>C_harset</value>
+  </data>
+  <data name="Connect_SaveAs" xml:space="preserve">
+    <value>_Save this connection as</value>
+  </data>
+  <data name="Connect_SaveAsHint" xml:space="preserve">
+    <value>Name shown in the Database Explorer. Leave empty to use the database file name.</value>
+  </data>
+  <data name="Connect_RememberPassword" xml:space="preserve">
+    <value>Re_member password</value>
+  </data>
+  <data name="Connect_RememberPasswordHint" xml:space="preserve">
+    <value>The password is encrypted with Windows (DPAPI) so only your Windows account on this computer can use it.</value>
+  </data>
+  <data name="Connect_Connect" xml:space="preserve">
+    <value>_Connect</value>
+  </data>
+
+  <!-- Common -->
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+
+  <!-- Errors -->
+  <data name="Error_Title" xml:space="preserve">
+    <value>FireStudio</value>
+  </data>
+  <data name="Error_Unexpected" xml:space="preserve">
+    <value>Something went wrong: {0}
+
+This is probably a bug in FireStudio. Details were written to the log files in:
+{1}</value>
+    <comment>{0} = error message, {1} = log folder path</comment>
+  </data>
+</root>

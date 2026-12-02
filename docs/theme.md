@@ -1,7 +1,7 @@
 # FireStudio design specification
 
 The agreed look and feel of FireStudio (app and website). It is the source of truth for the
-redesign: tokens in `src/Brezee.App/Theming/`, control templates, icons, motion and the website
+redesign: tokens in `src/FireStudio.App/Theming/`, control templates, icons, motion and the website
 all follow it. How the theme is wired in code is in [architecture.md](architecture.md#theming).
 
 Decided on 2026-12-02. Change it here first, then in code.
@@ -27,7 +27,7 @@ Decided on 2026-12-02. Change it here first, then in code.
 ## 2. Brand
 
 - **Name: FireStudio** everywhere, visible and internal (solution, projects, namespaces,
-  executable, data folders). The old code name Brezee is gone; the only trace left on purpose is
+  executable, data folders). The old code name is gone; the only trace left on purpose is
   the DPAPI entropy string for saved passwords, so passwords saved before the rename still decrypt.
 - **Brand colour:** burgundy `#8A1D48` (wine leaning to mulberry, hue 336°). It links to
   Firebird's fire without being the red of errors (coral, hue 7–9°). Rules: an error is never

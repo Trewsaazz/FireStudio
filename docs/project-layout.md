@@ -3,13 +3,13 @@
 Where everything lives. For how the parts work together, see [architecture.md](architecture.md).
 
 ```
-Brezee/
-├── Brezee.sln                      Solution: 3 products + 2 test projects, x64 only
+FireStudio/
+├── FireStudio.sln                      Solution: 3 products + 2 test projects, x64 only
 ├── global.json                     Pins the .NET SDK
 ├── roadmap.md                      What's done and what's next, phase by phase
 ├── docs/                           You are here
 ├── eng/                            Build and test tooling
-│   ├── Brezee.Cpp.props            Shared C++ settings (C++20, /W4, warnings as errors)
+│   ├── FireStudio.Cpp.props            Shared C++ settings (C++20, /W4, warnings as errors)
 │   ├── Firebird.props              Pinned Firebird kit version, URL, SHA-256, shipped runtime files
 │   ├── Firebird.targets            Downloads and verifies the kit on first build
 │   ├── build.cmd                   Finds Visual Studio and builds the solution from any shell
@@ -19,24 +19,24 @@ Brezee/
 ├── third_party/firebird/<ver>/     Downloaded Firebird kit (not checked in)
 │
 ├── src/
-│   ├── Brezee.Core/                Native C++20 static library: all database logic
-│   ├── Brezee.Bridge/              C++/CLI DLL: .NET wrapper around the core
-│   └── Brezee.App/                 WPF application (Brezee.exe)
+│   ├── FireStudio.Core/                Native C++20 static library: all database logic
+│   ├── FireStudio.Bridge/              C++/CLI DLL: .NET wrapper around the core
+│   └── FireStudio.App/                 WPF application (FireStudio.exe)
 │
 └── tests/
-    ├── Brezee.Core.Tests/          doctest executable for the core
-    └── Brezee.App.Tests/           xUnit v3 executable for the app and bridge
+    ├── FireStudio.Core.Tests/          doctest executable for the core
+    └── FireStudio.App.Tests/           xUnit v3 executable for the app and bridge
 ```
 
 Build output goes to `x64/<Configuration>/` for the C++ projects and to
-`src/Brezee.App/bin/x64/<Configuration>/net10.0-windows/` for the app (with the bridge, the core's
-dependencies and the Firebird runtime copied next to `Brezee.exe`).
+`src/FireStudio.App/bin/x64/<Configuration>/net10.0-windows/` for the app (with the bridge, the core's
+dependencies and the Firebird runtime copied next to `FireStudio.exe`).
 
-## src/Brezee.Core
+## src/FireStudio.Core
 
 ```
-Brezee.Core/
-├── include/brezee/core/            Public API: the only headers the bridge may include
+FireStudio.Core/
+├── include/firestudio/core/            Public API: the only headers the bridge may include
 │   ├── connection.h                ConnectionParameters, Connection, Transaction, DatabaseInfo
 │   ├── query.h                     Value, ColumnKind, Column, QueryResult, QueryOptions, Parameters
 │   ├── metadata.h                  ObjectType, DatabaseObject, list_objects, get_primary_key_columns
@@ -54,10 +54,10 @@ Brezee.Core/
         └── statement.h/.cpp        Prepare, bind "?" parameters, execute, fetch and convert rows
 ```
 
-## src/Brezee.Bridge
+## src/FireStudio.Bridge
 
 ```
-Brezee.Bridge/
+FireStudio.Bridge/
 ├── CoreRuntime.h/.cpp              Initialize/Shutdown, forwards core log messages to a delegate
 ├── CoreInfo.h/.cpp                 Core version
 ├── DatabaseConnection.h/.cpp       ConnectionSettings, DatabaseDetails, DatabaseObjectInfo, DatabaseConnection
@@ -69,10 +69,10 @@ Brezee.Bridge/
 └── Interop.h                       UTF-8 <-> System::String
 ```
 
-## src/Brezee.App
+## src/FireStudio.App
 
 ```
-Brezee.App/
+FireStudio.App/
 ├── App.xaml/.cs                    Startup/shutdown, dependency injection, logging setup
 ├── MainWindow.xaml/.cs             Menu, docking manager, key bindings from the command registry
 ├── Commands/                       AppCommand, CommandRegistry (menus/toolbars/shortcuts)
@@ -83,7 +83,7 @@ Brezee.App/
 │   ├── ConnectionCoordinator.cs    Connect workflows (new, saved, recent)
 │   ├── SavedConnection(s).cs       Saved connections list
 │   ├── RecentConnections.cs        Recently used list
-│   ├── ConnectionStore.cs, JsonListFile.cs   JSON files under %APPDATA%\Brezee
+│   ├── ConnectionStore.cs, JsonListFile.cs   JSON files under %APPDATA%\FireStudio
 │   ├── CredentialProtector.cs      DPAPI password encryption
 │   └── DatabaseNames.cs            Display names for databases
 ├── Diagnostics/                    ErrorHandler, LogFiles, CoreLogForwarder, OutputPanelLoggerProvider
@@ -110,14 +110,14 @@ Brezee.App/
 
 ```
 tests/
-├── Brezee.Core.Tests/
+├── FireStudio.Core.Tests/
 │   ├── main.cpp                    doctest entry point
 │   ├── test_support.h              initialize_core(), TempDatabase (temp .fdb, deleted afterwards)
 │   └── *_tests.cpp                 One file per core area (connection, query, metadata, transaction, …)
-└── Brezee.App.Tests/
+└── FireStudio.App.Tests/
     ├── Support/Fakes.cs            FakeSession, FakeTransaction, FakeConnector, FakeDialogService, …
     ├── Support/Sta.cs              Runs a test body on an STA thread (views, resource dictionaries)
     ├── Theming/ThemeRulesTests.cs  No colour/font literals, no unknown resource keys, styles BasedOn the theme
-    ├── Commands/, Connections/, Diagnostics/, Features/, Shell/   Mirrors src/Brezee.App
+    ├── Commands/, Connections/, Diagnostics/, Features/, Shell/   Mirrors src/FireStudio.App
     └── *DatabaseTests.cs           Go through the real bridge + embedded engine
 ```

@@ -37,7 +37,7 @@
 # Executables
 *.exe
 *.out
-# (No *.app: with Windows' case-insensitive matching it would hide everything in src/Brezee.App.)
+# (No *.app: with Windows' case-insensitive matching it would hide everything in src/FireStudio.App.)
 
 # Build directories
 build/
