@@ -83,7 +83,6 @@
                   EnableColumnVirtualization="True"
                   VirtualizingPanel.VirtualizationMode="Recycling"
                   HeadersVisibility="All"
-                  GridLinesVisibility="Vertical"
                   SelectionUnit="CellOrRowHeader"
                   ClipboardCopyMode="IncludeHeader"
                   Sorting="OnSorting"
