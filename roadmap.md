@@ -74,8 +74,8 @@ The new look, specified in [docs/theme.md](docs/theme.md): Merlot (dark, default
   - [ ] Placeholder text in empty inputs (an attached property; WPF has none)
   - [ ] Editable dropdown (only the non-editable one is styled; none is used yet)
   - [x] Checkbox, radio button and toggle
-  - [ ] Menus, context menus and tooltips
-  - [ ] Scrollbars
+  - [x] Menus, context menus and tooltips
+  - [x] Scrollbars
   - [ ] Tabs, tree, list, progress bar and status bar
   - [ ] Keyboard focus ring
 - [ ] Data grid restyle — row height, horizontal lines, header with type and key icons, row numbers, NULL and BLOB chips, selection, staged-edit marks and icons
