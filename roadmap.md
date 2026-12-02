@@ -47,6 +47,16 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 
 The new look, specified in [docs/theme.md](docs/theme.md): Merlot (dark, default) and Linen (light), burgundy accent, Inter and JetBrains Mono, Lucide icons, panels as islands. Done before the object editors so every new screen is built on it. How it is wired: [docs/architecture.md](docs/architecture.md#theming).
 
+**Order.** First the pieces that change how screens are built, then the object editors, then the polish:
+
+1. Bundled fonts and the icon system
+2. Island docking and the custom title bar (the riskiest part, so it goes early)
+3. Data grid restyle — after it, Merlot becomes the default theme
+4. Object editors (Phase 1), already on the final design
+5. Polish, interleaved with features: command palette, toasts, welcome page, Preferences, motion, connection colours
+
+New screens get the later polish for free: the theme rule tests make them use the tokens and base styles.
+
 ### Foundation
 
 - [x] Design tokens — palette, type scale and metrics in `Theming/`, used through `DynamicResource`
