@@ -20,5 +20,6 @@
         <ResourceDictionary Source="Controls/Progress.xaml" />
         <ResourceDictionary Source="Controls/Window.xaml" />
         <ResourceDictionary Source="Controls/ObjectIcons.xaml" />
+        <ResourceDictionary Source="Controls/SqlEditor.xaml" />
     </ResourceDictionary.MergedDictionaries>
 </ResourceDictionary>

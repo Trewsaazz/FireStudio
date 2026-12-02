@@ -1,0 +1,109 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Media;
+using FireStudio.App.Connections;
+using FireStudio.App.Features.SqlEditor;
+using FireStudio.App.Tests.Support;
+using FireStudio.App.Tests.Theming;
+using FireStudio.App.Theming;
+using FireStudio.Bridge;
+using ICSharpCode.AvalonEdit.Rendering;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace FireStudio.App.Tests.Features.SqlEditor;
+
+// Builds the real SQL editor tab in each theme with a script, a result grid, an error (with its
+// underline) and the search panel. Fails on binding errors and checks the highlighting reached the text; the images go
+// to gallery/<theme>-sql-editor.png for review.
+public sealed class SqlEditorViewTests
+{
+    private const string Script = """
+        -- Customers with open orders
+        select c.id, c.name, count(o.id) as orders, cast(sum(o.total) as numeric(18, 2)) as total
+        from customers c
+        join orders o on o.customer_id = c.id
+        where o.status = 'OPEN' and o.created >= :since
+        group by c.id, c.name;
+
+        execute block returns (n integer)
+        as
+        begin
+            n = 0;
+            while (n < 3) do
+            begin
+                n = n + 1;
+                suspend;
+            end
+        end;
+
+        select * from custmers;
+        """;
+
+    [Theory]
+    [MemberData(nameof(ControlGalleryTests.Themes), MemberType = typeof(ControlGalleryTests))]
+    public void SqlEditor_RendersWithoutBindingErrors_AndHighlights(AppTheme theme) => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        var connections = new ConnectionManager(NullLogger<ConnectionManager>.Instance);
+        var session = new FakeSession
+        {
+            Query = (_, _) => new QueryResultData
+            {
+                Columns =
+                [
+                    new ResultColumn { Name = "ID", TypeName = "INTEGER", Kind = ResultColumnKind.Integer },
+                    new ResultColumn { Name = "NAME", TypeName = "VARCHAR(40)", Kind = ResultColumnKind.Text },
+                    new ResultColumn { Name = "ORDERS", TypeName = "BIGINT", Kind = ResultColumnKind.Integer },
+                    new ResultColumn { Name = "TOTAL", TypeName = "NUMERIC(18,2)", Kind = ResultColumnKind.Decimal },
+                ],
+                Rows =
+                [
+                    [1L, "Ana Torres", 3L, 1240.50m],
+                    [2L, "Bruno Díaz", 1L, 99.90m],
+                    [3L, null, 7L, 18320.00m],
+                ],
+            },
+        };
+        var editor = new SqlEditorViewModel(connections, connections.Add(session), "employee.fdb", 1, new FakeDialogService());
+
+        var view = new SqlEditorView { Width = 1000, Height = 760 };
+        var border = new Border { Child = view };
+        border.SetResourceReference(Border.BackgroundProperty, "Brush.Surface.Panel");
+        border.SetResourceReference(System.Windows.Documents.TextElement.FontFamilyProperty, "Font.UI");
+        border.SetResourceReference(System.Windows.Documents.TextElement.FontSizeProperty, "FontSize.Body");
+        border.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "Brush.Text.Primary");
+        ControlGalleryTests.ApplyTheme(border.Resources, theme);
+        editor.Text = Script;
+        view.DataContext = editor;
+
+        // A run that returns rows, then one that fails where Firebird says.
+        editor.CaretOffset = Script.IndexOf("select c.id", StringComparison.Ordinal);
+        editor.RunCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+        session.QueryFailure = new CoreException(
+            "Dynamic SQL Error\n-SQL error code = -204\n-Table unknown\n-CUSTMERS\n-At line 1, column 15", CoreErrorKind.Database);
+        editor.CaretOffset = Script.IndexOf("custmers", StringComparison.Ordinal);
+        editor.RunCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+
+        // The search panel (Ctrl+F), open on a word. It lives in the adorner layer, as in the window.
+        var root = new AdornerDecorator { Child = border };
+        root.Measure(new Size(view.Width, view.Height));
+        root.Arrange(new Rect(root.DesiredSize));
+        var text = (SqlTextEditor)view.FindName("Editor");
+        text.SearchPanel.SearchPattern = "orders";
+        text.SearchPanel.Open();
+
+        ControlGalleryTests.Save(root, $"{theme}-sql-editor.png");
+
+        Assert.Empty(errors.Messages);
+        Assert.Equal(Script, text.Text);
+        Assert.Equal(Script.IndexOf("custmers", StringComparison.Ordinal), text.ErrorOffset);
+
+        // "select" on line 2 is drawn in the theme's keyword colour.
+        var line = text.TextArea.TextView.GetOrConstructVisualLine(text.Document.GetLineByNumber(2));
+        var select = line.Elements.First(e => e.VisualColumn == 0);
+        var expected = (SolidColorBrush)border.FindResource("Brush.Syntax.Keyword");
+        Assert.Equal(expected.Color, ((SolidColorBrush)select.TextRunProperties.ForegroundBrush).Color);
+        Assert.Equal(4, ((DataGrid)view.FindName("Grid")).Columns.Count);
+    });
+}

@@ -1,0 +1,116 @@
+<!--
+    The SQL editor (docs/theme.md, sections 4 and 11): AvalonEdit on Surface.Panel in the code font,
+    with the syntax colours of the palette, and its search panel (Ctrl+F) as a small floating island.
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sql="clr-namespace:FireStudio.App.Features.SqlEditor"
+                    xmlns:search="clr-namespace:ICSharpCode.AvalonEdit.Search;assembly=ICSharpCode.AvalonEdit"
+                    xmlns:theming="clr-namespace:FireStudio.App.Theming">
+
+    <Style TargetType="sql:SqlTextEditor">
+        <Setter Property="Background" Value="{DynamicResource Brush.Surface.Panel}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+        <Setter Property="LineNumbersForeground" Value="{DynamicResource Brush.Text.Muted}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Font.Code}" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSize.Code}" />
+        <Setter Property="Padding" Value="4,6,0,0" />
+        <Setter Property="KeywordBrush" Value="{DynamicResource Brush.Syntax.Keyword}" />
+        <Setter Property="TypeBrush" Value="{DynamicResource Brush.Syntax.Type}" />
+        <Setter Property="FunctionBrush" Value="{DynamicResource Brush.Syntax.Function}" />
+        <Setter Property="StringBrush" Value="{DynamicResource Brush.Syntax.String}" />
+        <Setter Property="NumberBrush" Value="{DynamicResource Brush.Syntax.Number}" />
+        <Setter Property="CommentBrush" Value="{DynamicResource Brush.Syntax.Comment}" />
+        <Setter Property="ParameterBrush" Value="{DynamicResource Brush.Syntax.Parameter}" />
+        <Setter Property="OperatorBrush" Value="{DynamicResource Brush.Syntax.Operator}" />
+        <Setter Property="ErrorBrush" Value="{DynamicResource Brush.Syntax.Error}" />
+        <Setter Property="CurrentLineBrush" Value="{DynamicResource Brush.Editor.CurrentLine}" />
+        <Setter Property="BracketMatchBrush" Value="{DynamicResource Brush.Editor.BracketMatch}" />
+        <Setter Property="IndentGuideBrush" Value="{DynamicResource Brush.Editor.IndentGuide}" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource Brush.Surface.Selection}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource Brush.Text.Primary}" />
+    </Style>
+
+    <!-- Match case / whole words / regular expression switches in the search panel. -->
+    <Style x:Key="ToggleButton.SearchOption" TargetType="ToggleButton">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="FontFamily" Value="{DynamicResource Font.Code}" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSize.Caption}" />
+        <Setter Property="MinWidth" Value="24" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="Margin" Value="2,0,0,0" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border Background="{TemplateBinding Background}" CornerRadius="{DynamicResource Radius.Small}" Padding="4,0">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
+            </Trigger>
+            <Trigger Property="IsChecked" Value="True">
+                <Setter Property="Background" Value="{DynamicResource Brush.Surface.Selection}" />
+                <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style TargetType="search:SearchPanel">
+        <Setter Property="MarkerCornerRadius" Value="2" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="search:SearchPanel">
+                    <Border Margin="0,6,18,0" Padding="6,4" HorizontalAlignment="Right" VerticalAlignment="Top" Cursor="Arrow"
+                            Background="{DynamicResource Brush.Surface.Overlay}" BorderBrush="{DynamicResource Brush.Border.Default}"
+                            BorderThickness="1" CornerRadius="{DynamicResource Radius.Control}" TextElement.FontFamily="{DynamicResource Font.UI}">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="16" ShadowDepth="2" Direction="270"
+                                              Color="{DynamicResource Color.Shadow}" Opacity="{DynamicResource Opacity.Shadow}" />
+                        </Border.Effect>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBox x:Name="PART_searchTextBox" Width="180" VerticalAlignment="Center">
+                                <TextBox.Text>
+                                    <Binding Path="SearchPattern" RelativeSource="{RelativeSource TemplatedParent}" UpdateSourceTrigger="PropertyChanged">
+                                        <Binding.ValidationRules>
+                                            <ExceptionValidationRule />
+                                        </Binding.ValidationRules>
+                                    </Binding>
+                                </TextBox.Text>
+                            </TextBox>
+                            <ToggleButton Style="{StaticResource ToggleButton.SearchOption}" Content="Aa" Margin="6,0,0,0"
+                                          ToolTip="{Binding Localization.MatchCaseText, RelativeSource={RelativeSource TemplatedParent}}"
+                                          IsChecked="{Binding MatchCase, RelativeSource={RelativeSource TemplatedParent}}" />
+                            <ToggleButton Style="{StaticResource ToggleButton.SearchOption}" Content="ab"
+                                          ToolTip="{Binding Localization.MatchWholeWordsText, RelativeSource={RelativeSource TemplatedParent}}"
+                                          IsChecked="{Binding WholeWords, RelativeSource={RelativeSource TemplatedParent}}" />
+                            <ToggleButton Style="{StaticResource ToggleButton.SearchOption}" Content=".*"
+                                          ToolTip="{Binding Localization.UseRegexText, RelativeSource={RelativeSource TemplatedParent}}"
+                                          IsChecked="{Binding UseRegex, RelativeSource={RelativeSource TemplatedParent}}" />
+                            <Button Style="{DynamicResource Button.Icon}" Margin="4,0,0,0" Focusable="False"
+                                    Command="search:SearchCommands.FindPrevious"
+                                    ToolTip="{Binding Localization.FindPreviousText, RelativeSource={RelativeSource TemplatedParent}}">
+                                <theming:Icon Glyph="{DynamicResource Icon.ChevronUp}" />
+                            </Button>
+                            <Button Style="{DynamicResource Button.Icon}" Focusable="False"
+                                    Command="search:SearchCommands.FindNext"
+                                    ToolTip="{Binding Localization.FindNextText, RelativeSource={RelativeSource TemplatedParent}}">
+                                <theming:Icon Glyph="{DynamicResource Icon.ChevronDown}" />
+                            </Button>
+                            <Button Style="{DynamicResource Button.Icon}" Focusable="False"
+                                    Command="search:SearchCommands.CloseSearchPanel">
+                                <theming:Icon Glyph="{DynamicResource Icon.X}" />
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>

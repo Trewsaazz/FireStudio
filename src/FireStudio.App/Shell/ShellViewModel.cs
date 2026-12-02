@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.IO;
 using System.Windows;
 using System.Windows.Input;
 using FireStudio.App.Commands;
@@ -9,6 +10,7 @@ using FireStudio.App.Features.Dependencies;
 using FireStudio.App.Features.Explorer;
 using FireStudio.App.Features.ObjectEditor;
 using FireStudio.App.Features.Output;
+using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Features.TableData;
 using FireStudio.App.Features.Welcome;
 using FireStudio.App.Resources;
@@ -25,6 +27,9 @@ public sealed partial class ShellViewModel : ObservableObject
     private readonly ConnectionCoordinator _coordinator;
     private readonly ExplorerViewModel _explorer;
     private readonly IDialogService _dialogs;
+    private readonly ConnectionManager _connections;
+    private int _lastSqlEditorNumber;
+    private SqlEditorViewModel? _watchedEditor;
 
     public ShellViewModel(
         CommandRegistry commands,
@@ -41,7 +46,16 @@ public sealed partial class ShellViewModel : ObservableObject
         _coordinator = coordinator;
         _explorer = explorer;
         _dialogs = dialogs;
+        _connections = connections;
         Recent = recent;
+
+        OpenSqlFileCommand = new RelayCommand(OpenSqlFile, () => explorer.NewSqlEditorCommand.CanExecute(null));
+        explorer.NewSqlEditorCommand.CanExecuteChanged += (_, _) => OpenSqlFileCommand.NotifyCanExecuteChanged();
+        SaveCommand = new RelayCommand(() => ActiveSqlEditor?.Save(), () => ActiveSqlEditor is not null);
+        SaveAsCommand = new RelayCommand(() => ActiveSqlEditor?.SaveAs(), () => ActiveSqlEditor is not null);
+        RunCommand = new RelayCommand(
+            () => ActiveSqlEditor?.RunCommand.Execute(null),
+            () => ActiveSqlEditor?.RunCommand.CanExecute(null) == true);
 
         explorer.OpenDataRequested += (_, node) => OpenTableData(node);
         explorer.EditObjectRequested += (_, node) => OpenEditor(node.Database, node.Type, node.Name);
@@ -49,6 +63,7 @@ public sealed partial class ShellViewModel : ObservableObject
         explorer.DropObjectRequested += (_, node) => _ = DropObjectAsync(node.Database, node.Type, node.Name);
         explorer.ShowDependenciesRequested += (_, node) => ShowDependencies(dependencies, node);
         explorer.ShowPropertiesRequested += (_, database) => OpenProperties(database);
+        explorer.NewSqlEditorRequested += (_, database) => NewSqlEditor(database);
         explorer.PropertyChanged += (_, e) =>
         {
             // The panel follows the object selected in the explorer.
@@ -84,6 +99,19 @@ public sealed partial class ShellViewModel : ObservableObject
     [ObservableProperty]
     public partial DocumentViewModel? ActiveDocument { get; set; }
 
+    private SqlEditorViewModel? ActiveSqlEditor => ActiveDocument as SqlEditorViewModel;
+
+    // File > Open SQL File (Ctrl+O): opens a .sql file in a SQL editor on the selected database.
+    public RelayCommand OpenSqlFileCommand { get; }
+
+    // Save (Ctrl+S) and Save As for the active SQL editor.
+    public RelayCommand SaveCommand { get; }
+
+    public RelayCommand SaveAsCommand { get; }
+
+    // Query > Run (Ctrl+Enter) in the active SQL editor.
+    public RelayCommand RunCommand { get; }
+
     // The database shown in the title bar: the active document's, or the only open one when the
     // active document has none (the welcome page). Null when it would be ambiguous or none is open.
     public string? ActiveConnectionName
@@ -93,12 +121,37 @@ public sealed partial class ShellViewModel : ObservableObject
             var connected = _explorer.Databases.Where(database => database.IsConnected).ToList();
             if (ActiveDocument is TableDataViewModel table)
                 return connected.FirstOrDefault(database => database.Active == table.Connection)?.Name;
+            if (ActiveDocument is SqlEditorViewModel { Connection: { } editorConnection })
+                return connected.FirstOrDefault(database => database.Active == editorConnection)?.Name;
 
             return connected.Count == 1 ? connected[0].Name : null;
         }
     }
 
-    partial void OnActiveDocumentChanged(DocumentViewModel? value) => OnPropertyChanged(nameof(ActiveConnectionName));
+    partial void OnActiveDocumentChanged(DocumentViewModel? value)
+    {
+        OnPropertyChanged(nameof(ActiveConnectionName));
+
+        // Run follows the active editor's (connected, not already running).
+        if (_watchedEditor is not null)
+            _watchedEditor.RunCommand.CanExecuteChanged -= OnEditorRunChanged;
+        _watchedEditor = value as SqlEditorViewModel;
+        if (_watchedEditor is not null)
+            _watchedEditor.RunCommand.CanExecuteChanged += OnEditorRunChanged;
+
+        SaveCommand.NotifyCanExecuteChanged();
+        SaveAsCommand.NotifyCanExecuteChanged();
+        RunCommand.NotifyCanExecuteChanged();
+    }
+
+    private void OnEditorRunChanged(object? sender, EventArgs e) => RunCommand.NotifyCanExecuteChanged();
+
+    // Asks before quitting when a tab has work that would be lost. True to quit.
+    public bool ConfirmExit()
+    {
+        var unsaved = Documents.Any(document => document is IDatabaseDocument { HasChanges: true } or SqlEditorViewModel { HasChanges: true });
+        return !unsaved || _dialogs.Confirm(Strings.Exit_DiscardTitle, Strings.Exit_DiscardPrompt);
+    }
 
     public void OpenDocument(DocumentViewModel document)
     {
@@ -117,6 +170,26 @@ public sealed partial class ShellViewModel : ObservableObject
             new RelayCommand(() => Connect(explorer)),
             new KeyGesture(Key.O, ModifierKeys.Control | ModifierKeys.Shift));
 
+        Commands.Register("sql.new", Strings.Command_NewSqlEditor,
+            explorer.NewSqlEditorCommand,
+            new KeyGesture(Key.N, ModifierKeys.Control));
+
+        Commands.Register("file.open", Strings.Command_OpenSqlFile,
+            OpenSqlFileCommand,
+            new KeyGesture(Key.O, ModifierKeys.Control));
+
+        Commands.Register("file.save", Strings.Command_Save,
+            SaveCommand,
+            new KeyGesture(Key.S, ModifierKeys.Control));
+
+        Commands.Register("file.saveAs", Strings.Command_SaveAs,
+            SaveAsCommand,
+            new KeyGesture(Key.S, ModifierKeys.Control | ModifierKeys.Shift));
+
+        Commands.Register("sql.run", Strings.Command_Run,
+            RunCommand,
+            new KeyGesture(Key.Enter, ModifierKeys.Control));
+
         Commands.Register("database.disconnect", Strings.Command_Disconnect,
             explorer.DisconnectCommand);
 
@@ -125,7 +198,7 @@ public sealed partial class ShellViewModel : ObservableObject
             new KeyGesture(Key.Enter, ModifierKeys.Alt));
 
         Commands.Register("file.exit", Strings.Command_FileExit,
-            new RelayCommand(() => Application.Current.Shutdown()));
+            new RelayCommand(() => Application.Current.MainWindow?.Close())); // Closing asks about unsaved work.
 
         Commands.Register("view.explorer", Strings.Command_ViewExplorer,
             new RelayCommand(explorer.Show),
@@ -169,6 +242,44 @@ public sealed partial class ShellViewModel : ObservableObject
     {
         if (await _coordinator.ConnectRecentAsync(recent) is not null)
             _explorer.Show();
+    }
+
+    // A new SQL editor tab on a connected database: "SQL 1", "SQL 2", ...
+    private SqlEditorViewModel? NewSqlEditor(DatabaseNodeViewModel database)
+    {
+        if (database.Active is not { } connection)
+            return null;
+
+        var editor = new SqlEditorViewModel(_connections, connection, database.Name, ++_lastSqlEditorNumber, _dialogs);
+        OpenDocument(editor);
+        return editor;
+    }
+
+    // Opens a .sql file in a new editor on the selected database, or shows the tab that has it.
+    private void OpenSqlFile()
+    {
+        if (_explorer.SelectedDatabase is not { IsConnected: true } database
+            || _dialogs.PickFileToOpen(Strings.SqlEditor_OpenTitle, Strings.SqlEditor_FileFilter) is not { } path)
+            return;
+
+        var existing = Documents.OfType<SqlEditorViewModel>()
+            .FirstOrDefault(editor => string.Equals(editor.FilePath, path, StringComparison.OrdinalIgnoreCase));
+        if (existing is not null)
+        {
+            ActiveDocument = existing;
+            return;
+        }
+
+        if (NewSqlEditor(database) is not { } editor)
+            return;
+        try
+        {
+            editor.Load(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            editor.ShowError(string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_OpenFailed, Path.GetFileName(path), ex.Message));
+        }
     }
 
     // Shows a connected database's properties, reusing its tab if already open (and reading them
@@ -288,7 +399,13 @@ public sealed partial class ShellViewModel : ObservableObject
                 string.Format(CultureInfo.CurrentCulture, Strings.Editor_DiscardPrompt, editor.HeaderName)))
             return;
 
+        if (document is SqlEditorViewModel { HasChanges: true } sql
+            && !_dialogs.Confirm(Strings.SqlEditor_DiscardTitle,
+                string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_DiscardPrompt, sql.Name)))
+            return;
+
         document.CloseRequested -= OnDocumentCloseRequested;
         Documents.Remove(document);
+        (document as IDisposable)?.Dispose();
     }
 }

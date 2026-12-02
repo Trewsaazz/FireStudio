@@ -326,9 +326,16 @@ public sealed class FakeDialogService : IDialogService
 
     public string? FileToSave { get; set; }
 
-    public string? PickFileToOpen(string title) => FileToOpen;
+    public string? PickFileToOpen(string title, string? filter = null) => FileToOpen;
 
-    public string? PickFileToSave(string title, string suggestedName) => FileToSave;
+    // The names suggested by each PickFileToSave.
+    public List<string> SuggestedNames { get; } = [];
+
+    public string? PickFileToSave(string title, string suggestedName, string? filter = null)
+    {
+        SuggestedNames.Add(suggestedName);
+        return FileToSave;
+    }
 }
 
 // Reversible stand-in for DPAPI, so tests can see what would be stored.
