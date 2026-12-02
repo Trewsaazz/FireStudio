@@ -95,7 +95,15 @@ Brezee.App/
 │   ├── Output/                     Log panel
 │   └── Welcome/                    Start page
 ├── Resources/Strings.resx          Every UI string
-└── Shell/                          ShellViewModel, pane base classes, dialogs, pane templates
+├── Shell/                          ShellViewModel, pane base classes, dialogs, pane templates
+└── Theming/                        Colours, fonts and base styles (see architecture.md#theming)
+    ├── Palettes/Light.xaml, Dark.xaml   Brushes by role; ThemeService swaps between them
+    ├── Typography.xaml             Font families and the type scale
+    ├── Metrics.xaml                Sizes shared by control styles
+    ├── Controls.xaml               Base styles for controls, windows and text
+    ├── Theme.xaml                  Merges the three above (App.xaml adds the palette)
+    ├── ThemeService.cs             IThemeService, AppTheme
+    └── DockTheme.cs                AvalonDock theme fed by the palette
 ```
 
 ## tests
@@ -108,6 +116,8 @@ tests/
 │   └── *_tests.cpp                 One file per core area (connection, query, metadata, transaction, …)
 └── Brezee.App.Tests/
     ├── Support/Fakes.cs            FakeSession, FakeTransaction, FakeConnector, FakeDialogService, …
+    ├── Support/Sta.cs              Runs a test body on an STA thread (views, resource dictionaries)
+    ├── Theming/ThemeRulesTests.cs  No colour/font literals, no unknown resource keys, styles BasedOn the theme
     ├── Commands/, Connections/, Diagnostics/, Features/, Shell/   Mirrors src/Brezee.App
     └── *DatabaseTests.cs           Go through the real bridge + embedded engine
 ```

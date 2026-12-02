@@ -47,12 +47,15 @@ start at step 4.
 - App-wide actions become commands in `CommandRegistry` (`ShellViewModel.RegisterCommands`) and
   are bound by id in XAML: `{Binding Commands[my.command]}`.
 - Put every string in `Resources/Strings.resx` with a prefix for the area.
+- Take every colour, font and size from `Theming/` through `DynamicResource` (`Brush.*`, `Font.*`,
+  `FontSize.*`, `Text.*` styles). Missing a colour? Add it to both palettes, by its role, not its
+  look. Windows use `Style="{DynamicResource Window.Base}"`. `ThemeRulesTests` catch literals.
 - Need a dialog or confirmation? Add it to `IDialogService` (and `FakeDialogService`).
 
 ## 5. Tests
 
 - View model tests in `tests/Brezee.App.Tests/Features/…` using the fakes.
-- For views with code-behind logic, build the view on an STA thread (see
+- For views with code-behind logic, build the view on an STA thread with `Sta.Run` (see
   `Features/TableData/TableDataViewTests.cs`) so XAML and binding mistakes fail in tests.
 - Run everything: `eng\build.cmd Debug` then `./eng/run-tests.ps1 -Configuration Debug`.
 

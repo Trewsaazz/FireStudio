@@ -43,6 +43,20 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 - [ ] Dependencies viewer — what references a given object, and what it depends on
 - [ ] Database properties viewer (ODS version, character set, size, etc.)
 
+## Design foundation
+
+Groundwork for a modern look (in the spirit of Google's, Antigravity's and OpenAI's current design), done before the object editors so every new screen is built on it. See [docs/architecture.md](docs/architecture.md#theming).
+
+- [x] Design tokens — palette, type scale and metrics in `Theming/`, used through `DynamicResource`
+- [x] Every hard-coded colour, font and size in views and code replaced with tokens
+- [x] Theme service — swaps the palette at runtime (light finished; dark palette drafted, not offered yet)
+- [x] AvalonDock colours driven by the same palette (VS2013 templates for now)
+- [x] Rule tests — fail on colour or font literals, unknown resource keys, or view styles that skip the theme's base style
+- [ ] Design direction — moodboard and a mockup of the main window (palette, type, spacing, radii, icon style)
+- [ ] Control templates — restyle every standard control (buttons, inputs, grid, tree, tabs, menus, scrollbars, tooltips) from the tokens
+- [ ] Icon system — one open-licence vector icon set (e.g. Lucide or Material Symbols), used from a single resource
+- [ ] Bundled UI font with an open licence (e.g. Inter or Geist), set in `Font.UI`
+
 ## Phase 2 — SQL & Development Tools
 
 - [ ] SQL editor with syntax highlighting, multiple tabs and simple themes
@@ -107,8 +121,8 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 The default AvalonDock look is functional but dated — this is the pass to make Brezee feel like a modern app instead of a 2004-era tool clone.
 
 - [ ] Visual redesign pass — modern theme (spacing, iconography, color palette), applied consistently across panels, dialogs, and the welcome page
-- [ ] Light/dark theme support with a consistent, polished look in both
-- [ ] Prettier UI font, replacing default system fonts
+- [ ] Light/dark theme support with a consistent, polished look in both, and a setting to choose
+- [ ] Custom docking look and title bar, replacing the VS2013 docking theme and the standard window frame
 - [ ] Micro-animations and transitions — panel docking, tab switches, loading/progress states, dialog open/close
 
 ## Website
