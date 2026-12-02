@@ -127,6 +127,11 @@ dispose the provider, which flushes the log files.
   it disconnects.
 - **`PaneViewModel` → `ToolViewModel` / `DocumentViewModel`**: base classes for anything docked.
   `ContentId` is the stable id AvalonDock uses for layouts; documents raise `CloseRequested`.
+- **The title bar** is the app's own (`WindowChrome` in `MainWindow.xaml`): the logo, the menu,
+  a chip with `ShellViewModel.ActiveConnectionName` and the window buttons (`Button.Caption` in
+  `Theming/Controls/Window.xaml`). `MainWindow.xaml.cs` keeps what the standard frame did for free:
+  padding while maximised, and Windows 11 Snap Layouts, by reporting the maximise button as
+  `HTMAXBUTTON` from `WM_NCHITTEST` and handling its hover (`Chrome.IsHot`) and click itself.
 - **`PaneTemplates.xaml`** maps each view model type to its view with implicit `DataTemplate`s,
   so view models never reference views.
 - **`IDialogService`** is how view models open dialogs (Connect, confirmations) without touching
