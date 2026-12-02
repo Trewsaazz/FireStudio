@@ -46,6 +46,40 @@ TableDefinition^ ToManaged(const firestudio::core::TableDefinition& table)
     result->Columns = columns->AsReadOnly();
     result->PrimaryKeyName = Interop::ToManaged(table.primary_key_name);
     result->PrimaryKey = ToManagedList(table.primary_key);
+
+    auto checks = gcnew List<CheckConstraint^>(static_cast<int>(table.checks.size()));
+    for (const auto& check : table.checks)
+    {
+        auto managed = gcnew CheckConstraint();
+        managed->Name = Interop::ToManaged(check.name);
+        managed->Condition = Interop::ToManaged(check.condition);
+        checks->Add(managed);
+    }
+    result->Checks = checks->AsReadOnly();
+
+    auto unique_keys = gcnew List<UniqueConstraint^>(static_cast<int>(table.unique_keys.size()));
+    for (const auto& key : table.unique_keys)
+    {
+        auto managed = gcnew UniqueConstraint();
+        managed->Name = Interop::ToManaged(key.name);
+        managed->Columns = ToManagedList(key.columns);
+        unique_keys->Add(managed);
+    }
+    result->UniqueKeys = unique_keys->AsReadOnly();
+
+    auto foreign_keys = gcnew List<ForeignKeyConstraint^>(static_cast<int>(table.foreign_keys.size()));
+    for (const auto& key : table.foreign_keys)
+    {
+        auto managed = gcnew ForeignKeyConstraint();
+        managed->Name = Interop::ToManaged(key.name);
+        managed->Columns = ToManagedList(key.columns);
+        managed->ReferencedTable = Interop::ToManaged(key.referenced_table);
+        managed->ReferencedColumns = ToManagedList(key.referenced_columns);
+        managed->OnUpdate = Interop::ToManaged(key.on_update);
+        managed->OnDelete = Interop::ToManaged(key.on_delete);
+        foreign_keys->Add(managed);
+    }
+    result->ForeignKeys = foreign_keys->AsReadOnly();
     return result;
 }
 
