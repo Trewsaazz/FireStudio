@@ -54,6 +54,14 @@
     <SolidColorBrush x:Key="Brush.Row.Deleted" Color="#FBE5E1" />
     <SolidColorBrush x:Key="Brush.Row.DeletedText" Color="#6B5F66" />
 
+    <!-- Object types in the explorer: muted tints, never red or burgundy (reserved for errors and
+         the brand). Other types use Text.Secondary. -->
+    <SolidColorBrush x:Key="Brush.Object.Table" Color="#3E6596" />
+    <SolidColorBrush x:Key="Brush.Object.View" Color="#2F7650" />
+    <SolidColorBrush x:Key="Brush.Object.Routine" Color="#6A4FB8" />
+    <SolidColorBrush x:Key="Brush.Object.Trigger" Color="#8A5D00" />
+    <SolidColorBrush x:Key="Brush.Object.Generator" Color="#506570" />
+
     <!-- Tooltips are inverted against the theme. -->
     <SolidColorBrush x:Key="Brush.Tooltip.Background" Color="#2A2328" />
     <SolidColorBrush x:Key="Brush.Tooltip.Text" Color="#F2EDF0" />
