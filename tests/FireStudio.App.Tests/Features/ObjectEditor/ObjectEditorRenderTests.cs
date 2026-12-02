@@ -98,6 +98,32 @@ public class ObjectEditorRenderTests
         Render(editor, theme, "view");
     });
 
+    [Theory]
+    [MemberData(nameof(ControlGalleryTests.Themes), MemberType = typeof(ControlGalleryTests))]
+    public void TableEditor_RendersWithoutBindingErrors(AppTheme theme) => Sta.Run(() =>
+    {
+        var session = new FakeSession();
+        session.Definitions["CUSTOMER"] = new TableDefinition
+        {
+            Name = "CUSTOMER", Description = string.Empty, PrimaryKeyName = "PK_CUSTOMER", PrimaryKey = ["CUST_NO"],
+            Columns =
+            [
+                new FireStudio.Bridge.ColumnDefinition { Name = "CUST_NO", DataType = "INTEGER", NotNull = true },
+                new FireStudio.Bridge.ColumnDefinition { Name = "CUSTOMER", DataType = "VARCHAR(25)", NotNull = true },
+                new FireStudio.Bridge.ColumnDefinition { Name = "COUNTRY", DataType = "VARCHAR(15)", Domain = "COUNTRYNAME" },
+                new FireStudio.Bridge.ColumnDefinition { Name = "ON_HOLD", DataType = "CHAR(1)", DefaultValue = "NULL" },
+                new FireStudio.Bridge.ColumnDefinition { Name = "LABEL", DataType = "VARCHAR(60)", ComputedBy = "customer || ' (' || country || ')'" },
+            ],
+        };
+        var editor = new TableEditorViewModel(new ActiveConnection(session, null), "employee.fdb", "CUSTOMER");
+        editor.LoadAsync().GetAwaiter().GetResult();
+        editor.AddColumnCommand.Execute(null);
+        editor.Columns[^1].Name = "phone_no";
+        editor.Columns[^1].DataType = "varchar(20)";
+
+        Render(editor, theme, "table");
+    });
+
     private static void Render(ObjectEditorViewModel editor, AppTheme theme, string kind)
     {
         using var errors = new BindingErrors();
