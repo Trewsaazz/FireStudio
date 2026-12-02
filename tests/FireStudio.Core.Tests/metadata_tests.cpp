@@ -186,3 +186,25 @@ TEST_CASE("get_primary_key_columns is empty for a table with no primary key")
 
     CHECK(get_primary_key_columns(*connection, "LOGS").empty());
 }
+
+TEST_CASE("get_foreign_key_columns lists each column in a foreign key once")
+{
+    test_support::initialize_core();
+    test_support::TempDatabase file;
+    ConnectionParameters parameters;
+    parameters.database = file.path();
+    parameters.user = "SYSDBA";
+    auto connection = Connection::create(parameters);
+    connection->execute("create table customers (id integer not null primary key)");
+    connection->execute(
+        "create table products (code integer not null, version integer not null, primary key (code, version))");
+    connection->execute(
+        "create table orders (id integer not null primary key, customer_id integer, product_code integer, "
+        "product_version integer, notes varchar(40), "
+        "constraint fk_customer foreign key (customer_id) references customers (id), "
+        "constraint fk_product foreign key (product_code, product_version) references products (code, version))");
+
+    CHECK(get_foreign_key_columns(*connection, "ORDERS")
+          == std::vector<std::string>{"CUSTOMER_ID", "PRODUCT_CODE", "PRODUCT_VERSION"});
+    CHECK(get_foreign_key_columns(*connection, "CUSTOMERS").empty());
+}

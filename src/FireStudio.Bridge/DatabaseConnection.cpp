@@ -212,6 +212,28 @@ System::Collections::Generic::IReadOnlyList<System::String^>^ DatabaseConnection
     }
 }
 
+System::Collections::Generic::IReadOnlyList<System::String^>^ DatabaseConnection::GetForeignKeyColumns(System::String^ table)
+{
+    if (_connection == nullptr)
+        throw gcnew System::ObjectDisposedException("DatabaseConnection");
+    if (table == nullptr)
+        throw gcnew System::ArgumentNullException("table");
+
+    try
+    {
+        const auto columns = firestudio::core::get_foreign_key_columns(*_connection, Interop::ToNative(table));
+
+        auto result = gcnew System::Collections::Generic::List<System::String^>(static_cast<int>(columns.size()));
+        for (const auto& column : columns)
+            result->Add(Interop::ToManaged(column));
+        return result->AsReadOnly();
+    }
+    catch (const std::exception& e)
+    {
+        throw ToManagedException(e);
+    }
+}
+
 TableDefinition^ DatabaseConnection::DescribeTable(System::String^ name)
 {
     return DescribeObject(_connection, name, &firestudio::core::describe_table);

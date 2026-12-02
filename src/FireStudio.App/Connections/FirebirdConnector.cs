@@ -39,6 +39,9 @@ public sealed class FirebirdConnector : IDatabaseConnector
         public Task<IReadOnlyList<string>> GetPrimaryKeyColumnsAsync(string table, CancellationToken cancellationToken = default) =>
             Task.Run<IReadOnlyList<string>>(() => connection.GetPrimaryKeyColumns(table), cancellationToken);
 
+        public Task<IReadOnlyList<string>> GetForeignKeyColumnsAsync(string table, CancellationToken cancellationToken = default) =>
+            Task.Run<IReadOnlyList<string>>(() => connection.GetForeignKeyColumns(table), cancellationToken);
+
         public Task<TableDefinition> DescribeTableAsync(string name, CancellationToken cancellationToken = default) =>
             Task.Run(() => connection.DescribeTable(name), cancellationToken);
 
