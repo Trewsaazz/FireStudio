@@ -233,6 +233,75 @@ std::string database_charset(Connection& connection)
     throw Error(ErrorKind::Database, std::string(kind) + " " + quote_identifier(name) + " does not exist.");
 }
 
+// RDB$REF_CONSTRAINTS keeps NO ACTION as RESTRICT; DDL writes it as NO ACTION.
+std::string referential_action(const Value& value)
+{
+    auto action = trim(text_of(value));
+    return action.empty() || action == "RESTRICT" ? std::string("NO ACTION") : action;
+}
+
+// Reads the CHECK, UNIQUE and FOREIGN KEY constraints of a table into it.
+void read_constraints(Connection& connection, TableDefinition& table)
+{
+    // Each CHECK is enforced by a before-insert (type 1) and a before-update (type 3) trigger with
+    // the same source; the insert one is enough.
+    const auto checks = connection.execute(R"(
+        select rc.rdb$constraint_name, t.rdb$trigger_source
+        from rdb$relation_constraints rc
+        join rdb$check_constraints cc on cc.rdb$constraint_name = rc.rdb$constraint_name
+        join rdb$triggers t on t.rdb$trigger_name = cc.rdb$trigger_name
+        where rc.rdb$relation_name = ? and rc.rdb$constraint_type = 'CHECK' and t.rdb$trigger_type = 1
+        order by rc.rdb$constraint_name)",
+        {table.name});
+    for (const auto& row : checks.rows)
+        table.checks.push_back({text_of(row[0]), strip_parentheses(strip_keyword(text_of(row[1]), "CHECK"))});
+
+    const auto unique_keys = connection.execute(R"(
+        select rc.rdb$constraint_name, seg.rdb$field_name
+        from rdb$relation_constraints rc
+        join rdb$index_segments seg on seg.rdb$index_name = rc.rdb$index_name
+        where rc.rdb$relation_name = ? and rc.rdb$constraint_type = 'UNIQUE'
+        order by rc.rdb$constraint_name, seg.rdb$field_position)",
+        {table.name});
+    for (const auto& row : unique_keys.rows)
+    {
+        const auto name = text_of(row[0]);
+        if (table.unique_keys.empty() || table.unique_keys.back().name != name)
+            table.unique_keys.push_back({name, {}});
+        table.unique_keys.back().columns.push_back(text_of(row[1]));
+    }
+
+    // The referenced columns are those of the PRIMARY KEY or UNIQUE constraint the foreign key
+    // points at, segment by segment.
+    const auto foreign_keys = connection.execute(R"(
+        select rc.rdb$constraint_name, seg.rdb$field_name, target.rdb$relation_name, target_seg.rdb$field_name,
+               ref.rdb$update_rule, ref.rdb$delete_rule
+        from rdb$relation_constraints rc
+        join rdb$ref_constraints ref on ref.rdb$constraint_name = rc.rdb$constraint_name
+        join rdb$relation_constraints target on target.rdb$constraint_name = ref.rdb$const_name_uq
+        join rdb$index_segments seg on seg.rdb$index_name = rc.rdb$index_name
+        join rdb$index_segments target_seg on target_seg.rdb$index_name = target.rdb$index_name
+            and target_seg.rdb$field_position = seg.rdb$field_position
+        where rc.rdb$relation_name = ? and rc.rdb$constraint_type = 'FOREIGN KEY'
+        order by rc.rdb$constraint_name, seg.rdb$field_position)",
+        {table.name});
+    for (const auto& row : foreign_keys.rows)
+    {
+        const auto name = text_of(row[0]);
+        if (table.foreign_keys.empty() || table.foreign_keys.back().name != name)
+        {
+            ForeignKeyConstraint key;
+            key.name = name;
+            key.referenced_table = text_of(row[2]);
+            key.on_update = referential_action(row[4]);
+            key.on_delete = referential_action(row[5]);
+            table.foreign_keys.push_back(std::move(key));
+        }
+        table.foreign_keys.back().columns.push_back(text_of(row[1]));
+        table.foreign_keys.back().referenced_columns.push_back(text_of(row[3]));
+    }
+}
+
 } // namespace
 
 TableDefinition describe_table(Connection& connection, std::string_view name)
@@ -295,6 +364,7 @@ TableDefinition describe_table(Connection& connection, std::string_view name)
         table.primary_key.push_back(text_of(row[1]));
     }
 
+    read_constraints(connection, table);
     return table;
 }
 

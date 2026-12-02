@@ -47,6 +47,43 @@ struct ColumnDefinition
     std::string description;
 };
 
+// A CHECK constraint on a table.
+struct CheckConstraint
+{
+    // As stored; Firebird names unnamed constraints INTEG_n.
+    std::string name;
+
+    // The condition, without CHECK and its outer parentheses: "qty > 0".
+    std::string condition;
+};
+
+// A UNIQUE constraint on a table.
+struct UniqueConstraint
+{
+    std::string name;
+
+    // In key order.
+    std::vector<std::string> columns;
+};
+
+// A FOREIGN KEY constraint on a table.
+struct ForeignKeyConstraint
+{
+    std::string name;
+
+    // This table's columns, in key order.
+    std::vector<std::string> columns;
+
+    // The table it references and that table's columns, matching `columns` one to one.
+    std::string referenced_table;
+    std::vector<std::string> referenced_columns;
+
+    // "NO ACTION", "CASCADE", "SET NULL" or "SET DEFAULT", as written after ON UPDATE / ON DELETE.
+    // Firebird stores NO ACTION as RESTRICT; it is reported as NO ACTION.
+    std::string on_update = "NO ACTION";
+    std::string on_delete = "NO ACTION";
+};
+
 struct TableDefinition
 {
     std::string name;
@@ -58,6 +95,12 @@ struct TableDefinition
     // The PRIMARY KEY constraint's name and columns in key order; both empty if it has none.
     std::string primary_key_name;
     std::vector<std::string> primary_key;
+
+    // The table's other constraints, each list in constraint name order. NOT NULL is not a
+    // constraint here: it is ColumnDefinition::not_null.
+    std::vector<CheckConstraint> checks;
+    std::vector<UniqueConstraint> unique_keys;
+    std::vector<ForeignKeyConstraint> foreign_keys;
 };
 
 struct ViewDefinition
