@@ -9,7 +9,7 @@
 <br>
 
 ![Status](https://img.shields.io/badge/status-early%20development-orange?style=for-the-badge)
-![License](https://img.shields.io/badge/license-MIT-blue?style=for-the-badge)
+![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue?style=for-the-badge)
 ![Platform](https://img.shields.io/badge/platform-Windows-0078D6?style=for-the-badge&logo=windows&logoColor=white)
 <br>
 ![C++](https://img.shields.io/badge/C++-00599C?style=for-the-badge&logo=cplusplus&logoColor=white)
@@ -33,7 +33,7 @@
 
 ## 📖 About
 
-**Brezee** is a free, open-source desktop client for [Firebird SQL](https://firebirdsql.org/).
+**Brezee** is a source-available desktop client for [Firebird SQL](https://firebirdsql.org/), free for non-commercial use.
 
 Firebird is a powerful, mature, and reliable relational database that has quietly powered
 countless businesses and applications for decades. Its tooling, however, hasn't always kept
@@ -41,8 +41,8 @@ pace with what developers and database administrators expect today. Brezee aims 
 gap with a clean, responsive, and approachable interface for everyday database work.
 
 > [!NOTE]
-> Brezee is a **completely non-profit** project. It exists for one reason: **to help people.**
-> No paywalls, no premium tiers, no telemetry, just a useful tool, built in the open.
+> Brezee exists for one reason: **to help people.** It's free for personal use, study, research
+> and non-profits. No telemetry, just a useful tool, built in the open.
 
 ---
 
@@ -72,8 +72,8 @@ Friendly to newcomers learning Firebird, while still giving experienced DBAs the
 </td>
 <td width="50%" valign="top">
 
-### 💚 Free, forever
-MIT-licensed and non-profit. Built by the community, for the community.
+### 💚 Free for non-commercial use
+Free for personal use, study, research and non-profits. Built by the community, for the community.
 
 </td>
 </tr>
@@ -183,7 +183,15 @@ a conversation.
 
 ## 📄 License
 
-Brezee is released under the [MIT License](LICENSE).
+Brezee is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE).
+
+- **Free for non-commercial use:** personal use, hobby projects, study, research, and use by
+  non-profits, educational institutions and public bodies.
+- **Commercial use requires a commercial license.** This includes internal use inside a
+  company. To get one, [open an issue](https://github.com/Trewsaazz/FireStudio/issues) and
+  we'll be in touch.
+
+Versions released before this change remain under their original license.
 
 ---
 
