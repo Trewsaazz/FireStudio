@@ -102,6 +102,14 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 - [ ] Code snippets/templates for SQL & PSQL
 - [ ] Command-line companion tool — headless script execution (IBExpert's `IBEScript.exe` equivalent)
 
+## Website
+
+Separate from the app's phases; it will be built later.
+
+- [ ] Project website
+- [ ] Commercial license page — where companies can buy a license (linked from `LICENSE` and the README)
+- [ ] Downloads page
+
 ## Explicitly out of scope for now
 
 - OLAP / cross-classified table tools
