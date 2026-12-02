@@ -38,6 +38,10 @@ public:
 
     // True when more rows were available than requested.
     property bool Truncated;
+
+    // How many rows an INSERT, UPDATE, DELETE, MERGE or UPDATE OR INSERT changed; null for every
+    // other kind of statement.
+    property System::Nullable<long long> RowsAffected;
 };
 
 } // namespace FireStudio::Bridge

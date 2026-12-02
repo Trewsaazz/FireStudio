@@ -56,6 +56,11 @@
                               Foreground="{DynamicResource Brush.Accent.Text}" />
                 <Menu x:Name="MainMenu" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
                     <MenuItem Header="{x:Static res:Strings.Menu_File}">
+                        <MenuItem Command="{Binding Commands[sql.new]}" />
+                        <MenuItem Command="{Binding Commands[file.open]}" />
+                        <MenuItem Command="{Binding Commands[file.save]}" />
+                        <MenuItem Command="{Binding Commands[file.saveAs]}" />
+                        <Separator />
                         <MenuItem Command="{Binding Commands[file.connect]}" />
                         <MenuItem Command="{Binding Commands[database.disconnect]}" />
                         <MenuItem Command="{Binding Commands[database.properties]}" />
@@ -81,6 +86,9 @@
                         </MenuItem>
                         <Separator />
                         <MenuItem Command="{Binding Commands[file.exit]}" />
+                    </MenuItem>
+                    <MenuItem Header="{x:Static res:Strings.Menu_Query}">
+                        <MenuItem Command="{Binding Commands[sql.run]}" />
                     </MenuItem>
                     <MenuItem Header="{x:Static res:Strings.Menu_View}">
                         <MenuItem Command="{Binding Commands[view.explorer]}" />

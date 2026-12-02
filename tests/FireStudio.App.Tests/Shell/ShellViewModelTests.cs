@@ -5,6 +5,7 @@ using FireStudio.App.Features.Dependencies;
 using FireStudio.App.Features.Explorer;
 using FireStudio.App.Features.ObjectEditor;
 using FireStudio.App.Features.Output;
+using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Features.TableData;
 using FireStudio.App.Features.Welcome;
 using FireStudio.App.Shell;
@@ -80,6 +81,11 @@ public sealed class ShellViewModelTests : IDisposable
     [InlineData("view.explorer")]
     [InlineData("view.output")]
     [InlineData("view.welcome")]
+    [InlineData("sql.new")]
+    [InlineData("sql.run")]
+    [InlineData("file.open")]
+    [InlineData("file.save")]
+    [InlineData("file.saveAs")]
     public void Startup_RegistersShellCommands(string id)
     {
         Assert.Equal(id, _commands[id].Id);
@@ -548,5 +554,145 @@ public sealed class ShellViewModelTests : IDisposable
 
         Assert.Empty(_dialogs.ConfirmMessages);
         Assert.DoesNotContain(document, _shell.Documents);
+    }
+
+    [Fact]
+    public void NewSqlEditor_OpensNumberedTabsOnTheSelectedDatabase_WithCtrlN()
+    {
+        var command = _commands["sql.new"];
+        Assert.False(command.CanExecute(null));
+        Assert.Equal((System.Windows.Input.Key.N, System.Windows.Input.ModifierKeys.Control), (command.Gesture!.Key, command.Gesture.Modifiers));
+        _connections.Add(new FakeSession("C:/data/a.fdb"));
+        _connections.Add(new FakeSession("C:/data/b.fdb"));
+
+        command.Execute(null); // b.fdb, the one connected last, is selected.
+        _explorer.NewSqlEditorCommand.Execute(_explorer.Databases.First(d => d.Name == "a.fdb"));
+
+        var editors = _shell.Documents.OfType<SqlEditorViewModel>().ToList();
+        Assert.Equal(["SQL 1 (b.fdb)", "SQL 2 (a.fdb)"], editors.Select(e => e.Title));
+        Assert.Same(editors[1], _shell.ActiveDocument);
+    }
+
+    [Fact]
+    public async Task Run_RunsTheActiveEditor_AndOnlyWhenThereIsOne()
+    {
+        var session = new FakeSession();
+        _connections.Add(session);
+        var run = _commands["sql.run"];
+        Assert.False(run.CanExecute(null));
+        Assert.Equal((System.Windows.Input.Key.Enter, System.Windows.Input.ModifierKeys.Control), (run.Gesture!.Key, run.Gesture.Modifiers));
+
+        _commands["sql.new"].Execute(null);
+        var editor = (SqlEditorViewModel)_shell.ActiveDocument!;
+        editor.Text = "select 1 from rdb$database";
+        Assert.True(run.CanExecute(null));
+        run.Execute(null);
+        await Task.Yield();
+
+        Assert.Equal(["select 1 from rdb$database"], session.ExecutedSql);
+
+        _commands["view.welcome"].Execute(null);
+        Assert.False(run.CanExecute(null));
+    }
+
+    [Fact]
+    public void Disconnecting_KeepsSqlEditorsOpen_AndRunWaits()
+    {
+        _connections.Add(new FakeSession());
+        _commands["sql.new"].Execute(null);
+        var editor = (SqlEditorViewModel)_shell.ActiveDocument!;
+
+        _connections.Disconnect(_connections.Connections.Single());
+
+        Assert.Contains(editor, _shell.Documents);
+        Assert.False(_commands["sql.run"].CanExecute(null));
+
+        _connections.Add(new FakeSession());
+        Assert.True(_commands["sql.run"].CanExecute(null));
+    }
+
+    [Fact]
+    public void ClosingAChangedSqlEditor_Asks()
+    {
+        _connections.Add(new FakeSession());
+        _commands["sql.new"].Execute(null);
+        var editor = (SqlEditorViewModel)_shell.ActiveDocument!;
+        editor.Text = "select 1";
+
+        _dialogs.ConfirmAnswer = false;
+        editor.CloseCommand.Execute(null);
+        Assert.Contains(editor, _shell.Documents);
+        Assert.Equal("Close SQL 1 and discard the changes that were not saved?", Assert.Single(_dialogs.ConfirmMessages));
+
+        _dialogs.ConfirmAnswer = true;
+        editor.CloseCommand.Execute(null);
+        Assert.DoesNotContain(editor, _shell.Documents);
+    }
+
+    [Fact]
+    public void OpenSqlFile_OpensItOnTheSelectedDatabase_AndReusesItsTab()
+    {
+        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"firestudio-open-{Guid.NewGuid():N}.sql");
+        System.IO.File.WriteAllText(path, "select 1 from rdb$database;");
+        try
+        {
+            Assert.False(_commands["file.open"].CanExecute(null));
+            _connections.Add(new FakeSession());
+            _dialogs.FileToOpen = path;
+
+            _commands["file.open"].Execute(null);
+            _commands["view.welcome"].Execute(null);
+            _commands["file.open"].Execute(null);
+
+            var editor = Assert.Single(_shell.Documents.OfType<SqlEditorViewModel>());
+            Assert.Same(editor, _shell.ActiveDocument);
+            Assert.Equal("select 1 from rdb$database;", editor.Text);
+            Assert.Equal($"{System.IO.Path.GetFileName(path)} (employee.fdb)", editor.Title);
+        }
+        finally
+        {
+            System.IO.File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void Save_SavesTheActiveSqlEditor()
+    {
+        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"firestudio-save-{Guid.NewGuid():N}.sql");
+        try
+        {
+            _connections.Add(new FakeSession());
+            Assert.False(_commands["file.save"].CanExecute(null));
+            _commands["sql.new"].Execute(null);
+            var editor = (SqlEditorViewModel)_shell.ActiveDocument!;
+            editor.Text = "select 2 from rdb$database";
+            _dialogs.FileToSave = path;
+
+            Assert.True(_commands["file.save"].CanExecute(null));
+            _commands["file.save"].Execute(null);
+
+            Assert.Equal("select 2 from rdb$database", System.IO.File.ReadAllText(path));
+            Assert.False(editor.HasChanges);
+        }
+        finally
+        {
+            System.IO.File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void ConfirmExit_AsksOnlyWhenWorkWouldBeLost()
+    {
+        _connections.Add(new FakeSession());
+        _commands["sql.new"].Execute(null);
+        Assert.True(_shell.ConfirmExit());
+        Assert.Empty(_dialogs.ConfirmMessages);
+
+        ((SqlEditorViewModel)_shell.ActiveDocument!).Text = "select 1";
+        _dialogs.ConfirmAnswer = false;
+        Assert.False(_shell.ConfirmExit());
+        _dialogs.ConfirmAnswer = true;
+        Assert.True(_shell.ConfirmExit());
+        Assert.Equal(2, _dialogs.ConfirmMessages.Count);
     }
 }

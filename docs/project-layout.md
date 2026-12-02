@@ -100,6 +100,7 @@ FireStudio.App/
 │   ├── BlobEditor/                 Value viewer/editor dialog: BlobContent (image detection, hex dump)
 │   ├── Connect/                    Connect dialog (+ shared converters)
 │   ├── DatabaseProperties/         Read-only properties document of an open database (Alt+Enter)
+│   ├── SqlEditor/                  SQL editor tabs: lexer, statement splitter, AvalonEdit control, Run, results
 │   ├── Dependencies/               Bottom panel: what the selected object uses and what uses it
 │   ├── Explorer/                   Database tree: DatabaseNode, ObjectFolderNode, ObjectNode
 │   ├── ObjectEditor/               Object editors: ObjectEditorViewModel (base), one view model + form per type, Ddl
@@ -112,7 +113,7 @@ FireStudio.App/
     ├── Palettes/Linen.xaml, Merlot.xaml   Brushes by role; ThemeService swaps between them
     ├── Typography.xaml             Font families and the type scale
     ├── Metrics.xaml                Sizes shared by control styles
-    ├── Controls/                   Control templates: Base (windows, focus, text), Buttons, Inputs, Choices, …
+    ├── Controls/                   Control templates: Base (windows, focus, text), Buttons, Inputs, Choices, SqlEditor, …
     ├── Theme.xaml                  Merges the three above (App.xaml adds the palette)
     ├── ThemeService.cs             IThemeService, AppTheme
     └── DockTheme.cs                AvalonDock theme fed by the palette

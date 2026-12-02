@@ -17,9 +17,12 @@ public sealed class ValueColumn : DataGridTextColumn
 {
     private readonly string _path;
     private readonly ResultColumnKind _kind;
+    private readonly bool _stagedRows;
 
-    public ValueColumn(int index, ResultColumnKind kind, bool editable)
+    // stagedRows: the rows are TableRows, whose edits are staged (a table's grid).
+    public ValueColumn(int index, ResultColumnKind kind, bool editable, bool stagedRows = true)
     {
+        _stagedRows = stagedRows;
         _path = $"[{index}]";
         _kind = kind;
         IsReadOnly = !editable;
@@ -69,9 +72,14 @@ public sealed class ValueColumn : DataGridTextColumn
         isNull.Setters.Add(new Setter(TextBlock.FontSizeProperty, new DynamicResourceExtension("FontSize.Caption")));
         style.Triggers.Add(isNull);
 
-        var deleted = new DataTrigger { Binding = new Binding(nameof(TableRow.IsDeleted)), Value = true };
-        deleted.Setters.Add(new Setter(TextBlock.TextDecorationsProperty, TextDecorations.Strikethrough));
-        style.Triggers.Add(deleted);
+        // Rows staged for deletion (TableRow.IsDeleted) are struck through; query results are plain
+        // arrays, never staged.
+        if (_stagedRows)
+        {
+            var deleted = new DataTrigger { Binding = new Binding(nameof(TableRow.IsDeleted)), Value = true };
+            deleted.Setters.Add(new Setter(TextBlock.TextDecorationsProperty, TextDecorations.Strikethrough));
+            style.Triggers.Add(deleted);
+        }
         return style;
     }
 

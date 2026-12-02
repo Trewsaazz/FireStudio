@@ -42,6 +42,9 @@ public partial class MainWindow : Window
         _commands.GesturesChanged += (_, _) => ApplyKeyBindings();
         ApplyKeyBindings();
 
+        // Unsaved SQL, uncommitted rows and unapplied object changes are not lost without asking.
+        Closing += (_, e) => e.Cancel = !shell.ConfirmExit();
+
         // The title bar's window buttons.
         CommandBindings.Add(new CommandBinding(SystemCommands.MinimizeWindowCommand, (_, _) => SystemCommands.MinimizeWindow(this)));
         CommandBindings.Add(new CommandBinding(SystemCommands.MaximizeWindowCommand, (_, _) => ToggleMaximized()));

@@ -26,15 +26,15 @@ public sealed class DialogService(IDatabaseConnector connector, ICredentialProte
     public bool ShowBlobEditor(BlobEditorViewModel editor) =>
         new BlobEditorDialog(editor) { Owner = Application.Current.MainWindow }.ShowDialog() == true;
 
-    public string? PickFileToOpen(string title)
+    public string? PickFileToOpen(string title, string? filter = null)
     {
-        var dialog = new OpenFileDialog { Title = title, Filter = Strings.Blob_FileFilter, CheckFileExists = true };
+        var dialog = new OpenFileDialog { Title = title, Filter = filter ?? Strings.Blob_FileFilter, CheckFileExists = true };
         return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
     }
 
-    public string? PickFileToSave(string title, string suggestedName)
+    public string? PickFileToSave(string title, string suggestedName, string? filter = null)
     {
-        var dialog = new SaveFileDialog { Title = title, Filter = Strings.Blob_FileFilter, FileName = suggestedName };
+        var dialog = new SaveFileDialog { Title = title, Filter = filter ?? Strings.Blob_FileFilter, FileName = suggestedName };
         return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
     }
 

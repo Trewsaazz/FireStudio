@@ -311,3 +311,25 @@ TEST_CASE("OCTETS string parameters are bytes, not text")
     REQUIRE(result.rows.size() == 1);
     CHECK(as<Bytes>(result.rows[0][0]) == Bytes{0x00, 0xFF, 0x80, 0x01});
 }
+
+TEST_CASE("data changes report how many rows they affected; other statements do not")
+{
+    TestDatabase db;
+    auto& c = *db.connection;
+
+    const auto ddl = c.execute("create table items (id integer not null primary key, qty integer)");
+    CHECK_FALSE(ddl.rows_affected.has_value());
+
+    CHECK(c.execute("insert into items values (1, 5)").rows_affected == 1);
+    CHECK(c.execute("insert into items select 2, 7 from rdb$database union all select 3, 9 from rdb$database").rows_affected == 2);
+    CHECK(c.execute("update items set qty = qty + 1 where id >= 2").rows_affected == 2);
+    CHECK(c.execute("update items set qty = 0 where id = 99").rows_affected == 0);
+    CHECK(c.execute("update or insert into items (id, qty) values (4, 1) matching (id)").rows_affected == 1);
+    CHECK(c.execute("merge into items i using (select 1 id from rdb$database) s on i.id = s.id "
+                    "when matched then update set qty = 50").rows_affected == 1);
+    CHECK(c.execute("delete from items where id <> 1").rows_affected == 3);
+
+    const auto select = c.execute("select * from items");
+    CHECK(select.rows.size() == 1);
+    CHECK_FALSE(select.rows_affected.has_value());
+}

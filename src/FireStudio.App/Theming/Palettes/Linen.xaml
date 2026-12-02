@@ -62,6 +62,24 @@
     <SolidColorBrush x:Key="Brush.Object.Trigger" Color="#8A5D00" />
     <SolidColorBrush x:Key="Brush.Object.Generator" Color="#506570" />
 
+    <!-- SQL syntax (docs/theme.md, section 4), on Surface.Panel. Identifiers use Text.Primary. -->
+    <SolidColorBrush x:Key="Brush.Syntax.Keyword" Color="#8A1D48" />
+    <SolidColorBrush x:Key="Brush.Syntax.String" Color="#2D7044" />
+    <SolidColorBrush x:Key="Brush.Syntax.Number" Color="#9A4A12" />
+    <SolidColorBrush x:Key="Brush.Syntax.Comment" Color="#74686F" />
+    <SolidColorBrush x:Key="Brush.Syntax.Type" Color="#5B3FB0" />
+    <SolidColorBrush x:Key="Brush.Syntax.Function" Color="#1F5AA8" />
+    <SolidColorBrush x:Key="Brush.Syntax.Parameter" Color="#0F6E68" />
+    <SolidColorBrush x:Key="Brush.Syntax.Operator" Color="#4B4046" />
+    <SolidColorBrush x:Key="Brush.Syntax.Error" Color="#B5341E" />
+
+    <!-- SQL editor chrome (docs/theme.md, section 11): the caret's line, the bracket pair at the
+         caret, indent guides, search matches (amber, apart from the selection). -->
+    <SolidColorBrush x:Key="Brush.Editor.CurrentLine" Color="#EFEBE8" />
+    <SolidColorBrush x:Key="Brush.Editor.BracketMatch" Color="#4D8E8289" />
+    <SolidColorBrush x:Key="Brush.Editor.IndentGuide" Color="#E0D9D5" />
+    <SolidColorBrush x:Key="Brush.Editor.SearchMatch" Color="#66E3AE3B" />
+
     <!-- Tooltips are inverted against the theme. -->
     <SolidColorBrush x:Key="Brush.Tooltip.Background" Color="#2A2328" />
     <SolidColorBrush x:Key="Brush.Tooltip.Text" Color="#F2EDF0" />

@@ -83,6 +83,8 @@ QueryResultData^ ToManagedQueryResult(const firestudio::core::QueryResult& resul
     data->Columns = columns->AsReadOnly();
     data->Rows = rows->AsReadOnly();
     data->Truncated = result.truncated;
+    if (result.rows_affected)
+        data->RowsAffected = *result.rows_affected;
     return data;
 }
 

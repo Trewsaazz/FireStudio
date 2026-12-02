@@ -15,6 +15,14 @@
         <!-- Context menus. Their DataContext is the node; commands on the explorer come through
              PlacementTarget.Tag, which each template sets to the explorer view model. -->
         <ContextMenu x:Key="DatabaseMenu">
+            <MenuItem Header="{x:Static res:Strings.Command_NewSqlEditor}" InputGestureText="{x:Static res:Strings.SqlEditor_NewGesture}"
+                      Command="{Binding PlacementTarget.Tag.NewSqlEditorCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding}">
+                <MenuItem.Icon>
+                    <theming:Icon Glyph="{DynamicResource Icon.FileCode}" />
+                </MenuItem.Icon>
+            </MenuItem>
+            <Separator />
             <MenuItem Header="{x:Static res:Strings.Command_Connect}"
                       Command="{Binding PlacementTarget.Tag.ConnectCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                       CommandParameter="{Binding}">

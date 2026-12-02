@@ -106,6 +106,17 @@ public sealed class EmbeddedDatabaseTests : IDisposable
     }
 
     [Fact]
+    public void Execute_DataChanges_ReportRowsAffected()
+    {
+        using var connection = DatabaseConnection.Create(Local);
+
+        Assert.Null(connection.Execute("create table t (id integer)", [], 0).RowsAffected);
+        Assert.Equal(1, connection.Execute("insert into t values (1)", [], 0).RowsAffected);
+        Assert.Equal(1, connection.Execute("delete from t", [], 0).RowsAffected);
+        Assert.Null(connection.Execute("select * from t", [], 0).RowsAffected);
+    }
+
+    [Fact]
     public void Execute_ByteArrayParameters_AreStoredAsTheyAre()
     {
         using var connection = DatabaseConnection.Create(Local);

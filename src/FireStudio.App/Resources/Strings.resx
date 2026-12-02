@@ -991,4 +991,119 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Properties_No" xml:space="preserve">
     <value>No</value>
   </data>
+  <data name="Command_NewSqlEditor" xml:space="preserve">
+    <value>_New SQL Editor</value>
+  </data>
+  <data name="Command_OpenSqlFile" xml:space="preserve">
+    <value>_Open SQL File...</value>
+  </data>
+  <data name="Command_Save" xml:space="preserve">
+    <value>_Save</value>
+  </data>
+  <data name="Command_SaveAs" xml:space="preserve">
+    <value>Save _As...</value>
+  </data>
+  <data name="Command_Run" xml:space="preserve">
+    <value>_Run</value>
+  </data>
+  <data name="Menu_Query" xml:space="preserve">
+    <value>_Query</value>
+  </data>
+  <data name="SqlEditor_NewGesture" xml:space="preserve">
+    <value>Ctrl+N</value>
+  </data>
+  <data name="SqlEditor_RunGesture" xml:space="preserve">
+    <value>Ctrl+Enter</value>
+  </data>
+  <data name="SqlEditor_Name" xml:space="preserve">
+    <value>SQL {0}</value>
+  </data>
+  <data name="SqlEditor_Title" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="SqlEditor_Run" xml:space="preserve">
+    <value>Run</value>
+  </data>
+  <data name="SqlEditor_RunTip" xml:space="preserve">
+    <value>Run the selection, or the statement at the caret (Ctrl+Enter, F9). Each statement is committed when it succeeds.</value>
+  </data>
+  <data name="SqlEditor_Running" xml:space="preserve">
+    <value>Running...</value>
+  </data>
+  <data name="SqlEditor_Hint" xml:space="preserve">
+    <value>Run the selection, or the statement at the caret, with Ctrl+Enter.</value>
+  </data>
+  <data name="SqlEditor_NotConnected" xml:space="preserve">
+    <value>Not connected. Connect to {0} to run statements.</value>
+  </data>
+  <data name="SqlEditor_NothingToRun" xml:space="preserve">
+    <value>There is no statement to run.</value>
+  </data>
+  <data name="SqlEditor_OneRow" xml:space="preserve">
+    <value>1 row</value>
+  </data>
+  <data name="SqlEditor_Rows" xml:space="preserve">
+    <value>{0:N0} rows</value>
+  </data>
+  <data name="SqlEditor_RowsTruncated" xml:space="preserve">
+    <value>First {0:N0} rows (there are more)</value>
+  </data>
+  <data name="SqlEditor_OneRowAffected" xml:space="preserve">
+    <value>1 row affected</value>
+  </data>
+  <data name="SqlEditor_RowsAffected" xml:space="preserve">
+    <value>{0:N0} rows affected</value>
+  </data>
+  <data name="SqlEditor_Executed" xml:space="preserve">
+    <value>Statement executed</value>
+  </data>
+  <data name="SqlEditor_StatementsExecuted" xml:space="preserve">
+    <value>{0:N0} statements executed</value>
+  </data>
+  <data name="SqlEditor_SummaryWithTime" xml:space="preserve">
+    <value>{0} · {1}</value>
+  </data>
+  <data name="SqlEditor_Milliseconds" xml:space="preserve">
+    <value>{0:N0} ms</value>
+  </data>
+  <data name="SqlEditor_Seconds" xml:space="preserve">
+    <value>{0:0.00} s</value>
+  </data>
+  <data name="SqlEditor_StatementFailed" xml:space="preserve">
+    <value>Statement {0} of {1} failed; the ones before it were committed.
+{2}</value>
+  </data>
+  <data name="SqlEditor_FileFilter" xml:space="preserve">
+    <value>SQL files (*.sql)|*.sql|All files (*.*)|*.*</value>
+  </data>
+  <data name="SqlEditor_OpenTitle" xml:space="preserve">
+    <value>Open SQL File</value>
+  </data>
+  <data name="SqlEditor_SaveTitle" xml:space="preserve">
+    <value>Save SQL File</value>
+  </data>
+  <data name="SqlEditor_SaveFailed" xml:space="preserve">
+    <value>Couldn't save {0}. {1}</value>
+  </data>
+  <data name="SqlEditor_OpenFailed" xml:space="preserve">
+    <value>Couldn't open {0}. {1}</value>
+  </data>
+  <data name="SqlEditor_DiscardTitle" xml:space="preserve">
+    <value>Unsaved changes</value>
+  </data>
+  <data name="SqlEditor_DiscardPrompt" xml:space="preserve">
+    <value>Close {0} and discard the changes that were not saved?</value>
+  </data>
+  <data name="Exit_DiscardTitle" xml:space="preserve">
+    <value>Unsaved work</value>
+  </data>
+  <data name="Exit_DiscardPrompt" xml:space="preserve">
+    <value>Some tabs have changes that were not saved, applied or committed. Quit FireStudio and discard them?</value>
+  </data>
+  <data name="SqlEditor_Results" xml:space="preserve">
+    <value>Results</value>
+  </data>
+  <data name="SqlEditor_Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
 </root>

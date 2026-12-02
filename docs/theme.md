@@ -288,7 +288,19 @@ family as the object colours (no red, no burgundy).
 ## 11. SQL editor (Phase 2)
 
 Line numbers and current line, yes; minimap, no. Subtle indent guides, matching bracket, yes;
-visible whitespace, no. Colours in section 4.
+visible whitespace, no. Colours in section 4, as `Brush.Syntax.*` in the palettes (Type and
+built-in functions share `Brush.Syntax.Type`; a Firebird error position gets the wavy
+`Brush.Syntax.Error` underline). The editor's own chrome:
+
+| Token | Merlot | Linen | Use |
+| --- | --- | --- | --- |
+| `Brush.Editor.CurrentLine` | `#211D21` | `#EFEBE8` | The caret's line, a band without a border |
+| `Brush.Editor.BracketMatch` | `#4D968B92` | `#4D8E8289` | The bracket at the caret and its pair |
+| `Brush.Editor.IndentGuide` | `#2B252B` | `#E0D9D5` | Indent guides, one per indent step (4 spaces) |
+| `Brush.Editor.SearchMatch` | `#59E3AE3B` | `#66E3AE3B` | Search matches: amber, apart from the selection |
+
+The search panel (Ctrl+F) floats at the editor's top right as an overlay island: the query, match
+case / whole words / regular expression switches (`Aa`, `ab`, `.*`), previous, next and close.
 
 ## 12. Motion
 

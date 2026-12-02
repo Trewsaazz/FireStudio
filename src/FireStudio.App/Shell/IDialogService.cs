@@ -21,9 +21,10 @@ public interface IDialogService
     // Shows the blob viewer/editor. True when closed with OK after a change.
     bool ShowBlobEditor(BlobEditorViewModel editor);
 
-    // Asks for a file to read. Null if cancelled.
-    string? PickFileToOpen(string title);
+    // Asks for a file to read, of the types in filter (an OpenFileDialog filter; all files when
+    // null). Null if cancelled.
+    string? PickFileToOpen(string title, string? filter = null);
 
     // Asks where to save a file, suggesting a name. Null if cancelled.
-    string? PickFileToSave(string title, string suggestedName);
+    string? PickFileToSave(string title, string suggestedName, string? filter = null);
 }

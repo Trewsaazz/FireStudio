@@ -86,6 +86,10 @@ struct QueryResult
 
     // True when more rows were available than the requested maximum.
     bool truncated = false;
+
+    // How many rows an INSERT, UPDATE, DELETE, MERGE or UPDATE OR INSERT changed; empty for
+    // every other kind of statement (SELECT, DDL, EXECUTE PROCEDURE, ...).
+    std::optional<std::int64_t> rows_affected;
 };
 
 struct QueryOptions
