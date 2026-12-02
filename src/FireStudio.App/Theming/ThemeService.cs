@@ -34,8 +34,11 @@ public sealed class ThemeService : IThemeService
     private readonly ResourceDictionary _resources;
     private ResourceDictionary _palette;
 
-    // Takes over the palette already merged into the resources (App.xaml merges Linen), or adds
-    // Linen if there is none.
+    // The theme the app starts in (docs/theme.md, section 3). App.xaml merges its palette.
+    public const AppTheme Default = AppTheme.Merlot;
+
+    // Takes over the palette already merged into the resources (App.xaml merges the default one),
+    // or adds the default palette if there is none.
     public ThemeService(ResourceDictionary resources)
     {
         _resources = resources;
@@ -43,7 +46,7 @@ public sealed class ThemeService : IThemeService
         var existing = resources.MergedDictionaries.FirstOrDefault(IsPalette);
         if (existing is null)
         {
-            existing = Load(AppTheme.Linen);
+            existing = Load(Default);
             resources.MergedDictionaries.Insert(0, existing);
         }
 
