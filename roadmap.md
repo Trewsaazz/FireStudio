@@ -51,7 +51,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
   - [x] Views: create and change (CREATE OR ALTER VIEW) with the SELECT in a code box
   - [x] Tables: create; add, change (name, type or domain, default, NOT NULL) and drop columns; primary key; description
   - [ ] Tables: column descriptions, column order, collations, and CHECK, UNIQUE and FOREIGN KEY constraints (the core does not read them yet)
-  - [ ] Drop an object, from its editor and the explorer, after a confirmation that names it
+  - [x] Drop an object, from its editor and the explorer (menu or Del), after a confirmation that names it; when Firebird refuses, the reason shows in the object's editor
 - [ ] Dependencies viewer — what references a given object, and what it depends on
 - [ ] Database properties viewer (ODS version, character set, size, etc.)
 - [x] Fix: connecting through the Connect dialog never returns the connection — `Connected` is raised while `IsBusy` is still true, so the dialog cancels its own close and the session is left open (reproduced in a test; `fix/connect-dialog`)
