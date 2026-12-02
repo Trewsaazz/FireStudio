@@ -1,0 +1,11 @@
+<!--
+    Metrics: sizes shared by the control styles. Layout margins inside a view stay in the view;
+    anything that defines how a kind of control looks everywhere belongs here.
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Thickness x:Key="Padding.Button">10,2</Thickness>
+    <Thickness x:Key="Padding.Input">4,3</Thickness>
+
+</ResourceDictionary>

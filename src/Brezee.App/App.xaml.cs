@@ -5,6 +5,7 @@ using Brezee.App.Diagnostics;
 using Brezee.App.Features.Explorer;
 using Brezee.App.Features.Output;
 using Brezee.App.Shell;
+using Brezee.App.Theming;
 using Brezee.Bridge;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -88,6 +89,7 @@ public partial class App : Application
         services.AddSingleton<ConnectionCoordinator>();
 
         // Shell
+        services.AddSingleton<IThemeService>(_ => new ThemeService(Current.Resources));
         services.AddSingleton<CommandRegistry>();
         services.AddSingleton<IDialogService, DialogService>();
         services.AddSingleton<ShellViewModel>();

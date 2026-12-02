@@ -1,0 +1,78 @@
+using System.Windows;
+
+namespace Brezee.App.Theming;
+
+// The colour themes the app can show.
+public enum AppTheme
+{
+    Light,
+    Dark,
+}
+
+public interface IThemeService
+{
+    AppTheme Current { get; }
+
+    // AvalonDock's theme for the current palette, for the DockingManager.
+    DockTheme DockTheme { get; }
+
+    // Raised after a different theme is applied.
+    event EventHandler? Changed;
+
+    void Apply(AppTheme theme);
+}
+
+// Swaps the palette dictionary in the application resources. Everything that uses a palette key
+// through DynamicResource updates immediately, without reopening windows.
+public sealed class ThemeService : IThemeService
+{
+    private const string PaletteFolder = "Theming/Palettes/";
+
+    private readonly ResourceDictionary _resources;
+    private ResourceDictionary _palette;
+
+    // Takes over the palette already merged into the resources (App.xaml merges the light one),
+    // or adds the light palette if there is none.
+    public ThemeService(ResourceDictionary resources)
+    {
+        _resources = resources;
+
+        var existing = resources.MergedDictionaries.FirstOrDefault(IsPalette);
+        if (existing is null)
+        {
+            existing = Load(AppTheme.Light);
+            resources.MergedDictionaries.Insert(0, existing);
+        }
+
+        _palette = existing;
+        Current = existing.Source.OriginalString.EndsWith($"{AppTheme.Dark}.xaml", StringComparison.OrdinalIgnoreCase)
+            ? AppTheme.Dark
+            : AppTheme.Light;
+        DockTheme = DockTheme.Create(Current, _palette);
+    }
+
+    public AppTheme Current { get; private set; }
+
+    public DockTheme DockTheme { get; private set; }
+
+    public event EventHandler? Changed;
+
+    public void Apply(AppTheme theme)
+    {
+        if (theme == Current)
+            return;
+
+        var palette = Load(theme);
+        _resources.MergedDictionaries[_resources.MergedDictionaries.IndexOf(_palette)] = palette;
+        _palette = palette;
+        Current = theme;
+        DockTheme = DockTheme.Create(theme, palette);
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private static bool IsPalette(ResourceDictionary dictionary) =>
+        dictionary.Source?.OriginalString.Contains(PaletteFolder, StringComparison.OrdinalIgnoreCase) == true;
+
+    private static ResourceDictionary Load(AppTheme theme) =>
+        new() { Source = new Uri($"/Brezee;component/{PaletteFolder}{theme}.xaml", UriKind.Relative) };
+}

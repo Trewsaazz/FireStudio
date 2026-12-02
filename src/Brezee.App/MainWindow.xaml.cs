@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Input;
 using Brezee.App.Commands;
 using Brezee.App.Shell;
+using Brezee.App.Theming;
 
 namespace Brezee.App;
 
@@ -9,10 +10,15 @@ public partial class MainWindow : Window
 {
     private readonly CommandRegistry _commands;
 
-    public MainWindow(ShellViewModel shell, CommandRegistry commands)
+    public MainWindow(ShellViewModel shell, CommandRegistry commands, IThemeService themes)
     {
         InitializeComponent();
         DataContext = shell;
+
+        // AvalonDock takes its colours from a theme object, not from DynamicResource, so it is
+        // replaced whenever the palette changes.
+        Dock.Theme = themes.DockTheme;
+        themes.Changed += (_, _) => Dock.Theme = themes.DockTheme;
 
         _commands = commands;
         _commands.GesturesChanged += (_, _) => ApplyKeyBindings();

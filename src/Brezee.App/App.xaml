@@ -4,6 +4,9 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
+                <!-- Colours, fonts and base styles. ThemeService swaps the palette at runtime. -->
+                <ResourceDictionary Source="Theming/Palettes/Light.xaml" />
+                <ResourceDictionary Source="Theming/Theme.xaml" />
                 <!-- Pane views live at application level so they also resolve inside floating windows. -->
                 <ResourceDictionary Source="Shell/PaneTemplates.xaml" />
             </ResourceDictionary.MergedDictionaries>
