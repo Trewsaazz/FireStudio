@@ -132,6 +132,9 @@ dispose the provider, which flushes the log files.
   `Theming/Controls/Window.xaml`). `MainWindow.xaml.cs` keeps what the standard frame did for free:
   padding while maximised, and Windows 11 Snap Layouts, by reporting the maximise button as
   `HTMAXBUTTON` from `WM_NCHITTEST` and handling its hover (`Chrome.IsHot`) and click itself.
+- **The activity bar** (left of the docking area in `MainWindow.xaml`) lists `ShellViewModel.Tools`
+  as toggle buttons bound to each tool's `IsVisible`; a new tool panel needs only its icon added to
+  the `ContentId` triggers there.
 - **`PaneTemplates.xaml`** maps each view model type to its view with implicit `DataTemplate`s,
   so view models never reference views.
 - **`IDialogService`** is how view models open dialogs (Connect, confirmations) without touching

@@ -102,7 +102,7 @@ New screens get the later polish for free: the theme rule tests make them use th
   - [x] Island layout — a custom AvalonDock theme that draws docked panes as rounded islands on the canvas, with editor-style document tabs and quiet tool window headers; the output panel gets its own island at the bottom
   - [ ] Document tabs: an icon for the document type, and a dot instead of the close button while the document has unsaved changes (e.g. staged edits in the data grid)
   - [ ] Own docking indicators while dragging a panel (drop zones in the accent at 16 %)
-  - [ ] Activity bar (44 px) on the left to show and hide the side and bottom panels
+  - [x] Activity bar (44 px) on the left to show and hide the side and bottom panels
 - [ ] Status bar with connection, transaction and query information
 - [ ] Command palette (Ctrl+K) over the command registry, with fuzzy search of commands, objects and connections; it brings the search pill in the centre of the title bar
 - [ ] Toast notifications for background events
