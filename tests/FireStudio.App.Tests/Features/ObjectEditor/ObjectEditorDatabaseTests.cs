@@ -145,4 +145,51 @@ public sealed class ObjectEditorDatabaseTests : IDisposable
         Assert.True(changed.NotNull);
         Assert.Equal("value > 0", changed.Check);
     }
+
+    private async Task RunAsync(string sql)
+    {
+        using var transaction = await _session.BeginTransactionAsync(TestContext.Current.CancellationToken);
+        await transaction.ExecuteAsync(sql, cancellationToken: TestContext.Current.CancellationToken);
+        await transaction.CommitAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task Index_CreateThenDeactivate_StoresWhatTheFormShows()
+    {
+        await RunAsync("create table sales (po_number integer, cust_no integer, order_date date)");
+        var editor = new IndexEditorViewModel(_connection, "test.fdb", name: null);
+        await editor.LoadAsync();
+        Assert.Contains("SALES", editor.Tables);
+        editor.NewName = "sales_by_customer";
+        editor.Table = "SALES";
+        await WaitUntil(() => editor.Columns.Count == 3);
+        editor.Columns.Single(c => c.Name == "CUST_NO").IsSelected = true;
+        editor.Columns.Single(c => c.Name == "ORDER_DATE").IsSelected = true;
+        editor.Unique = true;
+        editor.Descending = true;
+
+        await editor.ApplyCommand.ExecuteAsync(null);
+
+        Assert.Null(editor.ErrorMessage);
+        var created = await _session.DescribeIndexAsync("SALES_BY_CUSTOMER", TestContext.Current.CancellationToken);
+        Assert.Equal("SALES", created.Table);
+        Assert.Equal(["CUST_NO", "ORDER_DATE"], created.Columns);
+        Assert.True(created.Unique);
+        Assert.True(created.Descending);
+        Assert.True(created.Active);
+
+        editor.Active = false;
+        await editor.ApplyCommand.ExecuteAsync(null);
+
+        Assert.Null(editor.ErrorMessage);
+        Assert.False((await _session.DescribeIndexAsync("SALES_BY_CUSTOMER", TestContext.Current.CancellationToken)).Active);
+    }
+
+    // The real session completes on another thread; the editor fills in after it.
+    private static async Task WaitUntil(Func<bool> condition)
+    {
+        for (var i = 0; i < 200 && !condition(); i++)
+            await Task.Delay(25, TestContext.Current.CancellationToken);
+        Assert.True(condition());
+    }
 }
