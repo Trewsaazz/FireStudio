@@ -96,12 +96,13 @@ New screens get the later polish for free: the theme rule tests make them use th
 
 ### Shell
 
-- [ ] Island docking and the custom title bar (`feature/islands-titlebar`)
+- [x] Island docking and the custom title bar (`feature/islands-titlebar`)
   - [x] Theme preview for development: `FIRESTUDIO_THEME=Merlot` (or `Linen`) picks the palette at startup, until Preferences exist
   - [x] Custom title bar (`WindowChrome`, 40 px): logo, integrated menu, active connection chip, window buttons with Windows 11 Snap Layouts; resizing, maximising and DPI as with the standard frame
   - [x] Island layout — a custom AvalonDock theme that draws docked panes as rounded islands on the canvas, with editor-style document tabs and quiet tool window headers; the output panel gets its own island at the bottom
   - [ ] Document tabs: an icon for the document type, and a dot instead of the close button while the document has unsaved changes (e.g. staged edits in the data grid)
-  - [ ] Own docking indicators while dragging a panel (drop zones in the accent at 16 %)
+  - [x] Docking indicators while dragging a panel in the palette's colours (drop zone in the accent at 16 %); the shapes are still VS2013's
+  - [ ] Own shapes for the docking indicators (rounded, Lucide-style), and a check by hand while dragging a panel
   - [x] Activity bar (44 px) on the left to show and hide the side and bottom panels
 - [ ] Status bar with connection, transaction and query information
 - [ ] Command palette (Ctrl+K) over the command registry, with fuzzy search of commands, objects and connections; it brings the search pill in the centre of the title bar
