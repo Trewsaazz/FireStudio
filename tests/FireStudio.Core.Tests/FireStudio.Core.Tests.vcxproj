@@ -56,6 +56,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="connection_tests.cpp" />
+    <ClCompile Include="dependencies_tests.cpp" />
     <ClCompile Include="error_tests.cpp" />
     <ClCompile Include="log_tests.cpp" />
     <ClCompile Include="main.cpp" />

@@ -46,6 +46,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="include\firestudio\core\connection.h" />
+    <ClInclude Include="include\firestudio\core\dependencies.h" />
     <ClInclude Include="include\firestudio\core\error.h" />
     <ClInclude Include="include\firestudio\core\log.h" />
     <ClInclude Include="include\firestudio\core\metadata.h" />
@@ -58,6 +59,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\connection.cpp" />
+    <ClCompile Include="src\dependencies.cpp" />
     <ClCompile Include="src\firebird\client.cpp" />
     <ClCompile Include="src\firebird\statement.cpp" />
     <ClCompile Include="src\log.cpp" />
