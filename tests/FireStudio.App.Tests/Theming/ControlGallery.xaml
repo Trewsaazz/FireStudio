@@ -1,0 +1,183 @@
+<!--
+    Every standard control in its common states, on the theme's surfaces. ControlGalleryTests
+    renders it in each palette (PNG files next to the test binaries, under gallery/), so the
+    templates can be reviewed side by side and a broken template fails a test. Test-only: the
+    text here is not user-visible, so it is not in Strings.resx.
+-->
+<UserControl x:Class="FireStudio.App.Tests.Theming.ControlGallery"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="1200"
+             TextElement.FontFamily="{DynamicResource Font.UI}"
+             TextElement.FontSize="{DynamicResource FontSize.Body}"
+             TextElement.Foreground="{DynamicResource Brush.Text.Primary}"
+             Background="{DynamicResource Brush.Surface.Window}">
+    <UserControl.Resources>
+        <!-- An island: a panel on the canvas. -->
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource Brush.Surface.Panel}" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="16" />
+            <Setter Property="Margin" Value="6" />
+            <Setter Property="Width" Value="376" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+        </Style>
+        <Style x:Key="CardTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{DynamicResource FontSize.Lead}" />
+            <Setter Property="FontWeight" Value="{DynamicResource FontWeight.Medium}" />
+            <Setter Property="Margin" Value="0,0,0,12" />
+        </Style>
+        <Style x:Key="Row" TargetType="StackPanel">
+            <Setter Property="Orientation" Value="Horizontal" />
+            <Setter Property="Margin" Value="0,0,0,10" />
+        </Style>
+    </UserControl.Resources>
+
+    <WrapPanel Margin="10">
+
+        <!-- Buttons -->
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource CardTitle}" Text="Buttons" />
+                <StackPanel Style="{StaticResource Row}">
+                    <Button Content="Primary" Style="{DynamicResource Button.Primary}" Margin="0,0,8,0" />
+                    <Button Content="Secondary" Margin="0,0,8,0" />
+                    <Button Content="Ghost" Style="{DynamicResource Button.Ghost}" Margin="0,0,8,0" />
+                    <Button Content="Danger" Style="{DynamicResource Button.Danger}" />
+                </StackPanel>
+                <StackPanel Style="{StaticResource Row}">
+                    <Button Content="Default (Enter)" IsDefault="True" Margin="0,0,8,0" />
+                    <Button Content="Disabled" IsEnabled="False" Margin="0,0,8,0" />
+                    <Button Content="Primary off" Style="{DynamicResource Button.Primary}" IsEnabled="False" />
+                </StackPanel>
+                <Button Content="A button that looks like a link" Style="{DynamicResource Button.Link}" />
+            </StackPanel>
+        </Border>
+
+        <!-- Inputs -->
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource CardTitle}" Text="Inputs" />
+                <TextBox Text="employee.fdb" Margin="0,0,0,8" />
+                <TextBox Text="Disabled" IsEnabled="False" Margin="0,0,0,8" />
+                <PasswordBox Password="secret" Margin="0,0,0,8" />
+                <ComboBox SelectedIndex="0" Margin="0,0,0,8">
+                    <ComboBoxItem Content="UTF8" />
+                    <ComboBoxItem Content="WIN1252" />
+                    <ComboBoxItem Content="NONE" />
+                </ComboBox>
+                <TextBox Text="SELECT * FROM EMPLOYEE" FontFamily="{DynamicResource Font.Code}" />
+            </StackPanel>
+        </Border>
+
+        <!-- Choices -->
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource CardTitle}" Text="Choices" />
+                <CheckBox Content="Checked" IsChecked="True" Margin="0,0,0,8" />
+                <CheckBox Content="Unchecked" IsChecked="False" Margin="0,0,0,8" />
+                <CheckBox Content="Indeterminate" IsThreeState="True" IsChecked="{x:Null}" Margin="0,0,0,8" />
+                <CheckBox Content="Disabled" IsChecked="True" IsEnabled="False" Margin="0,0,0,8" />
+                <StackPanel Style="{StaticResource Row}">
+                    <RadioButton Content="Server" IsChecked="True" Margin="0,0,16,0" />
+                    <RadioButton Content="Local file" />
+                </StackPanel>
+                <CheckBox Content="Toggle on" IsChecked="True" Style="{DynamicResource CheckBox.Toggle}" Margin="0,0,0,8" />
+                <CheckBox Content="Toggle off" IsChecked="False" Style="{DynamicResource CheckBox.Toggle}" />
+            </StackPanel>
+        </Border>
+
+        <!-- Menus -->
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource CardTitle}" Text="Menus" />
+                <Menu Margin="0,0,0,12">
+                    <MenuItem Header="_File" />
+                    <MenuItem Header="_View" />
+                    <MenuItem Header="_Help" IsEnabled="False" />
+                </Menu>
+                <!-- Popups do not render here, so ControlGalleryTests renders an open context menu and a tooltip separately. -->
+                <TextBlock Style="{DynamicResource Text.Caption}" Text="Context menu and tooltip: see the separate images." />
+            </StackPanel>
+        </Border>
+
+        <!-- Tabs -->
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource CardTitle}" Text="Tabs" />
+                <TabControl SelectedIndex="0" Height="96">
+                    <TabItem Header="Image">
+                        <TextBlock Margin="8" Text="Selected tab content" />
+                    </TabItem>
+                    <TabItem Header="Hex" />
+                    <TabItem Header="Disabled" IsEnabled="False" />
+                </TabControl>
+            </StackPanel>
+        </Border>
+
+        <!-- Tree -->
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource CardTitle}" Text="Tree" />
+                <TreeView Height="150">
+                    <TreeViewItem Header="employee.fdb" IsExpanded="True">
+                        <TreeViewItem Header="Tables (10)" IsExpanded="True">
+                            <TreeViewItem Header="COUNTRY" />
+                            <TreeViewItem Header="EMPLOYEE" IsSelected="True" />
+                            <TreeViewItem Header="SALES" />
+                        </TreeViewItem>
+                        <TreeViewItem Header="Views (1)">
+                            <TreeViewItem Header="PHONE_LIST" />
+                        </TreeViewItem>
+                    </TreeViewItem>
+                </TreeView>
+            </StackPanel>
+        </Border>
+
+        <!-- List -->
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource CardTitle}" Text="List and scrollbars" />
+                <ListBox Height="120" SelectedIndex="1">
+                    <ListBoxItem Content="10:42:01 [INF] FireStudio started" />
+                    <ListBoxItem Content="10:42:03 [INF] Connected to employee.fdb" />
+                    <ListBoxItem Content="10:42:05 [DBG] Loaded 10 tables" />
+                    <ListBoxItem Content="10:42:07 [INF] Opened EMPLOYEE" />
+                    <ListBoxItem Content="10:42:09 [WRN] Slow query (1.2 s)" />
+                    <ListBoxItem Content="10:42:11 [INF] Committed 3 changes" />
+                    <ListBoxItem Content="10:42:13 [INF] Disconnected" />
+                    <ListBoxItem Content="10:42:15 [INF] Exiting" />
+                </ListBox>
+            </StackPanel>
+        </Border>
+
+        <!-- Progress and status -->
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource CardTitle}" Text="Progress and status" />
+                <ProgressBar Value="60" Height="4" Margin="0,0,0,12" />
+                <ProgressBar IsIndeterminate="True" Height="4" Margin="0,0,0,12" />
+                <StatusBar>
+                    <StatusBarItem Content="Ready" />
+                    <StatusBarItem Content="128 rows · 34 ms" HorizontalAlignment="Right" />
+                </StatusBar>
+            </StackPanel>
+        </Border>
+
+        <!-- Text -->
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource CardTitle}" Text="Text" />
+                <TextBlock Style="{DynamicResource Text.Title}" Text="Page title" />
+                <TextBlock Style="{DynamicResource Text.Subtitle}" Text="Section heading" />
+                <TextBlock Style="{DynamicResource Text.Lead}" Text="Lead text, one step quieter" />
+                <TextBlock Text="Body text for everyday content." />
+                <TextBlock Style="{DynamicResource Text.Muted}" Text="Muted, secondary information" />
+                <TextBlock Style="{DynamicResource Text.Caption}" Text="Caption · small print" />
+                <TextBlock Style="{DynamicResource Text.Error}" Text="Couldn't connect. Check the server name." />
+                <TextBlock Style="{DynamicResource Text.Warning}" Text="The value was cut off when it was loaded." />
+            </StackPanel>
+        </Border>
+
+    </WrapPanel>
+</UserControl>

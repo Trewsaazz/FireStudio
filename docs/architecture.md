@@ -229,6 +229,11 @@ Rules:
   `DockingManager.Theme` from `IThemeService.DockTheme` and replaces it on `Changed`.
   `DockTheme.BrushMap` lists which VS2013 brushes follow the palette.
 
+`ControlGalleryTests` renders `tests/FireStudio.App.Tests/Theming/ControlGallery.xaml` (every
+standard control in its common states), an open context menu and a tooltip in each palette, and
+writes the images to `gallery/` next to the test binaries. Use them to review a template change in
+both themes; a template that throws or has a broken binding fails the test.
+
 `ThemeRulesTests` enforce these rules by reading the source files: a colour or font literal, an
 unknown resource key or a view style without `BasedOn` fails the build's tests with its file and line.
 
