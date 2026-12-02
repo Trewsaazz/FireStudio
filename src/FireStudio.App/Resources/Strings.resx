@@ -508,4 +508,36 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Domain_CollationHint" xml:space="preserve">
     <value>Optional, e.g. UNICODE_CI. It is chosen when the domain is created; Firebird cannot change it later.</value>
   </data>
+  <data name="Index_Table" xml:space="preserve">
+    <value>_Table</value>
+  </data>
+  <data name="Index_Columns" xml:space="preserve">
+    <value>C_olumns</value>
+  </data>
+  <data name="Index_ColumnsHint" xml:space="preserve">
+    <value>Tick the columns in the order the index should use them.</value>
+  </data>
+  <data name="Index_FixedHint" xml:space="preserve">
+    <value>To change the table, the columns or the order, drop the index and create it again.</value>
+  </data>
+  <data name="Index_Key" xml:space="preserve">
+    <value>Key: {0}</value>
+    <comment>{0} = column names separated by commas</comment>
+  </data>
+  <data name="Index_KeyExpression" xml:space="preserve">
+    <value>Key: computed by {0}</value>
+    <comment>{0} = SQL expression</comment>
+  </data>
+  <data name="Index_NoKey" xml:space="preserve">
+    <value>Key: no columns yet</value>
+  </data>
+  <data name="Index_Unique" xml:space="preserve">
+    <value>_Unique: no two rows can have the same key</value>
+  </data>
+  <data name="Index_Descending" xml:space="preserve">
+    <value>Des_cending order</value>
+  </data>
+  <data name="Index_Active" xml:space="preserve">
+    <value>Acti_ve: kept up to date and used by queries</value>
+  </data>
 </root>

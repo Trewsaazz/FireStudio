@@ -59,6 +59,28 @@ public class ObjectEditorRenderTests
         Render(editor, theme, "domain");
     });
 
+    [Theory]
+    [MemberData(nameof(ControlGalleryTests.Themes), MemberType = typeof(ControlGalleryTests))]
+    public void IndexEditor_RendersWithoutBindingErrors(AppTheme theme) => Sta.Run(() =>
+    {
+        var session = new FakeSession().WithObjects(DatabaseObjectType.Table, "SALES");
+        session.Definitions["SALES"] = new TableDefinition
+        {
+            Name = "SALES", Description = string.Empty, PrimaryKeyName = string.Empty, PrimaryKey = [],
+            Columns = new[] { "PO_NUMBER", "CUST_NO", "ORDER_DATE", "TOTAL_VALUE" }
+                .Select(c => new FireStudio.Bridge.ColumnDefinition { Name = c, DataType = "INTEGER" }).ToList(),
+        };
+        var editor = new IndexEditorViewModel(new ActiveConnection(session, null), "employee.fdb", name: null);
+        editor.LoadAsync().GetAwaiter().GetResult();
+        editor.NewName = "sales_by_customer";
+        editor.Table = "SALES";
+        editor.Columns[2].IsSelected = true;
+        editor.Columns[1].IsSelected = true;
+        editor.Descending = true;
+
+        Render(editor, theme, "index");
+    });
+
     private static void Render(ObjectEditorViewModel editor, AppTheme theme, string kind)
     {
         using var errors = new BindingErrors();

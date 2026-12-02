@@ -49,7 +49,7 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
     public partial bool IsBusy { get; private set; }
 
     [ObservableProperty]
-    public partial string? ErrorMessage { get; private set; }
+    public partial string? ErrorMessage { get; protected set; }
 
     // What the last Apply did, shown until the form changes again.
     [ObservableProperty]
@@ -89,18 +89,19 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
     // Reads the object into the form; a new object starts from its defaults.
     public async Task LoadAsync()
     {
-        if (Name is not { } name)
-        {
-            ResetForNew();
-            FormChanged();
-            return;
-        }
-
         IsBusy = true;
         ErrorMessage = null;
         try
         {
-            await LoadAsync(Connection.Session, name);
+            if (Name is { } name)
+            {
+                await LoadAsync(Connection.Session, name);
+            }
+            else
+            {
+                ResetForNew();
+                await PrepareNewAsync(Connection.Session);
+            }
         }
         catch (CoreException ex)
         {
@@ -118,6 +119,9 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
 
     // Puts a new object's form back to its starting values.
     protected abstract void ResetForNew();
+
+    // Reads what a new object's form offers to choose from (an index's tables, ...).
+    protected virtual Task PrepareNewAsync(IDatabaseSession session) => Task.CompletedTask;
 
     // The DDL that makes the database match the form, in order; empty when nothing would change.
     protected abstract IReadOnlyList<string> BuildStatements();
