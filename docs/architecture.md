@@ -230,6 +230,9 @@ Rules:
   `DockingManager.Theme` from `IThemeService.DockTheme` and replaces it on `Changed`.
   `DockTheme.BrushMap` lists which VS2013 brushes follow the palette.
 
+To see the app in another theme before Preferences exist, set `FIRESTUDIO_THEME=Merlot` (or
+`Linen`) in the environment that starts it.
+
 `ControlGalleryTests` renders `tests/FireStudio.App.Tests/Theming/ControlGallery.xaml` (every
 standard control in its common states), an open context menu and a tooltip in each palette, and
 writes the images to `gallery/` next to the test binaries. Use them to review a template change in

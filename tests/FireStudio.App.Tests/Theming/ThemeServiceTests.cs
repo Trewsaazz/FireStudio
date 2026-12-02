@@ -14,6 +14,17 @@ public class ThemeServiceTests
 
     private static Color ColorOf(object? brush) => Assert.IsType<SolidColorBrush>(brush).Color;
 
+    [Theory]
+    [InlineData("Merlot", AppTheme.Merlot)]
+    [InlineData(" linen ", AppTheme.Linen)]
+    [InlineData("MERLOT", AppTheme.Merlot)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    [InlineData("Dark", null)]
+    [InlineData("1", null)]
+    public void Parse_ReadsThemeNames(string? text, AppTheme? expected) =>
+        Assert.Equal(expected, ThemeService.Parse(text));
+
     [Fact]
     public void Constructor_TakesOverTheMergedPalette() => Sta.Run(() =>
     {
