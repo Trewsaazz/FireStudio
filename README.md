@@ -201,6 +201,4 @@ Versions released before this change remain under their original license.
 
 <div align="center">
 
-Made with 💚 for the Firebird community
-
 </div>
