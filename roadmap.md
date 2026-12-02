@@ -41,7 +41,15 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 - [x] Table data grid — browse, sort, filter rows
 - [x] Inline data editing (insert/update/delete rows) with commit/rollback
 - [x] Blob viewer/editor (text, image, binary preview)
-- [ ] Visual editors for creating/altering objects without hand-writing DDL: tables, fields, views, indices, domains, exceptions, generators
+- [ ] Visual editors for creating/altering objects without hand-writing DDL (`feature/object-editors`)
+  - [ ] Editor framework: one document per object with its form, a live preview of the DDL it will run, Apply (one transaction, then the explorer folder reloads) and Revert; opened from the explorer (double-click on objects without data, "Edit" on tables and views, "New" on folders); asks before closing with unapplied changes, closes with its connection
+  - [ ] Generators (sequences): create; change the current value and the increment; description
+  - [ ] Exceptions: create; change the message; description
+  - [ ] Domains: create; change the default, the check and NOT NULL; description
+  - [ ] Indices: create on a table's columns (unique, descending); activate and deactivate; description
+  - [ ] Views: create and change (CREATE OR ALTER VIEW) with the SELECT in a code box
+  - [ ] Tables: create; add, change and drop columns; primary key; description
+  - [ ] Drop an object, from its editor and the explorer, after a confirmation that names it
 - [ ] Dependencies viewer — what references a given object, and what it depends on
 - [ ] Database properties viewer (ODS version, character set, size, etc.)
 - [x] Fix: connecting through the Connect dialog never returns the connection — `Connected` is raised while `IsBusy` is still true, so the dialog cancels its own close and the session is left open (reproduced in a test; `fix/connect-dialog`)
