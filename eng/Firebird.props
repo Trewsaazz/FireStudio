@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  The Firebird kit FireStudio builds against: public headers, fbclient and (later) the embedded engine.
-  Downloaded once by Firebird.targets into third_party/firebird/<version>/ (not checked in).
-  To upgrade: change the version, URL and SHA-256 together.
+  The Firebird kits FireStudio builds against and ships, downloaded once by Firebird.targets (not checked in):
+  - Firebird 5 (third_party/firebird/<version>/): public headers, fbclient and the embedded engine (Engine13).
+  - Firebird 3.0 (third_party/firebird-engine12/<version>/): only its engine provider, Engine12, so local
+    Firebird 3.0 databases (ODS 12.0) open too. Firebird 5 cannot open them, and it must stay the main engine.
+    Kept outside third_party/firebird so the scripts that pick "the" kit there never choose it.
+  To upgrade a kit: change its version, URL and SHA-256 together.
 -->
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
@@ -11,17 +14,28 @@
     <FirebirdKitSha256>01E844FCE4D5F53272A76205DBC3A1BA4B782AB8E8EADCD808CDBCCD9CE13B72</FirebirdKitSha256>
     <FirebirdKitDir>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)..\third_party\firebird\$(FirebirdVersion)'))</FirebirdKitDir>
     <FirebirdIncludeDir>$(FirebirdKitDir)include\</FirebirdIncludeDir>
+
+    <FirebirdLegacyVersion>3.0.14.33856</FirebirdLegacyVersion>
+    <FirebirdLegacyKitUrl>https://github.com/FirebirdSQL/firebird/releases/download/v3.0.14/Firebird-3.0.14.33856-0-x64.zip</FirebirdLegacyKitUrl>
+    <FirebirdLegacyKitSha256>A070BC5633F9FB5AD261D87D19276324679E8EC77AFB03A2BEC056BA7E2D2DAD</FirebirdLegacyKitSha256>
+    <FirebirdLegacyKitDir>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)..\third_party\firebird-engine12\$(FirebirdLegacyVersion)'))</FirebirdLegacyKitDir>
   </PropertyGroup>
+  <ItemGroup>
+    <FirebirdKit Include="Firebird $(FirebirdVersion)" Url="$(FirebirdKitUrl)" Sha256="$(FirebirdKitSha256)" Dir="$(FirebirdKitDir)" />
+    <FirebirdKit Include="Firebird $(FirebirdLegacyVersion) (Engine12)" Url="$(FirebirdLegacyKitUrl)" Sha256="$(FirebirdLegacyKitSha256)" Dir="$(FirebirdLegacyKitDir)" />
+  </ItemGroup>
   <!--
     Files shipped next to FireStudio.exe: the client (fbclient + firebird.msg for error texts) and the
     embedded engine with its dependencies (ICU, character sets, time zones, UDR support), so local
-    database files open without a server. The Visual C++ runtime DLLs in the kit are deliberately
-    not shipped: FireStudio's own build needs a newer runtime than Firebird's copies.
+    database files open without a server. The Visual C++ runtime DLLs in the Firebird 5 kit are
+    deliberately not shipped: FireStudio's own build needs a newer runtime than Firebird's copies.
+
+    firebird.conf is FireStudio's own (eng/firebird.conf): it lists both engine providers.
   -->
   <ItemGroup>
     <FirebirdRuntimeFile Include="$(FirebirdKitDir)fbclient.dll" Link="fbclient.dll" />
     <FirebirdRuntimeFile Include="$(FirebirdKitDir)firebird.msg" Link="firebird.msg" />
-    <FirebirdRuntimeFile Include="$(FirebirdKitDir)firebird.conf" Link="firebird.conf" />
+    <FirebirdRuntimeFile Include="$(MSBuildThisFileDirectory)firebird.conf" Link="firebird.conf" />
     <FirebirdRuntimeFile Include="$(FirebirdKitDir)zlib1.dll" Link="zlib1.dll" />
     <FirebirdRuntimeFile Include="$(FirebirdKitDir)ib_util.dll" Link="ib_util.dll" />
     <FirebirdRuntimeFile Include="$(FirebirdKitDir)icudt63.dll" Link="icudt63.dll" />
@@ -40,5 +54,24 @@
     <FirebirdRuntimeFile Include="$(FirebirdKitDir)tzdata\timezoneTypes.res" Link="tzdata\timezoneTypes.res" />
     <FirebirdRuntimeFile Include="$(FirebirdKitDir)tzdata\windowsZones.res" Link="tzdata\windowsZones.res" />
     <FirebirdRuntimeFile Include="$(FirebirdKitDir)tzdata\zoneinfo64.res" Link="tzdata\zoneinfo64.res" />
+  </ItemGroup>
+  <!--
+    Engine12 from the Firebird 3.0 kit, for ODS 12.0 databases. It runs on the Firebird 5 fbclient (it links
+    fbclient by ordinal, and those are unchanged since 3.0) and the Firebird 5 character sets (intl), but
+    needs its own:
+    - ICU 52 for unicode collations: Engine12 does not use ICU 63, and Engine13 keeps using 63 with 52 beside it.
+      Firebird 3.0 databases record the ICU collation version they were built with, so 52 is also the right one.
+    - Visual C++ 2010 runtime. msvcr100.dll goes next to engine12.dll: Firebird loads plugins with their own
+      folder as the search path, so a copy beside FireStudio.exe would not be found. msvcp100.dll is needed
+      only by icuin52.dll, so it goes beside ICU. Neither clashes with the newer runtime: different DLL names.
+  -->
+  <ItemGroup>
+    <FirebirdRuntimeFile Include="$(FirebirdLegacyKitDir)plugins\engine12.dll" Link="plugins\engine12.dll" />
+    <FirebirdRuntimeFile Include="$(FirebirdLegacyKitDir)msvcr100.dll" Link="plugins\msvcr100.dll" />
+    <FirebirdRuntimeFile Include="$(FirebirdLegacyKitDir)msvcp100.dll" Link="msvcp100.dll" />
+    <FirebirdRuntimeFile Include="$(FirebirdLegacyKitDir)icudt52.dll" Link="icudt52.dll" />
+    <FirebirdRuntimeFile Include="$(FirebirdLegacyKitDir)icudt52l.dat" Link="icudt52l.dat" />
+    <FirebirdRuntimeFile Include="$(FirebirdLegacyKitDir)icuin52.dll" Link="icuin52.dll" />
+    <FirebirdRuntimeFile Include="$(FirebirdLegacyKitDir)icuuc52.dll" Link="icuuc52.dll" />
   </ItemGroup>
 </Project>
