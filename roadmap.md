@@ -52,7 +52,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
   - [x] Tables: create; add, change (name, type or domain, default, NOT NULL) and drop columns; primary key; description
   - [x] Tables: column details under the list (description; collation, for new columns only, as Firebird cannot change an existing column's), column order (move up and down, Alt+Up / Alt+Down), and CHECK, UNIQUE and FOREIGN KEY constraints, read by the core and changed by dropping and adding them again (`feature/object-editors-table-details`)
   - [x] Drop an object, from its editor and the explorer (menu or Del), after a confirmation that names it; when Firebird refuses, the reason shows in the object's editor
-- [ ] Dependencies viewer — what references a given object, and what it depends on
+- [x] Dependencies viewer — what references a given object, and what it depends on: a bottom panel (View > Dependencies, Ctrl+Alt+D, or "Show dependencies" in the explorer menu) that follows the explorer selection, lists Uses and Used by with how each arises (foreign key, domain column, check constraint, computed column, trigger, index, the columns or package routines involved), opens an entry's own dependencies on double-click, and goes Back (`feature/dependencies`)
 - [ ] Database properties viewer (ODS version, character set, size, etc.)
 - [x] Fix: connecting through the Connect dialog never returns the connection — `Connected` is raised while `IsBusy` is still true, so the dialog cancels its own close and the session is left open (reproduced in a test; `fix/connect-dialog`)
 
@@ -68,7 +68,7 @@ The new look, specified in [docs/theme.md](docs/theme.md): Merlot (dark, default
 4. Object editors (Phase 1), already on the final design — done
 5. Polish, interleaved with features: command palette, toasts, welcome page, Preferences, motion, connection colours — **current step**
 
-**Next up:** the rest of Phase 1, the dependencies viewer and then the database properties viewer, with the polish items above fitted in between.
+**Next up:** the database properties viewer, the last Phase 1 item, with the polish items above fitted in between.
 
 New screens get the later polish for free: the theme rule tests make them use the tokens and base styles.
 
