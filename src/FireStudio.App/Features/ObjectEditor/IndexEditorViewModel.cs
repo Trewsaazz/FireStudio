@@ -7,8 +7,9 @@ using FireStudio.Bridge;
 
 namespace FireStudio.App.Features.ObjectEditor;
 
-// Creates an index on a table's columns, or activates, deactivates and describes one. An existing
-// index's table, columns and order cannot change: that means dropping it and creating it again.
+// Creates an index on a table's columns or on an expression, or activates, deactivates and
+// describes one. An existing index's table and key cannot change: that means dropping it and
+// creating it again.
 public sealed partial class IndexEditorViewModel : ObjectEditorViewModel
 {
     private IndexDefinition? _loaded;
@@ -34,6 +35,21 @@ public sealed partial class IndexEditorViewModel : ObjectEditorViewModel
     [ObservableProperty]
     public partial string? Table { get; set; }
 
+    // A new index on an expression (COMPUTED BY) instead of on columns.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(OnColumns), nameof(KeyText))]
+    public partial bool OnExpression { get; set; }
+
+    public bool OnColumns
+    {
+        get => !OnExpression;
+        set => OnExpression = !value;
+    }
+
+    // An SQL expression on the table's columns, e.g. UPPER(last_name).
+    [ObservableProperty]
+    public partial string Expression { get; set; } = string.Empty;
+
     [ObservableProperty]
     public partial bool Unique { get; set; }
 
@@ -54,6 +70,8 @@ public sealed partial class IndexEditorViewModel : ObjectEditorViewModel
         {
             if (_loaded is not null && !string.IsNullOrEmpty(_loaded.Expression))
                 return string.Format(CultureInfo.CurrentCulture, Strings.Index_KeyExpression, _loaded.Expression);
+            if (_loaded is null && OnExpression)
+                return string.Empty;
             var columns = _loaded?.Columns ?? (IReadOnlyList<string>)_key;
             return columns.Count == 0 ? Strings.Index_NoKey : string.Format(CultureInfo.CurrentCulture, Strings.Index_Key, string.Join(", ", columns));
         }
@@ -67,6 +85,10 @@ public sealed partial class IndexEditorViewModel : ObjectEditorViewModel
             _ = LoadColumnsAsync(value);
         FormChanged();
     }
+
+    partial void OnOnExpressionChanged(bool value) => FormChanged();
+
+    partial void OnExpressionChanged(string value) => FormChanged();
 
     partial void OnUniqueChanged(bool value) => FormChanged();
 
@@ -95,6 +117,8 @@ public sealed partial class IndexEditorViewModel : ObjectEditorViewModel
     {
         NewName = string.Empty;
         Table = null;
+        OnExpression = false;
+        Expression = string.Empty;
         Unique = false;
         Descending = false;
         Active = true;
@@ -146,12 +170,14 @@ public sealed partial class IndexEditorViewModel : ObjectEditorViewModel
         var statements = new List<string>();
         if (IsNew)
         {
-            if (string.IsNullOrWhiteSpace(NewName) || Table is null || _key.Count == 0)
+            var expression = Expression.Trim();
+            if (string.IsNullOrWhiteSpace(NewName) || Table is null || (OnExpression ? expression.Length == 0 : _key.Count == 0))
                 return statements;
 
             var name = NewObjectName;
             var kind = (Unique ? "unique " : string.Empty) + (Descending ? "descending " : string.Empty);
-            statements.Add($"create {kind}index {Ddl.Quote(name)} on {Ddl.Quote(Table)} ({string.Join(", ", _key.Select(Ddl.Quote))})");
+            var key = OnExpression ? $"computed by ({expression})" : $"({string.Join(", ", _key.Select(Ddl.Quote))})";
+            statements.Add($"create {kind}index {Ddl.Quote(name)} on {Ddl.Quote(Table)} {key}");
             if (!string.IsNullOrWhiteSpace(Description))
                 statements.Add(Ddl.Comment("index", name, Description));
             return statements;

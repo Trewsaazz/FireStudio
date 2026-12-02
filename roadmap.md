@@ -47,7 +47,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
   - [x] Exceptions: create; change the message; description
   - [x] Domains: create; change the type, the default, the check and NOT NULL; description (the collation only when creating: Firebird cannot change it)
   - [x] Indices: create on a table's columns (unique, descending); activate and deactivate; description
-  - [ ] Indices: create an expression index (COMPUTED BY); changing an index's columns means dropping it and creating it again
+  - [x] Indices: create an expression index (COMPUTED BY); changing an index's key means dropping it and creating it again
   - [x] Views: create and change (CREATE OR ALTER VIEW) with the SELECT in a code box
   - [x] Tables: create; add, change (name, type or domain, default, NOT NULL) and drop columns; primary key; description
   - [ ] Tables: column descriptions, column order, collations, and CHECK, UNIQUE and FOREIGN KEY constraints (the core does not read them yet)

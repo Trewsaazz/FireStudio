@@ -44,11 +44,35 @@
 
         <!-- The key: columns to tick for a new index, the columns or expression of an existing one. -->
         <Label Grid.Row="3" Style="{DynamicResource Label.Form}" Target="{Binding ElementName=ColumnList}"
-               Content="{x:Static res:Strings.Index_Columns}" VerticalAlignment="Top" Margin="0,10,0,0" />
+               Content="{x:Static res:Strings.Index_KeyLabel}" VerticalAlignment="Top" Margin="0,10,0,0" />
         <StackPanel Grid.Row="3" Grid.Column="1" Margin="0,4">
-            <Border BorderBrush="{DynamicResource Brush.Border.Control}" Background="{DynamicResource Brush.Surface.Sunken}"
-                    BorderThickness="1" CornerRadius="{DynamicResource Radius.Control}" MaxHeight="180" Margin="0,0,0,6"
-                    Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}}">
+            <!-- A new index is on columns or on an expression. -->
+            <StackPanel Orientation="Horizontal" Margin="0,4,0,8" Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}}">
+                <RadioButton Margin="0,0,20,0" Content="{x:Static res:Strings.Index_OnColumns}" IsChecked="{Binding OnColumns}" />
+                <RadioButton Content="{x:Static res:Strings.Index_OnExpression}" IsChecked="{Binding OnExpression}" />
+            </StackPanel>
+            <TextBox x:Name="ExpressionBox" Margin="0,0,0,6" MinHeight="56" Style="{DynamicResource TextBox.Code}"
+                     Text="{Binding Expression, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap"
+                     VerticalContentAlignment="Top" AutomationProperties.Name="{x:Static res:Strings.Index_OnExpression}"
+                     Visibility="{Binding OnExpression, Converter={StaticResource BoolToVisibility}}" />
+            <TextBlock Margin="0,0,0,6" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap" Text="{x:Static res:Strings.Index_ExpressionHint}"
+                       Visibility="{Binding OnExpression, Converter={StaticResource BoolToVisibility}}" />
+            <Border x:Name="ColumnBox" BorderBrush="{DynamicResource Brush.Border.Control}" Background="{DynamicResource Brush.Surface.Sunken}"
+                    BorderThickness="1" CornerRadius="{DynamicResource Radius.Control}" MaxHeight="180" Margin="0,0,0,6">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <MultiDataTrigger>
+                                <MultiDataTrigger.Conditions>
+                                    <Condition Binding="{Binding IsNew}" Value="True" />
+                                    <Condition Binding="{Binding OnExpression}" Value="False" />
+                                </MultiDataTrigger.Conditions>
+                                <Setter Property="Visibility" Value="Visible" />
+                            </MultiDataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <ItemsControl x:Name="ColumnList" ItemsSource="{Binding Columns}" Margin="10,6" Focusable="False">
                         <ItemsControl.ItemTemplate>
@@ -63,7 +87,7 @@
             </Border>
             <TextBlock Style="{DynamicResource Text.Caption}" TextWrapping="Wrap" Text="{Binding KeyText}" />
             <TextBlock Style="{DynamicResource Text.Caption}" TextWrapping="Wrap" Text="{x:Static res:Strings.Index_ColumnsHint}"
-                       Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}}" />
+                       Visibility="{Binding Visibility, ElementName=ColumnBox}" />
             <TextBlock Style="{DynamicResource Text.Caption}" TextWrapping="Wrap" Text="{x:Static res:Strings.Index_FixedHint}"
                        Visibility="{Binding IsNew, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}" />
         </StackPanel>

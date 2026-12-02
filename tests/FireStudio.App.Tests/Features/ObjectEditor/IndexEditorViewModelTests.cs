@@ -114,4 +114,21 @@ public class IndexEditorViewModelTests
             "alter index \"SALES_BY_DATE\" inactive;" + Gap + "comment on index \"SALES_BY_DATE\" is 'By date';",
             editor.Script);
     }
+
+    [Fact]
+    public async Task New_OnAnExpression_IsComputedByIt()
+    {
+        var editor = await New();
+        editor.NewName = "customer_by_name";
+        editor.Table = "CUSTOMER";
+        editor.Columns[0].IsSelected = true; // Ignored once the index is on an expression.
+
+        editor.OnExpression = true;
+        Assert.False(editor.OnColumns);
+        Assert.False(editor.HasChanges);
+
+        editor.Expression = "upper(customer)";
+
+        Assert.Equal("create index \"CUSTOMER_BY_NAME\" on \"CUSTOMER\" computed by (upper(customer));", editor.Script);
+    }
 }
