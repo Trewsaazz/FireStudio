@@ -1,5 +1,6 @@
 using FireStudio.App.Commands;
 using FireStudio.App.Connections;
+using FireStudio.App.Features.Dependencies;
 using FireStudio.App.Features.Explorer;
 using FireStudio.App.Features.ObjectEditor;
 using FireStudio.App.Features.Output;
@@ -24,6 +25,7 @@ public sealed class ShellViewModelTests : IDisposable
     private readonly OutputViewModel _output = new();
     private readonly CapturingLoggerProvider _logs = new();
     private readonly ILoggerFactory _loggerFactory;
+    private readonly DependenciesViewModel _dependencies;
     private readonly ShellViewModel _shell;
 
     public ShellViewModelTests()
@@ -31,7 +33,8 @@ public sealed class ShellViewModelTests : IDisposable
         _loggerFactory = _logs.CreateFactory();
         var coordinator = TestData.Coordinator(_dialogs, _connections, _temp.Saved);
         _explorer = new ExplorerViewModel(_connections, _temp.Saved, coordinator);
-        _shell = new ShellViewModel(_commands, coordinator, _connections, _temp.CreateRecent(_connections), _explorer, _output, _dialogs,
+        _dependencies = new DependenciesViewModel(_connections);
+        _shell = new ShellViewModel(_commands, coordinator, _connections, _temp.CreateRecent(_connections), _explorer, _output, _dependencies, _dialogs,
             _loggerFactory.CreateLogger<ShellViewModel>());
     }
 
@@ -55,9 +58,9 @@ public sealed class ShellViewModelTests : IDisposable
     }
 
     [Fact]
-    public void Startup_HostsExplorerAndOutputPanels()
+    public void Startup_HostsExplorerOutputAndDependenciesPanels()
     {
-        Assert.Equal(new ToolViewModel[] { _explorer, _output }, _shell.Tools);
+        Assert.Equal(new ToolViewModel[] { _explorer, _output, _dependencies }, _shell.Tools);
     }
 
     [Fact]
@@ -113,9 +116,10 @@ public sealed class ShellViewModelTests : IDisposable
     [Theory]
     [InlineData("view.explorer")]
     [InlineData("view.output")]
+    [InlineData("view.dependencies")]
     public void ViewToolCommand_ShowsAndFocusesHiddenPanel(string id)
     {
-        ToolViewModel tool = id == "view.explorer" ? _explorer : _output;
+        ToolViewModel tool = id switch { "view.explorer" => _explorer, "view.output" => _output, _ => _dependencies };
         tool.IsVisible = false;
         tool.IsActive = false;
 
@@ -197,6 +201,77 @@ public sealed class ShellViewModelTests : IDisposable
             Description = string.Empty,
             Flags = [],
         });
+    }
+
+    // ORDER_NUMBERS is used by one trigger.
+    private ObjectNode ConnectWithUsedGenerator(out FakeSession session)
+    {
+        var node = ConnectWithGenerator("ORDER_NUMBERS", out session);
+        session.Dependencies[(DatabaseObjectType.Generator, "ORDER_NUMBERS")] = new DependencyList
+        {
+            Uses = [],
+            UsedBy =
+            [
+                new DependencyInfo
+                {
+                    Type = DatabaseObjectType.Trigger, Name = "ORDERS_BI", Parent = "ORDERS", Kind = DependencyKind.Reference,
+                    Via = string.Empty, Parts = [],
+                },
+            ],
+        };
+        return node;
+    }
+
+    [Fact]
+    public void SelectingAnObjectInTheExplorer_ShowsItsDependencies()
+    {
+        var node = ConnectWithUsedGenerator(out _);
+
+        _explorer.SelectedNode = node;
+
+        Assert.Equal("ORDER_NUMBERS", _dependencies.Subject?.Name);
+        Assert.Equal("ORDERS_BI (ORDERS)", Assert.Single(_dependencies.UsedBy).DisplayName);
+    }
+
+    [Fact]
+    public void WhileTheDependenciesPanelIsHidden_ItReadsTheSelectionOnlyOnceShown()
+    {
+        var node = ConnectWithUsedGenerator(out var session);
+        _dependencies.IsVisible = false;
+
+        _explorer.SelectedNode = node;
+        Assert.Equal(0, session.DependencyCalls);
+
+        _commands["view.dependencies"].Execute(null);
+
+        Assert.Equal(1, session.DependencyCalls);
+        Assert.Equal("ORDER_NUMBERS", _dependencies.Subject?.Name);
+    }
+
+    [Fact]
+    public void ShowDependenciesFromTheExplorer_OpensThePanelOnTheObject()
+    {
+        var node = ConnectWithUsedGenerator(out var session);
+        _dependencies.IsVisible = false;
+        _dependencies.IsActive = false;
+
+        _explorer.ShowDependenciesCommand.Execute(node);
+
+        Assert.True(_dependencies.IsVisible);
+        Assert.True(_dependencies.IsActive);
+        Assert.Equal("ORDER_NUMBERS", _dependencies.Subject?.Name);
+        Assert.Equal(1, session.DependencyCalls); // Not once more for being shown.
+    }
+
+    [Fact]
+    public void Disconnecting_ClearsTheDependenciesPanel()
+    {
+        _explorer.SelectedNode = ConnectWithUsedGenerator(out _);
+
+        _connections.Disconnect(_connections.Connections.Single());
+
+        Assert.Null(_dependencies.Subject);
+        Assert.Empty(_dependencies.UsedBy);
     }
 
     [Fact]

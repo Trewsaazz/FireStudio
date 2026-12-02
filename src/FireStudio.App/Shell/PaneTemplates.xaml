@@ -4,7 +4,8 @@
                     xmlns:output="clr-namespace:FireStudio.App.Features.Output"
                     xmlns:welcome="clr-namespace:FireStudio.App.Features.Welcome"
                     xmlns:tableData="clr-namespace:FireStudio.App.Features.TableData"
-                    xmlns:objectEditor="clr-namespace:FireStudio.App.Features.ObjectEditor">
+                    xmlns:objectEditor="clr-namespace:FireStudio.App.Features.ObjectEditor"
+                    xmlns:dependencies="clr-namespace:FireStudio.App.Features.Dependencies">
 
     <!-- Maps each pane view model to its view. Add one entry per new panel or document type. -->
 
@@ -14,6 +15,10 @@
 
     <DataTemplate DataType="{x:Type output:OutputViewModel}">
         <output:OutputView />
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type dependencies:DependenciesViewModel}">
+        <dependencies:DependenciesView />
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type welcome:WelcomeViewModel}">

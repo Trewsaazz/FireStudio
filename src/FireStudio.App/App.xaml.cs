@@ -3,6 +3,7 @@ using System.Windows;
 using FireStudio.App.Commands;
 using FireStudio.App.Connections;
 using FireStudio.App.Diagnostics;
+using FireStudio.App.Features.Dependencies;
 using FireStudio.App.Features.Explorer;
 using FireStudio.App.Features.Output;
 using FireStudio.App.Shell;
@@ -122,6 +123,7 @@ public partial class App : Application
         // Tool panels
         services.AddSingleton<ExplorerViewModel>();
         services.AddSingleton<OutputViewModel>();
+        services.AddSingleton<DependenciesViewModel>();
 
         return services.BuildServiceProvider(new ServiceProviderOptions
         {
