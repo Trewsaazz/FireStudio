@@ -188,10 +188,22 @@
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
             </Trigger>
+            <!-- Staged edits (GridRow.State, set by the view): a very subtle background. -->
+            <Trigger Property="theming:GridRow.State" Value="Modified">
+                <Setter Property="Background" Value="{DynamicResource Brush.Row.Modified}" />
+            </Trigger>
+            <Trigger Property="theming:GridRow.State" Value="Added">
+                <Setter Property="Background" Value="{DynamicResource Brush.Row.Added}" />
+            </Trigger>
+            <Trigger Property="theming:GridRow.State" Value="Deleted">
+                <Setter Property="Background" Value="{DynamicResource Brush.Row.Deleted}" />
+                <Setter Property="Foreground" Value="{DynamicResource Brush.Row.DeletedText}" />
+            </Trigger>
         </Style.Triggers>
     </Style>
 
-    <!-- The row number column. -->
+    <!-- The row number column: the number (DataGridRow.Header) and, for a staged edit, a 3 px mark on
+         the left edge and an icon (pencil, plus, minus) in the state's colour. -->
     <Style TargetType="DataGridRowHeader">
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Muted}" />
         <Setter Property="Width" Value="44" />
@@ -199,9 +211,35 @@
             <Setter.Value>
                 <ControlTemplate TargetType="DataGridRowHeader">
                     <Grid Background="Transparent">
+                        <Border x:Name="Mark" Width="3" HorizontalAlignment="Left" Visibility="Collapsed" />
+                        <theming:Icon x:Name="StateIcon" Size="12" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                      Margin="7,0,0,0" Visibility="Collapsed" />
                         <ContentPresenter HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0"
                                           TextBlock.Foreground="{TemplateBinding Foreground}" Typography.NumeralAlignment="Tabular" />
                     </Grid>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding (theming:GridRow.State), RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="Modified">
+                            <Setter TargetName="Mark" Property="Background" Value="{DynamicResource Brush.Status.Warning}" />
+                            <Setter TargetName="Mark" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="StateIcon" Property="Glyph" Value="{DynamicResource Icon.Pencil}" />
+                            <Setter TargetName="StateIcon" Property="Foreground" Value="{DynamicResource Brush.Status.Warning}" />
+                            <Setter TargetName="StateIcon" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding (theming:GridRow.State), RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="Added">
+                            <Setter TargetName="Mark" Property="Background" Value="{DynamicResource Brush.Status.Success}" />
+                            <Setter TargetName="Mark" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="StateIcon" Property="Glyph" Value="{DynamicResource Icon.Plus}" />
+                            <Setter TargetName="StateIcon" Property="Foreground" Value="{DynamicResource Brush.Status.Success}" />
+                            <Setter TargetName="StateIcon" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding (theming:GridRow.State), RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="Deleted">
+                            <Setter TargetName="Mark" Property="Background" Value="{DynamicResource Brush.Status.Error}" />
+                            <Setter TargetName="Mark" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="StateIcon" Property="Glyph" Value="{DynamicResource Icon.Minus}" />
+                            <Setter TargetName="StateIcon" Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
+                            <Setter TargetName="StateIcon" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
