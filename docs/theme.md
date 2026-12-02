@@ -26,8 +26,9 @@ Decided on 2026-12-02. Change it here first, then in code.
 
 ## 2. Brand
 
-- **Visible name: FireStudio** everywhere. Brezee stays the internal name (solution, namespaces,
-  projects).
+- **Name: FireStudio** everywhere, visible and internal (solution, projects, namespaces,
+  executable, data folders). The old code name Brezee is gone; the only trace left on purpose is
+  the DPAPI entropy string for saved passwords, so passwords saved before the rename still decrypt.
 - **Brand colour:** burgundy `#8A1D48` (wine leaning to mulberry, hue 336°). It links to
   Firebird's fire without being the red of errors (coral, hue 7–9°). Rules: an error is never
   colour alone (always icon + text); the accent is never used for destructive actions.
@@ -55,8 +56,8 @@ Decided on 2026-12-02. Change it here first, then in code.
 ## 4. Palettes
 
 Keys already in `Theming/Palettes/*.xaml` keep their names; *new* keys must be added.
-Contrast was checked with the WCAG 2.x formula (see [Open points](#17-open-points) for two
-exceptions).
+Contrast was checked with the WCAG 2.x formula: every text colour is at least 4.5:1 on the
+surfaces it is used on, and the accent, `Border.Control`, icons and focus are at least 3:1.
 
 | Key | Merlot | Linen | Use |
 | --- | --- | --- | --- |
@@ -69,7 +70,8 @@ exceptions).
 | `Brush.Surface.Selection` *new* | `#3D1C2B` | `#F0DAE3` | Selected row or item |
 | `Brush.Overlay.Scrim` *new* | `#000000` at 50 % | `#1E181B` at 30 % | Behind dialogs |
 | `Brush.Border.Subtle` *new* | `#2B252B` | `#E0D9D5` | Separators inside an island |
-| `Brush.Border.Default` *new* | `#3B343B` | `#CFC6C1` | Inputs, menus, dialogs |
+| `Brush.Border.Default` *new* | `#3B343B` | `#CFC6C1` | Menu and dialog edges (decorative) |
+| `Brush.Border.Control` *new* | `#756A72` | `#8E8289` | Input, checkbox and radio outlines (3.4:1 on panels) |
 | `Brush.Border.Focus` *new* | `#F08CB2` | `#8A1D48` | Focus ring |
 | `Brush.Text.Primary` | `#F2EDF0` | `#1E181B` | |
 | `Brush.Text.Secondary` | `#C4BAC0` | `#4B4046` | |
@@ -77,9 +79,9 @@ exceptions).
 | `Brush.Text.OnAccent` | `#FFFFFF` | `#FFFFFF` | |
 | `Brush.Link` | `#F08CB2` | `#8A1D48` | |
 | `Brush.Link.Hover` | `#F6AFC9` | `#A0275A` | |
-| `Brush.Accent` | `#B5386A` | `#8A1D48` | |
-| `Brush.Accent.Hover` | `#C04476` | `#A0275A` | |
-| `Brush.Accent.Pressed` *new* | `#9E2E5B` | `#74173C` | |
+| `Brush.Accent` | `#BE3B6F` | `#8A1D48` | 3.1:1 or more on every surface; white text 5.2:1 |
+| `Brush.Accent.Hover` | `#C64579` | `#A0275A` | |
+| `Brush.Accent.Pressed` *new* | `#A6325F` | `#74173C` | |
 | `Brush.Accent.Text` *new* | `#F08CB2` | `#8A1D48` | Accent as text or icon |
 | `Brush.Status.Success` | `#4CC38A` | `#1A6E45` | |
 | `Brush.Status.Warning` | `#E3AE3B` | `#855800` | |
@@ -232,7 +234,7 @@ family as the object colours (no red, no burgundy).
   action). 6 px corners in the app; pills on the welcome page and website. Secondary: tonal,
   `Surface.Hover`, no border. Ghost: text only, tonal hover. Danger: error-coloured text; filled
   with the error colour on the final confirmation.
-- **Text fields:** subtle `Border.Default` on `Surface.Sunken` (one step below the panel). Hover:
+- **Text fields:** `Border.Control` on `Surface.Sunken` (one step below the panel). Hover:
   border one step lighter. Focus: `Border.Focus` + 2 px outer ring (accent at 35 %). Error: error
   border + message with an icon below. Placeholder in `Text.Muted`.
 - **Checkbox** 16 px, 4 px corners, filled with the accent when checked. **Toggle** 32 × 18 px
@@ -327,7 +329,9 @@ visible whitespace, no. Colours in section 4.
     app screenshot inside an island with the burgundy glow behind it (the only gradient).
   - Three or four feature sections: explorer, data grid, SQL editor, comparer, each with a
     screenshot or a short looping video.
-  - A licence section (see [Open points](#17-open-points)), link to the repo and the roadmap.
+  - A licence section: "Free for non-commercial use" with a link to the commercial licence
+    (the project is source-available under PolyForm Noncommercial, not open source), plus links
+    to the repo and the roadmap.
   - Minimal footer.
 - **Components:** pill buttons (accent primary, tonal secondary). Feature cards on
   `Surface.Panel`, 16 px corners, no border. Sticky translucent navigation bar (canvas at 72 % +
@@ -342,22 +346,3 @@ visible whitespace, no. Colours in section 4.
 
 A `design-tokens.json` generates the XAML palettes and metrics in `Theming/` and the website's
 CSS, so the app and the site never drift apart.
-
-## 17. Open points
-
-Found while checking the decisions; to be settled before the tokens go in:
-
-1. **Merlot accent on `Surface.Overlay`:** `#B5386A` on `#241F24` is 2.88:1, below the 3:1 that
-   section 3 requires for controls (a checked checkbox or the primary button in a dialog or
-   menu). It passes on the canvas (3.37) and panels (3.16). Proposal: accent `#BE3B6F` (3.12 on
-   overlays, white text 5.19:1).
-2. **Control borders:** `Border.Default` is 1.3–1.7:1 against the surfaces, so inputs and
-   checkboxes would not meet the 3:1 boundary rule. Proposal: keep `Border.Default` for menus and
-   dialogs (decorative) and add `Brush.Border.Control` for input and checkbox outlines: Merlot
-   `#756A72` (3.4:1 on panels), Linen `#8E8289` (3.4:1 on panels).
-3. **Website licence wording:** the project is under the PolyForm Noncommercial licence, so it
-   is source-available, not open source. The section should say "Free for non-commercial use"
-   with a link to the commercial licence, not "Open source".
-4. **Internal name in visible places:** the executable is `Brezee.exe` and settings live in
-   `%APPDATA%\Brezee`. Renaming them shows FireStudio everywhere but needs a one-time migration
-   of saved connections.
