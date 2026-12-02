@@ -68,7 +68,7 @@ The new look, specified in [docs/theme.md](docs/theme.md): Merlot (dark, default
 
 - [ ] Control templates from the tokens (`feature/control-templates`)
   - [x] Merlot and Linen palettes and shape/size tokens they need (the "Merlot and Linen palettes" item above)
-  - [ ] Control gallery — renders every control in both themes, to review them and to catch template errors in tests
+  - [x] Control gallery — renders every control in both themes, to review them and to catch template errors in tests
   - [ ] Buttons — secondary (default), primary, ghost, danger; default buttons in dialogs look primary
   - [ ] Text inputs, password box and dropdown
   - [ ] Checkbox, radio button and toggle
