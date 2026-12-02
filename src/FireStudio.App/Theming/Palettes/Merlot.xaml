@@ -89,5 +89,7 @@
     <SolidColorBrush x:Key="Brush.Dock.TabSelected" Color="#1A171A" />
     <SolidColorBrush x:Key="Brush.Dock.TabSelectedText" Color="#F2EDF0" />
     <SolidColorBrush x:Key="Brush.Dock.TabInactive" Color="#00000000" />
+    <!-- Where a dragged panel will land: the accent at 16 %. -->
+    <SolidColorBrush x:Key="Brush.Dock.DropZone" Color="#29BE3B6F" />
 
 </ResourceDictionary>

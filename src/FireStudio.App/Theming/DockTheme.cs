@@ -57,9 +57,14 @@ public sealed class DockTheme : DictionaryTheme
         (ResourceKeys.NavigatorWindowSelectedBackground, "Brush.Accent"),
         (ResourceKeys.NavigatorWindowSelectedText, "Brush.Text.OnAccent"),
 
-        // Drop targets while dragging a panel
-        (ResourceKeys.DockingButtonForegroundBrushKey, "Brush.Accent"),
+        // Drop targets while dragging a panel: the zone it would land in, and the buttons that pick it
+        (ResourceKeys.PreviewBoxBackgroundBrushKey, "Brush.Dock.DropZone"),
         (ResourceKeys.PreviewBoxBorderBrushKey, "Brush.Accent"),
+        (ResourceKeys.DockingButtonForegroundBrushKey, "Brush.Accent"),
+        (ResourceKeys.DockingButtonForegroundArrowBrushKey, "Brush.Text.Primary"),
+        (ResourceKeys.DockingButtonBackgroundBrushKey, "Brush.Surface.Overlay"),
+        (ResourceKeys.DockingButtonStarBackgroundBrushKey, "Brush.Surface.Overlay"),
+        (ResourceKeys.DockingButtonStarBorderBrushKey, "Brush.Border.Default"),
     ];
 
     private DockTheme(ResourceDictionary resources) : base(resources)
