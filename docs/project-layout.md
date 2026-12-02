@@ -10,14 +10,17 @@ FireStudio/
 ├── docs/                           You are here
 ├── eng/                            Build and test tooling
 │   ├── FireStudio.Cpp.props            Shared C++ settings (C++20, /W4, warnings as errors)
-│   ├── Firebird.props              Pinned Firebird kit version, URL, SHA-256, shipped runtime files
-│   ├── Firebird.targets            Downloads and verifies the kit on first build
+│   ├── Firebird.props              Pinned Firebird kits (5 and 3.0), URLs, SHA-256, shipped runtime files
+│   ├── Firebird.targets            Downloads and verifies the kits on first build
+│   ├── firebird.conf               FireStudio's Firebird configuration (engine providers), shipped
 │   ├── build.cmd                   Finds Visual Studio and builds the solution from any shell
 │   ├── generate-icons.ps1          Regenerates Theming/Icons.xaml from third_party/lucide/icons
+│   ├── make-test-databases.ps1     Rebuilds tests/fixtures with Firebird 3.0 and 4.0 (by hand only)
 │   ├── run-tests.ps1               Runs both test suites against an existing build
 │   └── start-test-server.ps1       Starts a Firebird server from the kit (network tests)
 ├── .github/workflows/build.yml     CI: build Debug + Release, run tests, upload the app
-├── third_party/firebird/<ver>/     Downloaded Firebird kit (not checked in)
+├── third_party/firebird/<ver>/     Downloaded Firebird 5 kit (not checked in)
+├── third_party/firebird-engine12/<ver>/  Downloaded Firebird 3.0 kit, source of Engine12 (not checked in)
 ├── third_party/fonts/              Inter and JetBrains Mono (OFL), embedded into the app
 ├── third_party/lucide/             The Lucide icons the app uses (ISC), source of Theming/Icons.xaml
 ├── third_party/avalondock/         Licence of the AvalonDock templates adapted in Theming/Docking.xaml
@@ -29,7 +32,8 @@ FireStudio/
 │
 └── tests/
     ├── FireStudio.Core.Tests/          doctest executable for the core
-    └── FireStudio.App.Tests/           xUnit v3 executable for the app and bridge
+    ├── FireStudio.App.Tests/           xUnit v3 executable for the app and bridge
+    └── fixtures/                   Firebird 3.0 (ODS 12.0) and 4.0 (ODS 13.0) test databases, sample.sql
 ```
 
 Build output goes to `x64/<Configuration>/` for the C++ projects and to
@@ -117,8 +121,12 @@ FireStudio.App/
 tests/
 ├── FireStudio.Core.Tests/
 │   ├── main.cpp                    doctest entry point
-│   ├── test_support.h              initialize_core(), TempDatabase (temp .fdb, deleted afterwards)
+│   ├── test_support.h              initialize_core(), TempDatabase (temp .fdb, deleted afterwards), FixtureCopy
+│   ├── compatibility_tests.cpp     Firebird 3.0 and 4.0 databases from fixtures/, both engines side by side
 │   └── *_tests.cpp                 One file per core area (connection, query, metadata, transaction, …)
+├── fixtures/
+│   ├── sample.sql                  Schema and data of the test databases
+│   └── fb3-ods12.fdb, fb4-ods13.fdb  Made by eng/make-test-databases.ps1; tests open temp copies
 └── FireStudio.App.Tests/
     ├── Support/Fakes.cs            FakeSession, FakeTransaction, FakeConnector, FakeDialogService, …
     ├── Support/Sta.cs              Runs a test body on an STA thread (views, resource dictionaries)

@@ -10,6 +10,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 
 - **Architecture:** native C++ core → thin C++/CLI bridge → C# WPF application
 - **Minimum Firebird version:** 3.0 (uses the OO API; 2.5 and older are not supported)
+- **Embedded engines:** Firebird 5's Engine13 opens ODS 13.x and creates new databases; Firebird 3.0's Engine12 is bundled beside it and opens ODS 12.0 files that Engine13 turns down (see the README's compatibility table)
 
 ## Phase 0 — Foundation
 
@@ -55,6 +56,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 - [x] Dependencies viewer — what references a given object, and what it depends on: a bottom panel (View > Dependencies, Ctrl+Alt+D, or "Show dependencies" in the explorer menu) that follows the explorer selection, lists Uses and Used by with how each arises (foreign key, domain column, check constraint, computed column, trigger, index, the columns or package routines involved), opens an entry's own dependencies on double-click, and goes Back (`feature/dependencies`)
 - [ ] Database properties viewer (ODS version, character set, size, etc.)
 - [x] Fix: connecting through the Connect dialog never returns the connection — `Connected` is raised while `IsBusy` is still true, so the dialog cancels its own close and the session is left open (reproduced in a test; `fix/connect-dialog`)
+- [x] Fix: local Firebird 3.0 databases (ODS 12.0) failed to open with "unsupported on-disk structure … found 12.0, support 13.1" — Firebird 3.0.14's Engine12 now ships next to Firebird 5's Engine13 (with ICU 52 and the VC++ 2010 runtime it needs) and is tried only when Engine13 turns a file down; files are opened as they are, never upgraded; tested with real Firebird 3.0 and 4.0 databases in `tests/fixtures` (`fix/ods12-engine12`)
 
 ## Design system & redesign
 
@@ -231,66 +233,3 @@ What it takes to ship FireStudio to other people; needed for 1.0, and the first 
 
 - OLAP / cross-classified table tools
 - Legacy InterBase-only quirks IBExpert still carries for backward compatibility but that don't apply to modern Firebird versions
-
----
-
-## IMPORTANT BUG FIX 1
-
-Fix Firebird 3.0 ODS 12.0 compatibility in FireStudio
-
-Investigate and implement backward compatibility for Firebird 3.0 databases.
-Problem
-
-FireStudio currently bundles Firebird 5.0.4.1812 and its embedded Engine13 provider.
-
-When opening a Firebird 3.0 database (ODS 12.0), users receive:
-
-unsupported on-disk structure for file ...; found 12.0, support 13.1
-
-Firebird 5 does not natively open ODS 12.0 databases. However, Firebird officially supports adding the Firebird 3.0 Engine12 provider alongside Engine13.
-Required changes
-
-    Keep Firebird 5.0.4.1812 as the primary bundled engine.
-
-    Obtain the official Firebird 3.0 Windows x64 distribution.
-
-    Extract plugins/engine12.dll.
-
-    Update eng/Firebird.props to include and deploy Engine12 into plugins/engine12.dll.
-
-    Update the bundled firebird.conf provider configuration to include both Engine12 and Engine13, preserving the existing required providers.
-
-    Ensure the provider configuration is actually loaded by FireStudio's embedded engine. Do not assume that merely shipping the DLL is sufficient.
-
-    Verify that Firebird can locate all required dependencies of Engine12.
-
-    Preserve Firebird 5 functionality and existing connection workflows.
-
-Testing
-
-Add integration tests using real databases:
-
-    Firebird 3.0 / ODS 12.0 database opens successfully.
-
-    Firebird 4.0 / ODS 13.0 database still opens.
-
-    Firebird 5.0 / ODS 13.1 database still opens.
-
-    Database creation continues to use the intended default engine.
-
-    Existing database operations, queries, metadata exploration and transactions still work.
-
-Use official Firebird distributions and verify downloaded artifacts using SHA-256 checksums.
-Important
-
-    Do not downgrade the entire application to Firebird 3.
-
-    Do not modify or recreate users' existing database files.
-
-    Do not suppress the ODS compatibility error.
-
-    Do not simply copy engine12.dll without configuring and testing provider discovery.
-
-    Keep the implementation consistent with FireStudio's existing architecture and build system.
-
-Finally, update the README to accurately document supported database versions and embedded engine compatibility.

@@ -354,10 +354,32 @@ level, release builds at Information.
 ## Build and runtime files
 
 - `eng/FireStudio.Cpp.props`: shared C++ settings (C++20, warnings as errors).
-- `eng/Firebird.props` / `Firebird.targets`: the first build downloads the official Firebird kit
-  (version pinned, SHA-256 checked) into `third_party/firebird/<version>/`. Its headers compile the
-  core, and its client plus the **embedded engine** (`plugins/engine13.dll`, ICU, `intl/`,
-  `tzdata/`, …) are copied next to `FireStudio.exe`, so local `.fdb` files open without a server.
+- `eng/Firebird.props` / `Firebird.targets`: the first build downloads the official Firebird kits
+  (versions pinned, SHA-256 checked), one target run per `@(FirebirdKit)`:
+  - **Firebird 5** into `third_party/firebird/<version>/`. Its headers compile the core, and its client
+    plus the **embedded engine** (`plugins/engine13.dll`, ICU 63, `intl/`, `tzdata/`, …) are copied next
+    to `FireStudio.exe`, so local `.fdb` files open without a server.
+  - **Firebird 3.0** into `third_party/firebird-engine12/<version>/`, outside `third_party/firebird` so the
+    scripts that pick the kit there never choose it. Only its engine is shipped: `plugins/engine12.dll`,
+    with `plugins/msvcr100.dll` beside it (Firebird loads plugins with their own folder as the search
+    path), and ICU 52 with `msvcp100.dll` in the root folder. Engine12 runs on Firebird 5's `fbclient`
+    (it imports it by ordinal, and those have not changed since 3.0) and Firebird 5's `intl/`.
+- `eng/firebird.conf`: FireStudio's own Firebird configuration, shipped instead of the kit's. It sets
+  only `Providers = Remote, Engine13, Engine12, Loopback`.
+
+### Embedded engines
+
+Local connections (no host) pass `Providers=Engine13,Engine12` in the attach parameters
+(`connection.cpp`), which take precedence over `firebird.conf`, so a Firebird server on the same
+machine is never tried. Firebird tries the providers in order:
+
+- **Engine13** (Firebird 5) opens ODS 13.0 and 13.1, and creates every new database (ODS 13.1).
+- **Engine12** (Firebird 3.0) is reached only when Engine13 turns a file down because of its on-disk
+  structure. It opens ODS 12.0 databases as they are, with the ICU 52 collations they were built with.
+  Engine13 keeps using ICU 63.
+- When neither engine can open a file, Firebird's error reaches the user unchanged.
+
+`Connection::info()` tells which engine has a database open: `server_version` names Firebird 3.0 or 5.0.
 - `eng/build.cmd`: finds Visual Studio and builds the solution from any shell.
 - `eng/run-tests.ps1`: runs both test suites against an existing build.
 - `eng/start-test-server.ps1`: starts a Firebird server from the kit for network tests.
@@ -368,8 +390,16 @@ level, release builds at Information.
 
 | Suite | Tests | How |
 | ----- | ----- | --- |
-| `tests/FireStudio.Core.Tests` (doctest) | the core on its own | Real databases created in the temp folder through the embedded engine; network tests when `FIRESTUDIO_TEST_SERVER` is set |
+| `tests/FireStudio.Core.Tests` (doctest) | the core on its own | Real databases created in the temp folder through the embedded engines, and copies of the Firebird 3.0 and 4.0 databases in `tests/fixtures`; network tests when `FIRESTUDIO_TEST_SERVER` is set |
 | `tests/FireStudio.App.Tests` (xUnit v3) | view models, commands, stores, the bridge end to end, and WPF views | `Support/Fakes.cs` provides `FakeSession`, `FakeTransaction`, `FakeConnector`, `FakeDialogService`, …; `*DatabaseTests` go through the real bridge and embedded engine; view tests build the real XAML on an STA thread |
 
 Tests that use the native runtime share the `CoreRuntimeTests` xUnit collection so they never run
 in parallel with each other.
+
+Both suites run on the Firebird files exactly as FireStudio ships them: the app tests get them next to
+their executable like `FireStudio.exe`, and the core tests' build copies them into `x64/<Configuration>/firebird/`
+(`FIRESTUDIO_FIREBIRD_ROOT`). The test databases in `tests/fixtures` (`fb3-ods12.fdb`, `fb4-ods13.fdb`) come
+from `eng/make-test-databases.ps1`, which builds them from `tests/fixtures/sample.sql` with the official
+Firebird 3.0 and 4.0 kits, because Firebird 5 cannot create older on-disk structures. Run it by hand only to
+change them. They are copied next to the tests (`FIRESTUDIO_TEST_FIXTURES` for the core tests), and tests
+always open a temporary copy.
