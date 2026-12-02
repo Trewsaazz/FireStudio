@@ -2,11 +2,14 @@ using System.Windows;
 
 namespace FireStudio.App.Theming;
 
-// The colour themes the app can show.
+// The colour themes the app can show (docs/theme.md, section 3).
 public enum AppTheme
 {
-    Light,
-    Dark,
+    // Warm light theme.
+    Linen,
+
+    // Dark theme, wine-tinted.
+    Merlot,
 }
 
 public interface IThemeService
@@ -31,8 +34,8 @@ public sealed class ThemeService : IThemeService
     private readonly ResourceDictionary _resources;
     private ResourceDictionary _palette;
 
-    // Takes over the palette already merged into the resources (App.xaml merges the light one),
-    // or adds the light palette if there is none.
+    // Takes over the palette already merged into the resources (App.xaml merges Linen), or adds
+    // Linen if there is none.
     public ThemeService(ResourceDictionary resources)
     {
         _resources = resources;
@@ -40,14 +43,14 @@ public sealed class ThemeService : IThemeService
         var existing = resources.MergedDictionaries.FirstOrDefault(IsPalette);
         if (existing is null)
         {
-            existing = Load(AppTheme.Light);
+            existing = Load(AppTheme.Linen);
             resources.MergedDictionaries.Insert(0, existing);
         }
 
         _palette = existing;
-        Current = existing.Source.OriginalString.EndsWith($"{AppTheme.Dark}.xaml", StringComparison.OrdinalIgnoreCase)
-            ? AppTheme.Dark
-            : AppTheme.Light;
+        Current = existing.Source.OriginalString.EndsWith($"{AppTheme.Merlot}.xaml", StringComparison.OrdinalIgnoreCase)
+            ? AppTheme.Merlot
+            : AppTheme.Linen;
         DockTheme = DockTheme.Create(Current, _palette);
     }
 

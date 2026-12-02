@@ -17,7 +17,7 @@
                 <TextBlock Text="{x:Static res:Strings.Welcome_Connect}" />
             </Button>
 
-            <TextBlock Text="{x:Static res:Strings.Welcome_Recent}" Margin="0,32,0,8" Style="{DynamicResource Text.Title}" />
+            <TextBlock Text="{x:Static res:Strings.Welcome_Recent}" Margin="0,32,0,8" Style="{DynamicResource Text.Subtitle}" />
             <ItemsControl ItemsSource="{Binding Recent.Items}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
@@ -26,7 +26,7 @@
                                 Command="{Binding DataContext.OpenRecentCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                 CommandParameter="{Binding}">
                             <TextBlock>
-                                <Run Text="{Binding Name, Mode=OneWay}" FontSize="{DynamicResource FontSize.Large}" />
+                                <Run Text="{Binding Name, Mode=OneWay}" FontSize="{DynamicResource FontSize.Lead}" />
                                 <Run Text="{Binding Location, Mode=OneWay}" Foreground="{DynamicResource Brush.Text.Muted}" />
                             </TextBlock>
                         </Button>

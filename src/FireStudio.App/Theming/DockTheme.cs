@@ -68,7 +68,7 @@ public sealed class DockTheme : DictionaryTheme
     public static DockTheme Create(AppTheme theme, ResourceDictionary palette)
     {
         var resources = new ResourceDictionary();
-        resources.MergedDictionaries.Add(theme == AppTheme.Dark
+        resources.MergedDictionaries.Add(theme == AppTheme.Merlot
             ? new Vs2013DarkTheme().ThemeResourceDictionary
             : new Vs2013LightTheme().ThemeResourceDictionary);
 

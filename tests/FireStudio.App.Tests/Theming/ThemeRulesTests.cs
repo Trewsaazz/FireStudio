@@ -71,11 +71,11 @@ public partial class ThemeRulesTests
     [Fact]
     public void Palettes_DefineTheSameKeys()
     {
-        var light = KeysDefinedIn(Path.Combine(ThemeDirectory, "Palettes", "Light.xaml")).ToHashSet();
-        var dark = KeysDefinedIn(Path.Combine(ThemeDirectory, "Palettes", "Dark.xaml")).ToHashSet();
+        var linen = KeysDefinedIn(Path.Combine(ThemeDirectory, "Palettes", "Linen.xaml")).ToHashSet();
+        var merlot = KeysDefinedIn(Path.Combine(ThemeDirectory, "Palettes", "Merlot.xaml")).ToHashSet();
 
-        Assert.Empty(light.Except(dark));
-        Assert.Empty(dark.Except(light));
+        Assert.Empty(linen.Except(merlot));
+        Assert.Empty(merlot.Except(linen));
     }
 
     // A view's own implicit or keyed style for a control replaces the theme's base style unless
