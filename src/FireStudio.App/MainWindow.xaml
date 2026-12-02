@@ -123,8 +123,33 @@
         </StatusBar>
 
         <!-- The theme is set from code (see MainWindow.xaml.cs) so it follows the palette. -->
-        <!-- Docked panes are islands (Theming/Docking.xaml) on the canvas, 6 px from the window's edges. -->
-        <avalonDock:DockingManager x:Name="Dock" Margin="6,0,6,0"
+        <!-- Activity bar: one button per tool panel, to show or hide it. -->
+        <ItemsControl DockPanel.Dock="Left" Width="44" ItemsSource="{Binding Tools}" Focusable="False">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type shell:ToolViewModel}">
+                    <ToggleButton Style="{DynamicResource ToggleButton.Activity}" IsChecked="{Binding IsVisible, Mode=TwoWay}"
+                                  ToolTip="{Binding Title}" AutomationProperties.Name="{Binding Title}">
+                        <theming:Icon Size="20">
+                            <theming:Icon.Style>
+                                <Style TargetType="theming:Icon">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ContentId}" Value="explorer">
+                                            <Setter Property="Glyph" Value="{DynamicResource Icon.Database}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding ContentId}" Value="output">
+                                            <Setter Property="Glyph" Value="{DynamicResource Icon.Terminal}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </theming:Icon.Style>
+                        </theming:Icon>
+                    </ToggleButton>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Docked panes are islands (Theming/Docking.xaml) on the canvas, 6 px from the window's edge. -->
+        <avalonDock:DockingManager x:Name="Dock" Margin="0,0,6,0"
                                    DocumentPaneControlStyle="{DynamicResource Dock.DocumentPane}"
                                    AnchorablePaneControlStyle="{DynamicResource Dock.ToolPane}"
                                    AnchorablesSource="{Binding Tools}"
