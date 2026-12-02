@@ -1,6 +1,7 @@
 using FireStudio.App.Commands;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.Explorer;
+using FireStudio.App.Features.ObjectEditor;
 using FireStudio.App.Features.Output;
 using FireStudio.App.Features.TableData;
 using FireStudio.App.Features.Welcome;
@@ -179,6 +180,70 @@ public sealed class ShellViewModelTests : IDisposable
         Assert.Single(_connections.Connections);
         Assert.True(_explorer.IsVisible);
         Assert.Equal("C:/data/employee.fdb", _dialogs.ConnectDialogPrefills.Single()?.Database);
+    }
+
+    private ObjectNode ConnectWithGenerator(string generator)
+    {
+        var session = new FakeSession().WithObjects(DatabaseObjectType.Generator, generator);
+        session.Definitions[generator] = new GeneratorDefinition { Name = generator, Description = string.Empty, Increment = 1 };
+        _connections.Add(session);
+        return new ObjectNode(_explorer.Databases.Single(), new DatabaseObjectInfo
+        {
+            Type = DatabaseObjectType.Generator,
+            Name = generator,
+            Parent = string.Empty,
+            Description = string.Empty,
+            Flags = [],
+        });
+    }
+
+    [Fact]
+    public void EditObject_OpensAnEditorAndReusesIt()
+    {
+        var node = ConnectWithGenerator("ORDER_NUMBERS");
+
+        _explorer.EditObjectCommand.Execute(node);
+        _explorer.EditObjectCommand.Execute(node);
+
+        var editor = Assert.Single(_shell.Documents.OfType<GeneratorEditorViewModel>());
+        Assert.Same(editor, _shell.ActiveDocument);
+        Assert.Equal("ORDER_NUMBERS", editor.Name);
+    }
+
+    [Fact]
+    public void NewObject_OpensANewEditorEachTime()
+    {
+        ConnectWithGenerator("ORDER_NUMBERS");
+        var folder = _explorer.Databases.Single().Children.OfType<ObjectFolderNode>().Single(f => f.Type == DatabaseObjectType.Generator);
+
+        _explorer.NewObjectCommand.Execute(folder);
+        _explorer.NewObjectCommand.Execute(folder);
+
+        Assert.Equal(2, _shell.Documents.OfType<GeneratorEditorViewModel>().Count(e => e.IsNew));
+    }
+
+    [Fact]
+    public void ClosingAnEditorWithUnappliedChanges_AsksFirst()
+    {
+        _explorer.EditObjectCommand.Execute(ConnectWithGenerator("ORDER_NUMBERS"));
+        var editor = _shell.Documents.OfType<GeneratorEditorViewModel>().Single();
+        editor.Increment = 7;
+        _dialogs.ConfirmAnswer = false;
+
+        editor.CloseCommand.Execute(null);
+
+        Assert.Contains(editor, _shell.Documents);
+        Assert.Contains("ORDER_NUMBERS", Assert.Single(_dialogs.ConfirmMessages));
+    }
+
+    [Fact]
+    public void Disconnecting_ClosesThatDatabasesEditors()
+    {
+        _explorer.EditObjectCommand.Execute(ConnectWithGenerator("ORDER_NUMBERS"));
+
+        _connections.Disconnect(_connections.Connections.Single());
+
+        Assert.Empty(_shell.Documents.OfType<GeneratorEditorViewModel>());
     }
 
     [Fact]
