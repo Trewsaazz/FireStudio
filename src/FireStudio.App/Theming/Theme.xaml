@@ -13,5 +13,8 @@
         <ResourceDictionary Source="Controls/Choices.xaml" />
         <ResourceDictionary Source="Controls/Menus.xaml" />
         <ResourceDictionary Source="Controls/ScrollBars.xaml" />
+        <ResourceDictionary Source="Controls/Lists.xaml" />
+        <ResourceDictionary Source="Controls/Tabs.xaml" />
+        <ResourceDictionary Source="Controls/Progress.xaml" />
     </ResourceDictionary.MergedDictionaries>
 </ResourceDictionary>
