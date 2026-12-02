@@ -84,4 +84,31 @@ public sealed class ObjectEditorDatabaseTests : IDisposable
         Assert.True(editor.IsNew);
         Assert.True(editor.HasChanges);
     }
+
+    [Fact]
+    public async Task Exception_CreateThenChange_StoresWhatTheFormShows()
+    {
+        var editor = new ExceptionEditorViewModel(_connection, "test.fdb", name: null);
+        await editor.LoadAsync();
+        editor.NewName = "\"Out of stock\"";
+        editor.Message = "Item @1 isn't in stock";
+        editor.Description = "Raised by orders";
+
+        await editor.ApplyCommand.ExecuteAsync(null);
+
+        Assert.Null(editor.ErrorMessage);
+        Assert.Equal("Out of stock", editor.Name);
+        var created = await _session.DescribeExceptionAsync("Out of stock", TestContext.Current.CancellationToken);
+        Assert.Equal("Item @1 isn't in stock", created.Message);
+        Assert.Equal("Raised by orders", created.Description);
+
+        editor.Message = "Nothing left";
+        editor.Description = string.Empty;
+        await editor.ApplyCommand.ExecuteAsync(null);
+
+        Assert.Null(editor.ErrorMessage);
+        var changed = await _session.DescribeExceptionAsync("Out of stock", TestContext.Current.CancellationToken);
+        Assert.Equal("Nothing left", changed.Message);
+        Assert.True(string.IsNullOrEmpty(changed.Description));
+    }
 }

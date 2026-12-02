@@ -44,7 +44,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 - [ ] Visual editors for creating/altering objects without hand-writing DDL (`feature/object-editors`)
   - [x] Editor framework: one document per object with its form, a live preview of the DDL it will run, Apply (one transaction, then the explorer folder reloads) and Revert; opened from the explorer (double-click on objects without data, "Edit" on tables and views, "New" on folders); asks before closing with unapplied changes, closes with its connection
   - [x] Generators (sequences): create; change the current value and the increment; description
-  - [ ] Exceptions: create; change the message; description
+  - [x] Exceptions: create; change the message; description
   - [ ] Domains: create; change the default, the check and NOT NULL; description
   - [ ] Indices: create on a table's columns (unique, descending); activate and deactivate; description
   - [ ] Views: create and change (CREATE OR ALTER VIEW) with the SELECT in a code box

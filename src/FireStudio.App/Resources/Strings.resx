@@ -475,4 +475,10 @@ This is probably a bug in FireStudio. Details were written to the log files in:
     <value>_New {0}</value>
     <comment>Folder context menu. {0} = kind of object, e.g. "generator"</comment>
   </data>
+  <data name="Exception_Message" xml:space="preserve">
+    <value>_Message</value>
+  </data>
+  <data name="Exception_MessageHint" xml:space="preserve">
+    <value>Up to 1021 characters. @1, @2… are replaced by the values given in EXCEPTION … USING (…).</value>
+  </data>
 </root>
