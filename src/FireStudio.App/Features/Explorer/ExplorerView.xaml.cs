@@ -48,6 +48,9 @@ public partial class ExplorerView : UserControl
             case ObjectNode { HasData: true } node:
                 viewModel.OpenDataCommand.Execute(node);
                 return true;
+            case ObjectNode { CanEdit: true } node:
+                viewModel.EditObjectCommand.Execute(node);
+                return true;
             default:
                 return false;
         }
