@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🌬️ Brezee
+# FireStudio
 
 ### A modern, lightweight desktop client for Firebird SQL
 
