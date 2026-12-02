@@ -95,3 +95,7 @@ packages/
 
 # Downloaded Firebird kit (see eng/Firebird.props)
 third_party/firebird/
+
+# Claude Code files (local only)
+CLAUDE.md
+.claude/
