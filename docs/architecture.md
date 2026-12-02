@@ -46,6 +46,7 @@ Static library in `src/FireStudio.Core`. Public API in `include/firestudio/core/
 | `query.h` | `Value` (a `std::variant` of every value kind), `Column`, `QueryResult`, `Parameters` |
 | `metadata.h` | `list_objects()` for the explorer, `get_primary_key_columns()`, `get_foreign_key_columns()` |
 | `dependencies.h` | `get_dependencies()`: what an object uses and what uses it, for the Dependencies panel |
+| `properties.h` | `get_database_properties()`: engine, ODS, character set, size, state and transaction markers, for the properties document (Firebird 4+ only fields are optional) |
 | `error.h` | `Error` with an `ErrorKind`: the only exception type the core throws |
 | `log.h` | `set_log_sink()` / `log()`: routes log messages to the host |
 | `version.h` | `version()` |

@@ -54,7 +54,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
   - [x] Tables: column details under the list (description; collation, for new columns only, as Firebird cannot change an existing column's), column order (move up and down, Alt+Up / Alt+Down), and CHECK, UNIQUE and FOREIGN KEY constraints, read by the core and changed by dropping and adding them again (`feature/object-editors-table-details`)
   - [x] Drop an object, from its editor and the explorer (menu or Del), after a confirmation that names it; when Firebird refuses, the reason shows in the object's editor
 - [x] Dependencies viewer — what references a given object, and what it depends on: a bottom panel (View > Dependencies, Ctrl+Alt+D, or "Show dependencies" in the explorer menu) that follows the explorer selection, lists Uses and Used by with how each arises (foreign key, domain column, check constraint, computed column, trigger, index, the columns or package routines involved), opens an entry's own dependencies on double-click, and goes Back (`feature/dependencies`)
-- [ ] Database properties viewer (ODS version, character set, size, etc.)
+- [x] Database properties viewer — a read-only document per open database (explorer menu "Properties", File > Database Properties, Alt+Enter): engine (and whether it is the bundled Firebird 3.0 one), server version, ODS, dialect, default character set, owner, creation date, description, GUID and default SQL security (Firebird 4+); file, size and pages, page size and buffers, forced writes, reserve space, read-only, secondary files; access (shutdown mode), nbackup state, replica mode (Firebird 4+), linger; transaction markers and the automatic sweep; Refresh reads them again (`feature/database-properties`)
 - [x] Fix: connecting through the Connect dialog never returns the connection — `Connected` is raised while `IsBusy` is still true, so the dialog cancels its own close and the session is left open (reproduced in a test; `fix/connect-dialog`)
 - [x] Fix: local Firebird 3.0 databases (ODS 12.0) failed to open with "unsupported on-disk structure … found 12.0, support 13.1" — Firebird 3.0.14's Engine12 now ships next to Firebird 5's Engine13 (with ICU 52 and the VC++ 2010 runtime it needs) and is tried only when Engine13 turns a file down; files are opened as they are, never upgraded; tested with real Firebird 3.0 and 4.0 databases in `tests/fixtures` (`fix/ods12-engine12`)
 
@@ -70,7 +70,7 @@ The new look, specified in [docs/theme.md](docs/theme.md): Merlot (dark, default
 4. Object editors (Phase 1), already on the final design — done
 5. Polish, interleaved with features: command palette, toasts, welcome page, Preferences, motion, connection colours — **current step**
 
-**Next up:** the database properties viewer, the last Phase 1 item, with the polish items above fitted in between.
+**Next up:** Phase 1 is done. Phase 2 starts with the SQL editor, with the polish items above fitted in between.
 
 New screens get the later polish for free: the theme rule tests make them use the tokens and base styles.
 
