@@ -33,6 +33,7 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
     // The object's stored name; null until a new object has been created.
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNew), nameof(HeaderName))]
+    [NotifyCanExecuteChangedFor(nameof(DropCommand))]
     public partial string? Name { get; private set; }
 
     public bool IsNew => Name is null;
@@ -45,7 +46,7 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
         CultureInfo.CurrentCulture.TextInfo.ToTitleCase(KindName(Type)), DatabaseName);
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ApplyCommand), nameof(RevertCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ApplyCommand), nameof(RevertCommand), nameof(DropCommand))]
     public partial bool IsBusy { get; private set; }
 
     [ObservableProperty]
@@ -113,6 +114,17 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
             FormChanged();
         }
     }
+
+    // Raised when the user asks to drop the object; the shell confirms, drops and closes the editor.
+    public event EventHandler? DropRequested;
+
+    [RelayCommand(CanExecute = nameof(CanDrop))]
+    private void Drop() => DropRequested?.Invoke(this, EventArgs.Empty);
+
+    private bool CanDrop() => !IsNew && !IsBusy;
+
+    // Shows an error that happened outside the editor, such as a refused drop.
+    public void ShowError(string message) => ErrorMessage = message;
 
     // Fills the form from the database, recording what it holds so changes can be told apart.
     protected abstract Task LoadAsync(IDatabaseSession session, string name);

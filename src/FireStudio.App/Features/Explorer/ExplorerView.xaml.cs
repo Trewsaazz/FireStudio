@@ -31,6 +31,12 @@ public partial class ExplorerView : UserControl
     // Enter does the same as double-click (elsewhere it keeps its usual meaning).
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Delete && Tree.SelectedItem is ObjectNode { CanEdit: true } node && DataContext is ExplorerViewModel explorer)
+        {
+            explorer.DropObjectCommand.Execute(node);
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.Enter && Activate(Tree.SelectedItem))
             e.Handled = true;
     }

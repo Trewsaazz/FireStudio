@@ -63,6 +63,16 @@ public sealed partial class ExplorerViewModel : ToolViewModel
 
     public event EventHandler<ObjectFolderNode>? NewObjectRequested;
 
+    // Raised when the user asks to drop an object; the shell confirms and drops it.
+    public event EventHandler<ObjectNode>? DropObjectRequested;
+
+    [RelayCommand]
+    private void DropObject(ObjectNode? node)
+    {
+        if ((node ?? SelectedNode as ObjectNode) is { CanEdit: true, Database.IsConnected: true } target)
+            DropObjectRequested?.Invoke(this, target);
+    }
+
     [RelayCommand]
     private void EditObject(ObjectNode? node)
     {

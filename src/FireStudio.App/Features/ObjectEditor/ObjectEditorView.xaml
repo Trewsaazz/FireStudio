@@ -35,6 +35,11 @@
         <!-- What is being edited, and the actions. -->
         <DockPanel DockPanel.Dock="Top" Margin="16,14,16,10">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <!-- Destructive, so apart from the others and never the accent; asks first. -->
+                <Button Style="{DynamicResource Button.Danger}" Margin="0,0,18,0"
+                        theming:ButtonIcon.Glyph="{DynamicResource Icon.Trash}" Content="{x:Static res:Strings.Editor_Drop}"
+                        ToolTip="{x:Static res:Strings.Editor_DropHint}" Command="{Binding DropCommand}"
+                        Visibility="{Binding IsNew, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}" />
                 <Button Style="{DynamicResource Button.Ghost}" Margin="0,0,6,0"
                         theming:ButtonIcon.Glyph="{DynamicResource Icon.Undo2}" Content="{x:Static res:Strings.Editor_Revert}"
                         ToolTip="{x:Static res:Strings.Editor_RevertHint}" Command="{Binding RevertCommand}" />

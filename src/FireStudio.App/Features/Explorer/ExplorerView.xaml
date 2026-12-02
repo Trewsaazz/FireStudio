@@ -113,6 +113,15 @@
                     <theming:Icon Glyph="{DynamicResource Icon.Pencil}" />
                 </MenuItem.Icon>
             </MenuItem>
+            <Separator Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibility}}" />
+            <MenuItem Header="{x:Static res:Strings.Command_DropObject}" InputGestureText="{x:Static res:Strings.Explorer_DropGesture}"
+                      Command="{Binding PlacementTarget.Tag.DropObjectCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding}"
+                      Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibility}}">
+                <MenuItem.Icon>
+                    <theming:Icon Glyph="{DynamicResource Icon.Trash}" />
+                </MenuItem.Icon>
+            </MenuItem>
         </ContextMenu>
 
         <ContextMenu x:Key="FolderMenu">

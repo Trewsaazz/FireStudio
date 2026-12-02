@@ -586,4 +586,28 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Table_Identity" xml:space="preserve">
     <value>identity</value>
   </data>
+  <data name="Editor_Drop" xml:space="preserve">
+    <value>Dro_p…</value>
+  </data>
+  <data name="Editor_DropHint" xml:space="preserve">
+    <value>Drop this object from the database, after asking</value>
+  </data>
+  <data name="Command_DropObject" xml:space="preserve">
+    <value>Dro_p…</value>
+  </data>
+  <data name="Drop_Title" xml:space="preserve">
+    <value>Drop object</value>
+  </data>
+  <data name="Drop_Prompt" xml:space="preserve">
+    <value>Drop the {0} {1}? This cannot be undone.</value>
+    <comment>{0} = kind of object, e.g. "generator"; {1} = its name</comment>
+  </data>
+  <data name="Drop_TablePrompt" xml:space="preserve">
+    <value>Drop the table {0} and all its rows? This cannot be undone.</value>
+    <comment>{0} = table name</comment>
+  </data>
+  <data name="Explorer_DropGesture" xml:space="preserve">
+    <value>Del</value>
+    <comment>The Delete key, shown next to Drop in the explorer menu</comment>
+  </data>
 </root>
