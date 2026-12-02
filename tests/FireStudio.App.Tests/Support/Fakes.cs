@@ -78,6 +78,27 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
     public Task<IReadOnlyList<string>> GetForeignKeyColumnsAsync(string table, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<string>>(ForeignKeys.TryGetValue(table, out var columns) ? columns : []);
 
+    // Dependencies served by GetDependenciesAsync, per object. Objects not listed have none.
+    public Dictionary<(DatabaseObjectType Type, string Name), DependencyList> Dependencies { get; } = [];
+
+    // When set, GetDependenciesAsync fails with this.
+    public Exception? DependencyFailure { get; set; }
+
+    // When set, GetDependenciesAsync waits for it before answering, so tests can overlap loads.
+    public TaskCompletionSource? DependencyGate { get; set; }
+
+    public int DependencyCalls { get; private set; }
+
+    public async Task<DependencyList> GetDependenciesAsync(DatabaseObjectType type, string name, CancellationToken cancellationToken = default)
+    {
+        DependencyCalls++;
+        if (DependencyGate is { } gate)
+            await gate.Task;
+        if (DependencyFailure is not null)
+            throw DependencyFailure;
+        return Dependencies.TryGetValue((type, name), out var list) ? list : new DependencyList { Uses = [], UsedBy = [] };
+    }
+
     // Definitions served by the Describe*Async methods, by object name. Unknown names fail like
     // the core does, with a CoreException.
     public Dictionary<string, object> Definitions { get; } = [];
