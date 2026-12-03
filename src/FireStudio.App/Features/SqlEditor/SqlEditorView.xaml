@@ -33,10 +33,46 @@
                     theming:ButtonIcon.Glyph="{DynamicResource Icon.Square}" Content="{x:Static res:Strings.SqlEditor_Stop}"
                     ToolTip="{x:Static res:Strings.SqlEditor_StopTip}" Command="{Binding StopCommand}"
                     Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}" />
-            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="14,0,0,0" VerticalAlignment="Center">
-                <theming:Icon Glyph="{DynamicResource Icon.Database}" Foreground="{DynamicResource Brush.Text.Muted}" Margin="0,0,6,0" />
-                <TextBlock x:Name="DatabaseText" Text="{Binding DatabaseName}" VerticalAlignment="Center" />
-            </StackPanel>
+            <!-- The database the tab runs on; a click lists the explorer's databases to move it to. -->
+            <Button x:Name="DatabasePicker" DockPanel.Dock="Left" Style="{DynamicResource Button.Ghost}" Margin="8,0,0,0"
+                    Focusable="False" Click="OnDatabasePickerClick" IsEnabled="{Binding CanMove}"
+                    ToolTip="{Binding MoveTip}" ToolTipService.ShowOnDisabled="True"
+                    AutomationProperties.Name="{x:Static res:Strings.SqlEditor_MoveTip}">
+                <StackPanel Orientation="Horizontal">
+                    <theming:Icon Glyph="{DynamicResource Icon.Database}" Foreground="{DynamicResource Brush.Text.Muted}" Margin="0,0,6,0" />
+                    <TextBlock x:Name="DatabaseText" Text="{Binding DatabaseName}" VerticalAlignment="Center" />
+                    <theming:Icon Glyph="{DynamicResource Icon.ChevronDown}" Foreground="{DynamicResource Brush.Text.Muted}" Margin="6,0,0,0" />
+                </StackPanel>
+                <Button.ContextMenu>
+                    <ContextMenu ItemsSource="{Binding DatabaseChoiceList}">
+                        <ContextMenu.ItemContainerStyle>
+                            <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                                <Setter Property="IsChecked" Value="{Binding IsCurrent, Mode=OneWay}" />
+                                <Setter Property="Command"
+                                        Value="{Binding DataContext.MoveToCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                <Setter Property="CommandParameter" Value="{Binding}" />
+                            </Style>
+                        </ContextMenu.ItemContainerStyle>
+                        <ContextMenu.ItemTemplate>
+                            <DataTemplate DataType="local:SqlDatabaseChoice">
+                                <StackPanel Orientation="Horizontal">
+                                    <!-- Filled when connected, hollow when picking it would connect it. -->
+                                    <Ellipse x:Name="Dot" Width="7" Height="7" Margin="0,0,8,0" VerticalAlignment="Center"
+                                             StrokeThickness="1.2" Stroke="{DynamicResource Brush.Status.Success}"
+                                             Fill="{DynamicResource Brush.Status.Success}" />
+                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsConnected}" Value="False">
+                                        <Setter TargetName="Dot" Property="Fill" Value="{x:Null}" />
+                                        <Setter TargetName="Dot" Property="Stroke" Value="{DynamicResource Brush.Text.Muted}" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ContextMenu.ItemTemplate>
+                    </ContextMenu>
+                </Button.ContextMenu>
+            </Button>
             <Border x:Name="ProductionChip" DockPanel.Dock="Left" Style="{DynamicResource Border.Chip}" Margin="8,0,0,0"
                     ToolTip="{x:Static res:Strings.Connect_ProductionHint}"
                     Visibility="{Binding IsProduction, Converter={StaticResource BoolToVisibility}}">
