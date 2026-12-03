@@ -82,6 +82,20 @@
                 </StackPanel>
             </Border>
 
+            <!-- What checking as you type found (a click goes to the next one, as F8 does), or why it is paused. -->
+            <Button x:Name="ProblemsButton" DockPanel.Dock="Right" Style="{DynamicResource Button.Ghost}" Focusable="False"
+                    Click="OnProblemsClick" ToolTip="{x:Static res:Strings.SqlEditor_ProblemsTip}"
+                    Visibility="{Binding ProblemSummary, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" Fill="{DynamicResource Brush.Status.Error}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding ProblemSummary}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <TextBlock x:Name="CheckStatusText" DockPanel.Dock="Right" Margin="8,0" VerticalAlignment="Center" MaxWidth="320"
+                       Style="{DynamicResource Text.Muted}" TextTrimming="CharacterEllipsis"
+                       Text="{Binding CheckStatus}" ToolTip="{Binding CheckStatus}"
+                       Visibility="{Binding CheckStatus, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+
             <!-- Transactions: auto-commit, or the tab's own transaction with its isolation, Commit and
                  Roll Back, and an amber chip while it is open. -->
             <CheckBox x:Name="AutoCommitBox" DockPanel.Dock="Left" Style="{DynamicResource CheckBox.Toggle}" Margin="14,0,0,0"
