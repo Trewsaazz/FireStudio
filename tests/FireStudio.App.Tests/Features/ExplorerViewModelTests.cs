@@ -188,4 +188,21 @@ public sealed class ExplorerViewModelTests : IDisposable
         Assert.False(remembered.HasSavedPassword);
         Assert.Null(_temp.Store.Load().Single(c => c.Name == "Remembered").ProtectedPassword);
     }
+
+    [Fact]
+    public void ToggleProduction_IsOfferedForSavedDatabases_AndFlipsTheFlag()
+    {
+        _temp.Saved.Add(TestData.Saved("Sales"));
+        var explorer = CreateExplorer();
+        var node = Assert.Single(explorer.Databases);
+
+        Assert.True(explorer.ToggleProductionCommand.CanExecute(node));
+        explorer.ToggleProductionCommand.Execute(node);
+
+        Assert.True(node.IsProduction);
+        Assert.True(Assert.Single(_temp.Store.Load()).IsProduction);
+
+        explorer.ToggleProductionCommand.Execute(node);
+        Assert.False(node.IsProduction);
+    }
 }

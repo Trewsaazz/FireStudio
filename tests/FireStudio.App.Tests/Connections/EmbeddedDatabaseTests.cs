@@ -157,6 +157,88 @@ public sealed class EmbeddedDatabaseTests : IDisposable
     }
 
     [Fact]
+    public void Transaction_Snapshot_DoesNotSeeLaterCommits()
+    {
+        using var connection = CreateWithNumbers(0);
+        using var other = DatabaseConnection.Open(Local);
+        var ct = TestContext.Current.CancellationToken;
+
+        using var snapshot = connection.BeginTransaction(TransactionIsolation.Snapshot, readOnly: false);
+        using var committed = connection.BeginTransaction(TransactionIsolation.ReadCommitted, readOnly: false);
+        Assert.Equal(0L, snapshot.Execute("select count(*) from n", [], 0, ct).Rows[0][0]);
+
+        other.Execute("insert into n values (1)", [], 0, ct);
+
+        Assert.Equal(0L, snapshot.Execute("select count(*) from n", [], 0, ct).Rows[0][0]);
+        Assert.Equal(1L, committed.Execute("select count(*) from n", [], 0, ct).Rows[0][0]);
+    }
+
+    [Fact]
+    public void Transaction_ReadOnly_RefusesWrites()
+    {
+        using var connection = CreateWithNumbers(0);
+        using var transaction = connection.BeginTransaction(TransactionIsolation.ReadCommitted, readOnly: true);
+
+        var error = Assert.Throws<CoreException>(() => transaction.Execute("insert into n values (1)", [], 0, TestContext.Current.CancellationToken));
+        Assert.Equal(CoreErrorKind.Database, error.Kind);
+    }
+
+    [Fact]
+    public void Transaction_OpenQuery_ReadsItsOwnWorkInBatches_AndCommitEndsIt()
+    {
+        using var connection = CreateWithNumbers(0);
+        var ct = TestContext.Current.CancellationToken;
+        using var transaction = connection.BeginTransaction(TransactionIsolation.ReadCommitted, readOnly: false);
+        transaction.Execute(
+            "execute block as declare i integer = 1; begin while (i <= 1500) do begin insert into n values (:i); i = i + 1; end end", [], 0, ct);
+
+        using var cursor = transaction.OpenQuery("select i from n order by i", [], 1000, ct);
+        Assert.Equal(1000, cursor.First.Rows.Count);
+        Assert.Equal(200, cursor.Fetch(200, ct).Count);
+
+        transaction.Commit();
+
+        Assert.True(cursor.IsFinished);
+        Assert.Equal(1500L, connection.Execute("select count(*) from n", [], 0, ct).Rows[0][0]);
+    }
+
+    [Fact]
+    public async Task TransactionExecuteAsync_Cancelled_StopsTheStatement_AndTheTransactionKeepsItsWork()
+    {
+        CreateWithNumbers(0).Dispose();
+        var ct = TestContext.Current.CancellationToken;
+        using var session = await new FirebirdConnector().ConnectAsync(Local, ct);
+        using var transaction = await session.BeginTransactionAsync(TransactionIsolation.Snapshot, ct);
+        await transaction.ExecuteAsync("insert into n values (1)", cancellationToken: ct);
+        using var stop = new CancellationTokenSource();
+
+        stop.CancelAfter(300);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => transaction.ExecuteAsync(Endless, cancellationToken: stop.Token))
+            .WaitAsync(TimeSpan.FromSeconds(30), ct);
+
+        var inside = await transaction.ExecuteAsync("select count(*) from n", cancellationToken: ct);
+        Assert.Equal(1L, inside.Rows[0][0]);
+        await transaction.CommitAsync(ct);
+        Assert.Equal(1L, (await session.ExecuteAsync("select count(*) from n", cancellationToken: ct)).Rows[0][0]);
+    }
+
+    [Fact]
+    public async Task TransactionOpenQueryAsync_ReadsOnInBatches()
+    {
+        CreateWithNumbers(1500).Dispose();
+        var ct = TestContext.Current.CancellationToken;
+        using var session = await new FirebirdConnector().ConnectAsync(Local, ct);
+        using var transaction = await session.BeginTransactionAsync(TransactionIsolation.ReadCommitted, ct);
+
+        using var cursor = await transaction.OpenQueryAsync("select i from n order by i", 1000, ct);
+
+        Assert.False(cursor.IsFinished);
+        var rest = await cursor.FetchAsync(1000, ct);
+        Assert.Equal(500, rest.Count);
+        Assert.True(cursor.IsFinished);
+    }
+
+    [Fact]
     public void Cancel_AfterDispose_DoesNothing()
     {
         var connection = DatabaseConnection.Create(Local);

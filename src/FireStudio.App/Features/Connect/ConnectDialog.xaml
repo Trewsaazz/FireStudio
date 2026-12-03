@@ -114,6 +114,28 @@
                      ToolTip="{x:Static res:Strings.Connect_SaveAsHint}" />
         </DockPanel>
 
+        <!-- Offered when the connection will be saved. -->
+        <CheckBox Margin="0,8,0,0"
+                  Content="{x:Static res:Strings.Connect_Production}"
+                  ToolTip="{x:Static res:Strings.Connect_ProductionHint}"
+                  IsChecked="{Binding IsProduction}"
+                  IsEnabled="{Binding IsBusy, Converter={x:Static local:InverseBooleanConverter.Instance}}">
+            <CheckBox.Style>
+                <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding SaveConnection}" Value="True" />
+                                <Condition Binding="{Binding IsForSavedConnection}" Value="False" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Visibility" Value="Visible" />
+                        </MultiDataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </CheckBox.Style>
+        </CheckBox>
+
         <!-- Offered when the connection is or will be saved. -->
         <CheckBox Margin="0,8,0,0"
                   Content="{x:Static res:Strings.Connect_RememberPassword}"

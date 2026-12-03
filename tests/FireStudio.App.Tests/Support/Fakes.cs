@@ -218,12 +218,19 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
     // When set, BeginTransactionAsync fails with this instead of returning a transaction.
     public Exception? BeginTransactionFailure { get; set; }
 
-    public Task<IDatabaseTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
+    // Every transaction BeginTransactionAsync handed out, in order.
+    public List<FakeTransaction> Transactions { get; } = [];
+
+    public Task<IDatabaseTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default) =>
+        BeginTransactionAsync(TransactionIsolation.ReadCommitted, cancellationToken);
+
+    public Task<IDatabaseTransaction> BeginTransactionAsync(TransactionIsolation isolation, CancellationToken cancellationToken = default)
     {
         if (BeginTransactionFailure is not null)
             return Task.FromException<IDatabaseTransaction>(BeginTransactionFailure);
 
-        LastTransaction = new FakeTransaction { QueryFailure = TransactionFailure };
+        LastTransaction = new FakeTransaction { QueryFailure = TransactionFailure, Isolation = isolation };
+        Transactions.Add(LastTransaction);
         return Task.FromResult<IDatabaseTransaction>(LastTransaction);
     }
 
@@ -297,20 +304,59 @@ public sealed class FakeTransaction : IDatabaseTransaction
 
     public int DisposeCount { get; private set; }
 
-    public Task<QueryResultData> ExecuteAsync(
+    public TransactionIsolation Isolation { get; init; }
+
+    // The queries OpenQueryAsync handed out, in order.
+    public List<FakeQueryCursor> Cursors { get; } = [];
+
+    // Rows OpenQueryAsync's queries have after their first batch (first comes from Query).
+    public IReadOnlyList<object?[]> MoreRows { get; set; } = [];
+
+    // Runs like ExecuteAsync (recorded there, honouring Pending and QueryFailure); the rest of the
+    // rows come from MoreRows.
+    public async Task<IQueryCursor> OpenQueryAsync(string sql, int maxRows, CancellationToken cancellationToken = default)
+    {
+        var first = await ExecuteAsync(sql, null, maxRows, cancellationToken);
+        var cursor = new FakeQueryCursor(first, MoreRows);
+        Cursors.Add(cursor);
+        return cursor;
+    }
+
+    // When set, ExecuteAsync waits for it; cancelling the token ends the wait as Firebird's cancel would.
+    public TaskCompletionSource<QueryResultData>? Pending { get; set; }
+
+    public int CancelledCount { get; private set; }
+
+    // When set, CommitAsync fails with this and the transaction stays open.
+    public Exception? CommitFailure { get; set; }
+
+    public async Task<QueryResultData> ExecuteAsync(
         string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default)
     {
         ExecutedSql.Add(sql);
         ExecutedParameters.Add(parameters ?? []);
+        if (Pending is { } pending)
+        {
+            try
+            {
+                return await pending.Task.WaitAsync(cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                CancelledCount++;
+                throw;
+            }
+        }
         if (QueryFailure is not null)
-            return Task.FromException<QueryResultData>(QueryFailure);
+            throw QueryFailure;
 
-        return Task.FromResult(Query?.Invoke(sql, maxRows)
-            ?? new QueryResultData { Columns = [], Rows = [], Truncated = false });
+        return Query?.Invoke(sql, maxRows) ?? new QueryResultData { Columns = [], Rows = [], Truncated = false };
     }
 
     public Task CommitAsync(CancellationToken cancellationToken = default)
     {
+        if (CommitFailure is not null)
+            return Task.FromException(CommitFailure);
         Committed = true;
         return Task.CompletedTask;
     }
@@ -368,6 +414,23 @@ public sealed class FakeDialogService : IDialogService
     {
         ConfirmMessages.Add(message);
         return ConfirmAnswer;
+    }
+
+    // What Choose answers, in order (the label of the choice, or null for Cancel); Cancel once empty.
+    public Queue<string?> ChooseAnswers { get; } = new();
+
+    // The message of each Choose call, and the labels it offered.
+    public List<(string Message, IReadOnlyList<string> Choices)> Chosen { get; } = [];
+
+    public int? Choose(string title, string message, params IReadOnlyList<DialogChoice> choices)
+    {
+        var labels = choices.Select(choice => choice.Label).ToList();
+        Chosen.Add((message, labels));
+        var answer = ChooseAnswers.Count > 0 ? ChooseAnswers.Dequeue() : null;
+        if (answer is null)
+            return null;
+        var index = labels.IndexOf(answer);
+        return index >= 0 ? index : throw new InvalidOperationException($"No choice \"{answer}\" in: {string.Join(", ", labels)}");
     }
 
     // Plays the user in the blob editor: gets the editor, may change it, returns what OK/Cancel would.

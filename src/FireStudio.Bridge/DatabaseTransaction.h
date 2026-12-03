@@ -8,8 +8,12 @@ class Transaction;
 
 namespace FireStudio::Bridge {
 
+ref class DatabaseConnection;
+ref class QueryCursor;
+
 // A multi-statement transaction, from DatabaseConnection.BeginTransaction. Held open until you
-// call Commit or Rollback; disposing without either rolls everything back.
+// call Commit or Rollback; disposing without either rolls everything back. A statement that fails
+// or is cancelled undoes only itself: the transaction and its earlier work stay.
 // Methods may be called from any thread, one call at a time. Failures throw CoreException.
 public ref class DatabaseTransaction sealed
 {
@@ -22,18 +26,31 @@ public:
     // the parameters in order, as DatabaseConnection.Execute describes.
     QueryResultData^ Execute(System::String^ sql, System::Collections::Generic::IList<System::Object^>^ parameters, int maxRows);
 
-    // Commits everything run so far.
+    // As above; cancelling the token stops this statement (a CoreException of kind Cancelled),
+    // even when it is cancelled just before the statement starts.
+    QueryResultData^ Execute(System::String^ sql, System::Collections::Generic::IList<System::Object^>^ parameters, int maxRows,
+        System::Threading::CancellationToken cancellationToken);
+
+    // Runs one SQL statement like Execute, but a SELECT with more than maxRows rows keeps its
+    // cursor open to read the rest in batches. The query sees this transaction's uncommitted work;
+    // reading or closing it commits nothing, and Commit or Rollback ends it.
+    QueryCursor^ OpenQuery(System::String^ sql, System::Collections::Generic::IList<System::Object^>^ parameters,
+        int maxRows, System::Threading::CancellationToken cancellationToken);
+
+    // Ends the open queries and commits everything run so far.
     void Commit();
 
-    // Discards everything run so far.
+    // Ends the open queries and discards everything run so far.
     void Rollback();
 
 internal:
-    // Takes ownership: deleted when this wrapper is disposed or finalized.
-    explicit DatabaseTransaction(firestudio::core::Transaction* transaction);
+    // Takes ownership: deleted when this wrapper is disposed or finalized. `owner` receives Cancel
+    // when a statement is cancelled.
+    DatabaseTransaction(firestudio::core::Transaction* transaction, DatabaseConnection^ owner);
 
 private:
     firestudio::core::Transaction* _transaction;
+    DatabaseConnection^ _owner;
 };
 
 } // namespace FireStudio::Bridge

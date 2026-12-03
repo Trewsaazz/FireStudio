@@ -35,7 +35,7 @@ public sealed class ConnectionCoordinator(
         if (result.SavedAs is { } savedAs)
             saved.Add(savedAs);
 
-        return connections.Add(result.Session, result.SavedAs?.Id);
+        return connections.Add(result.Session, result.SavedAs?.Id, result.SavedAs?.IsProduction == true);
     }
 
     // Connects to a saved database. With a remembered password it connects straight away; otherwise,
@@ -58,7 +58,7 @@ public sealed class ConnectionCoordinator(
                 try
                 {
                     var session = await connector.ConnectAsync(connection.ToSettings(password));
-                    return connections.Add(session, connection.Id);
+                    return connections.Add(session, connection.Id, connection.IsProduction);
                 }
                 catch (CoreException ex)
                 {
@@ -73,7 +73,7 @@ public sealed class ConnectionCoordinator(
             if (result.SavedAs is { } updated)
                 saved.Update(updated);
 
-            return connections.Add(result.Session, connection.Id);
+            return connections.Add(result.Session, connection.Id, (result.SavedAs ?? connection).IsProduction);
         }
         finally
         {
@@ -86,5 +86,14 @@ public sealed class ConnectionCoordinator(
     {
         if (connection.HasSavedPassword)
             saved.Update(connection with { ProtectedPassword = null });
+    }
+
+    // Marks a saved database as production (or not), and its open connection with it.
+    public void SetProduction(SavedConnection connection, bool isProduction)
+    {
+        if (connection.IsProduction != isProduction)
+            saved.Update(connection with { IsProduction = isProduction });
+        if (connections.FindBySavedConnection(connection.Id) is { } open)
+            open.IsProduction = isProduction;
     }
 }

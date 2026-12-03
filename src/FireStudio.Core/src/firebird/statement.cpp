@@ -603,16 +603,28 @@ QueryResult execute_prepared(ThrowStatusWrapper* status, Firebird::IAttachment* 
 
 } // namespace
 
-Transaction::Transaction(ThrowStatusWrapper* status, Firebird::IAttachment* attachment)
+Transaction::Transaction(ThrowStatusWrapper* status, Firebird::IAttachment* attachment,
+    const TransactionOptions& options)
 {
     auto* tpb = Client::get().util()->getXpbBuilder(status, Firebird::IXpbBuilder::TPB, nullptr, 0);
     try
     {
-        // Read committed with record versions: sees committed data, never waits on locks.
-        // Firebird 4+ upgrades this to read consistency by default.
-        tpb->insertTag(status, isc_tpb_write);
-        tpb->insertTag(status, isc_tpb_read_committed);
-        tpb->insertTag(status, isc_tpb_rec_version);
+        tpb->insertTag(status, options.read_only ? isc_tpb_read : isc_tpb_write);
+        switch (options.isolation)
+        {
+        case Isolation::ReadCommitted:
+            // With record versions: sees committed data, never waits on locks. Firebird 4+
+            // upgrades this to read consistency by default.
+            tpb->insertTag(status, isc_tpb_read_committed);
+            tpb->insertTag(status, isc_tpb_rec_version);
+            break;
+        case Isolation::Snapshot:
+            tpb->insertTag(status, isc_tpb_concurrency);
+            break;
+        case Isolation::SnapshotTableStability:
+            tpb->insertTag(status, isc_tpb_consistency);
+            break;
+        }
         tpb->insertTag(status, isc_tpb_nowait);
         transaction_ = attachment->startTransaction(status, tpb->getBufferLength(status), tpb->getBuffer(status));
     }

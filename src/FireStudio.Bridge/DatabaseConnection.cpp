@@ -453,12 +453,34 @@ GeneratorDefinition^ DatabaseConnection::DescribeGenerator(System::String^ name)
 
 DatabaseTransaction^ DatabaseConnection::BeginTransaction()
 {
+    return BeginTransaction(TransactionIsolation::ReadCommitted, false);
+}
+
+DatabaseTransaction^ DatabaseConnection::BeginTransaction(TransactionIsolation isolation, bool readOnly)
+{
     if (_connection == nullptr)
         throw gcnew System::ObjectDisposedException("DatabaseConnection");
 
+    firestudio::core::TransactionOptions options;
+    options.read_only = readOnly;
+    switch (isolation)
+    {
+    case TransactionIsolation::ReadCommitted:
+        options.isolation = firestudio::core::Isolation::ReadCommitted;
+        break;
+    case TransactionIsolation::Snapshot:
+        options.isolation = firestudio::core::Isolation::Snapshot;
+        break;
+    case TransactionIsolation::SnapshotTableStability:
+        options.isolation = firestudio::core::Isolation::SnapshotTableStability;
+        break;
+    default:
+        throw gcnew System::ArgumentOutOfRangeException("isolation");
+    }
+
     try
     {
-        return gcnew DatabaseTransaction(_connection->begin_transaction().release());
+        return gcnew DatabaseTransaction(_connection->begin_transaction(options).release(), this);
     }
     catch (const std::exception& e)
     {

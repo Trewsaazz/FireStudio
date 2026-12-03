@@ -1,16 +1,34 @@
 #include "DatabaseTransaction.h"
 #include "CoreErrors.h"
+#include "DatabaseConnection.h"
 #include "Interop.h"
+#include "QueryCursor.h"
 #include "QueryResultConversion.h"
+#include "StopRelay.h"
 
 #include <firestudio/core/connection.h>
 
 namespace FireStudio::Bridge {
 
-DatabaseTransaction::DatabaseTransaction(firestudio::core::Transaction* transaction)
+DatabaseTransaction::DatabaseTransaction(firestudio::core::Transaction* transaction, DatabaseConnection^ owner)
     : _transaction(transaction)
+    , _owner(owner)
 {
 }
+
+namespace {
+
+firestudio::core::QueryOptions ToOptions(int maxRows)
+{
+    if (maxRows < 0)
+        throw gcnew System::ArgumentOutOfRangeException("maxRows");
+    firestudio::core::QueryOptions options;
+    if (maxRows > 0)
+        options.max_rows = static_cast<std::size_t>(maxRows);
+    return options;
+}
+
+} // namespace
 
 DatabaseTransaction::~DatabaseTransaction()
 {
@@ -27,27 +45,80 @@ DatabaseTransaction::!DatabaseTransaction()
 QueryResultData^ DatabaseTransaction::Execute(
     System::String^ sql, System::Collections::Generic::IList<System::Object^>^ parameters, int maxRows)
 {
+    return Execute(sql, parameters, maxRows, System::Threading::CancellationToken::None);
+}
+
+QueryResultData^ DatabaseTransaction::Execute(System::String^ sql,
+    System::Collections::Generic::IList<System::Object^>^ parameters, int maxRows,
+    System::Threading::CancellationToken cancellationToken)
+{
     if (_transaction == nullptr)
         throw gcnew System::ObjectDisposedException("DatabaseTransaction");
     if (sql == nullptr)
         throw gcnew System::ArgumentNullException("sql");
-    if (maxRows < 0)
-        throw gcnew System::ArgumentOutOfRangeException("maxRows");
 
+    const auto options = ToOptions(maxRows);
     const auto native = ToNativeParameters(parameters);
-
-    firestudio::core::QueryOptions options;
-    if (maxRows > 0)
-        options.max_rows = static_cast<std::size_t>(maxRows);
-
     const auto text = Interop::ToNative(sql);
+
+    // As in DatabaseConnection.Execute: the registration is disposed (waiting for a running
+    // callback) before the flag it sets is freed.
+    auto relay = gcnew StopRelay(gcnew System::Action(_owner, &DatabaseConnection::Cancel));
+    System::Threading::CancellationTokenRegistration registration;
+    if (cancellationToken.CanBeCanceled)
+        registration = cancellationToken.Register(gcnew System::Action(relay, &StopRelay::Fire));
     try
     {
-        return ToManagedQueryResult(_transaction->execute(text, native, options));
+        try
+        {
+            return ToManagedQueryResult(_transaction->execute(text, native, options, relay->Flag()));
+        }
+        catch (const std::exception& e)
+        {
+            throw ToManagedException(e);
+        }
     }
-    catch (const std::exception& e)
+    finally
     {
-        throw ToManagedException(e);
+        delete static_cast<System::IDisposable^>(registration);
+        delete relay;
+    }
+}
+
+QueryCursor^ DatabaseTransaction::OpenQuery(System::String^ sql,
+    System::Collections::Generic::IList<System::Object^>^ parameters, int maxRows,
+    System::Threading::CancellationToken cancellationToken)
+{
+    if (_transaction == nullptr)
+        throw gcnew System::ObjectDisposedException("DatabaseTransaction");
+    if (sql == nullptr)
+        throw gcnew System::ArgumentNullException("sql");
+
+    const auto options = ToOptions(maxRows);
+    const auto native = ToNativeParameters(parameters);
+    const auto text = Interop::ToNative(sql);
+
+    auto relay = gcnew StopRelay(gcnew System::Action(_owner, &DatabaseConnection::Cancel));
+    System::Threading::CancellationTokenRegistration registration;
+    if (cancellationToken.CanBeCanceled)
+        registration = cancellationToken.Register(gcnew System::Action(relay, &StopRelay::Fire));
+    try
+    {
+        firestudio::core::QueryCursor* cursor = nullptr;
+        try
+        {
+            cursor = _transaction->open_query(text, native, options, relay->Flag()).release();
+        }
+        catch (const std::exception& e)
+        {
+            throw ToManagedException(e);
+        }
+        return gcnew QueryCursor(cursor, _owner);
+    }
+    finally
+    {
+        delete static_cast<System::IDisposable^>(registration);
+        delete relay;
     }
 }
 

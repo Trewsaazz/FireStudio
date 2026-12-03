@@ -216,6 +216,17 @@ public:
 
 // An open attachment to a Firebird database. Dispose it to disconnect.
 // Methods may be called from any thread, one call at a time. Failures throw CoreException.
+// How much of other transactions' work an explicit transaction sees.
+public enum class TransactionIsolation
+{
+    // Each statement sees what was committed when it started.
+    ReadCommitted,
+    // The whole transaction sees the database as it was when it started.
+    Snapshot,
+    // Snapshot, and the tables it reads cannot be changed by others until it ends.
+    SnapshotTableStability,
+};
+
 public ref class DatabaseConnection sealed
 {
 public:
@@ -281,6 +292,11 @@ public:
     // Begins a multi-statement transaction: run statements with DatabaseTransaction.Execute, then
     // Commit or Rollback explicitly - unlike Execute, nothing is committed until you say so.
     DatabaseTransaction^ BeginTransaction();
+
+    // As above, with the given isolation; a read-only transaction refuses to change anything.
+    // Its statements wait for no locks: one that meets another transaction's uncommitted change
+    // fails at once.
+    DatabaseTransaction^ BeginTransaction(TransactionIsolation isolation, bool readOnly);
 
     // Disconnects, reporting errors as CoreException.
     void Close();

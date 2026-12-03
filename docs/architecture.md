@@ -87,8 +87,16 @@ Key rules:
   status text), shown to the user as is. `ErrorKind` is `Connection`, `Database`,
   `InvalidArgument`, `Cancelled` or `Internal`.
 - **Transactions.** `Connection::execute()` runs one statement in its own transaction and commits
-  it. `Connection::begin_transaction()` returns a `Transaction` for several statements that must
-  succeed or fail together; destroying it without `commit()` rolls back.
+  it. `Connection::begin_transaction(options)` returns a `Transaction` for several statements that
+  must succeed or fail together; destroying it without `commit()` rolls back. `TransactionOptions`
+  picks the isolation (read committed, snapshot, snapshot table stability) and read-only; every
+  transaction is `nowait`, so a statement that meets another transaction's uncommitted change fails
+  at once instead of hanging. `Transaction::execute()` and `open_query()` take a stop flag and the
+  connection's `cancel()` like the connection's own; a statement that fails or is cancelled undoes
+  only itself (Firebird's statement savepoint), and the transaction keeps its earlier work. A
+  query opened in a transaction never commits anything; `commit()`/`rollback()` end the
+  transaction's open queries first. The connection tracks its open transactions: closing it rolls
+  them back, and a `Transaction` may outlive it (its calls then fail with `InvalidArgument`).
 - **Dependencies are reported as the user sees them.** Firebird records most in
   `RDB$DEPENDENCIES`, but under its own names: a CHECK constraint is a `CHECK_n` trigger, a
   computed column an `RDB$n` field, a call into a package the routine with its package. The core
@@ -204,7 +212,20 @@ ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDat
   cancels a running statement and returns at once; the session closes once that statement has
   ended (`Closed`), and on exit `ConnectionManager.Dispose` waits for that before the core shuts down.
   Its `OpenQueryAsync` hands out cursors whose fetches take the same turns and cancel the same
-  way; disposing one closes it in the background once the connection is free (`WhenCursorsClosed`).
+  way; disposing one closes it in the background once the connection is free (`WhenReleased`;
+  a query that is already finished is released at once).
+  `BeginTransactionAsync` hands out an `EditorTransaction`: one SQL tab's own transaction on the
+  shared editor connection (Firebird allows several per attachment), so tabs never commit each
+  other's work. Its statements, queries, commit and rollback take the same turns; disposing it rolls
+  back in the background; disconnecting loses it (`IsLost`: Firebird rolled it back).
+  The SQL editor's auto-commit switch (on by default) chooses between the two: on, each statement
+  runs in its own transaction; off, Run works in the tab's `EditorTransaction` (isolation chosen in
+  the toolbar) until Commit or Roll Back. Typed `COMMIT`, `ROLLBACK` and `SET TRANSACTION` are
+  carried out by the editor (`TransactionStatement`), never sent raw. Closing the tab, disconnecting
+  (`ConnectionManager.ConfirmDisconnect`, set by the shell) and quitting ask to commit or roll back
+  an open transaction first. On a saved connection marked production (`SavedConnection.IsProduction`,
+  mirrored live on `ActiveConnection.IsProduction`), committing asks first, and so does an
+  auto-commit run that changes data.
   The SQL editor keeps the shown result's query open while it has more rows (Load more / Load all)
   until the next Run, the tab closes, the database disconnects or every row is read. Meanwhile its
   read-committed transaction holds back garbage collection, and the tables it reads stay in use: a

@@ -202,7 +202,7 @@ public sealed class EditorConnectionTests : IDisposable
         var cursor = await _editor.OpenQueryAsync("select id from t", 2, CancellationToken.None);
 
         cursor.Dispose();
-        await _editor.WhenCursorsClosed;
+        await _editor.WhenReleased;
 
         Assert.Equal(1, _another.Cursors[0].DisposeCount);
         Assert.True(cursor.IsFinished);
@@ -231,5 +231,146 @@ public sealed class EditorConnectionTests : IDisposable
 
         Assert.Equal(0, _main.OpenAnotherCalls);
         Assert.Equal(0, _main.DisposeCount);
+    }
+
+    [Fact]
+    public async Task BeginTransaction_StartsItOnTheEditorSession_WithTheIsolation()
+    {
+        using var transaction = await _editor.BeginTransactionAsync(TransactionIsolation.Snapshot, CancellationToken.None);
+        await transaction.ExecuteAsync("insert into t values (1)", 1000, CancellationToken.None);
+
+        var native = Assert.Single(_another.Transactions);
+        Assert.Equal(TransactionIsolation.Snapshot, native.Isolation);
+        Assert.Equal(["insert into t values (1)"], native.ExecutedSql);
+        Assert.Empty(_main.Transactions);
+        Assert.True(transaction.IsOpen);
+    }
+
+    [Fact]
+    public async Task Transaction_StatementWaitsForAnotherTabsStatement()
+    {
+        using var transaction = await _editor.BeginTransactionAsync(TransactionIsolation.ReadCommitted, CancellationToken.None);
+        _another.Pending = new TaskCompletionSource<QueryResultData>();
+
+        var other = _editor.ExecuteAsync("select a from rdb$database", 1000, CancellationToken.None);
+        var mine = transaction.ExecuteAsync("insert into t values (1)", 1000, CancellationToken.None);
+
+        Assert.False(mine.IsCompleted);
+        Assert.Empty(_another.LastTransaction!.ExecutedSql);
+        _another.Pending.SetResult(Rows(1));
+        await other;
+        await mine;
+        Assert.Single(_another.LastTransaction.ExecutedSql);
+    }
+
+    [Fact]
+    public async Task Transaction_CancelWhileRunning_StopsTheStatement_AndStaysOpen()
+    {
+        using var transaction = await _editor.BeginTransactionAsync(TransactionIsolation.ReadCommitted, CancellationToken.None);
+        var native = _another.LastTransaction!;
+        native.Pending = new TaskCompletionSource<QueryResultData>();
+        using var stop = new CancellationTokenSource();
+
+        var running = transaction.ExecuteAsync("update t set i = 2", 1000, stop.Token);
+        await stop.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => running);
+        Assert.Equal(1, native.CancelledCount);
+        Assert.True(transaction.IsOpen);
+    }
+
+    [Fact]
+    public async Task Transaction_OpenQuery_FetchesTheRestThroughTheEditorConnection()
+    {
+        using var transaction = await _editor.BeginTransactionAsync(TransactionIsolation.ReadCommitted, CancellationToken.None);
+        var native = _another.LastTransaction!;
+        native.Query = (_, _) => FirstBatch(2);
+        native.MoreRows = [[3L], [4L]];
+
+        using var cursor = await transaction.OpenQueryAsync("select id from t", 2, CancellationToken.None);
+        var rest = await cursor.FetchAsync(10, CancellationToken.None);
+
+        Assert.Equal(2, rest.Count);
+        Assert.Single(native.Cursors);
+    }
+
+    [Fact]
+    public async Task Transaction_Commit_EndsIt()
+    {
+        using var transaction = await _editor.BeginTransactionAsync(TransactionIsolation.ReadCommitted, CancellationToken.None);
+
+        await transaction.CommitAsync(CancellationToken.None);
+
+        Assert.True(_another.LastTransaction!.Committed);
+        Assert.False(transaction.IsOpen);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => transaction.ExecuteAsync("select 1 from rdb$database", 1000, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task Transaction_CommitFails_StaysOpen()
+    {
+        using var transaction = await _editor.BeginTransactionAsync(TransactionIsolation.ReadCommitted, CancellationToken.None);
+        _another.LastTransaction!.CommitFailure = new CoreException("deadlock", CoreErrorKind.Database);
+
+        await Assert.ThrowsAsync<CoreException>(() => transaction.CommitAsync(CancellationToken.None));
+
+        Assert.True(transaction.IsOpen);
+    }
+
+    [Fact]
+    public async Task Transaction_Rollback_EndsIt()
+    {
+        using var transaction = await _editor.BeginTransactionAsync(TransactionIsolation.ReadCommitted, CancellationToken.None);
+
+        await transaction.RollbackAsync(CancellationToken.None);
+
+        Assert.True(_another.LastTransaction!.RolledBack);
+        Assert.False(transaction.IsOpen);
+    }
+
+    [Fact]
+    public async Task Transaction_Dispose_RollsItBackWithoutWaiting()
+    {
+        var transaction = await _editor.BeginTransactionAsync(TransactionIsolation.ReadCommitted, CancellationToken.None);
+        _another.Pending = new TaskCompletionSource<QueryResultData>();
+        var running = _editor.ExecuteAsync("select a from rdb$database", 1000, CancellationToken.None);
+
+        transaction.Dispose();
+
+        Assert.False(transaction.IsOpen);
+        Assert.Equal(0, _another.LastTransaction!.DisposeCount);
+        _another.Pending.SetResult(Rows(1));
+        await running;
+        await _editor.WhenReleased;
+        Assert.Equal(1, _another.LastTransaction.DisposeCount);
+    }
+
+    [Fact]
+    public async Task Dispose_LosesTheOpenTransactions()
+    {
+        var transaction = await _editor.BeginTransactionAsync(TransactionIsolation.ReadCommitted, CancellationToken.None);
+
+        _editor.Dispose();
+
+        Assert.True(transaction.IsLost);
+        Assert.False(transaction.IsOpen);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => transaction.ExecuteAsync("select 1 from rdb$database", 1000, CancellationToken.None));
+        transaction.Dispose();
+    }
+
+    [Fact]
+    public async Task DisposingAFinishedQuery_ReleasesItAtOnce_WithoutWaitingForItsTurn()
+    {
+        _another.Query = (_, _) => Rows(2);
+        var finished = await _editor.OpenQueryAsync("select id from t", 10, CancellationToken.None);
+        _another.Pending = new TaskCompletionSource<QueryResultData>();
+        var running = _editor.ExecuteAsync("select a from rdb$database", 1000, CancellationToken.None);
+
+        finished.Dispose();
+
+        Assert.True(_editor.WhenReleased.IsCompleted);
+        Assert.Equal(1, _another.Cursors.Single().DisposeCount);
+        _another.Pending.SetResult(Rows(1));
+        await running;
     }
 }

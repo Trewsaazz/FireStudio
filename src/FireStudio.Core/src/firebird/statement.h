@@ -2,6 +2,7 @@
 
 // Internal to FireStudio.Core: runs one SQL statement on an attachment and reads its results.
 
+#include <firestudio/core/connection.h>
 #include <firestudio/core/query.h>
 
 #include <firebird/Interface.h>
@@ -20,7 +21,8 @@ namespace firestudio::core::firebird {
 class Transaction
 {
 public:
-    Transaction(Firebird::ThrowStatusWrapper* status, Firebird::IAttachment* attachment);
+    Transaction(Firebird::ThrowStatusWrapper* status, Firebird::IAttachment* attachment,
+        const TransactionOptions& options = {});
     ~Transaction();
 
     Transaction(const Transaction&) = delete;

@@ -14,6 +14,8 @@
         <KeyBinding Key="F9" Command="{Binding RunCommand}" />
         <!-- Ctrl+Break reaches WPF as Key.Cancel. -->
         <KeyBinding Key="Cancel" Modifiers="Control" Command="{Binding StopCommand}" />
+        <KeyBinding Key="Enter" Modifiers="Control+Alt" Command="{Binding CommitCommand}" />
+        <KeyBinding Key="Back" Modifiers="Control+Alt" Command="{Binding RollbackCommand}" />
     </UserControl.InputBindings>
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
@@ -35,6 +37,42 @@
                 <theming:Icon Glyph="{DynamicResource Icon.Database}" Foreground="{DynamicResource Brush.Text.Muted}" Margin="0,0,6,0" />
                 <TextBlock x:Name="DatabaseText" Text="{Binding DatabaseName}" VerticalAlignment="Center" />
             </StackPanel>
+            <Border x:Name="ProductionChip" DockPanel.Dock="Left" Style="{DynamicResource Border.Chip}" Margin="8,0,0,0"
+                    ToolTip="{x:Static res:Strings.Connect_ProductionHint}"
+                    Visibility="{Binding IsProduction, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" Fill="{DynamicResource Brush.Status.Warning}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                    <TextBlock Text="{x:Static res:Strings.SqlEditor_Production}" Foreground="{DynamicResource Brush.Status.Warning}" />
+                </StackPanel>
+            </Border>
+
+            <!-- Transactions: auto-commit, or the tab's own transaction with its isolation, Commit and
+                 Roll Back, and an amber chip while it is open. -->
+            <CheckBox x:Name="AutoCommitBox" DockPanel.Dock="Left" Style="{DynamicResource CheckBox.Toggle}" Margin="14,0,0,0"
+                      Focusable="False" VerticalAlignment="Center"
+                      Content="{x:Static res:Strings.SqlEditor_AutoCommit}" ToolTip="{x:Static res:Strings.SqlEditor_AutoCommitTip}"
+                      IsChecked="{Binding AutoCommit}" />
+            <ComboBox x:Name="IsolationBox" DockPanel.Dock="Left" Margin="8,0,0,0" MinWidth="160" Focusable="False"
+                      ToolTip="{x:Static res:Strings.SqlEditor_IsolationTip}"
+                      ItemsSource="{Binding Source={x:Static local:SqlEditorViewModel.IsolationChoices}}"
+                      DisplayMemberPath="Label" SelectedValuePath="Isolation" SelectedValue="{Binding Isolation}"
+                      IsEnabled="{Binding CanChangeIsolation}"
+                      Visibility="{Binding AutoCommit, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}" />
+            <Button x:Name="CommitButton" DockPanel.Dock="Left" Margin="6,0,0,0" Focusable="False"
+                    theming:ButtonIcon.Glyph="{DynamicResource Icon.Check}" Content="{x:Static res:Strings.SqlEditor_Commit}"
+                    ToolTip="{x:Static res:Strings.SqlEditor_CommitTip}" Command="{Binding CommitCommand}"
+                    Visibility="{Binding AutoCommit, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}" />
+            <Button x:Name="RollbackButton" DockPanel.Dock="Left" Margin="6,0,0,0" Focusable="False" Style="{DynamicResource Button.Ghost}"
+                    theming:ButtonIcon.Glyph="{DynamicResource Icon.Undo2}" Content="{x:Static res:Strings.SqlEditor_Rollback}"
+                    ToolTip="{x:Static res:Strings.SqlEditor_RollbackTip}" Command="{Binding RollbackCommand}"
+                    Visibility="{Binding AutoCommit, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}" />
+            <Border x:Name="TransactionChip" DockPanel.Dock="Left" Style="{DynamicResource Border.Chip}" Margin="8,0,0,0"
+                    Visibility="{Binding IsInTransaction, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" Fill="{DynamicResource Brush.Status.Warning}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding TransactionStatus}" />
+                </StackPanel>
+            </Border>
             <TextBlock DockPanel.Dock="Right" Style="{DynamicResource Text.Caption}" VerticalAlignment="Center"
                        Text="{Binding FilePath}" TextTrimming="CharacterEllipsis" MaxWidth="480" />
         </DockPanel>

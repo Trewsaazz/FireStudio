@@ -38,6 +38,13 @@ public sealed class DialogService(IDatabaseConnector connector, ICredentialProte
         return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
     }
 
+    public int? Choose(string title, string message, params IReadOnlyList<DialogChoice> choices)
+    {
+        var dialog = new ChoiceDialog(title, message, choices) { Owner = Application.Current.MainWindow };
+        dialog.ShowDialog();
+        return dialog.Chosen;
+    }
+
     public bool Confirm(string title, string message) =>
         MessageBox.Show(Application.Current.MainWindow, message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning,
             MessageBoxResult.No) == MessageBoxResult.Yes;

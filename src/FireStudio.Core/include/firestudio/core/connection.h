@@ -43,12 +43,32 @@ struct DatabaseInfo
 // database for a local connection.
 [[nodiscard]] std::string connection_string(const ConnectionParameters& parameters);
 
+// How much of other transactions' work an explicit transaction sees.
+enum class Isolation
+{
+    // Each statement sees what was committed when it started (Firebird 4+ read consistency).
+    ReadCommitted,
+    // The whole transaction sees the database as it was when the transaction started.
+    Snapshot,
+    // Snapshot, and the tables it reads cannot be changed by others until it ends.
+    SnapshotTableStability,
+};
+
+struct TransactionOptions
+{
+    Isolation isolation = Isolation::ReadCommitted;
+    bool read_only = false;
+};
+
+class QueryCursor;
+
 // A multi-statement transaction, held open until commit() or rollback() - unlike
 // Connection::execute, nothing run through it is visible to other connections, or persisted, until
-// commit() succeeds. Destroying it without either rolls everything back.
-// The Connection it came from must stay open for as long as the transaction is. Safe to use from
-// any thread, one call at a time; calls on the Connection and its transactions serialize with
-// each other.
+// commit() succeeds. Destroying it without either rolls everything back. A statement that fails or
+// is cancelled undoes only its own work: the transaction and what ran before it stay.
+// It may outlive its Connection: closing the connection rolls it back, and later calls throw
+// Error(InvalidArgument). Safe to use from any thread, one call at a time; calls on the Connection
+// and its transactions serialize with each other.
 class Transaction
 {
 public:
@@ -60,21 +80,30 @@ public:
     // Runs one statement within this transaction; nothing is committed. "?" placeholders take the
     // parameters in order, as text (null for NULL). Throws Error(Database) if Firebird rejects the
     // statement, Error(InvalidArgument) if the parameter count does not match or the transaction
-    // has already been committed or rolled back.
-    QueryResult execute(std::string_view sql, const Parameters& parameters = {}, const QueryOptions& options = {});
+    // has ended or its connection closed. `stop` works as for Connection::execute: set it, then call
+    // the connection's cancel(); the statement throws Error(Cancelled) and the transaction stays.
+    QueryResult execute(std::string_view sql, const Parameters& parameters = {}, const QueryOptions& options = {},
+        const std::atomic<bool>* stop = nullptr);
 
-    // Commits everything run so far. Throws Error(Database) on failure, Error(InvalidArgument) if
-    // already committed or rolled back.
+    // Runs one statement like execute(), keeping a SELECT's cursor open past options.max_rows rows
+    // (see QueryCursor). The query sees this transaction's own uncommitted work; reading it to the
+    // end or closing it never commits anything. commit() and rollback() end it.
+    [[nodiscard]] std::unique_ptr<QueryCursor> open_query(std::string_view sql, const Parameters& parameters = {},
+        const QueryOptions& options = {}, const std::atomic<bool>* stop = nullptr);
+
+    // Ends this transaction's open queries and commits everything run so far. Throws
+    // Error(Database) on failure (the transaction stays open), Error(InvalidArgument) if it has
+    // already ended or its connection closed.
     void commit();
 
-    // Discards everything run so far. Throws Error(Database) on failure, Error(InvalidArgument) if
-    // already committed or rolled back.
+    // Ends this transaction's open queries and discards everything run so far. Throws as commit().
     void rollback();
+
+    struct Impl;
 
 private:
     friend class Connection;
 
-    struct Impl;
     explicit Transaction(std::unique_ptr<Impl> impl);
 
     std::unique_ptr<Impl> impl_;
@@ -82,7 +111,9 @@ private:
 
 // A query opened with Connection::open_query, read in batches. A SELECT with more rows than the
 // first batch keeps its cursor and its own transaction open until every row is read or close() is
-// called; anything else is already finished when open_query returns. While open, its transaction
+// called; anything else is already finished when open_query returns. A query opened with
+// Transaction::open_query runs in that transaction instead: finishing it commits nothing, and the
+// transaction's commit() or rollback() ends it. While open, its transaction
 // keeps any row locks it took (SELECT ... WITH LOCK) and the tables it reads stay in use. Use it from one thread at a
 // time; its calls serialize with the Connection's. It may outlive the Connection: closing the
 // connection ends it.
@@ -117,6 +148,7 @@ public:
 
 private:
     friend class Connection;
+    friend class Transaction;
     explicit QueryCursor(std::unique_ptr<Impl> impl);
 
     std::unique_ptr<Impl> impl_;
@@ -161,9 +193,10 @@ public:
         const QueryOptions& options = {}, const std::atomic<bool>* stop = nullptr);
 
     // Begins a multi-statement transaction: run statements with Transaction::execute, then
-    // commit() or roll it back explicitly (destroying it without either rolls back).
-    // Throws Error(Database) on failure to start.
-    [[nodiscard]] std::unique_ptr<Transaction> begin_transaction();
+    // commit() or roll it back explicitly (destroying it without either rolls back). Its statements
+    // wait for no locks: one that meets another transaction's uncommitted change fails at once.
+    // Throws Error(Database) on failure to start, Error(InvalidArgument) if the connection is closed.
+    [[nodiscard]] std::unique_ptr<Transaction> begin_transaction(const TransactionOptions& options = {});
 
     // Asks Firebird to stop the statement execute() is running on this connection, from any thread
     // (it does not wait for the running call). That execute() then throws Error(Cancelled), and its
@@ -177,6 +210,7 @@ public:
 
 private:
     friend class QueryCursor;
+    friend class Transaction;
 
     struct Impl;
     explicit Connection(std::unique_ptr<Impl> impl);

@@ -9,6 +9,13 @@ namespace FireStudio.App.Tests.Support;
 // one and rethrows its failure on the test thread.
 public static class Sta
 {
+    public static T Run<T>(Func<T> action)
+    {
+        T result = default!;
+        Run(() => { result = action(); });
+        return result;
+    }
+
     public static void Run(Action action)
     {
         // Application's static constructor registers the pack:// scheme that XAML resource URIs

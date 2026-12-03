@@ -1,9 +1,10 @@
+using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
 
 namespace FireStudio.App.Connections;
 
 // An open session, and the saved connection it was opened from (if any).
-public sealed class ActiveConnection(IDatabaseSession session, Guid? savedConnectionId)
+public sealed partial class ActiveConnection(IDatabaseSession session, Guid? savedConnectionId, bool isProduction = false) : ObservableObject
 {
     // Identifies this connection while it is open, e.g. to find its document tabs.
     public Guid Id { get; } = Guid.NewGuid();
@@ -14,6 +15,10 @@ public sealed class ActiveConnection(IDatabaseSession session, Guid? savedConnec
     public EditorConnection Editor { get; } = new(session);
 
     public Guid? SavedConnectionId { get; } = savedConnectionId;
+
+    // A production database (from its saved connection): the SQL editor asks before committing.
+    [ObservableProperty]
+    public partial bool IsProduction { get; set; } = isProduction;
 }
 
 // Owns every open database session. Several databases can be open at the same time.
@@ -27,12 +32,16 @@ public sealed class ConnectionManager(ILogger<ConnectionManager> logger) : IDisp
 
     public event EventHandler<ActiveConnection>? Removed;
 
+    // Asked before the user disconnects a database (see ExplorerViewModel), e.g. to settle the open
+    // transactions of its SQL tabs: false keeps it connected. Disconnect itself never asks.
+    public Func<ActiveConnection, Task<bool>>? ConfirmDisconnect { get; set; }
+
     public ActiveConnection? FindBySavedConnection(Guid savedConnectionId) =>
         _connections.FirstOrDefault(c => c.SavedConnectionId == savedConnectionId);
 
-    public ActiveConnection Add(IDatabaseSession session, Guid? savedConnectionId = null)
+    public ActiveConnection Add(IDatabaseSession session, Guid? savedConnectionId = null, bool isProduction = false)
     {
-        var connection = new ActiveConnection(session, savedConnectionId);
+        var connection = new ActiveConnection(session, savedConnectionId, isProduction);
         _connections.Add(connection);
         logger.LogInformation("Connected to {Database} ({Server})",
             session.Settings.Database, session.Details.ServerVersion);

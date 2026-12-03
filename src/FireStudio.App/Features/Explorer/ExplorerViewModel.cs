@@ -43,7 +43,7 @@ public sealed partial class ExplorerViewModel : ToolViewModel
 
     // The database the selection belongs to; the target of Connect, Disconnect, ...
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(DisconnectCommand), nameof(RemoveCommand), nameof(ForgetPasswordCommand), nameof(ShowPropertiesCommand), nameof(NewSqlEditorCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(DisconnectCommand), nameof(RemoveCommand), nameof(ForgetPasswordCommand), nameof(ToggleProductionCommand), nameof(ShowPropertiesCommand), nameof(NewSqlEditorCommand))]
     public partial DatabaseNodeViewModel? SelectedDatabase { get; set; }
 
     partial void OnSelectedNodeChanged(ExplorerNode? value)
@@ -141,10 +141,13 @@ public sealed partial class ExplorerViewModel : ToolViewModel
     private bool CanDisconnect(DatabaseNodeViewModel? node) => Target(node) is { IsConnected: true };
 
     [RelayCommand(CanExecute = nameof(CanDisconnect))]
-    private void Disconnect(DatabaseNodeViewModel? node)
+    private async Task DisconnectAsync(DatabaseNodeViewModel? node)
     {
-        if (Target(node)?.Active is { } active)
-            _connections.Disconnect(active);
+        if (Target(node)?.Active is not { } active)
+            return;
+        if (_connections.ConfirmDisconnect is { } confirm && !await confirm(active))
+            return;
+        _connections.Disconnect(active);
     }
 
     // Raised when the user asks for a connected database's properties; the shell opens a document.
@@ -178,6 +181,16 @@ public sealed partial class ExplorerViewModel : ToolViewModel
     {
         if (Target(node)?.Saved is { } saved)
             _coordinator.ForgetPassword(saved);
+    }
+
+    private bool CanToggleProduction(DatabaseNodeViewModel? node) => Target(node) is { IsSaved: true };
+
+    // Marks a saved database as production, or no longer: the SQL editor asks before committing to one.
+    [RelayCommand(CanExecute = nameof(CanToggleProduction))]
+    private void ToggleProduction(DatabaseNodeViewModel? node)
+    {
+        if (Target(node)?.Saved is { } saved)
+            _coordinator.SetProduction(saved, !saved.IsProduction);
     }
 
     private bool CanRemove(DatabaseNodeViewModel? node) => Target(node) is { IsSaved: true };

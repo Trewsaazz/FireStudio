@@ -682,18 +682,110 @@ public sealed class ShellViewModelTests : IDisposable
     }
 
     [Fact]
-    public void ConfirmExit_AsksOnlyWhenWorkWouldBeLost()
+    public async Task ConfirmExit_AsksOnlyWhenWorkWouldBeLost()
     {
         _connections.Add(new FakeSession());
         _commands["sql.new"].Execute(null);
-        Assert.True(_shell.ConfirmExit());
+        Assert.True(await _shell.ConfirmExitAsync());
         Assert.Empty(_dialogs.ConfirmMessages);
 
         ((SqlEditorViewModel)_shell.ActiveDocument!).Text = "select 1";
         _dialogs.ConfirmAnswer = false;
-        Assert.False(_shell.ConfirmExit());
+        Assert.False(await _shell.ConfirmExitAsync());
         _dialogs.ConfirmAnswer = true;
-        Assert.True(_shell.ConfirmExit());
+        Assert.True(await _shell.ConfirmExitAsync());
         Assert.Equal(2, _dialogs.ConfirmMessages.Count);
+    }
+
+    // A SQL tab on a new connection, with auto-commit off and a statement run in its transaction.
+    private async Task<(SqlEditorViewModel Editor, FakeSession EditorSession, ActiveConnection Connection)> TabInATransactionAsync(string database = "employee.fdb")
+    {
+        var editorSession = new FakeSession(database);
+        var connection = _connections.Add(new FakeSession(database) { Another = editorSession });
+        _explorer.SelectedDatabase = _explorer.Databases.Single(node => node.Active == connection);
+        _commands["sql.new"].Execute(null);
+        var editor = (SqlEditorViewModel)_shell.ActiveDocument!;
+        editor.AutoCommit = false;
+        editor.Text = "insert into t values (1)";
+        await editor.RunCommand.ExecuteAsync(null);
+        Assert.True(editor.IsInTransaction);
+        // The tab's text is not saved: that question comes after the transaction's, and is answered yes.
+        _dialogs.ConfirmAnswer = true;
+        return (editor, editorSession, connection);
+    }
+
+    [Fact]
+    public async Task ClosingASqlTabWithAnOpenTransaction_AsksToCommitOrRollBack()
+    {
+        var (editor, editorSession, _) = await TabInATransactionAsync();
+
+        editor.CloseCommand.Execute(null);
+        Assert.Contains(editor, _shell.Documents);
+        Assert.Equal(["Commit", "Roll Back"], _dialogs.Chosen.Single().Choices);
+        Assert.False(editorSession.LastTransaction!.RolledBack);
+
+        _dialogs.ChooseAnswers.Enqueue("Roll Back");
+        await _shell.CloseDocumentAsync(editor);
+        Assert.DoesNotContain(editor, _shell.Documents);
+        Assert.True(editorSession.LastTransaction.RolledBack);
+    }
+
+    [Fact]
+    public async Task ClosingASqlTabWithAnOpenTransaction_CanCommitIt()
+    {
+        var (editor, editorSession, _) = await TabInATransactionAsync();
+        _dialogs.ChooseAnswers.Enqueue("Commit");
+
+        await _shell.CloseDocumentAsync(editor);
+
+        Assert.DoesNotContain(editor, _shell.Documents);
+        Assert.True(editorSession.LastTransaction!.Committed);
+    }
+
+    [Fact]
+    public async Task ConfirmExit_WithOpenTransactions_AsksOnceForAllOfThem()
+    {
+        var (first, firstSession, _) = await TabInATransactionAsync("a.fdb");
+        var (second, secondSession, _) = await TabInATransactionAsync("b.fdb");
+
+        Assert.False(await _shell.ConfirmExitAsync());
+        var question = Assert.Single(_dialogs.Chosen);
+        Assert.Equal(["Commit All", "Roll Back All"], question.Choices);
+        Assert.Contains(first.Name, question.Message);
+
+        _dialogs.ChooseAnswers.Enqueue("Commit All");
+        Assert.True(await _shell.ConfirmExitAsync());
+        Assert.True(firstSession.LastTransaction!.Committed);
+        Assert.True(secondSession.LastTransaction!.Committed);
+    }
+
+    [Fact]
+    public async Task ConfirmExit_ACommitThatFails_StaysOpenOnThatTab()
+    {
+        var (editor, editorSession, _) = await TabInATransactionAsync();
+        editorSession.LastTransaction!.CommitFailure = new CoreException("deadlock", CoreErrorKind.Database);
+        _shell.ActiveDocument = _shell.Documents.First();
+        _dialogs.ChooseAnswers.Enqueue("Commit All");
+
+        Assert.False(await _shell.ConfirmExitAsync());
+
+        Assert.Same(editor, _shell.ActiveDocument);
+        Assert.Equal("deadlock", editor.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task Disconnecting_ADatabaseWithAnOpenTransaction_AsksFirst()
+    {
+        var (editor, editorSession, connection) = await TabInATransactionAsync();
+        var node = _explorer.Databases.Single(n => n.Active == connection);
+
+        await _explorer.DisconnectCommand.ExecuteAsync(node);
+        Assert.Contains(connection, _connections.Connections);
+
+        _dialogs.ChooseAnswers.Enqueue("Roll Back All");
+        await _explorer.DisconnectCommand.ExecuteAsync(node);
+        Assert.DoesNotContain(connection, _connections.Connections);
+        Assert.True(editorSession.LastTransaction!.RolledBack);
+        Assert.False(editor.IsInTransaction);
     }
 }

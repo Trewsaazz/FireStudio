@@ -60,6 +60,10 @@ public interface IDatabaseSession : IDisposable
     // failure to start.
     Task<IDatabaseTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default);
 
+    // As above, with the given isolation (the one above is ReadCommitted). Its statements wait for
+    // no locks: one that meets another transaction's uncommitted change fails at once.
+    Task<IDatabaseTransaction> BeginTransactionAsync(TransactionIsolation isolation, CancellationToken cancellationToken = default);
+
     // Opens another connection to the same database with the same settings, without blocking the
     // UI. The caller owns it. Throws CoreException if it cannot.
     Task<IDatabaseSession> OpenAnotherAsync(CancellationToken cancellationToken = default);
@@ -84,13 +88,20 @@ public interface IQueryCursor : IDisposable
 }
 
 // A multi-statement transaction, from IDatabaseSession.BeginTransactionAsync. Held open until you
-// call CommitAsync or RollbackAsync; disposing without either rolls everything back.
+// call CommitAsync or RollbackAsync; disposing without either rolls everything back. A statement
+// that fails or is cancelled undoes only itself: the transaction keeps its earlier work.
 public interface IDatabaseTransaction : IDisposable
 {
     // Runs one SQL statement within this transaction without blocking the UI; nothing is
-    // committed. Throws CoreException when Firebird rejects it.
+    // committed. Throws CoreException when Firebird rejects it; cancelling the token stops the
+    // statement (OperationCanceledException).
     Task<QueryResultData> ExecuteAsync(
         string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default);
+
+    // Runs one SQL statement like ExecuteAsync, keeping a SELECT's cursor open past maxRows rows so
+    // the rest can be read in batches. Reading or closing the query commits nothing; CommitAsync
+    // and RollbackAsync end it. Cancelling works as for ExecuteAsync.
+    Task<IQueryCursor> OpenQueryAsync(string sql, int maxRows, CancellationToken cancellationToken = default);
 
     // Commits everything run so far. Throws CoreException on failure.
     Task CommitAsync(CancellationToken cancellationToken = default);

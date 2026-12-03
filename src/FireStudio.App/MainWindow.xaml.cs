@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     private const int HTMAXBUTTON = 9;
 
     private readonly CommandRegistry _commands;
+    private bool _exitConfirmed;
 
     public MainWindow(ShellViewModel shell, CommandRegistry commands, IThemeService themes)
     {
@@ -42,8 +43,20 @@ public partial class MainWindow : Window
         _commands.GesturesChanged += (_, _) => ApplyKeyBindings();
         ApplyKeyBindings();
 
-        // Unsaved SQL, uncommitted rows and unapplied object changes are not lost without asking.
-        Closing += (_, e) => e.Cancel = !shell.ConfirmExit();
+        // Open transactions, unsaved SQL, uncommitted rows and unapplied object changes are not lost
+        // without asking. Asking may commit (asynchronously), so the first close is cancelled and the
+        // window closes again once the answers are in.
+        Closing += async (_, e) =>
+        {
+            if (_exitConfirmed)
+                return;
+            e.Cancel = true;
+            if (await shell.ConfirmExitAsync())
+            {
+                _exitConfirmed = true;
+                _ = Dispatcher.BeginInvoke(Close);
+            }
+        };
 
         // The title bar's window buttons.
         CommandBindings.Add(new CommandBinding(SystemCommands.MinimizeWindowCommand, (_, _) => SystemCommands.MinimizeWindow(this)));

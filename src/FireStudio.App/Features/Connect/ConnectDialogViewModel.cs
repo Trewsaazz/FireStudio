@@ -69,6 +69,10 @@ public sealed partial class ConnectDialogViewModel : ObservableObject
     [ObservableProperty]
     public partial bool RememberPassword { get; set; }
 
+    // Whether a new saved connection is a production database (see SavedConnection.IsProduction).
+    [ObservableProperty]
+    public partial bool IsProduction { get; set; }
+
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConnectCommand))]
     public partial bool IsBusy { get; set; }
@@ -134,6 +138,7 @@ public sealed partial class ConnectDialogViewModel : ObservableObject
             Role = settings.Role,
             Charset = settings.Charset,
             ProtectedPassword = protectedPassword,
+            IsProduction = IsProduction,
         };
     }
 
