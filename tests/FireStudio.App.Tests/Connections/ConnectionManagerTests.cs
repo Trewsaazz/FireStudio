@@ -60,6 +60,21 @@ public class ConnectionManagerTests
     }
 
     [Fact]
+    public async Task Disconnect_ClosesTheEditorSession()
+    {
+        var session = new FakeSession();
+        var editorSession = new FakeSession();
+        session.Another = editorSession;
+        var connection = _manager.Add(session);
+        await connection.Editor.ExecuteAsync("select 1 from rdb$database", 1000, CancellationToken.None);
+
+        _manager.Disconnect(connection);
+
+        Assert.Equal(1, editorSession.DisposeCount);
+        Assert.Equal(1, session.DisposeCount);
+    }
+
+    [Fact]
     public void Disconnect_UnknownConnection_DoesNothing()
     {
         var session = new FakeSession();

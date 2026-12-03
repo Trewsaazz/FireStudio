@@ -10,6 +10,9 @@ public sealed class ActiveConnection(IDatabaseSession session, Guid? savedConnec
 
     public IDatabaseSession Session { get; } = session;
 
+    // The SQL editors' own connection to this database, opened on their first Run.
+    public EditorConnection Editor { get; } = new(session);
+
     public Guid? SavedConnectionId { get; } = savedConnectionId;
 }
 
@@ -47,6 +50,7 @@ public sealed class ConnectionManager(ILogger<ConnectionManager> logger) : IDisp
         var settings = connection.Session.Settings;
         try
         {
+            connection.Editor.Dispose();
             connection.Session.Dispose();
             logger.LogInformation("Disconnected from {Database}", settings.Database);
         }
