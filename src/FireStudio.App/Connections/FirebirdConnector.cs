@@ -77,7 +77,10 @@ public sealed class FirebirdConnector : IDatabaseConnector
             Task.Run(() => connection.DescribeGenerator(name), cancellationToken);
 
         public Task<IDatabaseTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default) =>
-            Task.Run<IDatabaseTransaction>(() => new Transaction(connection.BeginTransaction()), cancellationToken);
+            BeginTransactionAsync(TransactionIsolation.ReadCommitted, cancellationToken);
+
+        public Task<IDatabaseTransaction> BeginTransactionAsync(TransactionIsolation isolation, CancellationToken cancellationToken = default) =>
+            Task.Run<IDatabaseTransaction>(() => new Transaction(connection.BeginTransaction(isolation, readOnly: false)), cancellationToken);
 
         public void Dispose() => connection.Dispose();
     }
@@ -113,7 +116,13 @@ public sealed class FirebirdConnector : IDatabaseConnector
     {
         public Task<QueryResultData> ExecuteAsync(
             string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default) =>
-            Task.Run(() => transaction.Execute(sql, parameters?.ToList() ?? [], maxRows), cancellationToken);
+            Task.Run(() => Cancellable(() => transaction.Execute(sql, parameters?.ToList() ?? [], maxRows, cancellationToken), cancellationToken),
+                cancellationToken);
+
+        public Task<IQueryCursor> OpenQueryAsync(string sql, int maxRows, CancellationToken cancellationToken = default) =>
+            Task.Run<IQueryCursor>(
+                () => new Cursor(Cancellable(() => transaction.OpenQuery(sql, [], maxRows, cancellationToken), cancellationToken)),
+                cancellationToken);
 
         public Task CommitAsync(CancellationToken cancellationToken = default) =>
             Task.Run(transaction.Commit, cancellationToken);

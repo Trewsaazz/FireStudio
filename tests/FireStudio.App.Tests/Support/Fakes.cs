@@ -218,12 +218,19 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
     // When set, BeginTransactionAsync fails with this instead of returning a transaction.
     public Exception? BeginTransactionFailure { get; set; }
 
-    public Task<IDatabaseTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
+    // Every transaction BeginTransactionAsync handed out, in order.
+    public List<FakeTransaction> Transactions { get; } = [];
+
+    public Task<IDatabaseTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default) =>
+        BeginTransactionAsync(TransactionIsolation.ReadCommitted, cancellationToken);
+
+    public Task<IDatabaseTransaction> BeginTransactionAsync(TransactionIsolation isolation, CancellationToken cancellationToken = default)
     {
         if (BeginTransactionFailure is not null)
             return Task.FromException<IDatabaseTransaction>(BeginTransactionFailure);
 
-        LastTransaction = new FakeTransaction { QueryFailure = TransactionFailure };
+        LastTransaction = new FakeTransaction { QueryFailure = TransactionFailure, Isolation = isolation };
+        Transactions.Add(LastTransaction);
         return Task.FromResult<IDatabaseTransaction>(LastTransaction);
     }
 
@@ -296,6 +303,27 @@ public sealed class FakeTransaction : IDatabaseTransaction
     public bool RolledBack { get; private set; }
 
     public int DisposeCount { get; private set; }
+
+    public TransactionIsolation Isolation { get; init; }
+
+    // The queries OpenQueryAsync handed out, in order.
+    public List<FakeQueryCursor> Cursors { get; } = [];
+
+    // Rows OpenQueryAsync's queries have after their first batch (first comes from Query).
+    public IReadOnlyList<object?[]> MoreRows { get; set; } = [];
+
+    public Task<IQueryCursor> OpenQueryAsync(string sql, int maxRows, CancellationToken cancellationToken = default)
+    {
+        ExecutedSql.Add(sql);
+        ExecutedParameters.Add([]);
+        if (QueryFailure is not null)
+            return Task.FromException<IQueryCursor>(QueryFailure);
+
+        var first = Query?.Invoke(sql, maxRows) ?? new QueryResultData { Columns = [], Rows = [], Truncated = false };
+        var cursor = new FakeQueryCursor(first, MoreRows);
+        Cursors.Add(cursor);
+        return Task.FromResult<IQueryCursor>(cursor);
+    }
 
     public Task<QueryResultData> ExecuteAsync(
         string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default)
