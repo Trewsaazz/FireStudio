@@ -6,6 +6,7 @@
       - Button.Ghost: text only, tonal on hover.
       - Button.Icon: a ghost button with only an icon (ButtonIcon.Glyph) and a tooltip.
       - Button.Danger: error-coloured text, for destructive actions. Never the accent.
+      - Button.DangerFilled: filled with the error colour, for the final confirmation of one.
       - Button.Link: looks like a link.
 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -116,6 +117,19 @@
 
     <Style x:Key="Button.Danger" TargetType="Button" BasedOn="{StaticResource Button.Ghost}">
         <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
+    </Style>
+
+    <Style x:Key="Button.DangerFilled" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Background" Value="{DynamicResource Brush.Status.Error}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.OnAccent}" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Opacity" Value="0.9" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter Property="Opacity" Value="0.8" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <!-- A button that looks like a link. -->

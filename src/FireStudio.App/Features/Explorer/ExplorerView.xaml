@@ -45,6 +45,11 @@
                 </MenuItem.Icon>
             </MenuItem>
             <Separator />
+            <MenuItem Header="{x:Static res:Strings.Command_Production}" IsCheckable="False"
+                      IsChecked="{Binding IsProduction, Mode=OneWay}"
+                      ToolTip="{x:Static res:Strings.Connect_ProductionHint}"
+                      Command="{Binding PlacementTarget.Tag.ToggleProductionCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding}" />
             <MenuItem Header="{x:Static res:Strings.Command_ForgetPassword}"
                       Command="{Binding PlacementTarget.Tag.ForgetPasswordCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                       CommandParameter="{Binding}">

@@ -16,7 +16,7 @@ public sealed partial class DatabaseNodeViewModel : ExplorerNode
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Name), nameof(Location), nameof(IsSaved), nameof(HasSavedPassword), nameof(Details))]
+    [NotifyPropertyChangedFor(nameof(Name), nameof(Location), nameof(IsSaved), nameof(HasSavedPassword), nameof(IsProduction), nameof(Details))]
     public partial SavedConnection? Saved { get; set; }
 
     // True while a connect attempt for this database is running.
@@ -35,6 +35,8 @@ public sealed partial class DatabaseNodeViewModel : ExplorerNode
     public bool IsConnected => Active is not null;
 
     public bool HasSavedPassword => Saved?.HasSavedPassword == true;
+
+    public bool IsProduction => Saved?.IsProduction == true;
 
     // The saved name, or the database file name for an unsaved connection.
     public string Name => Saved?.Name ?? DatabaseNames.FromPath(Active?.Session.Settings.Database ?? string.Empty);

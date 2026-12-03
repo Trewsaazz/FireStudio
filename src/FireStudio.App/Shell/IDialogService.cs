@@ -7,6 +7,17 @@ namespace FireStudio.App.Shell;
 // saved connection to add (new) or update (same Id as the one the dialog was opened for).
 public sealed record ConnectResult(IDatabaseSession Session, SavedConnection? SavedAs);
 
+// How a DialogChoice's button looks: Primary is the default (Enter); Danger is filled with the
+// error colour, for the final confirmation of something that cannot be undone, and is never the default.
+public enum DialogChoiceKind
+{
+    Normal,
+    Primary,
+    Danger,
+}
+
+public sealed record DialogChoice(string Label, DialogChoiceKind Kind = DialogChoiceKind.Normal);
+
 // Opens dialogs on behalf of view models, which must not reference windows directly.
 public interface IDialogService
 {
@@ -17,6 +28,10 @@ public interface IDialogService
 
     // Asks a yes/no question, e.g. before discarding unsaved changes. True means yes.
     bool Confirm(string title, string message);
+
+    // Asks the user to pick one of the choices, or Cancel (which is always offered, and is what Esc
+    // and closing the dialog mean). Returns the index of the choice, or null for Cancel.
+    int? Choose(string title, string message, params IReadOnlyList<DialogChoice> choices);
 
     // Shows the blob viewer/editor. True when closed with OK after a change.
     bool ShowBlobEditor(BlobEditorViewModel editor);

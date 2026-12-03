@@ -1157,4 +1157,16 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="SqlEditor_Failed" xml:space="preserve">
     <value>Failed</value>
   </data>
+  <data name="Command_Production" xml:space="preserve">
+    <value>_Production Database</value>
+  </data>
+  <data name="Connect_Production" xml:space="preserve">
+    <value>_Production database</value>
+  </data>
+  <data name="Connect_ProductionHint" xml:space="preserve">
+    <value>FireStudio asks before committing changes to a production database.</value>
+  </data>
+  <data name="Dialog_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
 </root>

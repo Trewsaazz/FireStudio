@@ -175,4 +175,44 @@ public sealed class ConnectionCoordinatorTests : IDisposable
 
         Assert.False(Assert.Single(_dialogs.ConnectDialogPrefillIsSaved));
     }
+
+    [Fact]
+    public async Task Connect_SavedProductionDatabase_OpensAProductionConnection()
+    {
+        var saved = TestData.Saved() with { ProtectedPassword = "protected:secret", IsProduction = true };
+        _temp.Saved.Add(saved);
+
+        var connection = await _coordinator.ConnectAsync(saved);
+
+        Assert.True(connection?.IsProduction);
+    }
+
+    [Fact]
+    public void ConnectNew_SavedAsProduction_OpensAProductionConnection()
+    {
+        _dialogs.ConnectResult = new ConnectResult(new FakeSession(), TestData.Saved() with { IsProduction = true });
+
+        Assert.True(_coordinator.ConnectNew()?.IsProduction);
+    }
+
+    [Fact]
+    public void ConnectNew_Unsaved_IsNotProduction()
+    {
+        _dialogs.ConnectResult = new ConnectResult(new FakeSession(), SavedAs: null);
+
+        Assert.False(_coordinator.ConnectNew()?.IsProduction);
+    }
+
+    [Fact]
+    public void SetProduction_UpdatesTheSavedConnectionAndItsOpenConnection()
+    {
+        var saved = TestData.Saved();
+        _temp.Saved.Add(saved);
+        var open = _connections.Add(new FakeSession(), saved.Id);
+
+        _coordinator.SetProduction(saved, true);
+
+        Assert.True(Assert.Single(_temp.Store.Load()).IsProduction);
+        Assert.True(open.IsProduction);
+    }
 }

@@ -222,4 +222,14 @@ public class ConnectDialogViewModelTests
 
         Assert.Null(_dialog.CreateSavedConnection());
     }
+
+    [Fact]
+    public void CreateSavedConnection_MarkedProduction_KeepsTheFlag()
+    {
+        _dialog.Database = @"C:\Data\employee.fdb";
+        _dialog.SaveConnection = true;
+        _dialog.IsProduction = true;
+
+        Assert.True(_dialog.CreateSavedConnection()?.IsProduction);
+    }
 }

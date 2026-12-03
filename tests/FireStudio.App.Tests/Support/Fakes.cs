@@ -419,6 +419,23 @@ public sealed class FakeDialogService : IDialogService
         return ConfirmAnswer;
     }
 
+    // What Choose answers, in order (the label of the choice, or null for Cancel); Cancel once empty.
+    public Queue<string?> ChooseAnswers { get; } = new();
+
+    // The message of each Choose call, and the labels it offered.
+    public List<(string Message, IReadOnlyList<string> Choices)> Chosen { get; } = [];
+
+    public int? Choose(string title, string message, params IReadOnlyList<DialogChoice> choices)
+    {
+        var labels = choices.Select(choice => choice.Label).ToList();
+        Chosen.Add((message, labels));
+        var answer = ChooseAnswers.Count > 0 ? ChooseAnswers.Dequeue() : null;
+        if (answer is null)
+            return null;
+        var index = labels.IndexOf(answer);
+        return index >= 0 ? index : throw new InvalidOperationException($"No choice \"{answer}\" in: {string.Join(", ", labels)}");
+    }
+
     // Plays the user in the blob editor: gets the editor, may change it, returns what OK/Cancel would.
     public Func<BlobEditorViewModel, bool>? BlobEditor { get; set; }
 

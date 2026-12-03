@@ -26,6 +26,9 @@ public sealed record SavedConnection
 
     public string Charset { get; init; } = "UTF8";
 
+    // A production database: the SQL editor asks before committing changes to it.
+    public bool IsProduction { get; init; }
+
     // The remembered password, encrypted with ICredentialProtector. Null when not remembered.
     public string? ProtectedPassword { get; init; }
 

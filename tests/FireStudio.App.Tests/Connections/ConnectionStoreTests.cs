@@ -31,6 +31,7 @@ public sealed class ConnectionStoreTests : IDisposable
             User = "REPORTER",
             Role = "READONLY",
             Charset = "WIN1252",
+            IsProduction = true,
         };
 
         Store.Save([original]);
@@ -98,6 +99,7 @@ public sealed class ConnectionStoreTests : IDisposable
         var loaded = Assert.Single(Store.Load());
 
         Assert.Equal("Employee", loaded.Name);
+        Assert.False(loaded.IsProduction);
         Assert.Null(loaded.ProtectedPassword);
     }
 }
