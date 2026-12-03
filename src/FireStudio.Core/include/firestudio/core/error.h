@@ -12,6 +12,7 @@ enum class ErrorKind
     InvalidArgument, // The caller passed something invalid.
     Connection,      // Could not reach or talk to the Firebird server.
     Database,        // Firebird reported an error for a statement or operation.
+    Cancelled,       // The statement was stopped by Connection::cancel().
 };
 
 // The exception type thrown by the core. Messages are UTF-8 and meant to be shown to users.

@@ -13,11 +13,15 @@ public sealed class SqlEditorViewModelTests : IDisposable
     private readonly ConnectionManager _connections = new(NullLogger<ConnectionManager>.Instance);
     private readonly FakeDialogService _dialogs = new();
     private readonly FakeSession _session = new();
+
+    // The editor's own connection, which statements run on.
+    private readonly FakeSession _editorSession = new();
     private readonly SqlEditorViewModel _editor;
     private readonly string _folder = Path.Combine(Path.GetTempPath(), $"firestudio-sql-{Guid.NewGuid():N}");
 
     public SqlEditorViewModelTests()
     {
+        _session.Another = _editorSession;
         var connection = _connections.Add(_session);
         _editor = new SqlEditorViewModel(_connections, connection, "employee.fdb", 1, _dialogs);
         Directory.CreateDirectory(_folder);
@@ -64,11 +68,11 @@ public sealed class SqlEditorViewModelTests : IDisposable
     public async Task Run_WithoutSelection_RunsTheStatementAtTheCaret_ReadingAtMostMaxRows()
     {
         var maxRows = 0;
-        _session.Query = (_, max) => { maxRows = max; return Rows(3); };
+        _editorSession.Query = (_, max) => { maxRows = max; return Rows(3); };
 
         await RunAsync("select 1 from a;\nselect 2 from b;\nselect 3 from c;", caret: 20);
 
-        Assert.Equal(["select 2 from b"], _session.ExecutedSql);
+        Assert.Equal(["select 2 from b"], _editorSession.ExecutedSql);
         Assert.Equal(SqlEditorViewModel.MaxRows, maxRows);
         Assert.Equal("ID", Assert.Single(_editor.ResultColumns).Name);
         Assert.Equal(3, _editor.ResultRows.Count);
@@ -80,12 +84,12 @@ public sealed class SqlEditorViewModelTests : IDisposable
     [Fact]
     public async Task Run_WithASelection_RunsEachStatementInIt_AndShowsTheLastRows()
     {
-        _session.Query = (sql, _) => sql.StartsWith("select", StringComparison.Ordinal) ? Rows(2) : Affected(1);
+        _editorSession.Query = (sql, _) => sql.StartsWith("select", StringComparison.Ordinal) ? Rows(2) : Affected(1);
         const string text = "delete from a;\ninsert into b values (1); select * from b;\nselect 9 from c;";
 
         await RunAsync(text, selectionStart: 0, selectionLength: text.IndexOf("select 9", StringComparison.Ordinal));
 
-        Assert.Equal(["delete from a", "insert into b values (1)", "select * from b"], _session.ExecutedSql);
+        Assert.Equal(["delete from a", "insert into b values (1)", "select * from b"], _editorSession.ExecutedSql);
         Assert.Equal(2, _editor.ResultRows.Count);
         Assert.StartsWith("3 statements executed · ", _editor.Summary);
     }
@@ -96,7 +100,7 @@ public sealed class SqlEditorViewModelTests : IDisposable
     public async Task Run_SummarisesTheRows(int count, bool truncated, string expected)
     {
         using var culture = new CultureScope("en-US");
-        _session.Query = (_, _) => Rows(count, truncated);
+        _editorSession.Query = (_, _) => Rows(count, truncated);
 
         await RunAsync("select id from t");
 
@@ -106,20 +110,20 @@ public sealed class SqlEditorViewModelTests : IDisposable
     [Fact]
     public async Task Run_DataChangesAndDdl_SayWhatTheyDid_AndClearOldRows()
     {
-        _session.Query = (_, _) => Rows(5);
+        _editorSession.Query = (_, _) => Rows(5);
         await RunAsync("select id from t");
 
-        _session.Query = (_, _) => Affected(2);
+        _editorSession.Query = (_, _) => Affected(2);
         await RunAsync("update t set x = 1");
         Assert.StartsWith("2 rows affected · ", _editor.Summary);
         Assert.Empty(_editor.ResultColumns);
         Assert.Empty(_editor.ResultRows);
 
-        _session.Query = (_, _) => Affected(1);
+        _editorSession.Query = (_, _) => Affected(1);
         await RunAsync("delete from t where id = 1");
         Assert.StartsWith("1 row affected · ", _editor.Summary);
 
-        _session.Query = null;
+        _editorSession.Query = null;
         await RunAsync("create table u (id integer)");
         Assert.StartsWith("Statement executed · ", _editor.Summary);
     }
@@ -127,7 +131,7 @@ public sealed class SqlEditorViewModelTests : IDisposable
     [Fact]
     public async Task Run_Error_ShowsFirebirdsMessage_AndPointsAtItsPosition()
     {
-        _session.QueryFailure = new CoreException("Dynamic SQL Error\n-Token unknown - line 2, column 3\n-frm", CoreErrorKind.Database);
+        _editorSession.QueryFailure = new CoreException("Dynamic SQL Error\n-Token unknown - line 2, column 3\n-frm", CoreErrorKind.Database);
         var positions = new List<int>();
         _editor.ErrorPositionFound += (_, offset) => positions.Add(offset);
         const string text = "select 1 from a;\nselect *\n  frm b;";
@@ -143,16 +147,109 @@ public sealed class SqlEditorViewModelTests : IDisposable
     [Fact]
     public async Task Run_ErrorInAScript_SaysWhichStatement_AndStopsThere()
     {
-        _session.Query = (sql, _) => sql.Contains("bad", StringComparison.Ordinal)
+        _editorSession.Query = (sql, _) => sql.Contains("bad", StringComparison.Ordinal)
             ? throw new CoreException("Table unknown BAD", CoreErrorKind.Database)
             : Affected(1);
         const string text = "delete from a; delete from bad; delete from c;";
 
         await RunAsync(text, selectionStart: 0, selectionLength: text.Length);
 
-        Assert.Equal(["delete from a", "delete from bad"], _session.ExecutedSql);
+        Assert.Equal(["delete from a", "delete from bad"], _editorSession.ExecutedSql);
         Assert.StartsWith("Statement 2 of 3 failed", _editor.ErrorMessage);
         Assert.Contains("Table unknown BAD", _editor.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task Run_UsesTheEditorConnection()
+    {
+        await RunAsync("select 1 from rdb$database");
+
+        Assert.Equal(["select 1 from rdb$database"], _editorSession.ExecutedSql);
+        Assert.Empty(_session.ExecutedSql);
+    }
+
+    [Fact]
+    public async Task Stop_CancelsASingleStatement()
+    {
+        _editorSession.Pending = new TaskCompletionSource<QueryResultData>();
+        _editor.Text = "select count(*) from big";
+
+        var run = _editor.RunCommand.ExecuteAsync(null);
+        Assert.True(_editor.IsRunning);
+        _editor.StopCommand.Execute(null);
+        await run;
+
+        Assert.False(_editor.IsRunning);
+        Assert.Null(_editor.ErrorMessage);
+        Assert.StartsWith("Cancelled · ", _editor.Summary);
+        Assert.Equal(1, _editorSession.CancelledCount);
+    }
+
+    [Fact]
+    public async Task Stop_DuringScript_ReportsHowManyFinished_AndKeepsTheirRows()
+    {
+        // The first statement answers at once, the second waits until stopped.
+        _editorSession.Query = (_, _) => Rows(2);
+        _editorSession.Pending = new TaskCompletionSource<QueryResultData>();
+        _editorSession.PendingSql = "select * from big";
+        _editor.Text = "select * from a; select * from big; select * from c";
+        _editor.SelectionStart = 0;
+        _editor.SelectionLength = _editor.Text.Length;
+
+        var run = _editor.RunCommand.ExecuteAsync(null);
+        _editor.StopCommand.Execute(null);
+        await run;
+
+        Assert.StartsWith("Cancelled after 1 of 3 statements · ", _editor.Summary);
+        Assert.Equal(["select * from a", "select * from big"], _editorSession.ExecutedSql);
+        Assert.Equal(2, _editor.ResultRows.Count);
+        Assert.Null(_editor.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task Stop_IsOnlyAvailableWhileRunning()
+    {
+        Assert.False(_editor.StopCommand.CanExecute(null));
+
+        _editorSession.Pending = new TaskCompletionSource<QueryResultData>();
+        _editor.Text = "select 1 from rdb$database";
+        var run = _editor.RunCommand.ExecuteAsync(null);
+        Assert.True(_editor.StopCommand.CanExecute(null));
+        Assert.False(_editor.RunCommand.CanExecute(null));
+
+        _editorSession.Pending.SetResult(Rows(1));
+        await run;
+        Assert.False(_editor.StopCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task Stop_Twice_OrAfterTheRun_DoesNothingMore()
+    {
+        _editorSession.Pending = new TaskCompletionSource<QueryResultData>();
+        _editor.Text = "select 1 from rdb$database";
+        var run = _editor.RunCommand.ExecuteAsync(null);
+
+        _editor.StopCommand.Execute(null);
+        _editor.StopCommand.Execute(null);
+        await run;
+        _editor.StopCommand.Execute(null);
+
+        Assert.Equal(1, _editorSession.CancelledCount);
+        Assert.StartsWith("Cancelled · ", _editor.Summary);
+    }
+
+    [Fact]
+    public async Task Close_WhileRunning_StopsTheStatement()
+    {
+        // Otherwise it would hold the editor connection, which every tab on the database shares.
+        _editorSession.Pending = new TaskCompletionSource<QueryResultData>();
+        _editor.Text = "select count(*) from big";
+        var run = _editor.RunCommand.ExecuteAsync(null);
+
+        _editor.Dispose();
+        await run.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, _editorSession.CancelledCount);
     }
 
     [Fact]
@@ -160,7 +257,7 @@ public sealed class SqlEditorViewModelTests : IDisposable
     {
         await RunAsync("  -- just a note");
 
-        Assert.Empty(_session.ExecutedSql);
+        Assert.Empty(_editorSession.ExecutedSql);
         Assert.Equal("There is no statement to run.", _editor.Summary);
     }
 

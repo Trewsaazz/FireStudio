@@ -10,6 +10,9 @@ public sealed class ActiveConnection(IDatabaseSession session, Guid? savedConnec
 
     public IDatabaseSession Session { get; } = session;
 
+    // The SQL editors' own connection to this database, opened on their first Run.
+    public EditorConnection Editor { get; } = new(session);
+
     public Guid? SavedConnectionId { get; } = savedConnectionId;
 }
 
@@ -47,6 +50,7 @@ public sealed class ConnectionManager(ILogger<ConnectionManager> logger) : IDisp
         var settings = connection.Session.Settings;
         try
         {
+            connection.Editor.Dispose();
             connection.Session.Dispose();
             logger.LogInformation("Disconnected from {Database}", settings.Database);
         }
@@ -57,10 +61,22 @@ public sealed class ConnectionManager(ILogger<ConnectionManager> logger) : IDisp
         }
     }
 
-    // Disconnects everything, e.g. when the app exits. Safe to call more than once.
+    // Disconnects everything, e.g. when the app exits. Safe to call more than once. Waits (up to
+    // 10 s) for editor connections still closing after a cancelled statement, since the core shuts
+    // down next.
     public void Dispose()
     {
-        foreach (var connection in _connections.ToList())
+        var connections = _connections.ToList();
+        foreach (var connection in connections)
             Disconnect(connection);
+
+        try
+        {
+            Task.WaitAll([.. connections.Select(c => c.Editor.Closed)], TimeSpan.FromSeconds(10));
+        }
+        catch (AggregateException ex)
+        {
+            logger.LogWarning(ex, "Error while closing an editor connection");
+        }
     }
 }

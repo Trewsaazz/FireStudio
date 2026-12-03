@@ -114,6 +114,18 @@ Status::~Status()
     wrapper_.dispose();
 }
 
+bool has_error_code(const Firebird::FbException& error, ISC_STATUS code)
+{
+    // The status vector: pairs of (argument type, value), ending with isc_arg_end; isc_arg_cstring takes three.
+    for (const auto* p = error.getStatus()->getErrors(); p[0] != isc_arg_end;)
+    {
+        if (p[0] == isc_arg_gds && p[1] == code)
+            return true;
+        p += p[0] == isc_arg_cstring ? 3 : 2;
+    }
+    return false;
+}
+
 void throw_error(const Firebird::FbException& error, ErrorKind kind, std::string_view context)
 {
     char buffer[2048] = {};
@@ -121,6 +133,10 @@ void throw_error(const Firebird::FbException& error, ErrorKind kind, std::string
 
     std::string message(buffer);
     log(LogLevel::Error, "Firebird", std::string(context) + ": " + message);
+
+    // A statement stopped by Connection::cancel() fails with isc_cancelled, whatever the caller expected.
+    if (has_error_code(error, isc_cancelled))
+        throw Error(ErrorKind::Cancelled, message);
 
     throw Error(kind, message);
 }

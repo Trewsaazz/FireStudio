@@ -244,6 +244,16 @@ public:
     // QueryResultData.Truncated tells whether more were available.
     QueryResultData^ Execute(System::String^ sql, System::Collections::Generic::IList<System::Object^>^ parameters, int maxRows);
 
+    // As above; cancelling the token stops this statement (a CoreException of kind Cancelled),
+    // even when it is cancelled just before the statement starts.
+    QueryResultData^ Execute(System::String^ sql, System::Collections::Generic::IList<System::Object^>^ parameters, int maxRows,
+        System::Threading::CancellationToken cancellationToken);
+
+    // Stops the statement Execute is running on another thread: that Execute then throws a
+    // CoreException of kind Cancelled. Callable from any thread; does nothing when no statement runs
+    // or the connection is disposed. Never throws.
+    void Cancel();
+
     // Column names of a table's (or view's) primary key, in key order; empty if it has none.
     System::Collections::Generic::IReadOnlyList<System::String^>^ GetPrimaryKeyColumns(System::String^ table);
 

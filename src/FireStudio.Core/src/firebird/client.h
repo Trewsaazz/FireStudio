@@ -55,7 +55,11 @@ private:
     Firebird::ThrowStatusWrapper wrapper_;
 };
 
+// Whether Firebird's error carries the given error code (e.g. isc_cancelled) anywhere in its status.
+bool has_error_code(const Firebird::FbException& error, ISC_STATUS code);
+
 // Converts a Firebird error into firestudio::core::Error of the given kind, logging it with context.
+// An error that says the operation was cancelled (isc_cancelled) becomes Error(Cancelled) instead.
 [[noreturn]] void throw_error(const Firebird::FbException& error, ErrorKind kind, std::string_view context);
 
 } // namespace firestudio::core::firebird

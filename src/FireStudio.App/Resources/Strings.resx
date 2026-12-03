@@ -1025,7 +1025,19 @@ This is probably a bug in FireStudio. Details were written to the log files in:
     <value>Run</value>
   </data>
   <data name="SqlEditor_RunTip" xml:space="preserve">
-    <value>Run the selection, or the statement at the caret (Ctrl+Enter, F9). Each statement is committed when it succeeds.</value>
+    <value>Run the selection, or the statement at the caret (Ctrl+Enter, F9). Each statement is committed when it succeeds; Stop (Ctrl+Break) cancels the one running.</value>
+  </data>
+  <data name="SqlEditor_Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="SqlEditor_StopTip" xml:space="preserve">
+    <value>Stop the running statement (Ctrl+Break). Statements that already finished stay committed.</value>
+  </data>
+  <data name="SqlEditor_Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="SqlEditor_CancelledAfter" xml:space="preserve">
+    <value>Cancelled after {0:N0} of {1:N0} statements</value>
   </data>
   <data name="SqlEditor_Running" xml:space="preserve">
     <value>Running...</value>

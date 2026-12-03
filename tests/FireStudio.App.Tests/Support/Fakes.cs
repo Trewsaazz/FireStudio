@@ -54,6 +54,18 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
     // The parameters each ExecutedSql statement ran with.
     public List<IReadOnlyList<object?>> ExecutedParameters { get; } = [];
 
+    // When set, ExecuteAsync waits for it: the task completes with it, or ends with
+    // OperationCanceledException when its token is cancelled first (counted in CancelledCount).
+    public TaskCompletionSource<QueryResultData>? Pending { get; set; }
+
+    // When set, only this statement waits for Pending; the others answer at once.
+    public string? PendingSql { get; set; }
+
+    // When true, a statement waiting for Pending ignores its token, like one Firebird is slow to stop.
+    public bool PendingIgnoresCancel { get; set; }
+
+    public int CancelledCount { get; private set; }
+
     public Task<QueryResultData> ExecuteAsync(
         string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default)
     {
@@ -61,6 +73,8 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
         ExecutedParameters.Add(parameters ?? []);
         if (QueryFailure is not null)
             return Task.FromException<QueryResultData>(QueryFailure);
+        if (Pending is { } pending && (PendingSql is null || PendingSql == sql))
+            return WaitForPending(pending.Task, cancellationToken);
 
         return Task.FromResult(Query?.Invoke(sql, maxRows)
             ?? new QueryResultData { Columns = [], Rows = [], Truncated = false });
@@ -207,6 +221,35 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
             Flags = [],
         }).ToList();
         return this;
+    }
+
+    private async Task<QueryResultData> WaitForPending(Task<QueryResultData> pending, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return PendingIgnoresCancel ? await pending : await pending.WaitAsync(cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            CancelledCount++;
+            throw;
+        }
+    }
+
+    // What OpenAnotherAsync returns; when null, a new FakeSession on the same database and host.
+    public FakeSession? Another { get; set; }
+
+    // When set, OpenAnotherAsync fails with this.
+    public Exception? OpenAnotherFailure { get; set; }
+
+    public int OpenAnotherCalls { get; private set; }
+
+    public Task<IDatabaseSession> OpenAnotherAsync(CancellationToken cancellationToken = default)
+    {
+        OpenAnotherCalls++;
+        return OpenAnotherFailure is not null
+            ? Task.FromException<IDatabaseSession>(OpenAnotherFailure)
+            : Task.FromResult<IDatabaseSession>(Another ?? new FakeSession(Settings.Database, Settings.Host));
     }
 
     public void Dispose()

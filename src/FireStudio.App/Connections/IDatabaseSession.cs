@@ -15,7 +15,8 @@ public interface IDatabaseSession : IDisposable
 
     // Runs one SQL statement without blocking the UI (see DatabaseConnection.Execute). Parameters
     // are strings (converted by Firebird), byte arrays (BLOB/OCTETS values) or null.
-    // Throws CoreException when Firebird rejects it.
+    // Cancelling the token stops the statement in Firebird; the task then ends with
+    // OperationCanceledException. Throws CoreException when Firebird rejects it.
     Task<QueryResultData> ExecuteAsync(
         string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default);
 
@@ -52,6 +53,10 @@ public interface IDatabaseSession : IDisposable
     // Begins a multi-statement transaction without blocking the UI. Throws CoreException on
     // failure to start.
     Task<IDatabaseTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default);
+
+    // Opens another connection to the same database with the same settings, without blocking the
+    // UI. The caller owns it. Throws CoreException if it cannot.
+    Task<IDatabaseSession> OpenAnotherAsync(CancellationToken cancellationToken = default);
 }
 
 // A multi-statement transaction, from IDatabaseSession.BeginTransactionAsync. Held open until you

@@ -67,9 +67,16 @@ Key rules:
   **CHARACTER SET OCTETS** strings are sent unconverted. Other parameters are limited to 32765 bytes.
 - **Connections serialize.** A `Connection` (and the `Transaction`s it starts) may be used from any
   thread, one call at a time; an internal mutex serializes them.
+- **Cancel.** `Connection::cancel()` may be called from any other thread while `execute()` runs:
+  it raises Firebird's cancel (`cancelOperation(fb_cancel_raise)`), and that `execute()` throws
+  `Error(Cancelled)`. It only acts while a statement and its own transaction run (not the type
+  lookups after the commit, so a committed statement is never reported as cancelled), and after
+  such a statement the core drops a cancel that landed too late (disable + enable), so it never
+  fails the next statement. `execute()` also takes a per-call stop flag (`stop`): set it, then call
+  `cancel()`, and a stop that comes just before the statement starts is not lost.
 - **Errors are for users.** `Error::what()` is a readable UTF-8 message (usually Firebird's own
   status text), shown to the user as is. `ErrorKind` is `Connection`, `Database`,
-  `InvalidArgument` or `Internal`.
+  `InvalidArgument`, `Cancelled` or `Internal`.
 - **Transactions.** `Connection::execute()` runs one statement in its own transaction and commits
   it. `Connection::begin_transaction()` returns a `Transaction` for several statements that must
   succeed or fail together; destroying it without `commit()` rolls back.
@@ -176,6 +183,15 @@ ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDat
   `ListObjectsAsync`, `GetPrimaryKeyColumnsAsync`, `GetForeignKeyColumnsAsync`, `BeginTransactionAsync`. The real
   implementation (`FirebirdConnector.Session`) wraps a `DatabaseConnection` and runs every call
   with `Task.Run`, so **the UI thread never blocks on the database**. Tests use `FakeSession`.
+  Cancelling the token given to `ExecuteAsync` stops the statement in Firebird
+  (`DatabaseConnection.Cancel`) and ends the task with `OperationCanceledException`.
+  `OpenAnotherAsync` opens a second connection to the same database with the same settings.
+- **`EditorConnection`** (`ActiveConnection.Editor`) is the SQL editors' own connection to a
+  database, opened on their first Run and closed on disconnect. Every editor tab on the database
+  shares it, one statement at a time. Because it is separate, Stop cancels only editor statements,
+  and a long query does not hold up the explorer or the data grids. Disposing it (on disconnect)
+  cancels a running statement and returns at once; the session closes once that statement has
+  ended (`Closed`), and on exit `ConnectionManager.Dispose` waits for that before the core shuts down.
 - **`ConnectionManager`** owns every open session (several databases can be open at once) and
   raises `Added`/`Removed`. Each is an `ActiveConnection` with a unique `Id`, used for example in
   document content ids.
@@ -199,7 +215,7 @@ Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model an
 | `TableData` | A document showing a table's rows: paging, server-side sort and filter, inline editing |
 | `ObjectEditor` | A document per database object: a form, the DDL it will run, Apply and Revert |
 | `BlobEditor` | The value viewer/editor dialog: text, image preview, hex dump, load/save files |
-| `SqlEditor` | SQL editor tabs: `SqlLexer` (Firebird SQL tokens), `SqlScript` (statements, as isql splits them, SET TERM included), `SqlTextEditor` (AvalonEdit with highlighting, bracket matching, indent guides, Ctrl+/), Run and the result grid, `.sql` files |
+| `SqlEditor` | SQL editor tabs: `SqlLexer` (Firebird SQL tokens), `SqlScript` (statements, as isql splits them, SET TERM included), `SqlTextEditor` (AvalonEdit with highlighting, bracket matching, indent guides, Ctrl+/), Run and Stop (Ctrl+Break) on the editor connection, the result grid, `.sql` files |
 | `DatabaseProperties` | A read-only document with a database's engine, ODS, size, state and transaction markers |
 | `Output` | The log panel |
 | `Dependencies` | A panel listing what the selected object uses and what uses it |
@@ -331,7 +347,8 @@ be hard-coded in XAML or C#, so the UI can be translated later.
 - View models `await` those calls, so they resume on the UI thread and may touch bound
   collections directly.
 - The core serializes calls on the same connection, so two panes using one database at once
-  are safe (they simply take turns).
+  are safe (they simply take turns). The SQL editors use their own connection
+  (`EditorConnection`), so their statements do not make the other panes wait.
 
 ### Errors
 

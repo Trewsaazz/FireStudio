@@ -25,6 +25,78 @@ public sealed class EmbeddedDatabaseTests : IDisposable
 
     private ConnectionSettings Local => new() { Database = _path, User = "SYSDBA" };
 
+    // Long enough never to finish on its own.
+    private const string Endless = "select count(*) from rdb$fields a, rdb$fields b, rdb$fields c, rdb$fields d";
+
+    [Fact]
+    public async Task Cancel_StopsARunningStatement()
+    {
+        using var connection = DatabaseConnection.Create(Local);
+
+        var running = Task.Run(() => connection.Execute(Endless, [], 0), TestContext.Current.CancellationToken);
+        await Task.Delay(300, TestContext.Current.CancellationToken);
+        connection.Cancel();
+
+        var finished = await Task.WhenAny(running, Task.Delay(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken));
+        Assert.Same(running, finished);
+        var error = await Assert.ThrowsAsync<CoreException>(() => running);
+        Assert.Equal(CoreErrorKind.Cancelled, error.Kind);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_CancelledToken_StopsTheStatement()
+    {
+        DatabaseConnection.Create(Local).Dispose();
+        using var session = await new FirebirdConnector().ConnectAsync(Local, TestContext.Current.CancellationToken);
+        using var stop = new CancellationTokenSource();
+
+        stop.CancelAfter(300);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => session.ExecuteAsync(Endless, cancellationToken: stop.Token))
+            .WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
+        var result = await session.ExecuteAsync("select 1 from rdb$database", cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Single(result.Rows);
+    }
+
+    [Fact]
+    public async Task OpenAnotherAsync_OpensASecondWorkingSession()
+    {
+        DatabaseConnection.Create(Local).Dispose();
+        using var session = await new FirebirdConnector().ConnectAsync(Local, TestContext.Current.CancellationToken);
+
+        using var another = await session.OpenAnotherAsync(TestContext.Current.CancellationToken);
+
+        Assert.NotSame(session, another);
+        Assert.Equal(_path, another.Settings.Database);
+        var result = await another.ExecuteAsync("select 1 from rdb$database", cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Single(result.Rows);
+    }
+
+    [Fact]
+    public async Task Execute_TokenCancelledBeforeItStarts_StopsTheStatement()
+    {
+        // A Stop that lands before the statement is inside Firebird must not be lost.
+        using var connection = DatabaseConnection.Create(Local);
+        using var stop = new CancellationTokenSource();
+        await stop.CancelAsync();
+
+        var running = Task.Run(() => connection.Execute(Endless, [], 0, stop.Token), TestContext.Current.CancellationToken);
+
+        var finished = await Task.WhenAny(running, Task.Delay(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken));
+        Assert.Same(running, finished);
+        var error = await Assert.ThrowsAsync<CoreException>(() => running);
+        Assert.Equal(CoreErrorKind.Cancelled, error.Kind);
+    }
+
+    [Fact]
+    public void Cancel_AfterDispose_DoesNothing()
+    {
+        var connection = DatabaseConnection.Create(Local);
+        connection.Dispose();
+
+        connection.Cancel();
+    }
+
     [Fact]
     public void CreateAndReadDetails()
     {
@@ -89,10 +161,10 @@ public sealed class EmbeddedDatabaseTests : IDisposable
     public void Execute_ReturnsTypedDotNetValues()
     {
         using var connection = DatabaseConnection.Create(Local);
-        connection.Execute("create table t (id integer, amount numeric(10,2), born date, note varchar(10), photo blob)", [], 0);
-        connection.Execute("insert into t values (?, ?, ?, ?, null)", ["7", "12.50", "1815-12-10", null], 0);
+        connection.Execute("create table t (id integer, amount numeric(10,2), born date, note varchar(10), photo blob)", [], 0, TestContext.Current.CancellationToken);
+        connection.Execute("insert into t values (?, ?, ?, ?, null)", ["7", "12.50", "1815-12-10", null], 0, TestContext.Current.CancellationToken);
 
-        var result = connection.Execute("select id, amount, born, note, photo from t", [], 0);
+        var result = connection.Execute("select id, amount, born, note, photo from t", [], 0, TestContext.Current.CancellationToken);
 
         Assert.Equal(["ID", "AMOUNT", "BORN", "NOTE", "PHOTO"], result.Columns.Select(c => c.Name));
         Assert.Equal(ResultColumnKind.Decimal, result.Columns[1].Kind);
@@ -110,22 +182,22 @@ public sealed class EmbeddedDatabaseTests : IDisposable
     {
         using var connection = DatabaseConnection.Create(Local);
 
-        Assert.Null(connection.Execute("create table t (id integer)", [], 0).RowsAffected);
-        Assert.Equal(1, connection.Execute("insert into t values (1)", [], 0).RowsAffected);
-        Assert.Equal(1, connection.Execute("delete from t", [], 0).RowsAffected);
-        Assert.Null(connection.Execute("select * from t", [], 0).RowsAffected);
+        Assert.Null(connection.Execute("create table t (id integer)", [], 0, TestContext.Current.CancellationToken).RowsAffected);
+        Assert.Equal(1, connection.Execute("insert into t values (1)", [], 0, TestContext.Current.CancellationToken).RowsAffected);
+        Assert.Equal(1, connection.Execute("delete from t", [], 0, TestContext.Current.CancellationToken).RowsAffected);
+        Assert.Null(connection.Execute("select * from t", [], 0, TestContext.Current.CancellationToken).RowsAffected);
     }
 
     [Fact]
     public void Execute_ByteArrayParameters_AreStoredAsTheyAre()
     {
         using var connection = DatabaseConnection.Create(Local);
-        connection.Execute("create table t (photo blob sub_type binary, tag char(2) character set octets)", [], 0);
+        connection.Execute("create table t (photo blob sub_type binary, tag char(2) character set octets)", [], 0, TestContext.Current.CancellationToken);
         var photo = Enumerable.Range(0, 70_000).Select(i => (byte)(i * 7)).ToArray();
 
-        connection.Execute("insert into t values (?, ?)", [photo, new byte[] { 0xFF, 0x00 }], 0);
+        connection.Execute("insert into t values (?, ?)", [photo, new byte[] { 0xFF, 0x00 }], 0, TestContext.Current.CancellationToken);
 
-        var row = Assert.Single(connection.Execute("select photo, tag from t", [], 0).Rows);
+        var row = Assert.Single(connection.Execute("select photo, tag from t", [], 0, TestContext.Current.CancellationToken).Rows);
         Assert.Equal(photo, row[0]);
         Assert.Equal(new byte[] { 0xFF, 0x00 }, row[1]);
     }
@@ -135,7 +207,7 @@ public sealed class EmbeddedDatabaseTests : IDisposable
     {
         using var connection = DatabaseConnection.Create(Local);
 
-        Assert.Throws<ArgumentException>(() => connection.Execute("select ? from rdb$database", [42], 0));
+        Assert.Throws<ArgumentException>(() => connection.Execute("select ? from rdb$database", [42], 0, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -143,7 +215,7 @@ public sealed class EmbeddedDatabaseTests : IDisposable
     {
         using var connection = DatabaseConnection.Create(Local);
 
-        var result = connection.Execute("select rdb$type from rdb$types", [], 5);
+        var result = connection.Execute("select rdb$type from rdb$types", [], 5, TestContext.Current.CancellationToken);
 
         Assert.Equal(5, result.Rows.Count);
         Assert.True(result.Truncated);
@@ -154,7 +226,7 @@ public sealed class EmbeddedDatabaseTests : IDisposable
     {
         using var connection = DatabaseConnection.Create(Local);
 
-        var error = Assert.Throws<CoreException>(() => connection.Execute("select * from nowhere", [], 0));
+        var error = Assert.Throws<CoreException>(() => connection.Execute("select * from nowhere", [], 0, TestContext.Current.CancellationToken));
 
         Assert.Equal(CoreErrorKind.Database, error.Kind);
         Assert.Contains("NOWHERE", error.Message);
@@ -215,10 +287,10 @@ public sealed class EmbeddedDatabaseTests : IDisposable
     {
         using (var connection = DatabaseConnection.Create(Local))
         {
-            connection.Execute("create table countries (code char(2) not null primary key)", [], 0);
+            connection.Execute("create table countries (code char(2) not null primary key)", [], 0, TestContext.Current.CancellationToken);
             connection.Execute(
                 "create table cities (id integer not null primary key, country char(2) references countries (code), name varchar(40))",
-                [], 0);
+                [], 0, TestContext.Current.CancellationToken);
         }
 
         using var session = await new FirebirdConnector().ConnectAsync(Local, TestContext.Current.CancellationToken);

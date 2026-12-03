@@ -576,8 +576,9 @@ public sealed class ShellViewModelTests : IDisposable
     [Fact]
     public async Task Run_RunsTheActiveEditor_AndOnlyWhenThereIsOne()
     {
-        var session = new FakeSession();
-        _connections.Add(session);
+        // Editors run statements on the database's editor connection.
+        var editorSession = new FakeSession();
+        _connections.Add(new FakeSession { Another = editorSession });
         var run = _commands["sql.run"];
         Assert.False(run.CanExecute(null));
         Assert.Equal((System.Windows.Input.Key.Enter, System.Windows.Input.ModifierKeys.Control), (run.Gesture!.Key, run.Gesture.Modifiers));
@@ -589,7 +590,7 @@ public sealed class ShellViewModelTests : IDisposable
         run.Execute(null);
         await Task.Yield();
 
-        Assert.Equal(["select 1 from rdb$database"], session.ExecutedSql);
+        Assert.Equal(["select 1 from rdb$database"], editorSession.ExecutedSql);
 
         _commands["view.welcome"].Execute(null);
         Assert.False(run.CanExecute(null));

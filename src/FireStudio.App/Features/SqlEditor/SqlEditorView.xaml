@@ -12,17 +12,25 @@
     <UserControl.InputBindings>
         <KeyBinding Key="Enter" Modifiers="Control" Command="{Binding RunCommand}" />
         <KeyBinding Key="F9" Command="{Binding RunCommand}" />
+        <!-- Ctrl+Break reaches WPF as Key.Cancel. -->
+        <KeyBinding Key="Cancel" Modifiers="Control" Command="{Binding StopCommand}" />
     </UserControl.InputBindings>
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
     </UserControl.Resources>
 
     <DockPanel>
-        <!-- Run, and the database it runs on. -->
+        <!-- Run, Stop while a run is going (beside Run, so a double-click on Run cannot hit it), and the
+             database it runs on. Neither button takes focus, so the editor keeps it and Ctrl+Break works. -->
         <DockPanel DockPanel.Dock="Top" Margin="12,8,12,8" LastChildFill="False">
-            <Button DockPanel.Dock="Left" Style="{DynamicResource Button.Primary}"
+            <Button x:Name="RunButton" DockPanel.Dock="Left" Style="{DynamicResource Button.Primary}" Focusable="False"
                     theming:ButtonIcon.Glyph="{DynamicResource Icon.Play}" Content="{x:Static res:Strings.SqlEditor_Run}"
                     ToolTip="{x:Static res:Strings.SqlEditor_RunTip}" Command="{Binding RunCommand}" />
+            <Button x:Name="StopButton" DockPanel.Dock="Left" Style="{DynamicResource Button.Danger}" Focusable="False"
+                    Margin="6,0,0,0"
+                    theming:ButtonIcon.Glyph="{DynamicResource Icon.Square}" Content="{x:Static res:Strings.SqlEditor_Stop}"
+                    ToolTip="{x:Static res:Strings.SqlEditor_StopTip}" Command="{Binding StopCommand}"
+                    Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}" />
             <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="14,0,0,0" VerticalAlignment="Center">
                 <theming:Icon Glyph="{DynamicResource Icon.Database}" Foreground="{DynamicResource Brush.Text.Muted}" Margin="0,0,6,0" />
                 <TextBlock x:Name="DatabaseText" Text="{Binding DatabaseName}" VerticalAlignment="Center" />
