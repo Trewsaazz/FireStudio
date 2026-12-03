@@ -138,7 +138,7 @@ New screens get the later polish for free: the theme rule tests make them use th
 - [ ] Connect and blob editor dialogs on the new components
 - [x] Merlot as the default theme — once the control templates, the data grid restyle and the island docking are done (until then the dark palette would sit on light, unstyled controls); the last step of `feature/data-grid`
 - [ ] Settings store and Preferences — theme (Merlot / Linen / Follow Windows), ligatures, zebra rows, folded menu
-- [ ] Connection colours and the "Production" flag (warning chip, confirmation before Commit)
+- [ ] Connection colours and the "Production" flag (warning chip, confirmation before Commit) — the Production flag, its chip in the SQL editor and the confirmation came with SQL editor transaction control; connection colours remain
 - [x] FireStudio as the only name — solution, projects, namespaces, executable, strings and data folders (saved connections move from the old folder on first start)
 - [ ] App icon and wordmark
 
@@ -156,7 +156,7 @@ New screens get the later polish for free: the theme rule tests make them use th
 - [x] Query results grid with export
   - [x] Cancel a running statement: Stop (Ctrl+Break) while a run is going cancels the running statement through Firebird's cancel operation; statements already finished stay committed, the rest do not run, and the summary says how many finished. The SQL editors run on their own connection per database, so Stop never cancels the explorer's or a grid's work, and long queries no longer hold those up (`feature/query-cancel`)
   - [x] Load more rows past the first 1,000, sort and filter results, copy as CSV/TSV/INSERTs: a result with more rows keeps its query open, so Load more (and scrolling to the last row) reads the next 1,000 and Load all reads the rest, exactly where it stopped, and Stop keeps what was loaded; a header click sorts and a filter box narrows the loaded rows; Ctrl+C and the grid's menu copy the selected cells, or every row shown, as TSV, CSV or INSERT statements (`feature/query-results`)
-- [ ] SQL editor: transaction control — explicit transactions with Commit / Rollback, a pending-transaction indicator, isolation level, and the auto-commit toggle (with the "Production" confirmation from the design system)
+- [x] SQL editor: transaction control — explicit transactions with Commit / Rollback, a pending-transaction indicator, isolation level, and the auto-commit toggle (with the "Production" confirmation from the design system): auto-commit on by default; off, each tab has its own transaction (read committed, snapshot or snapshot table stability) across Runs and Load more until Commit (Ctrl+Alt+Enter) or Roll Back (Ctrl+Alt+Backspace), with an amber "Transaction open · N statements" chip; a failed or stopped statement leaves the transaction and its earlier work; typed COMMIT [RETAIN], ROLLBACK and SET TRANSACTION do the same as the buttons; closing the tab, disconnecting and quitting ask to commit or roll back; a saved connection can be marked production (Connect dialog, explorer menu), which shows a chip and asks before committing (`feature/sql-transactions`)
 - [ ] SQL editor: connection picker (move a tab to another database), tabs and unsaved drafts restored on restart, query history
 - [ ] SQL editor: syntax check as you type (Firebird prepares the statement; errors as squiggles), SQL formatter, editor font size and zoom in Preferences
 - [ ] Autocomplete / code completion for table, column, and procedure names
