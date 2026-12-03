@@ -88,7 +88,9 @@ public static partial class SqlScript
         return before;
     }
 
-    // Where Firebird's "line 2, column 5" (counted from 1, within the statement) is in the statement's text.
+    // Where Firebird's "line 2, column 5" (counted from 1, within the statement) is in the statement's
+    // text. Firebird counts columns in UTF-8 bytes, so a line with accents or emoji before the
+    // position is walked character by character. A column past the end of its line stops there.
     public static int OffsetOf(string statement, int line, int column)
     {
         var lineStart = 0;
@@ -99,7 +101,22 @@ public static partial class SqlScript
                 break;
             lineStart = next + 1;
         }
-        return Math.Clamp(lineStart + column - 1, 0, statement.Length);
+
+        var i = lineStart;
+        for (var bytes = 0; i < statement.Length && bytes < column - 1 && statement[i] != '\n';)
+        {
+            if (char.IsHighSurrogate(statement[i]) && i + 1 < statement.Length && char.IsLowSurrogate(statement[i + 1]))
+            {
+                bytes += 4;
+                i += 2;
+            }
+            else
+            {
+                bytes += statement[i] < 0x80 ? 1 : statement[i] < 0x800 ? 2 : 3;
+                i++;
+            }
+        }
+        return i;
     }
 
     // The position named by a Firebird error message ("... - line 1, column 8"), if any.

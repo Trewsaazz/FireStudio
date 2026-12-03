@@ -99,6 +99,22 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
         return cursor;
     }
 
+    // What CheckAsync answers for a statement (null: nothing wrong), and every statement checked.
+    public Func<string, SqlProblem?> Check { get; set; } = _ => null;
+
+    public List<string> CheckedSql { get; } = [];
+
+    // When set, CheckAsync waits on it (after recording the statement).
+    public TaskCompletionSource? CheckGate { get; set; }
+
+    public async Task<SqlProblem?> CheckAsync(string sql, CancellationToken cancellationToken = default)
+    {
+        CheckedSql.Add(sql);
+        if (CheckGate is { } gate)
+            await gate.Task.WaitAsync(cancellationToken);
+        return Check(sql);
+    }
+
     // Primary key columns served by GetPrimaryKeyColumnsAsync, per table. Tables not listed report none.
     public Dictionary<string, List<string>> PrimaryKeys { get; } = [];
 
