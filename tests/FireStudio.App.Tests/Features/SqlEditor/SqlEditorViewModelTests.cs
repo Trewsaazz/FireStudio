@@ -252,6 +252,308 @@ public sealed class SqlEditorViewModelTests : IDisposable
         Assert.Equal(1, _editorSession.CancelledCount);
     }
 
+    // ---- Loading more rows ----
+
+    // A query whose first batch is rows 1 to first, with rows first+1 to total left to fetch.
+    private void BigQuery(int first, int total)
+    {
+        _editorSession.Query = (_, _) => Rows(first, truncated: total > first);
+        _editorSession.MoreRows = _ => Enumerable.Range(first + 1, total - first).Select(i => new object?[] { (long)i }).ToList();
+    }
+
+    private static long Id(object?[] row) => (long)row[0]!;
+
+    // Closing a query waits its turn on the editor connection, off the caller's thread.
+    private Task CursorsClosed() => _connections.Connections[0].Editor.WhenCursorsClosed;
+
+    [Fact]
+    public async Task Run_TruncatedResult_KeepsItsQueryOpen_AndLoadMoreAddsTheNextRows()
+    {
+        using var culture = new CultureScope("en-US");
+        BigQuery(1000, 2500);
+        await RunAsync("select id from t");
+        Assert.True(_editor.HasMoreRows);
+
+        await _editor.LoadMoreCommand.ExecuteAsync(null);
+
+        Assert.Equal(2000, _editor.ResultRows.Count);
+        Assert.Equal(1001L, Id(_editor.ResultRows[1000]));
+        Assert.Equal([SqlEditorViewModel.MaxRows], _editorSession.Cursors[0].FetchCounts);
+        Assert.True(_editor.HasMoreRows);
+        Assert.StartsWith("2,000 rows loaded, more available · ", _editor.Summary);
+
+        await _editor.LoadMoreCommand.ExecuteAsync(null);
+
+        Assert.Equal(2500, _editor.ResultRows.Count);
+        Assert.False(_editor.HasMoreRows);
+        Assert.False(_editor.LoadMoreCommand.CanExecute(null));
+        Assert.StartsWith("2,500 rows · ", _editor.Summary);
+        await CursorsClosed();
+        Assert.Equal(1, _editorSession.Cursors[0].DisposeCount);
+    }
+
+    [Fact]
+    public async Task Run_ResultThatFits_HasNoMoreRows()
+    {
+        BigQuery(10, 10);
+
+        await RunAsync("select id from t");
+
+        Assert.False(_editor.HasMoreRows);
+        Assert.False(_editor.LoadMoreCommand.CanExecute(null));
+        Assert.False(_editor.LoadAllCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task LoadAll_ReadsToTheEndInBatches()
+    {
+        BigQuery(1000, 25_000);
+        await RunAsync("select id from t");
+
+        await _editor.LoadAllCommand.ExecuteAsync(null);
+
+        Assert.Equal(25_000, _editor.ResultRows.Count);
+        Assert.Equal(25_000L, Id(_editor.ResultRows[^1]));
+        Assert.All(_editorSession.Cursors[0].FetchCounts, count => Assert.Equal(SqlEditorViewModel.LoadAllBatch, count));
+        Assert.False(_editor.HasMoreRows);
+    }
+
+    [Fact]
+    public async Task Stop_WhileLoading_KeepsTheRowsLoaded_AndMoreCanStillBeLoaded()
+    {
+        using var culture = new CultureScope("en-US");
+        BigQuery(1000, 5000);
+        await RunAsync("select id from t");
+        _editorSession.Cursors[0].FetchPending = new TaskCompletionSource();
+
+        var loading = _editor.LoadAllCommand.ExecuteAsync(null);
+        Assert.True(_editor.IsRunning);
+        Assert.True(_editor.StopCommand.CanExecute(null));
+        _editor.StopCommand.Execute(null);
+        await loading;
+
+        Assert.False(_editor.IsRunning);
+        Assert.Equal(1000, _editor.ResultRows.Count);
+        Assert.True(_editor.HasMoreRows);
+        Assert.StartsWith("Stopped at 1,000 rows · ", _editor.Summary);
+        Assert.Null(_editor.ErrorMessage);
+
+        _editorSession.Cursors[0].FetchPending = null;
+        await _editor.LoadMoreCommand.ExecuteAsync(null);
+        Assert.Equal(1001L, Id(_editor.ResultRows[1000]));
+    }
+
+    [Fact]
+    public async Task LoadMore_Fails_ShowsTheError_AndKeepsTheRows()
+    {
+        BigQuery(1000, 5000);
+        await RunAsync("select id from t");
+        _editorSession.Cursors[0].FetchFailure = new CoreException("connection lost", CoreErrorKind.Connection);
+
+        await _editor.LoadMoreCommand.ExecuteAsync(null);
+
+        Assert.Equal("connection lost", _editor.ErrorMessage);
+        Assert.Equal(1000, _editor.ResultRows.Count);
+        Assert.False(_editor.HasMoreRows);
+    }
+
+    [Fact]
+    public async Task Run_Again_ClosesTheOpenQuery()
+    {
+        BigQuery(1000, 5000);
+        await RunAsync("select id from t");
+
+        await RunAsync("select id from t");
+        await CursorsClosed();
+
+        Assert.Equal(1, _editorSession.Cursors[0].DisposeCount);
+        Assert.Equal(0, _editorSession.Cursors[1].DisposeCount);
+        Assert.True(_editor.HasMoreRows);
+    }
+
+    [Fact]
+    public async Task Run_Script_KeepsOnlyTheShownResultsQueryOpen()
+    {
+        BigQuery(1000, 5000);
+        const string text = "select id from a; select id from b";
+
+        await RunAsync(text, selectionStart: 0, selectionLength: text.Length);
+        await CursorsClosed();
+
+        Assert.Equal(1, _editorSession.Cursors[0].DisposeCount);
+        Assert.Equal(0, _editorSession.Cursors[1].DisposeCount);
+    }
+
+    [Fact]
+    public async Task Run_Script_ClosesAResultsQueryBeforeTheNextStatementRuns()
+    {
+        // An open query keeps the tables it reads in use: a later DROP or ALTER in the script would fail.
+        BigQuery(1000, 5000);
+        var closedBeforeDrop = -1;
+        var select = _editorSession.Query;
+        _editorSession.Query = (sql, max) =>
+        {
+            if (sql.StartsWith("drop", StringComparison.Ordinal))
+            {
+                closedBeforeDrop = _editorSession.Cursors[0].DisposeCount;
+                return Affected(0);
+            }
+            return select!(sql, max);
+        };
+        const string text = "select id from t; drop table t";
+
+        await RunAsync(text, selectionStart: 0, selectionLength: text.Length);
+
+        Assert.Equal(1, closedBeforeDrop);
+        Assert.Equal(1000, _editor.ResultRows.Count);
+        Assert.False(_editor.HasMoreRows);
+    }
+
+    [Theory]
+    [InlineData("select id from t with lock")]
+    [InlineData("select id from t\n  WITH /* rows */ LOCK skip locked")]
+    public async Task Run_WithLock_DoesNotKeepItsQueryOpen(string sql)
+    {
+        // Its row locks would stay held for as long as the result is open.
+        BigQuery(1000, 5000);
+
+        await RunAsync(sql);
+        await CursorsClosed();
+
+        Assert.Equal(1, _editorSession.Cursors[0].DisposeCount);
+        Assert.False(_editor.HasMoreRows);
+        Assert.Equal(1000, _editor.ResultRows.Count);
+    }
+
+    [Fact]
+    public async Task Close_ClosesTheOpenQuery()
+    {
+        BigQuery(1000, 5000);
+        await RunAsync("select id from t");
+
+        _editor.Dispose();
+        await CursorsClosed();
+
+        Assert.Equal(1, _editorSession.Cursors[0].DisposeCount);
+    }
+
+    [Fact]
+    public async Task Disconnect_ClosesTheOpenQuery()
+    {
+        BigQuery(1000, 5000);
+        await RunAsync("select id from t");
+
+        _connections.Disconnect(_connections.Connections[0]);
+
+        Assert.False(_editor.HasMoreRows);
+        Assert.False(_editor.LoadMoreCommand.CanExecute(null));
+    }
+
+    // ---- Sorting and filtering the loaded rows ----
+
+    private static QueryResultData Names(params string?[] names) => new()
+    {
+        Columns =
+        [
+            new ResultColumn { Name = "ID", TypeName = "INTEGER", Kind = ResultColumnKind.Integer },
+            new ResultColumn { Name = "NAME", TypeName = "VARCHAR(20)", Kind = ResultColumnKind.Text },
+        ],
+        Rows = names.Select((name, i) => new object[] { (long)(i + 1), name! }).ToList(),
+        Truncated = false,
+    };
+
+    [Fact]
+    public async Task SortBy_CyclesAscendingDescendingOff()
+    {
+        _editorSession.Query = (_, _) => Names("cherry", "apple", "Banana");
+        await RunAsync("select id, name from t");
+
+        _editor.SortBy(1);
+        Assert.Equal([2L, 3L, 1L], _editor.ResultRows.Select(Id));
+        Assert.Equal(1, _editor.SortColumn);
+        Assert.Equal(System.ComponentModel.ListSortDirection.Ascending, _editor.SortDirection);
+
+        _editor.SortBy(1);
+        Assert.Equal([1L, 3L, 2L], _editor.ResultRows.Select(Id));
+
+        _editor.SortBy(1);
+        Assert.Equal([1L, 2L, 3L], _editor.ResultRows.Select(Id));
+        Assert.Null(_editor.SortColumn);
+    }
+
+    [Fact]
+    public async Task Filter_ShowsRowsWithAMatchingCell_IgnoringCase()
+    {
+        using var culture = new CultureScope("en-US");
+        _editorSession.Query = (_, _) => Names("Anna", "Bob", "hannah", null);
+        await RunAsync("select id, name from t");
+
+        _editor.FilterText = "ANN";
+
+        Assert.Equal([1L, 3L], _editor.ResultRows.Select(Id));
+        Assert.Equal("2 of 4 rows", _editor.FilterStatus);
+
+        _editor.FilterText = "";
+        Assert.Equal(4, _editor.ResultRows.Count);
+        Assert.Null(_editor.FilterStatus);
+    }
+
+    [Fact]
+    public async Task Filter_WhileMoreRowsRemain_SaysItCoversLoadedRows()
+    {
+        using var culture = new CultureScope("en-US");
+        BigQuery(1000, 5000);
+        await RunAsync("select id from t");
+
+        _editor.FilterText = "99";
+
+        Assert.Equal("19 of 1,000 loaded rows", _editor.FilterStatus);
+    }
+
+    [Fact]
+    public async Task LoadMore_KeepsTheSortAndFilter()
+    {
+        BigQuery(1000, 2000);
+        await RunAsync("select id from t");
+        _editor.FilterText = "5";
+        _editor.SortBy(0);
+        _editor.SortBy(0); // Descending.
+
+        await _editor.LoadMoreCommand.ExecuteAsync(null);
+
+        var ids = _editor.ResultRows.Select(Id).ToList();
+        Assert.Equal(ids.OrderDescending(), ids);
+        Assert.All(ids, id => Assert.Contains("5", id.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal));
+        Assert.Contains(1995L, ids);
+    }
+
+    [Fact]
+    public async Task Run_Again_KeepsTheFilterButClearsTheSort()
+    {
+        _editorSession.Query = (_, _) => Names("Anna", "Bob");
+        await RunAsync("select id, name from t");
+        _editor.FilterText = "bob";
+        _editor.SortBy(1);
+
+        await RunAsync("select id, name from t");
+
+        Assert.Null(_editor.SortColumn);
+        Assert.Equal([2L], _editor.ResultRows.Select(Id));
+    }
+
+    // ---- Copying ----
+
+    [Fact]
+    public async Task CopyText_WritesTheGivenRowsAndColumns()
+    {
+        _editorSession.Query = (_, _) => Names("Anna", "Bob");
+        await RunAsync("select id, name from t");
+
+        Assert.Equal("NAME\r\nBob\r\n", _editor.CopyText(ResultCopyFormat.Tsv, [_editor.ResultRows[1]], [1]));
+        Assert.Equal("ID,NAME\r\n1,Anna\r\n2,Bob\r\n", _editor.CopyText(ResultCopyFormat.Csv, _editor.ResultRows, [0, 1]));
+        Assert.StartsWith("insert into \"TABLE_NAME\" (\"ID\", \"NAME\") values (1, 'Anna');", _editor.CopyText(ResultCopyFormat.Inserts, _editor.ResultRows, [0, 1]), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Run_NothingThere_SaysSo()
     {

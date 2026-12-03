@@ -63,6 +63,7 @@ FIRESTUDIO_TEST_FIXTURES=$(OutDir)fixtures\</LocalDebuggerEnvironment>
     <ClCompile Include="cancel_tests.cpp" />
     <ClCompile Include="compatibility_tests.cpp" />
     <ClCompile Include="connection_tests.cpp" />
+    <ClCompile Include="cursor_tests.cpp" />
     <ClCompile Include="dependencies_tests.cpp" />
     <ClCompile Include="error_tests.cpp" />
     <ClCompile Include="log_tests.cpp" />

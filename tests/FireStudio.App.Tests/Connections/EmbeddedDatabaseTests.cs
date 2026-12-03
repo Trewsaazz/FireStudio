@@ -88,6 +88,74 @@ public sealed class EmbeddedDatabaseTests : IDisposable
         Assert.Equal(CoreErrorKind.Cancelled, error.Kind);
     }
 
+    // A database with a table N holding the numbers 1 to count.
+    private DatabaseConnection CreateWithNumbers(int count)
+    {
+        var connection = DatabaseConnection.Create(Local);
+        connection.Execute("create table n (i integer not null)", [], 0, TestContext.Current.CancellationToken);
+        connection.Execute(
+            $"execute block as declare i integer = 1; begin while (i <= {count}) do begin insert into n values (:i); i = i + 1; end end",
+            [], 0, TestContext.Current.CancellationToken);
+        return connection;
+    }
+
+    [Fact]
+    public void OpenQuery_ReadsALargeResultInBatches()
+    {
+        using var connection = CreateWithNumbers(1500);
+
+        using var cursor = connection.OpenQuery("select i from n order by i", [], 1000, TestContext.Current.CancellationToken);
+
+        Assert.Equal(1000, cursor.First.Rows.Count);
+        Assert.True(cursor.First.Truncated);
+        Assert.False(cursor.IsFinished);
+
+        var rest = cursor.Fetch(1000, TestContext.Current.CancellationToken);
+        Assert.Equal(500, rest.Count);
+        Assert.Equal(1001L, rest[0][0]);
+        Assert.True(cursor.IsFinished);
+    }
+
+    [Fact]
+    public void OpenQuery_Close_EndsTheQuery()
+    {
+        using var connection = CreateWithNumbers(1500);
+        using var cursor = connection.OpenQuery("select i from n", [], 1000, TestContext.Current.CancellationToken);
+
+        cursor.Close();
+
+        Assert.True(cursor.IsFinished);
+        Assert.Empty(cursor.Fetch(1000, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task OpenQuery_FetchCancelled_Stops()
+    {
+        using var connection = DatabaseConnection.Create(Local);
+        using var cursor = connection.OpenQuery(
+            "select a.rdb$field_name from rdb$fields a, rdb$fields b, rdb$fields c, rdb$fields d", [], 1000, TestContext.Current.CancellationToken);
+        using var stop = new CancellationTokenSource();
+
+        var fetching = Task.Run(() => cursor.Fetch(int.MaxValue, stop.Token), TestContext.Current.CancellationToken);
+        stop.CancelAfter(300);
+
+        var finished = await Task.WhenAny(fetching, Task.Delay(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken));
+        Assert.Same(fetching, finished);
+
+        // Either the stop ended the read between rows (the query stays open), or Firebird's cancel
+        // interrupted it (which ends the query).
+        try
+        {
+            await fetching;
+            Assert.False(cursor.IsFinished);
+        }
+        catch (CoreException error)
+        {
+            Assert.Equal(CoreErrorKind.Cancelled, error.Kind);
+            Assert.True(cursor.IsFinished);
+        }
+    }
+
     [Fact]
     public void Cancel_AfterDispose_DoesNothing()
     {

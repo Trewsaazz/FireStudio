@@ -13,9 +13,21 @@ public sealed class EditorConnection(IDatabaseSession main) : IDisposable
     private readonly Lock _lock = new();
     private IDatabaseSession? _session;
     private bool _isDisposed;
+    private Task _cursorsClosed = Task.CompletedTask;
 
     // Completes once the editor session is closed (at once unless a statement was running at Dispose).
     public Task Closed { get; private set; } = Task.CompletedTask;
+
+    // Completes once every cursor disposed so far has been closed (closing waits its turn behind a
+    // running statement or fetch, and runs off the caller's thread).
+    public Task WhenCursorsClosed
+    {
+        get
+        {
+            lock (_lock)
+                return _cursorsClosed;
+        }
+    }
 
     // Runs one statement on the editor connection, opening it first if needed. Cancelling while
     // another tab's statement runs just stops waiting; cancelling while this one runs stops it in
@@ -33,6 +45,78 @@ public sealed class EditorConnection(IDatabaseSession main) : IDisposable
         finally
         {
             _gate.Release();
+        }
+    }
+
+    // Runs one statement like ExecuteAsync, but a SELECT with more than maxRows rows keeps its cursor
+    // open (see IQueryCursor). The cursor's fetches take turns with every other editor statement on
+    // the database, and cancel the same way; disposing it closes it without waiting.
+    public async Task<IQueryCursor> OpenQueryAsync(string sql, int maxRows, CancellationToken cancellationToken)
+    {
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _disposed.Token);
+        await _gate.WaitAsync(stop.Token);
+        try
+        {
+            var session = _session ?? await OpenAsync(stop.Token);
+            return new GatedCursor(this, await session.OpenQueryAsync(sql, maxRows: maxRows, cancellationToken: stop.Token));
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async Task<IReadOnlyList<object?[]>> FetchAsync(IQueryCursor cursor, int count, CancellationToken cancellationToken)
+    {
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _disposed.Token);
+        await _gate.WaitAsync(stop.Token);
+        try
+        {
+            return await cursor.FetchAsync(count, stop.Token);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private void Close(IQueryCursor cursor)
+    {
+        lock (_lock)
+            _cursorsClosed = Task.WhenAll(_cursorsClosed, CloseWhenFreeAsync(cursor));
+    }
+
+    private async Task CloseWhenFreeAsync(IQueryCursor cursor)
+    {
+        await _gate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            // Closing commits: a round trip to the server, kept off the UI thread.
+            await Task.Run(cursor.Dispose).ConfigureAwait(false);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private sealed class GatedCursor(EditorConnection owner, IQueryCursor cursor) : IQueryCursor
+    {
+        private bool _isDisposed;
+
+        public QueryResultData First => cursor.First;
+
+        public bool IsFinished => _isDisposed || cursor.IsFinished;
+
+        public Task<IReadOnlyList<object?[]>> FetchAsync(int count, CancellationToken cancellationToken = default) =>
+            _isDisposed ? Task.FromResult<IReadOnlyList<object?[]>>([]) : owner.FetchAsync(cursor, count, cancellationToken);
+
+        public void Dispose()
+        {
+            if (_isDisposed)
+                return;
+            _isDisposed = true;
+            owner.Close(cursor);
         }
     }
 

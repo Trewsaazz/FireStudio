@@ -20,6 +20,12 @@ public interface IDatabaseSession : IDisposable
     Task<QueryResultData> ExecuteAsync(
         string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default);
 
+    // Runs one SQL statement like ExecuteAsync, but a SELECT with more than maxRows rows keeps its
+    // cursor open so the rest can be read in batches (see IQueryCursor). Cancelling works as for
+    // ExecuteAsync. Throws CoreException when Firebird rejects it.
+    Task<IQueryCursor> OpenQueryAsync(
+        string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default);
+
     // Column names of a table's primary key, in key order; empty if it has none. Throws
     // CoreException on failure.
     Task<IReadOnlyList<string>> GetPrimaryKeyColumnsAsync(string table, CancellationToken cancellationToken = default);
@@ -57,6 +63,24 @@ public interface IDatabaseSession : IDisposable
     // Opens another connection to the same database with the same settings, without blocking the
     // UI. The caller owns it. Throws CoreException if it cannot.
     Task<IDatabaseSession> OpenAnotherAsync(CancellationToken cancellationToken = default);
+}
+
+// A query from IDatabaseSession.OpenQueryAsync. While IsFinished is false its cursor and its own
+// transaction stay open; Dispose ends it (committed). One call at a time.
+public interface IQueryCursor : IDisposable
+{
+    // The columns and the first batch of rows; Truncated when more rows were left.
+    QueryResultData First { get; }
+
+    // Whether every row has been read, or the query was closed, failed or cancelled.
+    bool IsFinished { get; }
+
+    // Reads up to count more rows without blocking the UI; fewer at the end, which finishes the
+    // query; empty once finished. Cancelling the token ends the read early with the rows read so
+    // far, the query still open; if it was cancelled before the read started, or Firebird itself was
+    // interrupted (which ends the query), the task ends with OperationCanceledException. Throws
+    // CoreException on failure.
+    Task<IReadOnlyList<object?[]>> FetchAsync(int count, CancellationToken cancellationToken = default);
 }
 
 // A multi-statement transaction, from IDatabaseSession.BeginTransactionAsync. Held open until you

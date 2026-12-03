@@ -6,7 +6,12 @@
 
 #include <firebird/Interface.h>
 
+#include <atomic>
+#include <cstddef>
+#include <memory>
+#include <optional>
 #include <string_view>
+#include <vector>
 
 namespace firestudio::core::firebird {
 
@@ -29,6 +34,42 @@ public:
 
 private:
     Firebird::ITransaction* transaction_ = nullptr;
+};
+
+// A statement prepared and started in a transaction the caller owns. A SELECT keeps its cursor
+// open and is read in batches with read(); any other statement has run by the time the
+// constructor returns (its one row, if any, and rows_affected are in result()). Callers convert a
+// thrown Firebird::FbException to whatever error type fits their contract.
+class OpenStatement
+{
+public:
+    OpenStatement(Firebird::ThrowStatusWrapper* status, Firebird::IAttachment* attachment,
+        Firebird::ITransaction* transaction, std::string_view sql, const Parameters& parameters,
+        const QueryOptions& options);
+    ~OpenStatement();
+
+    OpenStatement(const OpenStatement&) = delete;
+    OpenStatement& operator=(const OpenStatement&) = delete;
+
+    // The columns, and for a statement that is not a SELECT, its row and rows_affected.
+    QueryResult& result() noexcept;
+
+    // Reads up to `count` more rows (all of them when empty). Fewer when the cursor ends, which
+    // closes it, or when `stop` is set: it is checked between rows (Firebird's cancel does not
+    // interrupt a cursor that is only being read row by row), and the rows read so far are
+    // returned with the cursor still open.
+    std::vector<std::vector<Value>> read(Firebird::ThrowStatusWrapper* status, std::optional<std::size_t> count,
+        const std::atomic<bool>* stop = nullptr);
+
+    // Whether every row has been read (always true for a statement that is not a SELECT).
+    bool exhausted() const noexcept;
+
+    // Closes the cursor and frees the statement. The transaction is the caller's to end.
+    void close(Firebird::ThrowStatusWrapper* status);
+
+private:
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
 };
 
 // Prepares and runs a statement in its own transaction, committed when it succeeds.

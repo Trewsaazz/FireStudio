@@ -153,9 +153,9 @@ New screens get the later polish for free: the theme rule tests make them use th
   - [x] Results under the editor: rows in the themed grid (first 1,000, with a note when there are more), "N rows affected" for INSERT/UPDATE/DELETE (the core now reports it), "Statement executed" for DDL, elapsed time; Firebird's error inline, with the caret moved to the line and column it names
   - [x] An editor keeps its text when its database disconnects: Run is disabled ("Not connected") until that database is connected again
   - [x] Quitting asks first when any tab has unsaved SQL, unapplied object changes or uncommitted rows
-- [ ] Query results grid with export
+- [x] Query results grid with export
   - [x] Cancel a running statement: Stop (Ctrl+Break) while a run is going cancels the running statement through Firebird's cancel operation; statements already finished stay committed, the rest do not run, and the summary says how many finished. The SQL editors run on their own connection per database, so Stop never cancels the explorer's or a grid's work, and long queries no longer hold those up (`feature/query-cancel`)
-  - [ ] Load more rows past the first 1,000, sort and filter results, copy as CSV/TSV/INSERTs
+  - [x] Load more rows past the first 1,000, sort and filter results, copy as CSV/TSV/INSERTs: a result with more rows keeps its query open, so Load more (and scrolling to the last row) reads the next 1,000 and Load all reads the rest, exactly where it stopped, and Stop keeps what was loaded; a header click sorts and a filter box narrows the loaded rows; Ctrl+C and the grid's menu copy the selected cells, or every row shown, as TSV, CSV or INSERT statements (`feature/query-results`)
 - [ ] SQL editor: transaction control — explicit transactions with Commit / Rollback, a pending-transaction indicator, isolation level, and the auto-commit toggle (with the "Production" confirmation from the design system)
 - [ ] SQL editor: connection picker (move a tab to another database), tabs and unsaved drafts restored on restart, query history
 - [ ] SQL editor: syntax check as you type (Firebird prepares the statement; errors as squiggles), SQL formatter, editor font size and zoom in Preferences

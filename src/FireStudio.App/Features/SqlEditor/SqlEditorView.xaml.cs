@@ -1,6 +1,8 @@
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Threading;
 using FireStudio.App.Features.TableData;
 using ICSharpCode.AvalonEdit.Document;
@@ -24,6 +26,7 @@ public partial class SqlEditorView : UserControl
         Editor.TextArea.Caret.PositionChanged += (_, _) => PushCaret();
         Editor.TextArea.SelectionChanged += (_, _) => PushCaret();
         Loaded += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Input, () => Editor.TextArea.Focus());
+        Grid.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnGridScrolled));
     }
 
     private void Attach(SqlEditorViewModel? viewModel)
@@ -102,6 +105,10 @@ public partial class SqlEditorView : UserControl
         {
             BuildColumns();
         }
+        else if (e.PropertyName is nameof(SqlEditorViewModel.SortColumn) or nameof(SqlEditorViewModel.SortDirection))
+        {
+            ShowSort();
+        }
     }
 
     // Puts the caret where Firebird says the statement went wrong, and underlines the token there.
@@ -126,5 +133,88 @@ public partial class SqlEditorView : UserControl
         var columns = _viewModel.ResultColumns;
         for (var i = 0; i < columns.Count; i++)
             Grid.Columns.Add(new ValueColumn(i, columns[i].Kind, editable: false, stagedRows: false) { Header = ColumnHeader.Create(columns[i], isPrimaryKey: false) });
+        ShowSort();
+    }
+
+    // ---- Sorting ----
+
+    // The view model sorts (keeping the order as more rows load); the grid only shows the arrow.
+    // Grid.Columns keeps the result's order even when columns are dragged, so a column's index there
+    // is its index in the result.
+    private void OnSorting(object sender, DataGridSortingEventArgs e)
+    {
+        e.Handled = true;
+        _viewModel?.SortBy(Grid.Columns.IndexOf(e.Column));
+    }
+
+    private void ShowSort()
+    {
+        for (var i = 0; i < Grid.Columns.Count; i++)
+            Grid.Columns[i].SortDirection = _viewModel?.SortColumn == i ? _viewModel.SortDirection : null;
+    }
+
+    // ---- Loading more on scroll ----
+
+    // Scrolling down to the last row loads the next rows, as Load more does.
+    private void OnGridScrolled(object sender, ScrollChangedEventArgs e)
+    {
+        if (e.VerticalChange <= 0 || e.OriginalSource is not ScrollViewer scroller || scroller.TemplatedParent != Grid)
+            return;
+        if (scroller.VerticalOffset + scroller.ViewportHeight >= scroller.ExtentHeight - 1
+            && _viewModel?.LoadMoreCommand.CanExecute(null) == true)
+        {
+            _viewModel.LoadMoreCommand.Execute(null);
+        }
+    }
+
+    // ---- Copying ----
+
+    // The selected cells as text: their rows in the order shown and their columns in the order
+    // shown. With nothing selected, every row shown.
+    public string SelectionText(ResultCopyFormat format)
+    {
+        if (_viewModel is not { } viewModel)
+            return string.Empty;
+
+        var shown = Grid.Columns.OrderBy(column => column.DisplayIndex);
+        if (Grid.SelectedCells.Count == 0)
+            return viewModel.CopyText(format, viewModel.ResultRows, [.. shown.Select(Grid.Columns.IndexOf)]);
+
+        var place = new Dictionary<object, int>(ReferenceEqualityComparer.Instance);
+        for (var i = 0; i < viewModel.ResultRows.Count; i++)
+            place[viewModel.ResultRows[i]] = i;
+
+        var rows = Grid.SelectedCells.Select(cell => cell.Item).OfType<object?[]>()
+            .Distinct(ReferenceEqualityComparer.Instance).Cast<object?[]>()
+            .OrderBy(row => place.GetValueOrDefault(row, int.MaxValue));
+        var selected = Grid.SelectedCells.Select(cell => cell.Column).ToHashSet();
+        return viewModel.CopyText(format, rows, [.. shown.Where(selected.Contains).Select(Grid.Columns.IndexOf)]);
+    }
+
+    private void OnCopy(object sender, ExecutedRoutedEventArgs e)
+    {
+        e.Handled = true;
+        Copy(ResultCopyFormat.Tsv);
+    }
+
+    private void OnCopyTsv(object sender, RoutedEventArgs e) => Copy(ResultCopyFormat.Tsv);
+
+    private void OnCopyCsv(object sender, RoutedEventArgs e) => Copy(ResultCopyFormat.Csv);
+
+    private void OnCopyInserts(object sender, RoutedEventArgs e) => Copy(ResultCopyFormat.Inserts);
+
+    private void Copy(ResultCopyFormat format)
+    {
+        if (_viewModel is null || _viewModel.ResultColumns.Count == 0)
+            return;
+        try
+        {
+            Clipboard.SetText(SelectionText(format));
+        }
+        catch (ExternalException ex)
+        {
+            // Another program has the clipboard open.
+            _viewModel.ShowError(ex.Message);
+        }
     }
 }

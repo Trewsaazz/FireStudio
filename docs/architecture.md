@@ -74,6 +74,15 @@ Key rules:
   such a statement the core drops a cancel that landed too late (disable + enable), so it never
   fails the next statement. `execute()` also takes a per-call stop flag (`stop`): set it, then call
   `cancel()`, and a stop that comes just before the statement starts is not lost.
+- **Open queries.** `Connection::open_query()` runs a statement like `execute()` but, for a SELECT
+  with more than `max_rows` rows, keeps its cursor and its own read-committed transaction open in a
+  `QueryCursor`: `fetch()` reads the next batch exactly where the last one stopped, and the query
+  commits once every row is read or on `close()`. `execute()` is `open_query()` plus `close()`.
+  Fetches take the connection's mutex like any call and are cancelled the same way. A fetch checks
+  its stop flag between rows (Firebird's cancel does not stop a cursor read row by row) and then
+  returns the rows read so far with the query still open; a fetch that Firebird itself interrupted,
+  or that failed, ends the query (rolled back). Closing the connection ends its open
+  queries first; a `QueryCursor` may outlive its connection and then reports that it is closed.
 - **Errors are for users.** `Error::what()` is a readable UTF-8 message (usually Firebird's own
   status text), shown to the user as is. `ErrorKind` is `Connection`, `Database`,
   `InvalidArgument`, `Cancelled` or `Internal`.
@@ -186,12 +195,23 @@ ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDat
   Cancelling the token given to `ExecuteAsync` stops the statement in Firebird
   (`DatabaseConnection.Cancel`) and ends the task with `OperationCanceledException`.
   `OpenAnotherAsync` opens a second connection to the same database with the same settings.
+  `OpenQueryAsync` returns an `IQueryCursor` (bridge `QueryCursor`) for reading a large result in
+  batches.
 - **`EditorConnection`** (`ActiveConnection.Editor`) is the SQL editors' own connection to a
   database, opened on their first Run and closed on disconnect. Every editor tab on the database
   shares it, one statement at a time. Because it is separate, Stop cancels only editor statements,
   and a long query does not hold up the explorer or the data grids. Disposing it (on disconnect)
   cancels a running statement and returns at once; the session closes once that statement has
   ended (`Closed`), and on exit `ConnectionManager.Dispose` waits for that before the core shuts down.
+  Its `OpenQueryAsync` hands out cursors whose fetches take the same turns and cancel the same
+  way; disposing one closes it in the background once the connection is free (`WhenCursorsClosed`).
+  The SQL editor keeps the shown result's query open while it has more rows (Load more / Load all)
+  until the next Run, the tab closes, the database disconnects or every row is read. Meanwhile its
+  read-committed transaction holds back garbage collection, and the tables it reads stay in use: a
+  DROP or ALTER of them, from anywhere, fails until it closes. So in a script only the last
+  statement's result stays open (each is closed before the next statement runs), and a
+  SELECT ... WITH LOCK never stays open (its row locks would stay held). Sorting, filtering and copying work on
+  the rows loaded (`ResultComparer`, `ResultExport`).
 - **`ConnectionManager`** owns every open session (several databases can be open at once) and
   raises `Added`/`Removed`. Each is an `ActiveConnection` with a unique `Id`, used for example in
   document content ids.

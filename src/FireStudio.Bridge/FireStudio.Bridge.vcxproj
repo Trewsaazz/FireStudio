@@ -52,18 +52,22 @@
     <ClInclude Include="DatabaseConnection.h" />
     <ClInclude Include="DatabaseTransaction.h" />
     <ClInclude Include="Interop.h" />
+    <ClInclude Include="QueryCursor.h" />
     <ClInclude Include="QueryResultConversion.h" />
     <ClInclude Include="QueryResultData.h" />
     <ClInclude Include="SchemaConversion.h" />
     <ClInclude Include="SchemaDefinitions.h" />
+    <ClInclude Include="StopRelay.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="CoreInfo.cpp" />
     <ClCompile Include="CoreRuntime.cpp" />
     <ClCompile Include="DatabaseConnection.cpp" />
     <ClCompile Include="DatabaseTransaction.cpp" />
+    <ClCompile Include="QueryCursor.cpp" />
     <ClCompile Include="QueryResultConversion.cpp" />
     <ClCompile Include="SchemaConversion.cpp" />
+    <ClCompile Include="StopRelay.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\FireStudio.Core\FireStudio.Core.vcxproj">

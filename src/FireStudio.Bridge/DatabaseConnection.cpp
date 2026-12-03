@@ -2,8 +2,10 @@
 #include "CoreErrors.h"
 #include "DatabaseTransaction.h"
 #include "Interop.h"
+#include "QueryCursor.h"
 #include "QueryResultConversion.h"
 #include "SchemaConversion.h"
+#include "StopRelay.h"
 
 #include <firestudio/core/connection.h>
 #include <firestudio/core/dependencies.h>
@@ -12,7 +14,6 @@
 #include <firestudio/core/query.h>
 #include <firestudio/core/schema.h>
 
-#include <atomic>
 
 namespace {
 
@@ -260,54 +261,6 @@ void DatabaseConnection::Cancel()
         connection->cancel();
 }
 
-// std::atomic cannot be used from managed code, so the stop flag is handled natively.
-#pragma managed(push, off)
-namespace {
-
-std::atomic<bool>* new_stop_flag() { return new std::atomic<bool>(false); }
-
-void delete_stop_flag(std::atomic<bool>* stop) { delete stop; }
-
-void raise_stop(std::atomic<bool>* stop, firestudio::core::Connection* connection)
-{
-    stop->store(true);
-    connection->cancel();
-}
-
-} // namespace
-#pragma managed(pop)
-
-namespace {
-
-// One Execute call's stop flag, set from the cancellation token's callback.
-ref class StopRelay sealed
-{
-public:
-    explicit StopRelay(firestudio::core::Connection* connection)
-        : _stop(new_stop_flag())
-        , _connection(connection)
-    {
-    }
-
-    ~StopRelay() { this->!StopRelay(); }
-
-    !StopRelay()
-    {
-        delete_stop_flag(_stop);
-        _stop = nullptr;
-    }
-
-    const std::atomic<bool>* Flag() { return _stop; }
-
-    void Fire() { raise_stop(_stop, _connection); }
-
-private:
-    std::atomic<bool>* _stop;
-    firestudio::core::Connection* _connection;
-};
-
-} // namespace
-
 QueryResultData^ DatabaseConnection::Execute(
     System::String^ sql, System::Collections::Generic::IList<System::Object^>^ parameters, int maxRows)
 {
@@ -335,7 +288,7 @@ QueryResultData^ DatabaseConnection::Execute(System::String^ sql,
 
     // Disposing the registration below waits for a running callback, so the flag is only freed
     // once nothing can set it.
-    auto relay = gcnew StopRelay(_connection);
+    auto relay = gcnew StopRelay(gcnew System::Action(this, &DatabaseConnection::Cancel));
     System::Threading::CancellationTokenRegistration registration;
     if (cancellationToken.CanBeCanceled)
         registration = cancellationToken.Register(gcnew System::Action(relay, &StopRelay::Fire));
@@ -353,6 +306,49 @@ QueryResultData^ DatabaseConnection::Execute(System::String^ sql,
     finally
     {
         // Waits for a callback that is running. (delete on the IDisposable is C++/CLI for Dispose.)
+        delete static_cast<System::IDisposable^>(registration);
+        delete relay;
+    }
+}
+
+QueryCursor^ DatabaseConnection::OpenQuery(System::String^ sql,
+    System::Collections::Generic::IList<System::Object^>^ parameters, int maxRows,
+    System::Threading::CancellationToken cancellationToken)
+{
+    if (_connection == nullptr)
+        throw gcnew System::ObjectDisposedException("DatabaseConnection");
+    if (sql == nullptr)
+        throw gcnew System::ArgumentNullException("sql");
+    if (maxRows < 0)
+        throw gcnew System::ArgumentOutOfRangeException("maxRows");
+
+    const auto native = ToNativeParameters(parameters);
+
+    firestudio::core::QueryOptions options;
+    if (maxRows > 0)
+        options.max_rows = static_cast<std::size_t>(maxRows);
+
+    const auto text = Interop::ToNative(sql);
+
+    auto relay = gcnew StopRelay(gcnew System::Action(this, &DatabaseConnection::Cancel));
+    System::Threading::CancellationTokenRegistration registration;
+    if (cancellationToken.CanBeCanceled)
+        registration = cancellationToken.Register(gcnew System::Action(relay, &StopRelay::Fire));
+    try
+    {
+        firestudio::core::QueryCursor* cursor = nullptr;
+        try
+        {
+            cursor = _connection->open_query(text, native, options, relay->Flag()).release();
+        }
+        catch (const std::exception& e)
+        {
+            throw ToManagedException(e);
+        }
+        return gcnew QueryCursor(cursor, this);
+    }
+    finally
+    {
         delete static_cast<System::IDisposable^>(registration);
         delete relay;
     }

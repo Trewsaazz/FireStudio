@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -62,7 +63,7 @@ public sealed class SqlEditorViewTests
                 Rows =
                 [
                     [1L, "Ana Torres", 3L, 1240.50m],
-                    [2L, "Bruno Díaz", 1L, 99.90m],
+                    [2L, "Bruno DÃ­az", 1L, 99.90m],
                     [3L, null, 7L, 18320.00m],
                 ],
             },
@@ -145,5 +146,68 @@ public sealed class SqlEditorViewTests
         var ctrlBreak = view.InputBindings.OfType<KeyBinding>()
             .Single(b => b.Key == Key.Cancel && b.Modifiers == ModifierKeys.Control);
         Assert.Same(editor.StopCommand, ctrlBreak.Command);
+    });
+
+    [Fact]
+    public void Results_LoadMoreShowsWhileRowsRemain_SortShowsItsArrow_AndCopyTakesTheSelection() => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        var connections = new ConnectionManager(NullLogger<ConnectionManager>.Instance);
+        var session = new FakeSession
+        {
+            Query = (_, _) => new QueryResultData
+            {
+                Columns =
+                [
+                    new ResultColumn { Name = "ID", TypeName = "INTEGER", Kind = ResultColumnKind.Integer },
+                    new ResultColumn { Name = "NAME", TypeName = "VARCHAR(40)", Kind = ResultColumnKind.Text },
+                ],
+                Rows = [[1L, "Ann"], [2L, "Cy"], [3L, "Bea"]],
+                Truncated = true,
+            },
+            MoreRows = _ => [[4L, "Dee"]],
+        };
+        var editor = new SqlEditorViewModel(connections, connections.Add(new FakeSession { Another = session }), "employee.fdb", 1, new FakeDialogService());
+        var view = new SqlEditorView { DataContext = editor, Width = 800, Height = 600 };
+        var border = new Border { Child = view };
+        ControlGalleryTests.ApplyTheme(border.Resources, AppTheme.Linen);
+        void Flush()
+        {
+            view.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
+            border.Measure(new Size(view.Width, view.Height));
+            border.Arrange(new Rect(border.DesiredSize));
+        }
+
+        editor.Text = "select id, name from t";
+        editor.RunCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+        Flush();
+
+        var loadMore = (Button)view.FindName("LoadMoreButton");
+        var loadAll = (Button)view.FindName("LoadAllButton");
+        Assert.Equal(Visibility.Visible, loadMore.Visibility);
+        Assert.Equal(Visibility.Visible, loadAll.Visibility);
+        Assert.NotNull(view.FindName("FilterBox"));
+
+        // A header click sorts in the view model; the arrow follows it.
+        var grid = (DataGrid)view.FindName("Grid");
+        Assert.True(grid.CanUserSortColumns);
+        editor.SortBy(1);
+        Flush();
+        Assert.Equal(ListSortDirection.Ascending, grid.Columns[1].SortDirection);
+        Assert.Null(grid.Columns[0].SortDirection);
+
+        // Copy takes the selected cells, in the order shown; with nothing selected, every row shown.
+        grid.SelectedCells.Add(new DataGridCellInfo(editor.ResultRows[1], grid.Columns[1]));
+        grid.SelectedCells.Add(new DataGridCellInfo(editor.ResultRows[0], grid.Columns[1]));
+        Assert.Equal("NAME\r\nAnn\r\nBea\r\n", view.SelectionText(ResultCopyFormat.Tsv));
+        grid.UnselectAllCells();
+        Assert.Equal("ID,NAME\r\n1,Ann\r\n3,Bea\r\n2,Cy\r\n", view.SelectionText(ResultCopyFormat.Csv));
+        Assert.Contains(grid.CommandBindings.OfType<CommandBinding>(), binding => binding.Command == ApplicationCommands.Copy);
+        Assert.Equal(3, grid.ContextMenu.Items.Count);
+
+        editor.LoadMoreCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+        Flush();
+        Assert.Equal(Visibility.Collapsed, loadMore.Visibility);
+        Assert.Empty(errors.Messages);
     });
 }

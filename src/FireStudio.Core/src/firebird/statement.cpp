@@ -450,73 +450,154 @@ std::vector<Column> describe(ThrowStatusWrapper* status, IMessageMetadata* origi
 
 // Prepares, runs and reads one statement against an already-started transaction. Does not commit
 // or roll back. Lets FbException propagate; callers convert it to Error.
+} // namespace
+
+struct OpenStatement::Impl
+{
+    Firebird::IAttachment* attachment = nullptr;
+    Firebird::ITransaction* transaction = nullptr;
+    QueryOptions options;
+
+    Ref<Firebird::IStatement> statement;
+    Ref<Firebird::IResultSet> cursor;
+    Ref<IMessageMetadata> reading;
+    std::vector<unsigned char> message;
+    std::vector<bool> exact_as_text; // INT128 and DECFLOAT: read as text, but exact numbers.
+    QueryResult result;
+
+    // The row read past the last batch, to tell whether there are more; the next batch starts with it.
+    std::optional<std::vector<Value>> pending;
+
+    std::vector<Value> read_row(ThrowStatusWrapper* status)
+    {
+        const Reader reader{status, attachment, transaction, reading.get(), options};
+        // One entry per column (result.columns may have been moved out by the caller).
+        std::vector<Value> row;
+        row.reserve(exact_as_text.size());
+        for (unsigned i = 0; i < exact_as_text.size(); ++i)
+            row.push_back(reader.read(message.data(), i, exact_as_text[i]));
+        return row;
+    }
+
+    // The next row from the cursor, or nothing once it has ended.
+    std::optional<std::vector<Value>> next(ThrowStatusWrapper* status)
+    {
+        if (!cursor.get() || cursor->fetchNext(status, message.data()) != Firebird::IStatus::RESULT_OK)
+            return std::nullopt;
+        return read_row(status);
+    }
+};
+
+OpenStatement::OpenStatement(ThrowStatusWrapper* status, Firebird::IAttachment* attachment,
+    Firebird::ITransaction* transaction, std::string_view sql, const Parameters& parameters, const QueryOptions& options)
+    : impl_(std::make_unique<Impl>())
+{
+    auto& impl = *impl_;
+    impl.attachment = attachment;
+    impl.transaction = transaction;
+    impl.options = options;
+
+    impl.statement.reset(attachment->prepare(status, transaction, static_cast<unsigned>(sql.size()), sql.data(),
+        SQL_DIALECT_V6, Firebird::IStatement::PREPARE_PREFETCH_METADATA));
+
+    auto input = build_input(status, attachment, transaction, impl.statement.get(), parameters);
+    Ref original(impl.statement->getOutputMetadata(status));
+    impl.result.columns = describe(status, original.get());
+
+    impl.reading.reset(reading_metadata(status, original.get()));
+    impl.message.resize(impl.reading->getMessageLength(status));
+
+    for (unsigned i = 0; i < impl.result.columns.size(); ++i)
+    {
+        const auto type = original->getType(status, i);
+        impl.exact_as_text.push_back(type == SQL_INT128 || type == SQL_DEC16 || type == SQL_DEC34);
+    }
+
+    const unsigned type = impl.statement->getType(status);
+    if (type == isc_info_sql_stmt_select || type == isc_info_sql_stmt_select_for_upd)
+    {
+        impl.cursor.reset(impl.statement->openCursor(status, transaction, input.metadata.get(),
+            input.buffer.empty() ? nullptr : input.buffer.data(), impl.reading.get(), 0));
+        return;
+    }
+
+    // DDL, DML, or EXECUTE PROCEDURE (which returns at most one row).
+    impl.statement->execute(status, transaction, input.metadata.get(),
+        input.buffer.empty() ? nullptr : input.buffer.data(), impl.reading.get(),
+        impl.message.empty() ? nullptr : impl.message.data());
+    if (!impl.result.columns.empty())
+        impl.result.rows.push_back(impl.read_row(status));
+
+    // Firebird reports MERGE and UPDATE OR INSERT as one of these three too.
+    if (type == isc_info_sql_stmt_insert || type == isc_info_sql_stmt_update || type == isc_info_sql_stmt_delete)
+        impl.result.rows_affected = static_cast<std::int64_t>(impl.statement->getAffectedRecords(status));
+}
+
+OpenStatement::~OpenStatement() = default;
+
+QueryResult& OpenStatement::result() noexcept
+{
+    return impl_->result;
+}
+
+std::vector<std::vector<Value>> OpenStatement::read(ThrowStatusWrapper* status, std::optional<std::size_t> count,
+    const std::atomic<bool>* stop)
+{
+    auto& impl = *impl_;
+    std::vector<std::vector<Value>> rows;
+
+    while (!count || rows.size() < *count)
+    {
+        if (stop && stop->load(std::memory_order_relaxed))
+            return rows;
+
+        auto row = impl.pending ? std::exchange(impl.pending, std::nullopt) : impl.next(status);
+        if (!row)
+        {
+            close(status);
+            return rows;
+        }
+        rows.push_back(std::move(*row));
+    }
+
+    // Read one more to know whether the cursor has ended; it starts the next batch.
+    impl.pending = impl.next(status);
+    if (!impl.pending)
+        close(status);
+    return rows;
+}
+
+bool OpenStatement::exhausted() const noexcept
+{
+    return !impl_->cursor.get() && !impl_->pending;
+}
+
+void OpenStatement::close(ThrowStatusWrapper* status)
+{
+    auto& impl = *impl_;
+    if (impl.cursor.get())
+    {
+        impl.cursor->close(status); // Releases the interface on success.
+        impl.cursor.release();
+    }
+    if (impl.statement.get())
+    {
+        impl.statement->free(status); // Releases the interface on success.
+        impl.statement.release();
+    }
+}
+
+namespace {
+
 QueryResult execute_prepared(ThrowStatusWrapper* status, Firebird::IAttachment* attachment,
     Firebird::ITransaction* transaction, std::string_view sql, const Parameters& parameters, const QueryOptions& options)
 {
-    Ref statement(attachment->prepare(status, transaction, static_cast<unsigned>(sql.size()), sql.data(),
-        SQL_DIALECT_V6, Firebird::IStatement::PREPARE_PREFETCH_METADATA));
-
-    auto input = build_input(status, attachment, transaction, statement.get(), parameters);
-    Ref original(statement->getOutputMetadata(status));
-
-    QueryResult result;
-    result.columns = describe(status, original.get());
-
-    Ref reading(reading_metadata(status, original.get()));
-    std::vector<unsigned char> message(reading->getMessageLength(status));
-
-    // INT128 and DECFLOAT arrive as text (see reading_metadata) but are exact numbers.
-    std::vector<bool> exact_as_text;
-    for (unsigned i = 0; i < result.columns.size(); ++i)
-    {
-        const auto type = original->getType(status, i);
-        exact_as_text.push_back(type == SQL_INT128 || type == SQL_DEC16 || type == SQL_DEC34);
-    }
-
-    const Reader reader{status, attachment, transaction, reading.get(), options};
-    const auto read_row = [&] {
-        std::vector<Value> row;
-        row.reserve(result.columns.size());
-        for (unsigned i = 0; i < result.columns.size(); ++i)
-            row.push_back(reader.read(message.data(), i, exact_as_text[i]));
-        return row;
-    };
-
-    const unsigned type = statement->getType(status);
-    if (type == isc_info_sql_stmt_select || type == isc_info_sql_stmt_select_for_upd)
-    {
-        Ref cursor(statement->openCursor(status, transaction, input.metadata.get(),
-            input.buffer.empty() ? nullptr : input.buffer.data(), reading.get(), 0));
-
-        while (cursor->fetchNext(status, message.data()) == Firebird::IStatus::RESULT_OK)
-        {
-            if (options.max_rows && result.rows.size() >= *options.max_rows)
-            {
-                result.truncated = true;
-                break;
-            }
-            result.rows.push_back(read_row());
-        }
-
-        cursor->close(status); // Releases the interface on success.
-        cursor.release();
-    }
-    else
-    {
-        // DDL, DML, or EXECUTE PROCEDURE (which returns at most one row).
-        statement->execute(status, transaction, input.metadata.get(),
-            input.buffer.empty() ? nullptr : input.buffer.data(), reading.get(),
-            message.empty() ? nullptr : message.data());
-        if (!result.columns.empty())
-            result.rows.push_back(read_row());
-
-        // Firebird reports MERGE and UPDATE OR INSERT as one of these three too.
-        if (type == isc_info_sql_stmt_insert || type == isc_info_sql_stmt_update || type == isc_info_sql_stmt_delete)
-            result.rows_affected = static_cast<std::int64_t>(statement->getAffectedRecords(status));
-    }
-
-    statement->free(status); // Releases the interface on success.
-    statement.release();
+    OpenStatement open(status, attachment, transaction, sql, parameters, options);
+    auto rows = open.read(status, options.max_rows);
+    auto result = std::move(open.result());
+    result.rows.insert(result.rows.end(), std::make_move_iterator(rows.begin()), std::make_move_iterator(rows.end()));
+    result.truncated = !open.exhausted();
+    open.close(status);
     return result;
 }
 

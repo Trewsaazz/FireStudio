@@ -1054,6 +1054,45 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="SqlEditor_OneRow" xml:space="preserve">
     <value>1 row</value>
   </data>
+  <data name="SqlEditor_RowsLoadedMore" xml:space="preserve">
+    <value>{0:N0} rows loaded, more available</value>
+  </data>
+  <data name="SqlEditor_LoadStopped" xml:space="preserve">
+    <value>Stopped at {0:N0} rows</value>
+  </data>
+  <data name="SqlEditor_LoadMore" xml:space="preserve">
+    <value>Load more</value>
+  </data>
+  <data name="SqlEditor_LoadMoreTip" xml:space="preserve">
+    <value>Load the next 1,000 rows</value>
+  </data>
+  <data name="SqlEditor_LoadAll" xml:space="preserve">
+    <value>Load all</value>
+  </data>
+  <data name="SqlEditor_LoadAllTip" xml:space="preserve">
+    <value>Load every remaining row (Ctrl+Break stops)</value>
+  </data>
+  <data name="SqlEditor_FilterPlaceholder" xml:space="preserve">
+    <value>Filter rows</value>
+  </data>
+  <data name="SqlEditor_FilterTip" xml:space="preserve">
+    <value>Shows the rows with a value containing this text. Only rows already loaded are searched.</value>
+  </data>
+  <data name="SqlEditor_FilterCount" xml:space="preserve">
+    <value>{0:N0} of {1:N0} rows</value>
+  </data>
+  <data name="SqlEditor_FilterCountLoaded" xml:space="preserve">
+    <value>{0:N0} of {1:N0} loaded rows</value>
+  </data>
+  <data name="SqlEditor_Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="SqlEditor_CopyCsv" xml:space="preserve">
+    <value>Copy as CSV</value>
+  </data>
+  <data name="SqlEditor_CopyInserts" xml:space="preserve">
+    <value>Copy as INSERT statements</value>
+  </data>
   <data name="SqlEditor_Rows" xml:space="preserve">
     <value>{0:N0} rows</value>
   </data>

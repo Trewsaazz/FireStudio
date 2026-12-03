@@ -6,9 +6,12 @@
 #include "firebird/client.h"
 #include "firebird/statement.h"
 
+#include <algorithm>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
+#include <vector>
 
 namespace firestudio::core {
 
@@ -121,6 +124,106 @@ struct Connection::Impl
     std::mutex cancel_mutex;
     bool running = false;
     bool cancel_raised = false; // cancel() raised a cancel during the statement now running.
+
+    // Queries with a cursor still open (guarded by `mutex`); close() ends them before detaching.
+    std::vector<QueryCursor::Impl*> cursors;
+
+    // Runs `work` (which talks to Firebird) as the part cancel() can stop. Call with `mutex` held.
+    // A `stop` flag already set when it starts throws Error(Cancelled) without running it.
+    template <typename Work>
+    auto cancellable(const std::atomic<bool>* stop, Work&& work) -> decltype(work());
+
+    // Ends a running window; see cancellable.
+    struct NotRunning
+    {
+        Impl& impl;
+        ~NotRunning();
+    };
+};
+
+template <typename Work>
+auto Connection::Impl::cancellable(const std::atomic<bool>* stop, Work&& work) -> decltype(work())
+{
+    {
+        // Checked under cancel_mutex where `running` is set: a caller that sets its flag and then
+        // calls cancel() either finds the statement running (and raises) or is seen here.
+        std::lock_guard cancel_lock(cancel_mutex);
+        if (stop && stop->load())
+            throw Error(ErrorKind::Cancelled, "operation was cancelled");
+        running = true;
+        cancel_raised = false;
+    }
+    NotRunning not_running{*this};
+    return work();
+}
+
+Connection::Impl::NotRunning::~NotRunning()
+{
+    std::lock_guard cancel_lock(impl.cancel_mutex);
+    impl.running = false;
+
+    // A cancel that reaches Firebird after the statement's last check stays on the attachment
+    // and would fail the next call as it starts. Disabling and enabling cancel drops it.
+    if (impl.cancel_raised)
+    {
+        try
+        {
+            Status status;
+            impl.attachment->cancelOperation(status.get(), fb_cancel_disable);
+            impl.attachment->cancelOperation(status.get(), fb_cancel_enable);
+        }
+        catch (...)
+        {
+            log(LogLevel::Warning, "Connection", "Could not clear a cancel after the statement ended");
+        }
+    }
+}
+
+// An open query: its transaction and statement, and the connection it runs on (null once that
+// connection has closed it).
+struct QueryCursor::Impl
+{
+    Connection::Impl* connection = nullptr;
+    QueryResult first;
+    bool connection_closed = false;
+
+    // Declared in this order so the statement is released before its transaction ends.
+    std::unique_ptr<firebird::Transaction> transaction;
+    std::unique_ptr<firebird::OpenStatement> statement;
+
+    bool open() const noexcept { return statement != nullptr; }
+
+    // Ends the query after a failure: releasing the transaction without commit rolls it back.
+    void abandon() noexcept
+    {
+        statement.reset();
+        transaction.reset();
+    }
+
+    // Closes the cursor and commits. Call with the connection's mutex held.
+    void finish(Firebird::ThrowStatusWrapper* status)
+    {
+        statement->close(status);
+        statement.reset();
+        transaction->commit(status);
+        transaction.reset();
+    }
+
+    // Commits once every row has been read. Call with the connection's mutex held.
+    void finish_if_exhausted(Firebird::ThrowStatusWrapper* status)
+    {
+        if (statement->exhausted())
+            finish(status);
+    }
+
+    // Forgets this query in its connection's list. Call with the connection's mutex held.
+    void unregister() noexcept
+    {
+        if (!connection)
+            return;
+        auto& list = connection->cursors;
+        list.erase(std::remove(list.begin(), list.end(), this), list.end());
+    }
 };
 
 Connection::Connection(std::unique_ptr<Impl> impl)
@@ -242,57 +345,155 @@ DatabaseInfo Connection::info()
 QueryResult Connection::execute(std::string_view sql, const Parameters& parameters, const QueryOptions& options,
     const std::atomic<bool>* stop)
 {
+    auto cursor = open_query(sql, parameters, options, stop);
+    cursor->close();
+    return cursor->first();
+}
+
+std::unique_ptr<QueryCursor> Connection::open_query(std::string_view sql, const Parameters& parameters,
+    const QueryOptions& options, const std::atomic<bool>* stop)
+{
     std::lock_guard lock(impl_->mutex);
     if (!impl_->attachment)
         throw Error(ErrorKind::InvalidArgument, "The connection is closed.");
 
-    {
-        // Checked under cancel_mutex where `running` is set: a caller that sets its flag and then
-        // calls cancel() either finds the statement running (and raises) or is seen here.
-        std::lock_guard cancel_lock(impl_->cancel_mutex);
-        if (stop && stop->load())
-            throw Error(ErrorKind::Cancelled, "operation was cancelled");
-        impl_->running = true;
-        impl_->cancel_raised = false;
-    }
+    auto query = std::make_unique<QueryCursor::Impl>();
+    query->connection = impl_.get();
 
     // Only the statement and its own transaction can be cancelled. Once that has committed, a
     // cancel must not make it look as if it had not run.
-    auto result = run_cancellable(sql, parameters, options);
-    firebird::refine_declared_types(impl_->attachment, result);
-    return result;
+    impl_->cancellable(stop, [&] {
+        Status status;
+        try
+        {
+            query->transaction = std::make_unique<firebird::Transaction>(status.get(), impl_->attachment);
+            query->statement = std::make_unique<firebird::OpenStatement>(status.get(), impl_->attachment,
+                query->transaction->get(), sql, parameters, options);
+
+            auto rows = query->statement->read(status.get(), options.max_rows, stop);
+            query->first = std::move(query->statement->result());
+            query->first.rows.insert(query->first.rows.end(),
+                std::make_move_iterator(rows.begin()), std::make_move_iterator(rows.end()));
+            // Run's Stop ends the statement (unlike a later fetch's, which keeps what it read).
+            if (stop && stop->load())
+                throw Error(ErrorKind::Cancelled, "operation was cancelled");
+            query->first.truncated = !query->statement->exhausted();
+            query->finish_if_exhausted(status.get());
+        }
+        catch (const Firebird::FbException& e)
+        {
+            query->abandon();
+            firebird::throw_error(e, ErrorKind::Database, "Statement failed");
+        }
+        catch (...)
+        {
+            query->abandon();
+            throw;
+        }
+    });
+
+    firebird::refine_declared_types(impl_->attachment, query->first);
+
+    if (query->open())
+        impl_->cursors.push_back(query.get());
+    return std::unique_ptr<QueryCursor>(new QueryCursor(std::move(query)));
 }
 
-// The part of execute() that cancel() can stop: runs while `running` is set, and clears it again.
-QueryResult Connection::run_cancellable(std::string_view sql, const Parameters& parameters, const QueryOptions& options)
+QueryCursor::QueryCursor(std::unique_ptr<Impl> impl)
+    : impl_(std::move(impl))
 {
-    struct NotRunning
+}
+
+QueryCursor::~QueryCursor()
+{
+    try
     {
-        Impl& impl;
-        ~NotRunning()
-        {
-            std::lock_guard cancel_lock(impl.cancel_mutex);
-            impl.running = false;
+        close();
+    }
+    catch (const Error&)
+    {
+        // Already logged; a destructor must not throw. The transaction has been rolled back.
+    }
+}
 
-            // A cancel that reaches Firebird after the statement's last check stays on the attachment
-            // and would fail the next call as it starts. Disabling and enabling cancel drops it.
-            if (impl.cancel_raised)
+const QueryResult& QueryCursor::first() const noexcept
+{
+    return impl_->first;
+}
+
+bool QueryCursor::finished() const noexcept
+{
+    return !impl_->open();
+}
+
+std::vector<std::vector<Value>> QueryCursor::fetch(std::size_t count, const std::atomic<bool>* stop)
+{
+    auto& query = *impl_;
+    if (query.connection_closed)
+        throw Error(ErrorKind::InvalidArgument, "The connection is closed.");
+    if (!query.open())
+        return {};
+
+    auto& connection = *query.connection;
+    std::lock_guard lock(connection.mutex);
+    if (query.connection_closed)
+        throw Error(ErrorKind::InvalidArgument, "The connection is closed.");
+    if (!query.open())
+        return {};
+    // A stop flag already set throws before Firebird is touched: the query is still usable then.
+    auto touched = false;
+    try
+    {
+        return connection.cancellable(stop, [&] {
+            touched = true;
+            Status status;
+            try
             {
-                try
-                {
-                    Status status;
-                    impl.attachment->cancelOperation(status.get(), fb_cancel_disable);
-                    impl.attachment->cancelOperation(status.get(), fb_cancel_enable);
-                }
-                catch (...)
-                {
-                    log(LogLevel::Warning, "Connection", "Could not clear a cancel after the statement ended");
-                }
+                auto rows = query.statement->read(status.get(), count, stop);
+                query.finish_if_exhausted(status.get());
+                if (!query.open())
+                    query.unregister();
+                return rows;
             }
+            catch (const Firebird::FbException& e)
+            {
+                firebird::throw_error(e, ErrorKind::Database, "Could not read rows");
+            }
+        });
+    }
+    catch (...)
+    {
+        // A failed or interrupted read leaves the cursor unusable: end the query (rolled back).
+        if (touched)
+        {
+            query.abandon();
+            query.unregister();
         }
-    } not_running{*impl_};
+        throw;
+    }
+}
 
-    return firebird::run_statement(impl_->attachment, sql, parameters, options);
+void QueryCursor::close()
+{
+    auto& query = *impl_;
+    if (!query.open() || !query.connection)
+        return;
+
+    std::lock_guard lock(query.connection->mutex);
+    query.unregister();
+    Status status;
+    try
+    {
+        query.statement->close(status.get());
+        query.statement.reset();
+        query.transaction->commit(status.get());
+        query.transaction.reset();
+    }
+    catch (const Firebird::FbException& e)
+    {
+        query.abandon();
+        firebird::throw_error(e, ErrorKind::Database, "Could not close the query");
+    }
 }
 
 void Connection::cancel() noexcept
@@ -415,6 +616,26 @@ void Connection::close()
     std::lock_guard lock(impl_->mutex);
     if (!impl_->attachment)
         return;
+
+    // End open queries first: Firebird will not detach while their transactions are active.
+    for (auto* query : impl_->cursors)
+    {
+        Status status;
+        try
+        {
+            query->statement->close(status.get());
+            query->statement.reset();
+            query->transaction->commit(status.get());
+            query->transaction.reset();
+        }
+        catch (const Firebird::FbException&)
+        {
+            query->abandon();
+        }
+        query->connection = nullptr;
+        query->connection_closed = true;
+    }
+    impl_->cursors.clear();
 
     auto* attachment = impl_->attachment;
     impl_->attachment = nullptr;
