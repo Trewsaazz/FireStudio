@@ -37,8 +37,6 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     private readonly ConnectionManager _connections;
     private readonly IDialogService _dialogs;
-    private readonly ConnectionSettings _target;
-    private readonly Guid? _savedConnectionId;
     private string _savedText = string.Empty;
     private CancellationTokenSource? _stop;
     private bool _writeBom;
@@ -60,15 +58,20 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     private bool _autoCommit = true;
 
     public SqlEditorViewModel(ConnectionManager connections, ActiveConnection connection, string databaseName, int number, IDialogService dialogs)
+        : this(connections, SqlEditorTarget.Of(connection, databaseName), number, dialogs)
+    {
+        Connection = connection;
+    }
+
+    // A tab for a database that may not be connected: it attaches when it is.
+    public SqlEditorViewModel(ConnectionManager connections, SqlEditorTarget target, int number, IDialogService dialogs)
         : base(ContentIdFor(number), string.Empty)
     {
         _connections = connections;
         _dialogs = dialogs;
-        _target = connection.Session.Settings;
-        _savedConnectionId = connection.SavedConnectionId;
-        Connection = connection;
-        DatabaseName = databaseName;
+        Target = target;
         Number = number;
+        Connection = connections.Connections.FirstOrDefault(target.Matches);
         connections.Added += OnConnectionAdded;
         connections.Removed += OnConnectionRemoved;
         UpdateTitle();
@@ -78,7 +81,12 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     public int Number { get; }
 
-    public string DatabaseName { get; }
+    // The database the tab runs on (or will, once it is connected).
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DatabaseName))]
+    public partial SqlEditorTarget Target { get; private set; }
+
+    public string DatabaseName => Target.DatabaseName;
 
     // The open session statements run on; null while its database is disconnected.
     [ObservableProperty]
@@ -164,6 +172,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         OnPropertyChanged(nameof(TransactionStatus));
         CommitCommand.NotifyCanExecuteChanged();
         RollbackCommand.NotifyCanExecuteChanged();
+        MoveChanged();
     }
 
     private bool CanEndTransaction() => IsInTransaction && !IsRunning;
@@ -304,6 +313,8 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(StopCommand), nameof(LoadMoreCommand), nameof(LoadAllCommand),
         nameof(CommitCommand), nameof(RollbackCommand))]
     public partial bool IsRunning { get; private set; }
+
+    partial void OnIsRunningChanged(bool value) => MoveChanged();
 
     // The columns and rows of the last statement that returned rows; empty for none.
     [ObservableProperty]
@@ -819,9 +830,54 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     // ---- Following the database ----
 
+    // Set by the shell: the databases the tab's picker offers (the explorer's).
+    public Func<IReadOnlyList<SqlDatabaseChoice>>? DatabaseChoices { get; set; }
+
+    // The picker's list, read again each time it opens (RefreshDatabaseChoices).
+    public IReadOnlyList<SqlDatabaseChoice> DatabaseChoiceList => DatabaseChoices?.Invoke() ?? [];
+
+    public void RefreshDatabaseChoices() => OnPropertyChanged(nameof(DatabaseChoiceList));
+
+    // Moving would lose nothing: no statement is running and no transaction is open.
+    public bool CanMove => !IsRunning && !IsInTransaction;
+
+    public string MoveTip =>
+        IsInTransaction ? Strings.SqlEditor_MoveBlockedByTransaction
+        : IsRunning ? Strings.SqlEditor_MoveBlockedByRun
+        : Strings.SqlEditor_MoveTip;
+
+    private void MoveChanged()
+    {
+        OnPropertyChanged(nameof(CanMove));
+        OnPropertyChanged(nameof(MoveTip));
+        MoveToCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool CanMoveTo(SqlDatabaseChoice? choice) => CanMove;
+
+    // Runs the tab on another database, connecting it first if needed.
+    [RelayCommand(CanExecute = nameof(CanMoveTo))]
+    private async Task MoveToAsync(SqlDatabaseChoice? choice)
+    {
+        if (choice is null || choice.IsCurrent || !CanMove)
+            return;
+        if (await choice.ConnectAsync() is not { } connection || !CanMove || _isDisposed)
+            return;
+        MoveTo(connection, choice.Name);
+    }
+
+    private void MoveTo(ActiveConnection connection, string databaseName)
+    {
+        // The shown result's query belongs to the old database's connection.
+        CloseQuery();
+        Target = SqlEditorTarget.Of(connection, databaseName);
+        Connection = connection;
+        UpdateTitle();
+    }
+
     private void OnConnectionAdded(object? sender, ActiveConnection connection)
     {
-        if (Connection is null && IsTarget(connection))
+        if (Connection is null && Target.Matches(connection))
             Connection = connection;
     }
 
@@ -845,15 +901,48 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         Connection = null;
     }
 
-    private bool IsTarget(ActiveConnection connection)
+    // ---- Session ----
+
+    // The tab as session.json keeps it. A file's text is kept only when it has unsaved edits, so an
+    // unchanged file is read again on restore (and shows any change made to it meanwhile).
+    public SqlTabState SaveState(bool isActive) => new()
     {
-        if (_savedConnectionId is { } id && connection.SavedConnectionId == id)
-            return true;
-        var settings = connection.Session.Settings;
-        return string.Equals(settings.Host ?? string.Empty, _target.Host ?? string.Empty, StringComparison.OrdinalIgnoreCase)
-            && settings.Port == _target.Port
-            && string.Equals(settings.Database, _target.Database, StringComparison.OrdinalIgnoreCase)
-            && string.Equals(settings.User, _target.User, StringComparison.OrdinalIgnoreCase);
+        Number = Number,
+        FilePath = FilePath,
+        Draft = FilePath is null ? (Text.Length == 0 ? null : Text) : (HasChanges ? Text : null),
+        CaretOffset = CaretOffset,
+        Target = Target,
+        AutoCommit = AutoCommit,
+        Isolation = Isolation,
+        IsActive = isActive,
+    };
+
+    // A tab as it was saved: disconnected until its database is connected. A file that cannot be
+    // read any more keeps its path (Save writes it again) and says why in the error line.
+    public static SqlEditorViewModel Restore(ConnectionManager connections, SqlTabState state, IDialogService dialogs)
+    {
+        var editor = new SqlEditorViewModel(connections, state.Target, state.Number, dialogs);
+        string? error = null;
+        if (state.FilePath is { } path)
+        {
+            try
+            {
+                editor.Load(path);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                editor.FilePath = path;
+                error = string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_OpenFailed, Path.GetFileName(path), ex.Message);
+            }
+        }
+        if (state.Draft is { } draft)
+            editor.Text = draft;
+        editor.CaretOffset = Math.Clamp(state.CaretOffset, 0, editor.Text.Length);
+        editor.AutoCommit = state.AutoCommit;
+        editor.Isolation = state.Isolation;
+        editor.ErrorMessage = error;
+        editor.UpdateTitle();
+        return editor;
     }
 
     // Closing the tab stops its running statement, which would otherwise hold the editor connection

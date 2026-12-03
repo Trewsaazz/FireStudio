@@ -1,6 +1,7 @@
 ﻿using System.IO;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.BlobEditor;
+using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Shell;
 using FireStudio.Bridge;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -491,6 +492,9 @@ public sealed class TempSavedConnections : IDisposable
     public ManualTime Time { get; } = new();
 
     public RecentConnections CreateRecent(ConnectionManager connections) => new(RecentStore, connections, Saved, Time);
+
+    // The SQL tabs kept across restarts (session.json).
+    public SqlSessionStore Session => new(Path.Combine(_directory, "session.json"), NullLogger<SqlSessionStore>.Instance);
 
     public void Dispose()
     {

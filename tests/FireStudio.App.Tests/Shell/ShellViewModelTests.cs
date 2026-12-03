@@ -28,7 +28,14 @@ public sealed class ShellViewModelTests : IDisposable
     private readonly CapturingLoggerProvider _logs = new();
     private readonly ILoggerFactory _loggerFactory;
     private readonly DependenciesViewModel _dependencies;
+    private readonly ConnectionCoordinator _coordinator;
     private readonly ShellViewModel _shell;
+
+    // A shell as the app starts one (it restores the SQL tabs of the last session). A restarted
+    // shell gets its own command registry, as a new process would.
+    private ShellViewModel NewShell(CommandRegistry? commands = null) =>
+        new(commands ?? _commands, _coordinator, _connections, _temp.CreateRecent(_connections), _explorer, _output, _dependencies, _dialogs,
+            _temp.Session, _loggerFactory.CreateLogger<ShellViewModel>());
 
     public ShellViewModelTests()
     {
@@ -36,8 +43,8 @@ public sealed class ShellViewModelTests : IDisposable
         var coordinator = TestData.Coordinator(_dialogs, _connections, _temp.Saved);
         _explorer = new ExplorerViewModel(_connections, _temp.Saved, coordinator);
         _dependencies = new DependenciesViewModel(_connections);
-        _shell = new ShellViewModel(_commands, coordinator, _connections, _temp.CreateRecent(_connections), _explorer, _output, _dependencies, _dialogs,
-            _loggerFactory.CreateLogger<ShellViewModel>());
+        _coordinator = coordinator;
+        _shell = NewShell();
     }
 
     public void Dispose()
@@ -682,19 +689,15 @@ public sealed class ShellViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task ConfirmExit_AsksOnlyWhenWorkWouldBeLost()
+    public async Task ConfirmExit_DoesNotAskAboutSqlText_WhichComesBackNextTime()
     {
         _connections.Add(new FakeSession());
         _commands["sql.new"].Execute(null);
-        Assert.True(await _shell.ConfirmExitAsync());
-        Assert.Empty(_dialogs.ConfirmMessages);
-
         ((SqlEditorViewModel)_shell.ActiveDocument!).Text = "select 1";
-        _dialogs.ConfirmAnswer = false;
-        Assert.False(await _shell.ConfirmExitAsync());
-        _dialogs.ConfirmAnswer = true;
+
         Assert.True(await _shell.ConfirmExitAsync());
-        Assert.Equal(2, _dialogs.ConfirmMessages.Count);
+
+        Assert.Empty(_dialogs.ConfirmMessages);
     }
 
     // A SQL tab on a new connection, with auto-commit off and a statement run in its transaction.
@@ -787,5 +790,94 @@ public sealed class ShellViewModelTests : IDisposable
         Assert.DoesNotContain(connection, _connections.Connections);
         Assert.True(editorSession.LastTransaction!.RolledBack);
         Assert.False(editor.IsInTransaction);
+    }
+
+    // ---- Session ----
+
+    [Fact]
+    public void SqlTabs_ComeBackAfterARestart_WithTheirTextAndTheActiveTab()
+    {
+        var connection = _connections.Add(new FakeSession());
+        _explorer.SelectedDatabase = _explorer.Databases.Single(node => node.Active == connection);
+        _commands["sql.new"].Execute(null);
+        ((SqlEditorViewModel)_shell.ActiveDocument!).Text = "select 1";
+        _commands["sql.new"].Execute(null);
+        var second = (SqlEditorViewModel)_shell.ActiveDocument!;
+        second.Text = "select 2";
+        _shell.ActiveDocument = _shell.Documents.OfType<SqlEditorViewModel>().First();
+
+        _shell.SaveSession();
+        var restarted = NewShell(new CommandRegistry());
+
+        var tabs = restarted.Documents.OfType<SqlEditorViewModel>().ToList();
+        Assert.Equal(["select 1", "select 2"], tabs.Select(tab => tab.Text));
+        Assert.Equal(["SQL 1", "SQL 2"], tabs.Select(tab => tab.Name));
+        Assert.Same(tabs[0], restarted.ActiveDocument);
+        Assert.All(tabs, tab => Assert.NotNull(tab.DatabaseChoices));
+    }
+
+    [Fact]
+    public void ARestartedSession_NumbersNewTabsAfterTheRestoredOnes()
+    {
+        var state = new SqlTabState { Number = 7, Target = new SqlEditorTarget(null, "localhost", 3050, "C:/data/employee.fdb", "SYSDBA", "employee.fdb") };
+        _temp.Session.Save([state]);
+        var commands = new CommandRegistry();
+        var restarted = NewShell(commands);
+        var connection = _connections.Add(new FakeSession());
+        _explorer.SelectedDatabase = _explorer.Databases.Single(node => node.Active == connection);
+
+        commands["sql.new"].Execute(null);
+
+        Assert.Equal(8, ((SqlEditorViewModel)restarted.ActiveDocument!).Number);
+        Assert.Same(connection, restarted.Documents.OfType<SqlEditorViewModel>().First().Connection);
+    }
+
+    [Fact]
+    public async Task AClosedTab_IsNotRestored()
+    {
+        _connections.Add(new FakeSession());
+        _commands["sql.new"].Execute(null);
+        var editor = (SqlEditorViewModel)_shell.ActiveDocument!;
+
+        await _shell.CloseDocumentAsync(editor);
+        _shell.SaveSession();
+
+        Assert.Empty(_temp.Session.Load());
+    }
+
+    [Fact]
+    public void SessionChanged_IsRaised_WhenTabsOrTheirTextChange()
+    {
+        _connections.Add(new FakeSession());
+        var changes = 0;
+        _shell.SessionChanged += (_, _) => changes++;
+
+        _commands["sql.new"].Execute(null);
+        var afterOpen = changes;
+        ((SqlEditorViewModel)_shell.ActiveDocument!).Text = "select 1";
+
+        Assert.True(afterOpen > 0);
+        Assert.True(changes > afterOpen);
+    }
+
+    [Fact]
+    public async Task ADatabaseChoice_ListsTheExplorersDatabases_AndConnectsASavedOne()
+    {
+        var saved = new SavedConnection { Name = "Sales", Database = "C:/data/sales.fdb", ProtectedPassword = "protected:masterkey" };
+        _temp.Saved.Add(saved);
+        var connection = _connections.Add(new FakeSession());
+        _explorer.SelectedDatabase = _explorer.Databases.Single(node => node.Active == connection);
+        _commands["sql.new"].Execute(null);
+        var editor = (SqlEditorViewModel)_shell.ActiveDocument!;
+
+        var choices = editor.DatabaseChoices!();
+        Assert.Equal(["Sales", "employee.fdb"], choices.Select(choice => choice.Name).Order(StringComparer.Ordinal));
+        Assert.True(choices.Single(choice => choice.Name == "employee.fdb").IsCurrent);
+        Assert.False(choices.Single(choice => choice.Name == "Sales").IsConnected);
+
+        await editor.MoveToCommand.ExecuteAsync(choices.Single(choice => choice.Name == "Sales"));
+
+        Assert.Equal("Sales", editor.DatabaseName);
+        Assert.Equal(saved.Id, editor.Connection!.SavedConnectionId);
     }
 }
