@@ -34,18 +34,14 @@ public sealed class FirebirdConnector : IDatabaseConnector
 
         public Task<QueryResultData> ExecuteAsync(
             string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default) =>
-            Task.Run(() =>
-            {
-                // Cancelling the token stops the statement, even just before it starts.
-                try
-                {
-                    return connection.Execute(sql, parameters?.ToList() ?? [], maxRows, cancellationToken);
-                }
-                catch (CoreException ex) when (ex.Kind == CoreErrorKind.Cancelled && cancellationToken.IsCancellationRequested)
-                {
-                    throw new OperationCanceledException(ex.Message, ex, cancellationToken);
-                }
-            }, cancellationToken);
+            Task.Run(() => Cancellable(() => connection.Execute(sql, parameters?.ToList() ?? [], maxRows, cancellationToken), cancellationToken),
+                cancellationToken);
+
+        public Task<IQueryCursor> OpenQueryAsync(
+            string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default) =>
+            Task.Run<IQueryCursor>(
+                () => new Cursor(Cancellable(() => connection.OpenQuery(sql, parameters?.ToList() ?? [], maxRows, cancellationToken), cancellationToken)),
+                cancellationToken);
 
         public Task<IDatabaseSession> OpenAnotherAsync(CancellationToken cancellationToken = default) =>
             new FirebirdConnector().ConnectAsync(Settings, cancellationToken);
@@ -87,6 +83,32 @@ public sealed class FirebirdConnector : IDatabaseConnector
     }
 
     // Wraps a native DatabaseTransaction, moving every call off the UI thread.
+    // Runs work whose cancellation token stops it in Firebird (even just before it starts), turning
+    // the resulting CoreException into the OperationCanceledException callers expect.
+    private static T Cancellable<T>(Func<T> work, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return work();
+        }
+        catch (CoreException ex) when (ex.Kind == CoreErrorKind.Cancelled && cancellationToken.IsCancellationRequested)
+        {
+            throw new OperationCanceledException(ex.Message, ex, cancellationToken);
+        }
+    }
+
+    private sealed class Cursor(QueryCursor cursor) : IQueryCursor
+    {
+        public QueryResultData First => cursor.First;
+
+        public bool IsFinished => cursor.IsFinished;
+
+        public Task<IReadOnlyList<object?[]>> FetchAsync(int count, CancellationToken cancellationToken = default) =>
+            Task.Run<IReadOnlyList<object?[]>>(() => Cancellable(() => cursor.Fetch(count, cancellationToken), cancellationToken), cancellationToken);
+
+        public void Dispose() => cursor.Dispose();
+    }
+
     private sealed class Transaction(DatabaseTransaction transaction) : IDatabaseTransaction
     {
         public Task<QueryResultData> ExecuteAsync(

@@ -80,6 +80,23 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
             ?? new QueryResultData { Columns = [], Rows = [], Truncated = false });
     }
 
+    // The rows that follow the first batch of a query opened with OpenQueryAsync, per SQL; served
+    // by its cursor's FetchAsync when the first batch is Truncated.
+    public Func<string, IReadOnlyList<object?[]>>? MoreRows { get; set; }
+
+    // Every cursor OpenQueryAsync returned, in order.
+    public List<FakeQueryCursor> Cursors { get; } = [];
+
+    // Answers like ExecuteAsync (same scripting, same ExecutedSql), then wraps the result in a cursor.
+    public async Task<IQueryCursor> OpenQueryAsync(
+        string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default)
+    {
+        var first = await ExecuteAsync(sql, parameters, maxRows, cancellationToken);
+        var cursor = new FakeQueryCursor(first, MoreRows?.Invoke(sql) ?? []);
+        Cursors.Add(cursor);
+        return cursor;
+    }
+
     // Primary key columns served by GetPrimaryKeyColumnsAsync, per table. Tables not listed report none.
     public Dictionary<string, List<string>> PrimaryKeys { get; } = [];
 
@@ -435,4 +452,65 @@ public static class TestData
 
     public static SavedConnection Saved(string name = "Employee", string database = "C:/data/employee.fdb", string host = "localhost") =>
         new() { Name = name, Database = database, Host = host, IsLocal = host.Length == 0 };
+}
+
+// A scripted IQueryCursor: First, then `rest` served in batches.
+public sealed class FakeQueryCursor(QueryResultData first, IReadOnlyList<object?[]> rest) : IQueryCursor
+{
+    private int _next;
+
+    public QueryResultData First => first;
+
+    public bool IsFinished { get; private set; } = !first.Truncated;
+
+    // The count of each FetchAsync call, in order.
+    public List<int> FetchCounts { get; } = [];
+
+    // When set, FetchAsync waits for it, or ends with OperationCanceledException (and finishes the
+    // query) when its token is cancelled first.
+    public TaskCompletionSource? FetchPending { get; set; }
+
+    // When set, FetchAsync fails with this and finishes the query.
+    public Exception? FetchFailure { get; set; }
+
+    public int FetchCancelledCount { get; private set; }
+
+    public int DisposeCount { get; private set; }
+
+    public async Task<IReadOnlyList<object?[]>> FetchAsync(int count, CancellationToken cancellationToken = default)
+    {
+        FetchCounts.Add(count);
+        if (FetchPending is { } pending)
+        {
+            try
+            {
+                await pending.Task.WaitAsync(cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                FetchCancelledCount++;
+                IsFinished = true;
+                throw;
+            }
+        }
+        if (FetchFailure is not null)
+        {
+            IsFinished = true;
+            throw FetchFailure;
+        }
+        if (IsFinished)
+            return [];
+
+        var batch = rest.Skip(_next).Take(count).ToArray();
+        _next += batch.Length;
+        if (_next >= rest.Count)
+            IsFinished = true;
+        return batch;
+    }
+
+    public void Dispose()
+    {
+        DisposeCount++;
+        IsFinished = true;
+    }
 }
