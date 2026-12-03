@@ -34,7 +34,22 @@ public sealed class FirebirdConnector : IDatabaseConnector
 
         public Task<QueryResultData> ExecuteAsync(
             string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default) =>
-            Task.Run(() => connection.Execute(sql, parameters?.ToList() ?? [], maxRows), cancellationToken);
+            Task.Run(() =>
+            {
+                // Cancelling the token while the statement runs asks Firebird to stop it.
+                using var registration = cancellationToken.Register(connection.Cancel);
+                try
+                {
+                    return connection.Execute(sql, parameters?.ToList() ?? [], maxRows);
+                }
+                catch (CoreException ex) when (ex.Kind == CoreErrorKind.Cancelled && cancellationToken.IsCancellationRequested)
+                {
+                    throw new OperationCanceledException(ex.Message, ex, cancellationToken);
+                }
+            }, cancellationToken);
+
+        public Task<IDatabaseSession> OpenAnotherAsync(CancellationToken cancellationToken = default) =>
+            new FirebirdConnector().ConnectAsync(Settings, cancellationToken);
 
         public Task<IReadOnlyList<string>> GetPrimaryKeyColumnsAsync(string table, CancellationToken cancellationToken = default) =>
             Task.Run<IReadOnlyList<string>>(() => connection.GetPrimaryKeyColumns(table), cancellationToken);

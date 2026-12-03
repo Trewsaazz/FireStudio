@@ -44,6 +44,35 @@ public sealed class EmbeddedDatabaseTests : IDisposable
     }
 
     [Fact]
+    public async Task ExecuteAsync_CancelledToken_StopsTheStatement()
+    {
+        DatabaseConnection.Create(Local).Dispose();
+        using var session = await new FirebirdConnector().ConnectAsync(Local, TestContext.Current.CancellationToken);
+        using var stop = new CancellationTokenSource();
+
+        stop.CancelAfter(300);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => session.ExecuteAsync(Endless, cancellationToken: stop.Token))
+            .WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
+        var result = await session.ExecuteAsync("select 1 from rdb$database", cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Single(result.Rows);
+    }
+
+    [Fact]
+    public async Task OpenAnotherAsync_OpensASecondWorkingSession()
+    {
+        DatabaseConnection.Create(Local).Dispose();
+        using var session = await new FirebirdConnector().ConnectAsync(Local, TestContext.Current.CancellationToken);
+
+        using var another = await session.OpenAnotherAsync(TestContext.Current.CancellationToken);
+
+        Assert.NotSame(session, another);
+        Assert.Equal(_path, another.Settings.Database);
+        var result = await another.ExecuteAsync("select 1 from rdb$database", cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Single(result.Rows);
+    }
+
+    [Fact]
     public void Cancel_AfterDispose_DoesNothing()
     {
         var connection = DatabaseConnection.Create(Local);
