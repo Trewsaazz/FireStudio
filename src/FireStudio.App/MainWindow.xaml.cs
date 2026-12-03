@@ -4,6 +4,7 @@ using System.Windows.Automation;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Threading;
 using FireStudio.App.Commands;
 using FireStudio.App.Resources;
 using FireStudio.App.Shell;
@@ -22,6 +23,7 @@ public partial class MainWindow : Window
 
     private readonly CommandRegistry _commands;
     private bool _exitConfirmed;
+    private readonly DispatcherTimer _sessionSave;
 
     public MainWindow(ShellViewModel shell, CommandRegistry commands, IThemeService themes)
     {
@@ -43,8 +45,21 @@ public partial class MainWindow : Window
         _commands.GesturesChanged += (_, _) => ApplyKeyBindings();
         ApplyKeyBindings();
 
-        // Open transactions, unsaved SQL, uncommitted rows and unapplied object changes are not lost
-        // without asking. Asking may commit (asynchronously), so the first close is cancelled and the
+        // The SQL tabs are saved 2 s after they last changed (and on quit), so a crash loses little.
+        _sessionSave = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _sessionSave.Tick += (_, _) =>
+        {
+            _sessionSave.Stop();
+            shell.SaveSession();
+        };
+        shell.SessionChanged += (_, _) =>
+        {
+            _sessionSave.Stop();
+            _sessionSave.Start();
+        };
+
+        // Open transactions, uncommitted rows and unapplied object changes are not lost without
+        // asking (SQL text is kept in the session). Asking may commit (asynchronously), so the first close is cancelled and the
         // window closes again once the answers are in.
         Closing += async (_, e) =>
         {
@@ -54,6 +69,8 @@ public partial class MainWindow : Window
             if (await shell.ConfirmExitAsync())
             {
                 _exitConfirmed = true;
+                _sessionSave.Stop();
+                shell.SaveSession();
                 _ = Dispatcher.BeginInvoke(Close);
             }
         };

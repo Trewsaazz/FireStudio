@@ -7,6 +7,7 @@ using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FireStudio.App.Connections;
+using FireStudio.App.Features.History;
 using FireStudio.App.Features.TableData;
 using FireStudio.App.Resources;
 using FireStudio.App.Shell;
@@ -37,8 +38,6 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     private readonly ConnectionManager _connections;
     private readonly IDialogService _dialogs;
-    private readonly ConnectionSettings _target;
-    private readonly Guid? _savedConnectionId;
     private string _savedText = string.Empty;
     private CancellationTokenSource? _stop;
     private bool _writeBom;
@@ -60,15 +59,20 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     private bool _autoCommit = true;
 
     public SqlEditorViewModel(ConnectionManager connections, ActiveConnection connection, string databaseName, int number, IDialogService dialogs)
+        : this(connections, SqlEditorTarget.Of(connection, databaseName), number, dialogs)
+    {
+        Connection = connection;
+    }
+
+    // A tab for a database that may not be connected: it attaches when it is.
+    public SqlEditorViewModel(ConnectionManager connections, SqlEditorTarget target, int number, IDialogService dialogs)
         : base(ContentIdFor(number), string.Empty)
     {
         _connections = connections;
         _dialogs = dialogs;
-        _target = connection.Session.Settings;
-        _savedConnectionId = connection.SavedConnectionId;
-        Connection = connection;
-        DatabaseName = databaseName;
+        Target = target;
         Number = number;
+        Connection = connections.Connections.FirstOrDefault(target.Matches);
         connections.Added += OnConnectionAdded;
         connections.Removed += OnConnectionRemoved;
         UpdateTitle();
@@ -78,7 +82,12 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     public int Number { get; }
 
-    public string DatabaseName { get; }
+    // The database the tab runs on (or will, once it is connected).
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DatabaseName))]
+    public partial SqlEditorTarget Target { get; private set; }
+
+    public string DatabaseName => Target.DatabaseName;
 
     // The open session statements run on; null while its database is disconnected.
     [ObservableProperty]
@@ -164,6 +173,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         OnPropertyChanged(nameof(TransactionStatus));
         CommitCommand.NotifyCanExecuteChanged();
         RollbackCommand.NotifyCanExecuteChanged();
+        MoveChanged();
     }
 
     private bool CanEndTransaction() => IsInTransaction && !IsRunning;
@@ -305,6 +315,8 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         nameof(CommitCommand), nameof(RollbackCommand))]
     public partial bool IsRunning { get; private set; }
 
+    partial void OnIsRunningChanged(bool value) => MoveChanged();
+
     // The columns and rows of the last statement that returned rows; empty for none.
     [ObservableProperty]
     public partial IReadOnlyList<ResultColumn> ResultColumns { get; private set; } = [];
@@ -415,6 +427,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
             for (var index = 0; index < statements.Count; index++)
             {
                 var statement = statements[index];
+                var statementClock = Stopwatch.StartNew();
 
                 // An open query keeps the tables it reads in use, so a later DROP or ALTER in the
                 // script would fail: only the last statement's result can stay open.
@@ -433,15 +446,22 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
                         if (await EndTransactionAsync(commit: true, retain) is not true and var ended)
                         {
                             cancelled = ended is null;
+                            if (ended is false)
+                                Record(statement.Text, statementClock, QueryOutcome.Failed, error: ErrorMessage);
                             goto Stopped;
                         }
+                        Record(statement.Text, statementClock, QueryOutcome.Executed);
                         done++;
                         note = Strings.SqlEditor_Committed;
                         continue;
 
                     case TransactionStatement.Rollback { Retain: var retain }:
                         if (await EndTransactionAsync(commit: false, retain) is not true)
+                        {
+                            Record(statement.Text, statementClock, QueryOutcome.Failed, error: ErrorMessage);
                             goto Stopped;
+                        }
+                        Record(statement.Text, statementClock, QueryOutcome.Executed);
                         done++;
                         note = Strings.SqlEditor_RolledBack;
                         continue;
@@ -476,6 +496,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
                             await BeginTransactionAsync(Isolation, _stop.Token);
                         if (kinds[index] is TransactionStatement.SetTransaction)
                         {
+                            Record(statement.Text, statementClock, QueryOutcome.Executed);
                             done++;
                             note = Strings.SqlEditor_TransactionStarted;
                             continue;
@@ -487,11 +508,13 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
                 }
                 catch (OperationCanceledException)
                 {
+                    Record(statement.Text, statementClock, QueryOutcome.Cancelled);
                     cancelled = true;
                     break;
                 }
                 catch (CoreException ex)
                 {
+                    Record(statement.Text, statementClock, QueryOutcome.Failed, error: ex.Message);
                     ErrorMessage = statements.Count == 1
                         ? ex.Message
                         : string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_StatementFailed, done + 1, statements.Count, ex.Message);
@@ -503,6 +526,12 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
                 done++;
                 note = null;
                 last = cursor.First;
+                if (last.Columns.Count > 0)
+                    Record(statement.Text, statementClock, QueryOutcome.Rows, last.Rows.Count);
+                else if (last.RowsAffected is { } affected)
+                    Record(statement.Text, statementClock, QueryOutcome.Affected, affected);
+                else
+                    Record(statement.Text, statementClock, QueryOutcome.Executed);
                 if (last.Columns.Count > 0)
                 {
                     shown = last;
@@ -770,6 +799,18 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
             ? string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_Milliseconds, Math.Max(0, (int)Math.Round(elapsed.TotalMilliseconds)))
             : string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_Seconds, elapsed.TotalSeconds);
 
+    // Inserts text at the caret (e.g. from the query history) and puts the caret after it.
+    public void InsertAtCaret(string text)
+    {
+        var caret = Math.Clamp(CaretOffset, 0, Text.Length);
+        Text = Text.Insert(caret, text);
+        CaretOffset = caret + text.Length;
+        CaretMoveRequested?.Invoke(this, CaretOffset);
+    }
+
+    // Raised when the view should move its caret here (and give the editor focus).
+    public event EventHandler<int>? CaretMoveRequested;
+
     // Shows a message in the error line (e.g. a file that could not be opened).
     public void ShowError(string message) => ErrorMessage = message;
 
@@ -819,9 +860,54 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     // ---- Following the database ----
 
+    // Set by the shell: the databases the tab's picker offers (the explorer's).
+    public Func<IReadOnlyList<SqlDatabaseChoice>>? DatabaseChoices { get; set; }
+
+    // The picker's list, read again each time it opens (RefreshDatabaseChoices).
+    public IReadOnlyList<SqlDatabaseChoice> DatabaseChoiceList => DatabaseChoices?.Invoke() ?? [];
+
+    public void RefreshDatabaseChoices() => OnPropertyChanged(nameof(DatabaseChoiceList));
+
+    // Moving would lose nothing: no statement is running and no transaction is open.
+    public bool CanMove => !IsRunning && !IsInTransaction;
+
+    public string MoveTip =>
+        IsInTransaction ? Strings.SqlEditor_MoveBlockedByTransaction
+        : IsRunning ? Strings.SqlEditor_MoveBlockedByRun
+        : Strings.SqlEditor_MoveTip;
+
+    private void MoveChanged()
+    {
+        OnPropertyChanged(nameof(CanMove));
+        OnPropertyChanged(nameof(MoveTip));
+        MoveToCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool CanMoveTo(SqlDatabaseChoice? choice) => CanMove;
+
+    // Runs the tab on another database, connecting it first if needed.
+    [RelayCommand(CanExecute = nameof(CanMoveTo))]
+    private async Task MoveToAsync(SqlDatabaseChoice? choice)
+    {
+        if (choice is null || choice.IsCurrent || !CanMove)
+            return;
+        if (await choice.ConnectAsync() is not { } connection || !CanMove || _isDisposed)
+            return;
+        MoveTo(connection, choice.Name);
+    }
+
+    private void MoveTo(ActiveConnection connection, string databaseName)
+    {
+        // The shown result's query belongs to the old database's connection.
+        CloseQuery();
+        Target = SqlEditorTarget.Of(connection, databaseName);
+        Connection = connection;
+        UpdateTitle();
+    }
+
     private void OnConnectionAdded(object? sender, ActiveConnection connection)
     {
-        if (Connection is null && IsTarget(connection))
+        if (Connection is null && Target.Matches(connection))
             Connection = connection;
     }
 
@@ -845,15 +931,67 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         Connection = null;
     }
 
-    private bool IsTarget(ActiveConnection connection)
+    // ---- History ----
+
+    // Raised for each statement a run sent to the database (and each COMMIT, ROLLBACK or SET
+    // TRANSACTION the editor carried out), with its outcome: the shell keeps them in the history.
+    public event EventHandler<QueryHistoryEntry>? StatementRan;
+
+    private void Record(string sql, Stopwatch clock, QueryOutcome outcome, long? count = null, string? error = null) =>
+        StatementRan?.Invoke(this, new QueryHistoryEntry
+        {
+            At = DateTimeOffset.Now - clock.Elapsed,
+            Sql = sql.Trim(),
+            DatabaseName = DatabaseName,
+            Target = Target,
+            DurationMs = (long)clock.Elapsed.TotalMilliseconds,
+            Outcome = outcome,
+            Count = count,
+            Error = error,
+        });
+
+    // ---- Session ----
+
+    // The tab as session.json keeps it. A file's text is kept only when it has unsaved edits, so an
+    // unchanged file is read again on restore (and shows any change made to it meanwhile).
+    public SqlTabState SaveState(bool isActive) => new()
     {
-        if (_savedConnectionId is { } id && connection.SavedConnectionId == id)
-            return true;
-        var settings = connection.Session.Settings;
-        return string.Equals(settings.Host ?? string.Empty, _target.Host ?? string.Empty, StringComparison.OrdinalIgnoreCase)
-            && settings.Port == _target.Port
-            && string.Equals(settings.Database, _target.Database, StringComparison.OrdinalIgnoreCase)
-            && string.Equals(settings.User, _target.User, StringComparison.OrdinalIgnoreCase);
+        Number = Number,
+        FilePath = FilePath,
+        Draft = FilePath is null ? (Text.Length == 0 ? null : Text) : (HasChanges ? Text : null),
+        CaretOffset = CaretOffset,
+        Target = Target,
+        AutoCommit = AutoCommit,
+        Isolation = Isolation,
+        IsActive = isActive,
+    };
+
+    // A tab as it was saved: disconnected until its database is connected. A file that cannot be
+    // read any more keeps its path (Save writes it again) and says why in the error line.
+    public static SqlEditorViewModel Restore(ConnectionManager connections, SqlTabState state, IDialogService dialogs)
+    {
+        var editor = new SqlEditorViewModel(connections, state.Target, state.Number, dialogs);
+        string? error = null;
+        if (state.FilePath is { } path)
+        {
+            try
+            {
+                editor.Load(path);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                editor.FilePath = path;
+                error = string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_OpenFailed, Path.GetFileName(path), ex.Message);
+            }
+        }
+        if (state.Draft is { } draft)
+            editor.Text = draft;
+        editor.CaretOffset = Math.Clamp(state.CaretOffset, 0, editor.Text.Length);
+        editor.AutoCommit = state.AutoCommit;
+        editor.Isolation = state.Isolation;
+        editor.ErrorMessage = error;
+        editor.UpdateTitle();
+        return editor;
     }
 
     // Closing the tab stops its running statement, which would otherwise hold the editor connection

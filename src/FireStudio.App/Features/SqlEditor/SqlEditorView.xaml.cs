@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
 using FireStudio.App.Features.TableData;
@@ -35,6 +36,7 @@ public partial class SqlEditorView : UserControl
         {
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _viewModel.ErrorPositionFound -= OnErrorPositionFound;
+            _viewModel.CaretMoveRequested -= OnCaretMoveRequested;
         }
 
         _viewModel = viewModel;
@@ -59,6 +61,7 @@ public partial class SqlEditorView : UserControl
 
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         viewModel.ErrorPositionFound += OnErrorPositionFound;
+        viewModel.CaretMoveRequested += OnCaretMoveRequested;
         BuildColumns();
     }
 
@@ -109,6 +112,13 @@ public partial class SqlEditorView : UserControl
         {
             ShowSort();
         }
+    }
+
+    private void OnCaretMoveRequested(object? sender, int offset)
+    {
+        Editor.CaretOffset = Math.Clamp(offset, 0, Editor.Document.TextLength);
+        Editor.TextArea.Caret.BringCaretToView();
+        Editor.TextArea.Focus();
     }
 
     // Puts the caret where Firebird says the statement went wrong, and underlines the token there.
@@ -216,5 +226,18 @@ public partial class SqlEditorView : UserControl
             // Another program has the clipboard open.
             _viewModel.ShowError(ex.Message);
         }
+    }
+
+    // Lists the databases afresh (connections come and go) and opens the menu under the button.
+    private void OnDatabasePickerClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not SqlEditorViewModel editor || sender is not Button { ContextMenu: { } menu } button)
+            return;
+        editor.RefreshDatabaseChoices();
+        // A menu opened from code does not take the button's DataContext the first time.
+        menu.DataContext = editor;
+        menu.PlacementTarget = button;
+        menu.Placement = PlacementMode.Bottom;
+        menu.IsOpen = true;
     }
 }

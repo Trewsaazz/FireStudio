@@ -94,6 +94,7 @@
                         <MenuItem Command="{Binding Commands[view.explorer]}" />
                         <MenuItem Command="{Binding Commands[view.output]}" />
                         <MenuItem Command="{Binding Commands[view.dependencies]}" />
+                        <MenuItem Command="{Binding Commands[view.history]}" />
                         <Separator />
                         <MenuItem Command="{Binding Commands[view.welcome]}" />
                     </MenuItem>

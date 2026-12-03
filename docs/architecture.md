@@ -244,6 +244,17 @@ ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDat
   The project was called Brezee before; on first start `AppDataFolder.MigrateLegacyData` moves
   `%APPDATA%\Brezee` to the new folder, and the DPAPI entropy keeps its old value so earlier
   passwords still decrypt.
+- **The SQL session:** `session.json` (`SqlSessionStore`) keeps the open SQL tabs in order, each as
+  a `SqlTabState`: its number, file, text (only when untitled or edited, so an unchanged file is read
+  again), caret, auto-commit, isolation, whether it was active, and its database as a
+  `SqlEditorTarget` (the saved connection's id, or else server, port, file and user; never a
+  password). The shell saves it 2 s after a tab changes (`SessionChanged`, debounced in
+  `MainWindow`) and on quit, and restores it at startup; restored tabs wait disconnected and attach
+  when their database connects. Quitting therefore never asks about SQL text.
+- **Query history:** `history.jsonl` (`QueryHistory`) gets one JSON line per statement a SQL editor
+  runs (`SqlEditorViewModel.StatementRan`): its text with passwords hidden (`SqlRedaction`, using the
+  lexer), database, time, duration and outcome. Lines are only appended while working; at startup
+  the file is cut back to the newest 5,000 entries and damaged lines are dropped.
 
 ### Features
 
@@ -256,10 +267,11 @@ Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model an
 | `TableData` | A document showing a table's rows: paging, server-side sort and filter, inline editing |
 | `ObjectEditor` | A document per database object: a form, the DDL it will run, Apply and Revert |
 | `BlobEditor` | The value viewer/editor dialog: text, image preview, hex dump, load/save files |
-| `SqlEditor` | SQL editor tabs: `SqlLexer` (Firebird SQL tokens), `SqlScript` (statements, as isql splits them, SET TERM included), `SqlTextEditor` (AvalonEdit with highlighting, bracket matching, indent guides, Ctrl+/), Run and Stop (Ctrl+Break) on the editor connection, the result grid, `.sql` files |
+| `SqlEditor` | SQL editor tabs: `SqlLexer` (Firebird SQL tokens), `SqlScript` (statements, as isql splits them, SET TERM included), `SqlTextEditor` (AvalonEdit with highlighting, bracket matching, indent guides, Ctrl+/), Run and Stop (Ctrl+Break) on the editor connection, the result grid, `.sql` files, the database picker (`MoveToCommand`: a tab can move to another database unless a run or a transaction is in progress) |
 | `DatabaseProperties` | A read-only document with a database's engine, ODS, size, state and transaction markers |
 | `Output` | The log panel |
 | `Dependencies` | A panel listing what the selected object uses and what uses it |
+| `History` | The Query History panel (`QueryHistoryViewModel`, Ctrl+Alt+H): search, this-database filter, insert into the active tab or open in a new one |
 | `Welcome` | The start page with recent connections |
 
 #### Example: the table data grid

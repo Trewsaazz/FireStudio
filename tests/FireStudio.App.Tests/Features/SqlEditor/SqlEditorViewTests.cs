@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -259,5 +260,42 @@ public sealed class SqlEditorViewTests
         Assert.False(autoCommit.IsChecked);
         Assert.True(editor.IsInTransaction);
         Assert.Empty(errors.Messages);
+    });
+
+    [Fact]
+    public void DatabasePicker_ListsTheDatabases_AndIsDisabledWhileATransactionIsOpen() => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        var connections = new ConnectionManager(NullLogger<ConnectionManager>.Instance);
+        var active = connections.Add(new FakeSession { Another = new FakeSession() });
+        var editor = new SqlEditorViewModel(connections, active, "employee.fdb", 1, new FakeDialogService()) { Text = "insert into t values (1)" };
+        editor.DatabaseChoices = () =>
+        [
+            new SqlDatabaseChoice("employee.fdb", true, true, () => Task.FromResult<ActiveConnection?>(active)),
+            new SqlDatabaseChoice("Sales", false, false, () => Task.FromResult<ActiveConnection?>(null)),
+        ];
+        var view = new SqlEditorView { Width = 1100, Height = 360 };
+        var border = new Border { Child = view };
+        ControlGalleryTests.ApplyTheme(border.Resources, AppTheme.Merlot);
+        view.DataContext = editor;
+        void Flush() => view.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
+        Flush();
+
+        var picker = (Button)view.FindName("DatabasePicker");
+        Assert.True(picker.IsEnabled);
+        picker.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        Flush();
+        // The menu cannot pop up in a view that is not shown; its items are what it would list.
+        var menu = picker.ContextMenu;
+        Assert.Equal(["employee.fdb", "Sales"], menu.Items.Cast<SqlDatabaseChoice>().Select(choice => choice.Name));
+        menu.IsOpen = false;
+
+        editor.AutoCommit = false;
+        editor.RunCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+        Flush();
+        Assert.False(picker.IsEnabled);
+        Assert.Equal(editor.MoveTip, picker.ToolTip);
+        Assert.Empty(errors.Messages);
+        editor.Dispose();
     });
 }
