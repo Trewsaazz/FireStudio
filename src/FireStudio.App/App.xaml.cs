@@ -5,6 +5,7 @@ using FireStudio.App.Connections;
 using FireStudio.App.Diagnostics;
 using FireStudio.App.Features.Dependencies;
 using FireStudio.App.Features.Explorer;
+using FireStudio.App.Features.History;
 using FireStudio.App.Features.Output;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Shell;
@@ -127,6 +128,8 @@ public partial class App : Application
         services.AddSingleton<ExplorerViewModel>();
         services.AddSingleton<OutputViewModel>();
         services.AddSingleton<DependenciesViewModel>();
+        services.AddSingleton(provider => new QueryHistory(QueryHistory.DefaultPath, provider.GetRequiredService<ILogger<QueryHistory>>()));
+        services.AddSingleton<QueryHistoryViewModel>();
 
         return services.BuildServiceProvider(new ServiceProviderOptions
         {

@@ -7,6 +7,7 @@ using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FireStudio.App.Connections;
+using FireStudio.App.Features.History;
 using FireStudio.App.Features.TableData;
 using FireStudio.App.Resources;
 using FireStudio.App.Shell;
@@ -426,6 +427,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
             for (var index = 0; index < statements.Count; index++)
             {
                 var statement = statements[index];
+                var statementClock = Stopwatch.StartNew();
 
                 // An open query keeps the tables it reads in use, so a later DROP or ALTER in the
                 // script would fail: only the last statement's result can stay open.
@@ -444,15 +446,22 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
                         if (await EndTransactionAsync(commit: true, retain) is not true and var ended)
                         {
                             cancelled = ended is null;
+                            if (ended is false)
+                                Record(statement.Text, statementClock, QueryOutcome.Failed, error: ErrorMessage);
                             goto Stopped;
                         }
+                        Record(statement.Text, statementClock, QueryOutcome.Executed);
                         done++;
                         note = Strings.SqlEditor_Committed;
                         continue;
 
                     case TransactionStatement.Rollback { Retain: var retain }:
                         if (await EndTransactionAsync(commit: false, retain) is not true)
+                        {
+                            Record(statement.Text, statementClock, QueryOutcome.Failed, error: ErrorMessage);
                             goto Stopped;
+                        }
+                        Record(statement.Text, statementClock, QueryOutcome.Executed);
                         done++;
                         note = Strings.SqlEditor_RolledBack;
                         continue;
@@ -487,6 +496,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
                             await BeginTransactionAsync(Isolation, _stop.Token);
                         if (kinds[index] is TransactionStatement.SetTransaction)
                         {
+                            Record(statement.Text, statementClock, QueryOutcome.Executed);
                             done++;
                             note = Strings.SqlEditor_TransactionStarted;
                             continue;
@@ -498,11 +508,13 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
                 }
                 catch (OperationCanceledException)
                 {
+                    Record(statement.Text, statementClock, QueryOutcome.Cancelled);
                     cancelled = true;
                     break;
                 }
                 catch (CoreException ex)
                 {
+                    Record(statement.Text, statementClock, QueryOutcome.Failed, error: ex.Message);
                     ErrorMessage = statements.Count == 1
                         ? ex.Message
                         : string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_StatementFailed, done + 1, statements.Count, ex.Message);
@@ -514,6 +526,12 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
                 done++;
                 note = null;
                 last = cursor.First;
+                if (last.Columns.Count > 0)
+                    Record(statement.Text, statementClock, QueryOutcome.Rows, last.Rows.Count);
+                else if (last.RowsAffected is { } affected)
+                    Record(statement.Text, statementClock, QueryOutcome.Affected, affected);
+                else
+                    Record(statement.Text, statementClock, QueryOutcome.Executed);
                 if (last.Columns.Count > 0)
                 {
                     shown = last;
@@ -781,6 +799,18 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
             ? string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_Milliseconds, Math.Max(0, (int)Math.Round(elapsed.TotalMilliseconds)))
             : string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_Seconds, elapsed.TotalSeconds);
 
+    // Inserts text at the caret (e.g. from the query history) and puts the caret after it.
+    public void InsertAtCaret(string text)
+    {
+        var caret = Math.Clamp(CaretOffset, 0, Text.Length);
+        Text = Text.Insert(caret, text);
+        CaretOffset = caret + text.Length;
+        CaretMoveRequested?.Invoke(this, CaretOffset);
+    }
+
+    // Raised when the view should move its caret here (and give the editor focus).
+    public event EventHandler<int>? CaretMoveRequested;
+
     // Shows a message in the error line (e.g. a file that could not be opened).
     public void ShowError(string message) => ErrorMessage = message;
 
@@ -900,6 +930,25 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         }
         Connection = null;
     }
+
+    // ---- History ----
+
+    // Raised for each statement a run sent to the database (and each COMMIT, ROLLBACK or SET
+    // TRANSACTION the editor carried out), with its outcome: the shell keeps them in the history.
+    public event EventHandler<QueryHistoryEntry>? StatementRan;
+
+    private void Record(string sql, Stopwatch clock, QueryOutcome outcome, long? count = null, string? error = null) =>
+        StatementRan?.Invoke(this, new QueryHistoryEntry
+        {
+            At = DateTimeOffset.Now - clock.Elapsed,
+            Sql = sql.Trim(),
+            DatabaseName = DatabaseName,
+            Target = Target,
+            DurationMs = (long)clock.Elapsed.TotalMilliseconds,
+            Outcome = outcome,
+            Count = count,
+            Error = error,
+        });
 
     // ---- Session ----
 

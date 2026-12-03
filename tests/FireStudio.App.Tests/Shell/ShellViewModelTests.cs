@@ -3,6 +3,7 @@ using FireStudio.App.Connections;
 using FireStudio.App.Features.DatabaseProperties;
 using FireStudio.App.Features.Dependencies;
 using FireStudio.App.Features.Explorer;
+using FireStudio.App.Features.History;
 using FireStudio.App.Features.ObjectEditor;
 using FireStudio.App.Features.Output;
 using FireStudio.App.Features.SqlEditor;
@@ -35,7 +36,7 @@ public sealed class ShellViewModelTests : IDisposable
     // shell gets its own command registry, as a new process would.
     private ShellViewModel NewShell(CommandRegistry? commands = null) =>
         new(commands ?? _commands, _coordinator, _connections, _temp.CreateRecent(_connections), _explorer, _output, _dependencies, _dialogs,
-            _temp.Session, _loggerFactory.CreateLogger<ShellViewModel>());
+            _temp.History, _temp.Session, _loggerFactory.CreateLogger<ShellViewModel>());
 
     public ShellViewModelTests()
     {
@@ -67,9 +68,9 @@ public sealed class ShellViewModelTests : IDisposable
     }
 
     [Fact]
-    public void Startup_HostsExplorerOutputAndDependenciesPanels()
+    public void Startup_HostsExplorerOutputDependenciesAndHistoryPanels()
     {
-        Assert.Equal(new ToolViewModel[] { _explorer, _output, _dependencies }, _shell.Tools);
+        Assert.Equal(new ToolViewModel[] { _explorer, _output, _dependencies, _temp.History }, _shell.Tools);
     }
 
     [Fact]
@@ -879,5 +880,77 @@ public sealed class ShellViewModelTests : IDisposable
 
         Assert.Equal("Sales", editor.DatabaseName);
         Assert.Equal(saved.Id, editor.Connection!.SavedConnectionId);
+    }
+
+    // ---- Query history ----
+
+    private async Task<SqlEditorViewModel> RunInNewTabAsync(string sql)
+    {
+        var connection = _connections.Add(new FakeSession());
+        _explorer.SelectedDatabase = _explorer.Databases.Single(node => node.Active == connection);
+        _commands["sql.new"].Execute(null);
+        var editor = (SqlEditorViewModel)_shell.ActiveDocument!;
+        editor.Text = sql;
+        await editor.RunCommand.ExecuteAsync(null);
+        return editor;
+    }
+
+    [Fact]
+    public async Task RunningAStatement_AddsItToTheQueryHistory()
+    {
+        await RunInNewTabAsync("select 1 from rdb$database");
+
+        var entry = Assert.Single(_temp.History.Shown);
+        Assert.Equal("select 1 from rdb$database", entry.Sql);
+        Assert.Contains(_temp.History, _shell.Tools);
+    }
+
+    [Fact]
+    public void ViewHistory_ShowsThePanel_WithCtrlAltH()
+    {
+        var command = _commands["view.history"];
+        Assert.Equal("Ctrl+Alt+H", command.GestureText);
+        Assert.False(_temp.History.IsVisible);
+
+        command.Execute(null);
+
+        Assert.True(_temp.History.IsVisible);
+    }
+
+    [Fact]
+    public async Task TheHistory_FollowsTheActiveTabsDatabase()
+    {
+        var editor = await RunInNewTabAsync("select 1 from rdb$database");
+
+        Assert.Equal(editor.Target, _temp.History.CurrentTarget);
+        _shell.ActiveDocument = _shell.Documents.First();
+        Assert.Null(_temp.History.CurrentTarget);
+    }
+
+    [Fact]
+    public async Task InsertFromHistory_PutsTheSqlAtTheActiveTabsCaret()
+    {
+        var editor = await RunInNewTabAsync("select 1 from rdb$database");
+        editor.Text = "-- before\n";
+        editor.CaretOffset = editor.Text.Length;
+
+        _temp.History.InsertCommand.Execute(_temp.History.Shown[0]);
+
+        Assert.Equal("-- before\nselect 1 from rdb$database", editor.Text);
+        Assert.Equal(editor.Text.Length, editor.CaretOffset);
+    }
+
+    [Fact]
+    public async Task OpenFromHistory_OpensANewTabOnItsDatabase()
+    {
+        var editor = await RunInNewTabAsync("select 1 from rdb$database");
+
+        _temp.History.OpenCommand.Execute(_temp.History.Shown[0]);
+
+        var opened = (SqlEditorViewModel)_shell.ActiveDocument!;
+        Assert.NotSame(editor, opened);
+        Assert.Equal("select 1 from rdb$database", opened.Text);
+        Assert.Same(editor.Connection, opened.Connection);
+        Assert.Equal(2, opened.Number);
     }
 }

@@ -15,6 +15,14 @@ public sealed record SqlEditorTarget(Guid? SavedConnectionId, string Host, int P
             settings.User ?? string.Empty, databaseName);
     }
 
+    // The same database, whatever name it is shown under.
+    public bool IsSameDatabase(SqlEditorTarget other) =>
+        SavedConnectionId is { } id && other.SavedConnectionId == id
+        || string.Equals(Host, other.Host, StringComparison.OrdinalIgnoreCase)
+            && Port == other.Port
+            && string.Equals(Database, other.Database, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(User, other.User, StringComparison.OrdinalIgnoreCase);
+
     // The open connection is this database: the same saved connection, or the same server, file and user.
     public bool Matches(ActiveConnection connection)
     {

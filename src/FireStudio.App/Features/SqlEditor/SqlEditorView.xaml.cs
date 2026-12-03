@@ -36,6 +36,7 @@ public partial class SqlEditorView : UserControl
         {
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _viewModel.ErrorPositionFound -= OnErrorPositionFound;
+            _viewModel.CaretMoveRequested -= OnCaretMoveRequested;
         }
 
         _viewModel = viewModel;
@@ -60,6 +61,7 @@ public partial class SqlEditorView : UserControl
 
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         viewModel.ErrorPositionFound += OnErrorPositionFound;
+        viewModel.CaretMoveRequested += OnCaretMoveRequested;
         BuildColumns();
     }
 
@@ -110,6 +112,13 @@ public partial class SqlEditorView : UserControl
         {
             ShowSort();
         }
+    }
+
+    private void OnCaretMoveRequested(object? sender, int offset)
+    {
+        Editor.CaretOffset = Math.Clamp(offset, 0, Editor.Document.TextLength);
+        Editor.TextArea.Caret.BringCaretToView();
+        Editor.TextArea.Focus();
     }
 
     // Puts the caret where Firebird says the statement went wrong, and underlines the token there.

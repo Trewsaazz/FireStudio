@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text;
 using FireStudio.App.Connections;
+using FireStudio.App.Features.History;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Tests.Support;
 using FireStudio.Bridge;
@@ -639,5 +640,71 @@ public sealed class SqlEditorViewModelTests : IDisposable
     {
         using var culture = new CultureScope("en-US");
         Assert.Equal(expected, SqlEditorViewModel.FormatElapsed(TimeSpan.FromMilliseconds(milliseconds)));
+    }
+
+    // ---- History ----
+
+    private List<QueryHistoryEntry> Recorded()
+    {
+        List<QueryHistoryEntry> entries = [];
+        _editor.StatementRan += (_, entry) => entries.Add(entry);
+        return entries;
+    }
+
+    [Fact]
+    public async Task EachStatementRun_IsRecordedWithItsOutcome()
+    {
+        var recorded = Recorded();
+        _editorSession.Query = (sql, _) => sql.StartsWith("update", StringComparison.Ordinal) ? Affected(3)
+            : sql.StartsWith("create", StringComparison.Ordinal) ? new QueryResultData { Columns = [], Rows = [] }
+            : Rows(2);
+
+        const string script = "select * from a;\nupdate b set x = 1;\ncreate table c (i int)";
+        await RunAsync(script, selectionStart: 0, selectionLength: script.Length);
+
+        Assert.Equal(["select * from a", "update b set x = 1", "create table c (i int)"], recorded.Select(entry => entry.Sql));
+        Assert.Equal([QueryOutcome.Rows, QueryOutcome.Affected, QueryOutcome.Executed], recorded.Select(entry => entry.Outcome));
+        Assert.Equal([2L, 3L, null], recorded.Select(entry => entry.Count));
+        Assert.All(recorded, entry => Assert.Equal(_editor.Target, entry.Target));
+        Assert.All(recorded, entry => Assert.Equal("employee.fdb", entry.DatabaseName));
+    }
+
+    [Fact]
+    public async Task AFailedStatement_IsRecordedWithFirebirdsMessage()
+    {
+        var recorded = Recorded();
+        _editorSession.QueryFailure = new CoreException("Table unknown T", CoreErrorKind.Database);
+
+        await RunAsync("select * from t");
+
+        var entry = Assert.Single(recorded);
+        Assert.Equal(QueryOutcome.Failed, entry.Outcome);
+        Assert.Equal("Table unknown T", entry.Error);
+    }
+
+    [Fact]
+    public async Task AStoppedStatement_IsRecordedAsCancelled()
+    {
+        var recorded = Recorded();
+        _editorSession.Pending = new TaskCompletionSource<QueryResultData>();
+
+        var run = RunAsync("select * from big");
+        _editor.StopCommand.Execute(null);
+        await run;
+
+        Assert.Equal(QueryOutcome.Cancelled, Assert.Single(recorded).Outcome);
+    }
+
+    [Fact]
+    public async Task ATypedCommit_IsRecorded()
+    {
+        var recorded = Recorded();
+        _editor.AutoCommit = false;
+        await RunAsync("insert into t values (1)");
+
+        await RunAsync("commit");
+
+        Assert.Equal(["insert into t values (1)", "commit"], recorded.Select(entry => entry.Sql));
+        Assert.Equal(QueryOutcome.Executed, recorded[1].Outcome);
     }
 }

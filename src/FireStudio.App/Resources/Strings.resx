@@ -1286,4 +1286,52 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="SqlEditor_MoveBlockedByRun" xml:space="preserve">
     <value>Wait for the run to finish to move this tab to another database</value>
   </data>
+  <data name="History_Title" xml:space="preserve">
+    <value>Query History</value>
+  </data>
+  <data name="History_Row" xml:space="preserve">
+    <value>{0:N0} row</value>
+  </data>
+  <data name="History_Rows" xml:space="preserve">
+    <value>{0:N0} rows</value>
+  </data>
+  <data name="History_RowAffected" xml:space="preserve">
+    <value>{0:N0} row affected</value>
+  </data>
+  <data name="History_RowsAffected" xml:space="preserve">
+    <value>{0:N0} rows affected</value>
+  </data>
+  <data name="History_Executed" xml:space="preserve">
+    <value>Executed</value>
+  </data>
+  <data name="History_Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="History_Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Command_ViewHistory" xml:space="preserve">
+    <value>Query _History</value>
+  </data>
+  <data name="History_SearchPlaceholder" xml:space="preserve">
+    <value>Search the history</value>
+  </data>
+  <data name="History_ThisDatabase" xml:space="preserve">
+    <value>This database only</value>
+  </data>
+  <data name="History_Insert" xml:space="preserve">
+    <value>Insert into Editor</value>
+  </data>
+  <data name="History_Open" xml:space="preserve">
+    <value>Open in New Tab</value>
+  </data>
+  <data name="History_Copy" xml:space="preserve">
+    <value>Copy SQL</value>
+  </data>
+  <data name="History_Empty" xml:space="preserve">
+    <value>Statements you run in a SQL editor appear here.</value>
+  </data>
+  <data name="History_NoMatches" xml:space="preserve">
+    <value>No statement matches.</value>
+  </data>
 </root>

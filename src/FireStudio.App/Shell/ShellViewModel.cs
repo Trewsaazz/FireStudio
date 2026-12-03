@@ -8,6 +8,7 @@ using FireStudio.App.Connections;
 using FireStudio.App.Features.DatabaseProperties;
 using FireStudio.App.Features.Dependencies;
 using FireStudio.App.Features.Explorer;
+using FireStudio.App.Features.History;
 using FireStudio.App.Features.ObjectEditor;
 using FireStudio.App.Features.Output;
 using FireStudio.App.Features.SqlEditor;
@@ -29,6 +30,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private readonly IDialogService _dialogs;
     private readonly ConnectionManager _connections;
     private readonly SqlSessionStore _session;
+    private readonly QueryHistoryViewModel _history;
     private readonly ILogger<ShellViewModel> _logger;
     private int _lastSqlEditorNumber;
     private SqlEditorViewModel? _watchedEditor;
@@ -42,11 +44,13 @@ public sealed partial class ShellViewModel : ObservableObject
         OutputViewModel output,
         DependenciesViewModel dependencies,
         IDialogService dialogs,
+        QueryHistoryViewModel history,
         SqlSessionStore session,
         ILogger<ShellViewModel> logger)
     {
         Commands = commands;
         _session = session;
+        _history = history;
         _logger = logger;
         _coordinator = coordinator;
         _explorer = explorer;
@@ -82,9 +86,11 @@ public sealed partial class ShellViewModel : ObservableObject
         connections.Removed += (_, _) => OnPropertyChanged(nameof(ActiveConnectionName));
         CoreVersion = CoreInfo.Version;
 
-        Tools = [explorer, output, dependencies];
+        Tools = [explorer, output, dependencies, history];
+        history.InsertRequested += (_, entry) => InsertFromHistory(entry);
+        history.OpenRequested += (_, entry) => OpenFromHistory(entry);
 
-        RegisterCommands(explorer, output, dependencies);
+        RegisterCommands(explorer, output, dependencies, history);
 
         _welcome = new WelcomeViewModel(CoreVersion, recent, OpenRecentCommand, Commands["file.connect"]);
         OpenDocument(_welcome);
@@ -140,6 +146,7 @@ public sealed partial class ShellViewModel : ObservableObject
     partial void OnActiveDocumentChanged(DocumentViewModel? value)
     {
         OnSessionChanged();
+        _history.CurrentTarget = (value as SqlEditorViewModel)?.Target;
         OnPropertyChanged(nameof(ActiveConnectionName));
 
         // Run follows the active editor's (connected, not already running).
@@ -267,19 +274,40 @@ public sealed partial class ShellViewModel : ObservableObject
             node.IsConnected,
             editor.Connection is { } current ? node.Active == current : node.Saved is { } saved && saved.Id == editor.Target.SavedConnectionId,
             () => ConnectAsync(node))).ToList();
+        editor.StatementRan += (_, entry) => _history.History.Add(entry);
         editor.PropertyChanged += (_, e) =>
         {
+            if (e.PropertyName == nameof(SqlEditorViewModel.Target) && editor == ActiveDocument)
+                _history.CurrentTarget = editor.Target;
             if (e.PropertyName is nameof(SqlEditorViewModel.Text) or nameof(SqlEditorViewModel.FilePath) or nameof(SqlEditorViewModel.Target)
                 or nameof(SqlEditorViewModel.AutoCommit) or nameof(SqlEditorViewModel.Isolation))
                 OnSessionChanged();
         };
     }
 
+    // Puts a statement from the history at the active SQL tab's caret, or in a new tab if none is active.
+    private void InsertFromHistory(QueryHistoryEntry entry)
+    {
+        if (ActiveSqlEditor is { } editor)
+            editor.InsertAtCaret(entry.Sql);
+        else
+            OpenFromHistory(entry);
+    }
+
+    // A new SQL tab with the statement, on the database it ran on (it attaches when that is connected).
+    private void OpenFromHistory(QueryHistoryEntry entry)
+    {
+        if ((entry.Target ?? ActiveSqlEditor?.Target) is not { } target)
+            return;
+        var editor = new SqlEditorViewModel(_connections, target, ++_lastSqlEditorNumber, _dialogs) { Text = entry.Sql };
+        OpenDocument(editor);
+    }
+
     // The node's open connection, connecting a saved database first (null if that was cancelled or failed).
     private async Task<ActiveConnection?> ConnectAsync(DatabaseNodeViewModel node) =>
         node.Active ?? (node.Saved is { } saved ? await _coordinator.ConnectAsync(saved) : null);
 
-    private void RegisterCommands(ExplorerViewModel explorer, OutputViewModel output, DependenciesViewModel dependencies)
+    private void RegisterCommands(ExplorerViewModel explorer, OutputViewModel output, DependenciesViewModel dependencies, QueryHistoryViewModel history)
     {
         Commands.Register("file.connect", Strings.Command_FileConnect,
             new RelayCommand(() => Connect(explorer)),
@@ -326,6 +354,10 @@ public sealed partial class ShellViewModel : ObservableObject
         Commands.Register("view.dependencies", Strings.Command_ViewDependencies,
             new RelayCommand(dependencies.Show),
             new KeyGesture(Key.D, ModifierKeys.Control | ModifierKeys.Alt));
+
+        Commands.Register("view.history", Strings.Command_ViewHistory,
+            new RelayCommand(history.Show),
+            new KeyGesture(Key.H, ModifierKeys.Control | ModifierKeys.Alt));
 
         Commands.Register("view.welcome", Strings.Command_ViewWelcome,
             new RelayCommand(() => OpenDocument(_welcome)));
