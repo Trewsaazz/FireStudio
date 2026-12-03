@@ -60,26 +60,68 @@
                     <TextBlock x:Name="StatusLine" Style="{DynamicResource Text.Muted}" Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
                 </DockPanel>
 
+                <!-- Filter the loaded rows, and load more of them while the query has more. Shown once
+                     there is a result. -->
+                <DockPanel DockPanel.Dock="Top" Margin="12,0,12,6" LastChildFill="False">
+                    <DockPanel.Style>
+                        <Style TargetType="DockPanel">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ResultColumns.Count}" Value="0">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DockPanel.Style>
+                    <theming:Icon DockPanel.Dock="Left" Glyph="{DynamicResource Icon.Search}" Foreground="{DynamicResource Brush.Text.Muted}"
+                                  Margin="0,0,6,0" VerticalAlignment="Center" />
+                    <TextBox x:Name="FilterBox" DockPanel.Dock="Left" Width="220" VerticalAlignment="Center"
+                             Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged, Delay=200}"
+                             ToolTip="{x:Static res:Strings.SqlEditor_FilterTip}"
+                             AutomationProperties.Name="{x:Static res:Strings.SqlEditor_FilterPlaceholder}" />
+                    <TextBlock DockPanel.Dock="Left" Margin="8,0,0,0" VerticalAlignment="Center" Style="{DynamicResource Text.Muted}"
+                               Text="{Binding FilterStatus}" />
+                    <Button x:Name="LoadAllButton" DockPanel.Dock="Right" Margin="6,0,0,0" Focusable="False"
+                            theming:ButtonIcon.Glyph="{DynamicResource Icon.Download}" Content="{x:Static res:Strings.SqlEditor_LoadAll}"
+                            ToolTip="{x:Static res:Strings.SqlEditor_LoadAllTip}" Command="{Binding LoadAllCommand}"
+                            Visibility="{Binding HasMoreRows, Converter={StaticResource BoolToVisibility}}" />
+                    <Button x:Name="LoadMoreButton" DockPanel.Dock="Right" Focusable="False"
+                            theming:ButtonIcon.Glyph="{DynamicResource Icon.ChevronDown}" Content="{x:Static res:Strings.SqlEditor_LoadMore}"
+                            ToolTip="{x:Static res:Strings.SqlEditor_LoadMoreTip}" Command="{Binding LoadMoreCommand}"
+                            Visibility="{Binding HasMoreRows, Converter={StaticResource BoolToVisibility}}" />
+                </DockPanel>
+
                 <TextBox x:Name="ErrorText" DockPanel.Dock="Top" Margin="12,0,12,8" Style="{DynamicResource TextBox.Value}"
                          Foreground="{DynamicResource Brush.Status.Error}" Text="{Binding ErrorMessage, Mode=OneWay}"
                          MaxHeight="120" VerticalScrollBarVisibility="Auto"
                          Visibility="{Binding ErrorMessage, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
 
-                <!-- Columns are created in code from the result (see SqlEditorView.xaml.cs). -->
+                <!-- Columns are created in code from the result (see SqlEditorView.xaml.cs). A header click
+                     sorts the loaded rows (in the view model); copying writes the selected cells. -->
                 <DataGrid x:Name="Grid"
                           ItemsSource="{Binding ResultRows}"
                           AutoGenerateColumns="False"
                           IsReadOnly="True"
                           CanUserAddRows="False"
                           CanUserDeleteRows="False"
-                          CanUserSortColumns="False"
+                          CanUserSortColumns="True"
                           CanUserReorderColumns="True"
                           EnableRowVirtualization="True"
                           EnableColumnVirtualization="True"
                           VirtualizingPanel.VirtualizationMode="Recycling"
                           HeadersVisibility="Column"
                           SelectionUnit="CellOrRowHeader"
-                          ClipboardCopyMode="IncludeHeader" />
+                          Sorting="OnSorting">
+                    <DataGrid.CommandBindings>
+                        <CommandBinding Command="ApplicationCommands.Copy" Executed="OnCopy" />
+                    </DataGrid.CommandBindings>
+                    <DataGrid.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="{x:Static res:Strings.SqlEditor_Copy}" InputGestureText="Ctrl+C" Click="OnCopyTsv" />
+                            <MenuItem Header="{x:Static res:Strings.SqlEditor_CopyCsv}" Click="OnCopyCsv" />
+                            <MenuItem Header="{x:Static res:Strings.SqlEditor_CopyInserts}" Click="OnCopyInserts" />
+                        </ContextMenu>
+                    </DataGrid.ContextMenu>
+                </DataGrid>
             </DockPanel>
         </Grid>
     </DockPanel>
