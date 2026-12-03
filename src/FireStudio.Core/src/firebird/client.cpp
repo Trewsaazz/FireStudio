@@ -126,6 +126,56 @@ bool has_error_code(const Firebird::FbException& error, ISC_STATUS code)
     return false;
 }
 
+bool is_connection_lost(const Firebird::FbException& error)
+{
+    for (const ISC_STATUS code : {isc_network_error, isc_net_read_err, isc_net_write_err, isc_conn_lost, isc_lost_db_connection,
+             isc_shutdown, isc_att_shutdown})
+    {
+        if (has_error_code(error, code))
+            return true;
+    }
+    return false;
+}
+
+SqlProblem describe_problem(const Firebird::FbException& error)
+{
+    SqlProblem problem;
+    char buffer[2048] = {};
+    Client::get().util()->formatStatus(buffer, sizeof(buffer), error.getStatus());
+    problem.message = buffer;
+
+    // The status vector: (argument type, value) pairs, isc_arg_cstring taking three. A code's own
+    // arguments follow it: isc_sqlerr its SQLCODE; the codes that carry a position, line and column.
+    auto syntax = false;
+    auto unknown = false;
+    for (const auto* p = error.getStatus()->getErrors(); p[0] != isc_arg_end;)
+    {
+        if (p[0] == isc_arg_gds)
+        {
+            const auto code = p[1];
+            if (code == isc_sqlerr && p[2] == isc_arg_number)
+                problem.sqlcode = static_cast<int>(p[3]);
+            if (code == isc_dsql_token_unk_err || code == isc_command_end_err || code == isc_command_end_err2)
+                syntax = true;
+            if (code == isc_dsql_relation_err || code == isc_dsql_field_err || code == isc_dsql_procedure_err
+                || code == isc_dsql_function_err)
+                unknown = true;
+            if ((code == isc_dsql_token_unk_err || code == isc_dsql_line_col_error || code == isc_command_end_err2)
+                && problem.line == 0 && p[2] == isc_arg_number && p[4] == isc_arg_number)
+            {
+                problem.line = static_cast<int>(p[3]);
+                problem.column = static_cast<int>(p[5]);
+            }
+        }
+        p += p[0] == isc_arg_cstring ? 3 : 2;
+    }
+
+    problem.kind = syntax || problem.sqlcode == -104 ? ProblemKind::Syntax
+        : unknown || problem.sqlcode == -204 || problem.sqlcode == -206 ? ProblemKind::UnknownObject
+        : ProblemKind::Other;
+    return problem;
+}
+
 void throw_error(const Firebird::FbException& error, ErrorKind kind, std::string_view context)
 {
     char buffer[2048] = {};

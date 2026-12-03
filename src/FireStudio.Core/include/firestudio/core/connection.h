@@ -5,6 +5,7 @@
 #include <atomic>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -58,6 +59,26 @@ struct TransactionOptions
 {
     Isolation isolation = Isolation::ReadCommitted;
     bool read_only = false;
+};
+
+// What Connection::check found wrong with a statement.
+enum class ProblemKind
+{
+    Syntax,        // It does not parse (SQLCODE -104).
+    UnknownObject, // It names a table, column, procedure or other object that does not exist (-204, -206).
+    Other,         // Anything else Firebird reports when preparing it.
+};
+
+struct SqlProblem
+{
+    ProblemKind kind = ProblemKind::Other;
+    std::string message; // Firebird's own text, UTF-8.
+    int sqlcode = 0;
+
+    // Where Firebird says the problem is: 1-based line and column, the column counted in UTF-8
+    // bytes (as Firebird's parser counts them). 0 when it does not say.
+    int line = 0;
+    int column = 0;
 };
 
 class QueryCursor;
@@ -197,6 +218,12 @@ public:
     // wait for no locks: one that meets another transaction's uncommitted change fails at once.
     // Throws Error(Database) on failure to start, Error(InvalidArgument) if the connection is closed.
     [[nodiscard]] std::unique_ptr<Transaction> begin_transaction(const TransactionOptions& options = {});
+
+    // Prepares a statement without running it (in a read-only transaction that is rolled back), to
+    // find what is wrong with it: returns the problem Firebird reports, or nothing when it prepares.
+    // Throws Error(Connection) when the check itself could not be done (the connection was lost),
+    // Error(InvalidArgument) if the connection is closed.
+    [[nodiscard]] std::optional<SqlProblem> check(std::string_view sql);
 
     // Asks Firebird to stop the statement execute() is running on this connection, from any thread
     // (it does not wait for the running call). That execute() then throws Error(Cancelled), and its
