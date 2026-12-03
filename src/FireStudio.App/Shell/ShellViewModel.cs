@@ -71,6 +71,8 @@ public sealed partial class ShellViewModel : ObservableObject
                 _ = dependencies.FollowAsync(subject);
         };
         connections.Removed += (_, connection) => CloseDocumentsOf(connection);
+        connections.ConfirmDisconnect = connection => EndTransactionsAsync(
+            Documents.OfType<SqlEditorViewModel>().Where(editor => editor.Connection == connection).ToList());
         connections.Added += (_, _) => OnPropertyChanged(nameof(ActiveConnectionName));
         connections.Removed += (_, _) => OnPropertyChanged(nameof(ActiveConnectionName));
         CoreVersion = CoreInfo.Version;
@@ -146,11 +148,43 @@ public sealed partial class ShellViewModel : ObservableObject
 
     private void OnEditorRunChanged(object? sender, EventArgs e) => RunCommand.NotifyCanExecuteChanged();
 
-    // Asks before quitting when a tab has work that would be lost. True to quit.
-    public bool ConfirmExit()
+    // Asks before quitting when a tab has work that would be lost: open transactions are committed
+    // or rolled back as the user says, then unsaved or unapplied changes are confirmed. True to quit.
+    public async Task<bool> ConfirmExitAsync()
     {
+        if (!await EndTransactionsAsync(Documents.OfType<SqlEditorViewModel>().ToList()))
+            return false;
+
         var unsaved = Documents.Any(document => document is IDatabaseDocument { HasChanges: true } or SqlEditorViewModel { HasChanges: true });
         return !unsaved || _dialogs.Confirm(Strings.Exit_DiscardTitle, Strings.Exit_DiscardPrompt);
+    }
+
+    // Asks once whether to commit or roll back the open transactions of these SQL tabs, and does it.
+    // True when none is left open; false if cancelled or one failed to commit (that tab is shown, with
+    // the reason in its error line).
+    private async Task<bool> EndTransactionsAsync(IReadOnlyList<SqlEditorViewModel> editors)
+    {
+        var open = editors.Where(editor => editor.IsInTransaction).ToList();
+        if (open.Count == 0)
+            return true;
+
+        var choice = _dialogs.Choose(Strings.SqlEditor_OpenTransactionTitle,
+            string.Format(CultureInfo.CurrentCulture, open.Count == 1 ? Strings.Shell_OpenTransactionOne : Strings.Shell_OpenTransactionMany,
+                string.Join(", ", open.Select(editor => editor.Name))),
+            new DialogChoice(Strings.Shell_CommitAll, DialogChoiceKind.Primary),
+            new DialogChoice(Strings.Shell_RollbackAll));
+        if (choice is not { } chosen)
+            return false;
+
+        foreach (var editor in open)
+        {
+            if (!await (chosen == 0 ? editor.CommitAsync() : editor.RollbackAsync()))
+            {
+                ActiveDocument = editor;
+                return false;
+            }
+        }
+        return true;
     }
 
     public void OpenDocument(DocumentViewModel document)
@@ -384,10 +418,25 @@ public sealed partial class ShellViewModel : ObservableObject
         }
     }
 
-    private void OnDocumentCloseRequested(object? sender, EventArgs e)
+    private async void OnDocumentCloseRequested(object? sender, EventArgs e)
     {
-        if (sender is not DocumentViewModel document)
-            return;
+        if (sender is DocumentViewModel document)
+            await CloseDocumentAsync(document);
+    }
+
+    // Closes a tab, asking first about work it would lose (an open transaction is committed or rolled
+    // back as the user says).
+    public async Task CloseDocumentAsync(DocumentViewModel document)
+    {
+        if (document is SqlEditorViewModel { IsInTransaction: true } transactional)
+        {
+            var choice = _dialogs.Choose(Strings.SqlEditor_OpenTransactionTitle,
+                string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_ClosePrompt, transactional.Name),
+                new DialogChoice(Strings.SqlEditor_CommitChoice, DialogChoiceKind.Primary),
+                new DialogChoice(Strings.SqlEditor_RollbackChoice));
+            if (choice is not { } chosen || !await (chosen == 0 ? transactional.CommitAsync() : transactional.RollbackAsync()))
+                return;
+        }
 
         if (document is TableDataViewModel { HasChanges: true } table
             && !_dialogs.Confirm(Strings.TableData_DiscardTitle,

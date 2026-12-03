@@ -210,4 +210,54 @@ public sealed class SqlEditorViewTests
         Assert.Equal(Visibility.Collapsed, loadMore.Visibility);
         Assert.Empty(errors.Messages);
     });
+
+    [Theory]
+    [MemberData(nameof(ControlGalleryTests.Themes), MemberType = typeof(ControlGalleryTests))]
+    public void TransactionToolbar_ShowsTheOpenTransaction_OnAProductionDatabase(AppTheme theme) => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        var connections = new ConnectionManager(NullLogger<ConnectionManager>.Instance);
+        var active = connections.Add(new FakeSession { Another = new FakeSession() }, isProduction: true);
+        var dialogs = new FakeDialogService();
+        var editor = new SqlEditorViewModel(connections, active, "sales.fdb", 1, dialogs) { Text = "update orders set status = 'SHIPPED' where id = 7" };
+
+        var view = new SqlEditorView { Width = 1100, Height = 360 };
+        var border = new Border { Child = view };
+        border.SetResourceReference(Border.BackgroundProperty, "Brush.Surface.Panel");
+        border.SetResourceReference(TextElement.FontFamilyProperty, "Font.UI");
+        border.SetResourceReference(TextElement.FontSizeProperty, "FontSize.Body");
+        border.SetResourceReference(TextElement.ForegroundProperty, "Brush.Text.Primary");
+        ControlGalleryTests.ApplyTheme(border.Resources, theme);
+        view.DataContext = editor;
+        void Flush() => view.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
+
+        var autoCommit = (CheckBox)view.FindName("AutoCommitBox");
+        var commit = (Button)view.FindName("CommitButton");
+        var chip = (FrameworkElement)view.FindName("TransactionChip");
+        Flush();
+        Assert.Equal(Visibility.Collapsed, commit.Visibility);
+        Assert.Equal(Visibility.Collapsed, chip.Visibility);
+        Assert.Equal(Visibility.Visible, ((FrameworkElement)view.FindName("ProductionChip")).Visibility);
+
+        autoCommit.IsChecked = false;
+        editor.RunCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+        border.Measure(new Size(view.Width, view.Height));
+        border.Arrange(new Rect(border.DesiredSize));
+        Flush();
+
+        Assert.False(editor.AutoCommit);
+        Assert.Equal(Visibility.Visible, commit.Visibility);
+        Assert.True(commit.IsEnabled);
+        Assert.Equal(Visibility.Visible, chip.Visibility);
+        Assert.False(((ComboBox)view.FindName("IsolationBox")).IsEnabled);
+        ControlGalleryTests.Save(border, $"{theme}-sql-editor-transaction.png");
+
+        // Turning auto-commit on asks first; cancelled, the switch goes back to off.
+        autoCommit.IsChecked = true;
+        Flush();
+        Assert.Single(dialogs.Chosen);
+        Assert.False(autoCommit.IsChecked);
+        Assert.True(editor.IsInTransaction);
+        Assert.Empty(errors.Messages);
+    });
 }

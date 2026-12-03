@@ -357,4 +357,20 @@ public sealed class EditorConnectionTests : IDisposable
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => transaction.ExecuteAsync("select 1 from rdb$database", 1000, CancellationToken.None));
         transaction.Dispose();
     }
+
+    [Fact]
+    public async Task DisposingAFinishedQuery_ReleasesItAtOnce_WithoutWaitingForItsTurn()
+    {
+        _another.Query = (_, _) => Rows(2);
+        var finished = await _editor.OpenQueryAsync("select id from t", 10, CancellationToken.None);
+        _another.Pending = new TaskCompletionSource<QueryResultData>();
+        var running = _editor.ExecuteAsync("select a from rdb$database", 1000, CancellationToken.None);
+
+        finished.Dispose();
+
+        Assert.True(_editor.WhenReleased.IsCompleted);
+        Assert.Equal(1, _another.Cursors.Single().DisposeCount);
+        _another.Pending.SetResult(Rows(1));
+        await running;
+    }
 }

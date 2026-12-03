@@ -1238,4 +1238,43 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="SqlEditor_TransactionAlreadyOpen" xml:space="preserve">
     <value>A transaction is already open. Commit or roll it back first.</value>
   </data>
+  <data name="SqlEditor_Production" xml:space="preserve">
+    <value>Production</value>
+  </data>
+  <data name="SqlEditor_AutoCommit" xml:space="preserve">
+    <value>Auto-commit</value>
+  </data>
+  <data name="SqlEditor_AutoCommitTip" xml:space="preserve">
+    <value>On: each statement is committed as it runs. Off: Run works in this tab's own transaction until Commit or Roll Back.</value>
+  </data>
+  <data name="SqlEditor_IsolationTip" xml:space="preserve">
+    <value>Isolation of the next transaction this tab starts</value>
+  </data>
+  <data name="SqlEditor_Commit" xml:space="preserve">
+    <value>Commit</value>
+  </data>
+  <data name="SqlEditor_CommitTip" xml:space="preserve">
+    <value>Commit the open transaction (Ctrl+Alt+Enter)</value>
+  </data>
+  <data name="SqlEditor_Rollback" xml:space="preserve">
+    <value>Roll Back</value>
+  </data>
+  <data name="SqlEditor_RollbackTip" xml:space="preserve">
+    <value>Roll back the open transaction (Ctrl+Alt+Backspace)</value>
+  </data>
+  <data name="Shell_OpenTransactionOne" xml:space="preserve">
+    <value>{0} has an open transaction. Commit it or roll it back?</value>
+  </data>
+  <data name="Shell_OpenTransactionMany" xml:space="preserve">
+    <value>These SQL tabs have open transactions: {0}. Commit them or roll them back?</value>
+  </data>
+  <data name="Shell_CommitAll" xml:space="preserve">
+    <value>Commit All</value>
+  </data>
+  <data name="Shell_RollbackAll" xml:space="preserve">
+    <value>Roll Back All</value>
+  </data>
+  <data name="SqlEditor_ClosePrompt" xml:space="preserve">
+    <value>{0} has an open transaction. Commit it or roll it back before closing?</value>
+  </data>
 </root>

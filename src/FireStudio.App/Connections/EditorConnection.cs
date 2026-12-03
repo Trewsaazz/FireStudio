@@ -130,7 +130,12 @@ public sealed class EditorConnection(IDatabaseSession main) : IDisposable
             if (_isDisposed)
                 return;
             _isDisposed = true;
-            owner.Release(cursor);
+            // A finished query has nothing left open on the server: release it now, so the next
+            // statement does not wait behind it.
+            if (cursor.IsFinished)
+                cursor.Dispose();
+            else
+                owner.Release(cursor);
         }
     }
 

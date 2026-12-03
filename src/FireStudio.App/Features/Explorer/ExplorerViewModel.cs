@@ -141,10 +141,13 @@ public sealed partial class ExplorerViewModel : ToolViewModel
     private bool CanDisconnect(DatabaseNodeViewModel? node) => Target(node) is { IsConnected: true };
 
     [RelayCommand(CanExecute = nameof(CanDisconnect))]
-    private void Disconnect(DatabaseNodeViewModel? node)
+    private async Task DisconnectAsync(DatabaseNodeViewModel? node)
     {
-        if (Target(node)?.Active is { } active)
-            _connections.Disconnect(active);
+        if (Target(node)?.Active is not { } active)
+            return;
+        if (_connections.ConfirmDisconnect is { } confirm && !await confirm(active))
+            return;
+        _connections.Disconnect(active);
     }
 
     // Raised when the user asks for a connected database's properties; the shell opens a document.

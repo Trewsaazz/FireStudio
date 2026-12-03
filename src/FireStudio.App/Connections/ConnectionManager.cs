@@ -32,6 +32,10 @@ public sealed class ConnectionManager(ILogger<ConnectionManager> logger) : IDisp
 
     public event EventHandler<ActiveConnection>? Removed;
 
+    // Asked before the user disconnects a database (see ExplorerViewModel), e.g. to settle the open
+    // transactions of its SQL tabs: false keeps it connected. Disconnect itself never asks.
+    public Func<ActiveConnection, Task<bool>>? ConfirmDisconnect { get; set; }
+
     public ActiveConnection? FindBySavedConnection(Guid savedConnectionId) =>
         _connections.FirstOrDefault(c => c.SavedConnectionId == savedConnectionId);
 
