@@ -214,6 +214,20 @@ New screens get the later polish for free: the theme rule tests make them use th
 - [ ] Code snippets/templates for SQL & PSQL
 - [ ] Command-line companion tool — headless script execution (IBExpert's `IBEScript.exe` equivalent)
 
+## Phase 8 - Installer
+* [ ] Windows x64 MSI installer (WiX Toolset or equivalent)
+  * Package the complete Release build, including the WPF application, native C++/CLI components, bundled Firebird embedded engines (Engine12 and Engine13), ICU libraries and all required runtime dependencies
+  * Install into `Program Files` with a Start Menu shortcut, application icon, publisher information and proper Windows Apps & Features integration
+  * Support clean installation, upgrades between versions, repair and complete uninstallation
+  * Preserve user data, saved connections and settings when upgrading or uninstalling
+  * Handle required .NET and Visual C++ runtime prerequisites, either by bundling or installing them when needed
+  * Test installation and execution on clean Windows 10/11 x64 machines without Visual Studio or development tools installed
+  * Produce a versioned, release-ready `.msi` package for distribution through GitHub Releases
+
+## Phase 9 - Code signing
+
+* [] Sign all code make sure the app doesnt get blocked by security
+
 ### Visual design & polish
 
 Follow-ups after the redesign above.
@@ -222,14 +236,6 @@ Follow-ups after the redesign above.
 - [ ] More themes from the same keys: Graphite, Abyss, Paper
 - [ ] High contrast palette from Windows system colours
 - [ ] Optional Mica background for Linen
-
-## Website
-
-Separate from the app's phases; it will be built later. Design in [docs/theme.md](docs/theme.md#15-website): Merlot, editorial layout, self-hosted fonts, tokens generated from the same `design-tokens.json`.
-
-- [ ] Project website — hero, feature sections with real screenshots, licence section
-- [ ] Commercial license page — where companies can buy a license (linked from `LICENSE` and the README)
-- [ ] Downloads page
 
 ## Release
 
