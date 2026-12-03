@@ -82,7 +82,8 @@ private:
 
 // A query opened with Connection::open_query, read in batches. A SELECT with more rows than the
 // first batch keeps its cursor and its own transaction open until every row is read or close() is
-// called; anything else is already finished when open_query returns. Use it from one thread at a
+// called; anything else is already finished when open_query returns. While open, its transaction
+// keeps any row locks it took (SELECT ... WITH LOCK) and the tables it reads stay in use. Use it from one thread at a
 // time; its calls serialize with the Connection's. It may outlive the Connection: closing the
 // connection ends it.
 class QueryCursor
@@ -99,11 +100,13 @@ public:
     // Whether every row has been read, or the query was closed or failed.
     [[nodiscard]] bool finished() const noexcept;
 
-    // Reads up to `count` more rows (fewer only at the end, which finishes the query and commits
-    // its transaction). Empty once finished. `stop` works as for Connection::execute: set it and
-    // call Connection::cancel() to stop the read, which throws Error(Cancelled) and ends the query.
-    // Throws Error(InvalidArgument) if the connection was closed, Error(Database) if Firebird fails
-    // (which also ends the query).
+    // Reads up to `count` more rows (fewer at the end, which finishes the query and commits its
+    // transaction). Empty once finished. Setting `stop` ends the read early: it returns the rows
+    // read so far and the query stays open (a flag already set when the call starts throws
+    // Error(Cancelled), the query still open). Calling Connection::cancel() as well may interrupt
+    // Firebird itself, which throws Error(Cancelled) and ends the query. Throws
+    // Error(InvalidArgument) if the connection was closed, Error(Database) if Firebird fails (which
+    // also ends the query).
     std::vector<std::vector<Value>> fetch(std::size_t count, const std::atomic<bool>* stop = nullptr);
 
     // Ends the query: closes the cursor and commits its transaction. Does nothing once finished.

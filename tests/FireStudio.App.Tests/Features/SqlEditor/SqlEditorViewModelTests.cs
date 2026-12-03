@@ -319,7 +319,7 @@ public sealed class SqlEditorViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task Stop_WhileLoading_KeepsTheRowsLoaded()
+    public async Task Stop_WhileLoading_KeepsTheRowsLoaded_AndMoreCanStillBeLoaded()
     {
         using var culture = new CultureScope("en-US");
         BigQuery(1000, 5000);
@@ -334,9 +334,13 @@ public sealed class SqlEditorViewModelTests : IDisposable
 
         Assert.False(_editor.IsRunning);
         Assert.Equal(1000, _editor.ResultRows.Count);
-        Assert.False(_editor.HasMoreRows);
+        Assert.True(_editor.HasMoreRows);
         Assert.StartsWith("Stopped at 1,000 rows · ", _editor.Summary);
         Assert.Null(_editor.ErrorMessage);
+
+        _editorSession.Cursors[0].FetchPending = null;
+        await _editor.LoadMoreCommand.ExecuteAsync(null);
+        Assert.Equal(1001L, Id(_editor.ResultRows[1000]));
     }
 
     [Fact]
@@ -378,6 +382,47 @@ public sealed class SqlEditorViewModelTests : IDisposable
 
         Assert.Equal(1, _editorSession.Cursors[0].DisposeCount);
         Assert.Equal(0, _editorSession.Cursors[1].DisposeCount);
+    }
+
+    [Fact]
+    public async Task Run_Script_ClosesAResultsQueryBeforeTheNextStatementRuns()
+    {
+        // An open query keeps the tables it reads in use: a later DROP or ALTER in the script would fail.
+        BigQuery(1000, 5000);
+        var closedBeforeDrop = -1;
+        var select = _editorSession.Query;
+        _editorSession.Query = (sql, max) =>
+        {
+            if (sql.StartsWith("drop", StringComparison.Ordinal))
+            {
+                closedBeforeDrop = _editorSession.Cursors[0].DisposeCount;
+                return Affected(0);
+            }
+            return select!(sql, max);
+        };
+        const string text = "select id from t; drop table t";
+
+        await RunAsync(text, selectionStart: 0, selectionLength: text.Length);
+
+        Assert.Equal(1, closedBeforeDrop);
+        Assert.Equal(1000, _editor.ResultRows.Count);
+        Assert.False(_editor.HasMoreRows);
+    }
+
+    [Theory]
+    [InlineData("select id from t with lock")]
+    [InlineData("select id from t\n  WITH /* rows */ LOCK skip locked")]
+    public async Task Run_WithLock_DoesNotKeepItsQueryOpen(string sql)
+    {
+        // Its row locks would stay held for as long as the result is open.
+        BigQuery(1000, 5000);
+
+        await RunAsync(sql);
+        await CursorsClosed();
+
+        Assert.Equal(1, _editorSession.Cursors[0].DisposeCount);
+        Assert.False(_editor.HasMoreRows);
+        Assert.Equal(1000, _editor.ResultRows.Count);
     }
 
     [Fact]

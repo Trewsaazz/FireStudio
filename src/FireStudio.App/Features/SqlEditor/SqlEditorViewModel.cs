@@ -204,13 +204,20 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         IsRunning = true;
         var clock = Stopwatch.StartNew();
         QueryResultData? last = null;
-        IQueryCursor? shown = null; // The query of the last statement that returned rows.
+        QueryResultData? shown = null; // The last result with rows.
+        IQueryCursor? open = null;     // Its query, while it can still be read further.
+        var openKeepsLocks = false;
         var done = 0;
         var cancelled = false;
         try
         {
             foreach (var statement in statements)
             {
+                // An open query keeps the tables it reads in use, so a later DROP or ALTER in the
+                // script would fail: only the last statement's result can stay open.
+                open?.Dispose();
+                open = null;
+
                 IQueryCursor cursor;
                 try
                 {
@@ -235,9 +242,9 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
                 last = cursor.First;
                 if (last.Columns.Count > 0)
                 {
-                    // Only the result shown keeps its query open.
-                    shown?.Dispose();
-                    shown = cursor;
+                    shown = last;
+                    open = cursor;
+                    openKeepsLocks = TakesRowLocks(statement.Text);
                 }
                 else
                 {
@@ -255,11 +262,12 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         clock.Stop();
         if (shown is not null)
         {
-            ShowResult(shown.First);
-            if (shown.IsFinished || _isDisposed || Connection is null)
-                shown.Dispose();
+            ShowResult(shown);
+            // A SELECT ... WITH LOCK would keep its row locks for as long as the result is open.
+            if (open is null || open.IsFinished || openKeepsLocks || _isDisposed || Connection is null)
+                open?.Dispose();
             else
-                _cursor = shown;
+                _cursor = open;
             HasMoreRows = _cursor is not null;
         }
         else if (done > 0)
@@ -273,6 +281,21 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
                 : string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_CancelledAfter, done, statements.Count)
             : done == 0 ? Strings.SqlEditor_Failed : Describe(done, statements.Count == 1 ? last! : null);
         Summary = string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_SummaryWithTime, what, FormatElapsed(clock.Elapsed));
+    }
+
+    // Whether a statement has WITH LOCK (outside comments and strings).
+    private static bool TakesRowLocks(string sql)
+    {
+        var words = SqlLexer.Tokenize(sql)
+            .Where(token => token.Kind is SqlTokenKind.Keyword or SqlTokenKind.Identifier)
+            .Select(token => SqlLexer.Word(sql, token))
+            .ToList();
+        for (var i = 1; i < words.Count; i++)
+        {
+            if (words[i] == "LOCK" && words[i - 1] == "WITH")
+                return true;
+        }
+        return false;
     }
 
     // Cancels the running statement, or the loading of more rows; a run ends there, and later
@@ -304,11 +327,13 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         var stopped = false;
         try
         {
+            // Stop ends a read early with the rows read so far, and the query stays open.
             do
             {
                 Append(await cursor.FetchAsync(all ? LoadAllBatch : MaxRows, _stop.Token));
+                stopped = _stop.IsCancellationRequested;
             }
-            while (all && !cursor.IsFinished);
+            while (all && !stopped && !cursor.IsFinished);
         }
         catch (OperationCanceledException)
         {

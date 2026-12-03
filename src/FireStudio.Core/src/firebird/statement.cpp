@@ -549,7 +549,7 @@ std::vector<std::vector<Value>> OpenStatement::read(ThrowStatusWrapper* status, 
     while (!count || rows.size() < *count)
     {
         if (stop && stop->load(std::memory_order_relaxed))
-            throw Error(ErrorKind::Cancelled, "operation was cancelled");
+            return rows;
 
         auto row = impl.pending ? std::exchange(impl.pending, std::nullopt) : impl.next(status);
         if (!row)

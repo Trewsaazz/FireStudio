@@ -466,8 +466,8 @@ public sealed class FakeQueryCursor(QueryResultData first, IReadOnlyList<object?
     // The count of each FetchAsync call, in order.
     public List<int> FetchCounts { get; } = [];
 
-    // When set, FetchAsync waits for it, or ends with OperationCanceledException (and finishes the
-    // query) when its token is cancelled first.
+    // When set, FetchAsync waits for it. Cancelling its token first ends the read the way the core's
+    // stop flag does: it returns the rows read so far (none here) and the query stays open.
     public TaskCompletionSource? FetchPending { get; set; }
 
     // When set, FetchAsync fails with this and finishes the query.
@@ -489,8 +489,7 @@ public sealed class FakeQueryCursor(QueryResultData first, IReadOnlyList<object?
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 FetchCancelledCount++;
-                IsFinished = true;
-                throw;
+                return [];
             }
         }
         if (FetchFailure is not null)

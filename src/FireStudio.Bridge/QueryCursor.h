@@ -27,9 +27,11 @@ public:
     // Whether every row has been read, or the query was closed, failed or cancelled.
     property bool IsFinished { bool get(); }
 
-    // Reads up to count more rows; fewer only at the end, which finishes the query. Empty once
-    // finished. Cancelling the token stops the read (a CoreException of kind Cancelled) and ends
-    // the query. Throws CoreException of kind InvalidArgument once the connection is closed.
+    // Reads up to count more rows; fewer at the end, which finishes the query. Empty once finished.
+    // Cancelling the token ends the read early with the rows read so far, the query still open; a
+    // token already cancelled, or Firebird itself being interrupted (which ends the query), throws a
+    // CoreException of kind Cancelled. Throws CoreException of kind InvalidArgument once the
+    // connection is closed.
     System::Collections::Generic::IReadOnlyList<array<System::Object^>^>^ Fetch(
         int count, System::Threading::CancellationToken cancellationToken);
 

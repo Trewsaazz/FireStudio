@@ -161,7 +161,28 @@ TEST_CASE("a cursor outlives its connection safely")
     cursor.reset();
 }
 
-TEST_CASE("cancel during a fetch stops it, ends the query, and the connection still works")
+TEST_CASE("a stop flag set during a fetch returns the rows read so far and keeps the query open")
+{
+    TestDatabase db;
+    auto cursor = db.connection->open_query(endless, {}, first_rows(1000));
+    REQUIRE_FALSE(cursor->finished());
+
+    std::atomic<bool> stop = false;
+    auto fetching = std::async(std::launch::async, [&] { return cursor->fetch(1'000'000'000, &stop); });
+    std::this_thread::sleep_for(300ms);
+    stop = true;
+
+    if (fetching.wait_for(30s) != std::future_status::ready)
+    {
+        MESSAGE("The fetch was still running 30 s after its stop flag was set");
+        std::abort();
+    }
+    CHECK_FALSE(fetching.get().empty());
+    CHECK_FALSE(cursor->finished());
+    CHECK(cursor->fetch(5).size() == 5);
+}
+
+TEST_CASE("cancel during a fetch stops it, and the connection still works")
 {
     TestDatabase db;
     auto& connection = *db.connection;
@@ -179,24 +200,26 @@ TEST_CASE("cancel during a fetch stops it, ends the query, and the connection st
         MESSAGE("The fetch was still running 30 s after cancel()");
         std::abort();
     }
+    // Either the stop flag ended the read between rows (the query stays open), or Firebird's
+    // cancel interrupted it (which ends the query).
     try
     {
         fetching.get();
-        FAIL("The endless fetch returned");
+        CHECK_FALSE(cursor->finished());
     }
     catch (const Error& e)
     {
         CHECK(e.kind() == ErrorKind::Cancelled);
+        CHECK(cursor->finished());
     }
-    CHECK(cursor->finished());
     CHECK(connection.execute(quick).rows.size() == 1);
 }
 
-TEST_CASE("a stop flag set before a fetch cancels it")
+TEST_CASE("a stop flag set before a fetch cancels it, and the query stays open")
 {
     TestDatabase db;
     db.numbers(1500);
-    auto cursor = db.connection->open_query("select i from n", {}, first_rows(1000));
+    auto cursor = db.connection->open_query("select i from n order by i", {}, first_rows(1000));
 
     std::atomic<bool> stop = true;
     try
@@ -208,5 +231,8 @@ TEST_CASE("a stop flag set before a fetch cancels it")
     {
         CHECK(e.kind() == ErrorKind::Cancelled);
     }
-    CHECK(cursor->finished());
+    REQUIRE_FALSE(cursor->finished());
+    const auto rest = cursor->fetch(1000);
+    REQUIRE(rest.size() == 500);
+    CHECK(number(rest.front()) == 1001);
 }

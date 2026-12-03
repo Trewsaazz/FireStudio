@@ -78,8 +78,10 @@ per layer, no AI co-author trailer (AGENTS.md). Merge after local Debug+Release 
   open; both go through Stop (Ctrl+Break) like Run, `IsRunning` while fetching. Load more also
   fires when the grid is scrolled to the end (as the table grid's Load more does via its button —
   check `TableDataView.xaml`/`.xaml.cs` and reuse its pattern). Status: "1,000 rows loaded, more
-  available" / "4,213 rows". Ruling to note: an open result keeps its read transaction open (read
-  committed, so it blocks nothing but garbage collection) until closed.
+  available" / "4,213 rows". Ruling to note: an open result keeps its read transaction open until closed.
+  (Corrected in the final review: besides holding back garbage collection, the open statement
+  keeps the tables it reads in use, so a DROP or ALTER of them fails meanwhile. Hence only a
+  script's last result stays open, and a SELECT ... WITH LOCK never does.)
 - **Sort**: click a header — ascending, descending, off — on a `ListCollectionView` over
   `ResultRows` with a `CustomSort` comparer per `ResultColumnKind` (NULLs first; numbers, `Decimal`
   text parsed as decimal, dates, text ordinal-ignore-case, bytes by length). A new class

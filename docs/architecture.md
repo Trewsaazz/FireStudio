@@ -78,9 +78,10 @@ Key rules:
   with more than `max_rows` rows, keeps its cursor and its own read-committed transaction open in a
   `QueryCursor`: `fetch()` reads the next batch exactly where the last one stopped, and the query
   commits once every row is read or on `close()`. `execute()` is `open_query()` plus `close()`.
-  Fetches take the connection's mutex like any call and are cancelled the same way; a fetch also
-  checks its stop flag between rows (Firebird's cancel does not stop a cursor read row by row), and
-  a cancelled or failed fetch ends the query (rolled back). Closing the connection ends its open
+  Fetches take the connection's mutex like any call and are cancelled the same way. A fetch checks
+  its stop flag between rows (Firebird's cancel does not stop a cursor read row by row) and then
+  returns the rows read so far with the query still open; a fetch that Firebird itself interrupted,
+  or that failed, ends the query (rolled back). Closing the connection ends its open
   queries first; a `QueryCursor` may outlive its connection and then reports that it is closed.
 - **Errors are for users.** `Error::what()` is a readable UTF-8 message (usually Firebird's own
   status text), shown to the user as is. `ErrorKind` is `Connection`, `Database`,
@@ -204,9 +205,12 @@ ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDat
   ended (`Closed`), and on exit `ConnectionManager.Dispose` waits for that before the core shuts down.
   Its `OpenQueryAsync` hands out cursors whose fetches take the same turns and cancel the same
   way; disposing one closes it in the background once the connection is free (`WhenCursorsClosed`).
-  The SQL editor keeps the shown result's query open while it has more rows (Load more / Load all),
-  which holds a read-committed transaction on the editor connection until the next Run, the tab
-  closes, the database disconnects or every row is read. Sorting, filtering and copying work on
+  The SQL editor keeps the shown result's query open while it has more rows (Load more / Load all)
+  until the next Run, the tab closes, the database disconnects or every row is read. Meanwhile its
+  read-committed transaction holds back garbage collection, and the tables it reads stay in use: a
+  DROP or ALTER of them, from anywhere, fails until it closes. So in a script only the last
+  statement's result stays open (each is closed before the next statement runs), and a
+  SELECT ... WITH LOCK never stays open (its row locks would stay held). Sorting, filtering and copying work on
   the rows loaded (`ResultComparer`, `ResultExport`).
 - **`ConnectionManager`** owns every open session (several databases can be open at once) and
   raises `Added`/`Removed`. Each is an `ActiveConnection` with a unique `Id`, used for example in

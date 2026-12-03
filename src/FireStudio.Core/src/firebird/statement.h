@@ -54,9 +54,10 @@ public:
     // The columns, and for a statement that is not a SELECT, its row and rows_affected.
     QueryResult& result() noexcept;
 
-    // Reads up to `count` more rows (all of them when empty). Fewer only when the cursor ends,
-    // which closes it. Checks `stop` between rows and throws Error(Cancelled) once it is set:
-    // Firebird's cancel does not interrupt a cursor that is only being read row by row.
+    // Reads up to `count` more rows (all of them when empty). Fewer when the cursor ends, which
+    // closes it, or when `stop` is set: it is checked between rows (Firebird's cancel does not
+    // interrupt a cursor that is only being read row by row), and the rows read so far are
+    // returned with the cursor still open.
     std::vector<std::vector<Value>> read(Firebird::ThrowStatusWrapper* status, std::optional<std::size_t> count,
         const std::atomic<bool>* stop = nullptr);
 

@@ -180,7 +180,7 @@ public sealed class EditorConnectionTests : IDisposable
     }
 
     [Fact]
-    public async Task OpenQuery_CancelWhileFetching_CancelsTheFetch()
+    public async Task OpenQuery_CancelWhileFetching_EndsTheFetch_AndTheQueryStaysOpen()
     {
         _another.Query = (_, _) => FirstBatch(2);
         using var cursor = await _editor.OpenQueryAsync("select id from t", 2, CancellationToken.None);
@@ -190,9 +190,9 @@ public sealed class EditorConnectionTests : IDisposable
         var fetching = cursor.FetchAsync(int.MaxValue, stop.Token);
         await stop.CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => fetching);
+        Assert.Empty(await fetching);
         Assert.Equal(1, _another.Cursors[0].FetchCancelledCount);
-        Assert.True(cursor.IsFinished);
+        Assert.False(cursor.IsFinished);
     }
 
     [Fact]
@@ -218,7 +218,8 @@ public sealed class EditorConnectionTests : IDisposable
         var fetching = cursor.FetchAsync(int.MaxValue, TestContext.Current.CancellationToken);
         _editor.Dispose();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => fetching);
+        await fetching;
+        Assert.Equal(1, _another.Cursors[0].FetchCancelledCount);
         await _editor.Closed;
         Assert.Equal(1, _another.DisposeCount);
     }

@@ -200,15 +200,20 @@ struct QueryCursor::Impl
         transaction.reset();
     }
 
-    // Commits once every row has been read. Call with the connection's mutex held.
-    void finish_if_exhausted(Firebird::ThrowStatusWrapper* status)
+    // Closes the cursor and commits. Call with the connection's mutex held.
+    void finish(Firebird::ThrowStatusWrapper* status)
     {
-        if (!statement->exhausted())
-            return;
         statement->close(status);
         statement.reset();
         transaction->commit(status);
         transaction.reset();
+    }
+
+    // Commits once every row has been read. Call with the connection's mutex held.
+    void finish_if_exhausted(Firebird::ThrowStatusWrapper* status)
+    {
+        if (statement->exhausted())
+            finish(status);
     }
 
     // Forgets this query in its connection's list. Call with the connection's mutex held.
@@ -369,6 +374,9 @@ std::unique_ptr<QueryCursor> Connection::open_query(std::string_view sql, const 
             query->first = std::move(query->statement->result());
             query->first.rows.insert(query->first.rows.end(),
                 std::make_move_iterator(rows.begin()), std::make_move_iterator(rows.end()));
+            // Run's Stop ends the statement (unlike a later fetch's, which keeps what it read).
+            if (stop && stop->load())
+                throw Error(ErrorKind::Cancelled, "operation was cancelled");
             query->first.truncated = !query->statement->exhausted();
             query->finish_if_exhausted(status.get());
         }
@@ -432,9 +440,12 @@ std::vector<std::vector<Value>> QueryCursor::fetch(std::size_t count, const std:
         throw Error(ErrorKind::InvalidArgument, "The connection is closed.");
     if (!query.open())
         return {};
+    // A stop flag already set throws before Firebird is touched: the query is still usable then.
+    auto touched = false;
     try
     {
         return connection.cancellable(stop, [&] {
+            touched = true;
             Status status;
             try
             {
@@ -452,9 +463,12 @@ std::vector<std::vector<Value>> QueryCursor::fetch(std::size_t count, const std:
     }
     catch (...)
     {
-        // A failed or cancelled read leaves the cursor unusable: end the query (rolled back).
-        query.abandon();
-        query.unregister();
+        // A failed or interrupted read leaves the cursor unusable: end the query (rolled back).
+        if (touched)
+        {
+            query.abandon();
+            query.unregister();
+        }
         throw;
     }
 }

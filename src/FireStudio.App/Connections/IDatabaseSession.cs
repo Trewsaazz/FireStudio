@@ -75,9 +75,11 @@ public interface IQueryCursor : IDisposable
     // Whether every row has been read, or the query was closed, failed or cancelled.
     bool IsFinished { get; }
 
-    // Reads up to count more rows without blocking the UI; fewer only at the end, which finishes
-    // the query; empty once finished. Cancelling the token stops the read and ends the query: the
-    // task then ends with OperationCanceledException. Throws CoreException on failure.
+    // Reads up to count more rows without blocking the UI; fewer at the end, which finishes the
+    // query; empty once finished. Cancelling the token ends the read early with the rows read so
+    // far, the query still open; if it was cancelled before the read started, or Firebird itself was
+    // interrupted (which ends the query), the task ends with OperationCanceledException. Throws
+    // CoreException on failure.
     Task<IReadOnlyList<object?[]>> FetchAsync(int count, CancellationToken cancellationToken = default);
 }
 

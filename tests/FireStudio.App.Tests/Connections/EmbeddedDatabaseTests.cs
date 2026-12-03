@@ -129,7 +129,7 @@ public sealed class EmbeddedDatabaseTests : IDisposable
     }
 
     [Fact]
-    public async Task OpenQuery_FetchCancelled_StopsAndEndsTheQuery()
+    public async Task OpenQuery_FetchCancelled_Stops()
     {
         using var connection = DatabaseConnection.Create(Local);
         using var cursor = connection.OpenQuery(
@@ -141,9 +141,19 @@ public sealed class EmbeddedDatabaseTests : IDisposable
 
         var finished = await Task.WhenAny(fetching, Task.Delay(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken));
         Assert.Same(fetching, finished);
-        var error = await Assert.ThrowsAsync<CoreException>(() => fetching);
-        Assert.Equal(CoreErrorKind.Cancelled, error.Kind);
-        Assert.True(cursor.IsFinished);
+
+        // Either the stop ended the read between rows (the query stays open), or Firebird's cancel
+        // interrupted it (which ends the query).
+        try
+        {
+            await fetching;
+            Assert.False(cursor.IsFinished);
+        }
+        catch (CoreException error)
+        {
+            Assert.Equal(CoreErrorKind.Cancelled, error.Kind);
+            Assert.True(cursor.IsFinished);
+        }
     }
 
     [Fact]
