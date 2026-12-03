@@ -6,10 +6,16 @@
 
 #include <doctest.h>
 
+#include <atomic>
+#include <chrono>
+#include <cstdlib>
+#include <future>
 #include <memory>
 #include <string>
+#include <thread>
 
 using namespace firestudio::core;
+using namespace std::chrono_literals;
 
 namespace {
 
@@ -33,6 +39,28 @@ std::int64_t row_count(Connection& connection, const char* table)
 {
     const auto result = connection.execute(std::string("select count(*) from ") + table);
     return std::get<std::int64_t>(result.rows[0][0]);
+}
+
+std::int64_t count_in(Transaction& transaction, const char* table)
+{
+    const auto result = transaction.execute(std::string("select count(*) from ") + table);
+    return std::get<std::int64_t>(result.rows[0][0]);
+}
+
+// A second connection to the same database file.
+std::unique_ptr<Connection> another(const TestDatabase& db)
+{
+    ConnectionParameters parameters;
+    parameters.database = db.file.path();
+    parameters.user = "SYSDBA";
+    return Connection::open(parameters);
+}
+
+TransactionOptions with(Isolation isolation)
+{
+    TransactionOptions options;
+    options.isolation = isolation;
+    return options;
 }
 
 } // namespace
@@ -151,4 +179,167 @@ TEST_CASE("a connection stays usable for its own execute() while a transaction i
 
     tx->commit();
     CHECK(row_count(c, "people") == 2);
+}
+
+TEST_CASE("read committed sees what another connection commits; snapshot does not")
+{
+    TestDatabase db;
+    db.connection->execute("create table t (i integer)");
+    auto other = another(db);
+
+    auto committed = db.connection->begin_transaction(with(Isolation::ReadCommitted));
+    auto snapshot = db.connection->begin_transaction(with(Isolation::Snapshot));
+    CHECK(count_in(*committed, "t") == 0);
+    CHECK(count_in(*snapshot, "t") == 0);
+
+    other->execute("insert into t values (1)");
+
+    CHECK(count_in(*committed, "t") == 1);
+    CHECK(count_in(*snapshot, "t") == 0);
+}
+
+TEST_CASE("snapshot table stability keeps others from changing the tables it read")
+{
+    TestDatabase db;
+    db.connection->execute("create table t (i integer)");
+    auto other = another(db);
+
+    auto stable = db.connection->begin_transaction(with(Isolation::SnapshotTableStability));
+    CHECK(count_in(*stable, "t") == 0);
+
+    CHECK_THROWS_AS(other->execute("insert into t values (1)"), Error);
+    stable->rollback();
+    other->execute("insert into t values (1)");
+}
+
+TEST_CASE("a read-only transaction refuses writes")
+{
+    TestDatabase db;
+    db.connection->execute("create table t (i integer)");
+    TransactionOptions options;
+    options.read_only = true;
+
+    auto tx = db.connection->begin_transaction(options);
+
+    CHECK(count_in(*tx, "t") == 0);
+    CHECK_THROWS_AS(tx->execute("insert into t values (1)"), Error);
+}
+
+TEST_CASE("a failed statement undoes only itself; the transaction keeps the earlier work")
+{
+    TestDatabase db;
+    db.connection->execute("create table t (i integer not null primary key)");
+    auto tx = db.connection->begin_transaction();
+    tx->execute("insert into t values (1)");
+
+    CHECK_THROWS_AS(tx->execute("insert into t values (1)"), Error);
+    tx->execute("insert into t values (2)");
+    tx->commit();
+
+    CHECK(row_count(*db.connection, "t") == 2);
+}
+
+TEST_CASE("a query in a transaction sees its uncommitted rows and reads on in batches")
+{
+    TestDatabase db;
+    db.connection->execute("create table t (i integer)");
+    auto tx = db.connection->begin_transaction();
+    tx->execute("execute block as declare i integer = 1; begin while (i <= 1500) do begin insert into t values (:i); i = i + 1; end end");
+
+    QueryOptions first;
+    first.max_rows = 1000;
+    auto cursor = tx->open_query("select i from t order by i", {}, first);
+
+    CHECK(cursor->first().rows.size() == 1000);
+    CHECK_FALSE(cursor->finished());
+    CHECK(cursor->fetch(1000).size() == 500);
+    CHECK(cursor->finished());
+    CHECK(row_count(*db.connection, "t") == 0); // Reading to the end committed nothing.
+}
+
+TEST_CASE("closing a query in a transaction leaves the transaction open")
+{
+    TestDatabase db;
+    db.connection->execute("create table t (i integer)");
+    auto tx = db.connection->begin_transaction();
+    tx->execute("execute block as declare i integer = 1; begin while (i <= 1500) do begin insert into t values (:i); i = i + 1; end end");
+    QueryOptions first;
+    first.max_rows = 1000;
+    auto cursor = tx->open_query("select i from t", {}, first);
+
+    cursor->close();
+
+    CHECK(count_in(*tx, "t") == 1500);
+    tx->rollback();
+    CHECK(row_count(*db.connection, "t") == 0);
+}
+
+TEST_CASE("commit ends the transaction's open queries")
+{
+    TestDatabase db;
+    db.connection->execute("create table t (i integer)");
+    auto tx = db.connection->begin_transaction();
+    tx->execute("execute block as declare i integer = 1; begin while (i <= 1500) do begin insert into t values (:i); i = i + 1; end end");
+    QueryOptions first;
+    first.max_rows = 1000;
+    auto cursor = tx->open_query("select i from t", {}, first);
+
+    tx->commit();
+
+    CHECK(cursor->finished());
+    CHECK(cursor->fetch(1000).empty());
+    CHECK(row_count(*db.connection, "t") == 1500);
+}
+
+TEST_CASE("a statement in a transaction can be stopped, and the transaction keeps its earlier work")
+{
+    TestDatabase db;
+    auto& connection = *db.connection;
+    connection.execute("create table t (i integer)");
+    auto tx = connection.begin_transaction();
+    tx->execute("insert into t values (1)");
+
+    std::atomic<bool> stop = false;
+    auto running = std::async(std::launch::async, [&] {
+        return tx->execute("select count(*) from rdb$fields a, rdb$fields b, rdb$fields c, rdb$fields d", {}, {}, &stop);
+    });
+    std::this_thread::sleep_for(300ms);
+    stop = true;
+    connection.cancel();
+
+    if (running.wait_for(30s) != std::future_status::ready)
+    {
+        MESSAGE("The statement was still running 30 s after cancel()");
+        std::abort();
+    }
+    try
+    {
+        running.get();
+        FAIL("The endless statement returned");
+    }
+    catch (const Error& e)
+    {
+        CHECK(e.kind() == ErrorKind::Cancelled);
+    }
+    CHECK(count_in(*tx, "t") == 1);
+    tx->commit();
+    CHECK(row_count(connection, "t") == 1);
+}
+
+TEST_CASE("closing the connection rolls back its open transactions")
+{
+    TestDatabase db;
+    db.connection->execute("create table t (i integer)");
+    auto tx = db.connection->begin_transaction();
+    tx->execute("insert into t values (1)");
+
+    db.connection->close();
+
+    CHECK_THROWS_AS(tx->execute("select 1 from rdb$database"), Error);
+    CHECK_THROWS_AS(tx->commit(), Error);
+    db.connection.reset();
+    tx.reset();
+
+    auto again = another(db);
+    CHECK(row_count(*again, "t") == 0);
 }

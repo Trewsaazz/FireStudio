@@ -125,8 +125,10 @@ struct Connection::Impl
     bool running = false;
     bool cancel_raised = false; // cancel() raised a cancel during the statement now running.
 
-    // Queries with a cursor still open (guarded by `mutex`); close() ends them before detaching.
+    // Queries with a cursor still open, and explicit transactions not yet ended (both guarded by
+    // `mutex`); close() ends them before detaching.
     std::vector<QueryCursor::Impl*> cursors;
+    std::vector<Transaction::Impl*> transactions;
 
     // Runs `work` (which talks to Firebird) as the part cancel() can stop. Call with `mutex` held.
     // A `stop` flag already set when it starts throws Error(Cancelled) without running it.
@@ -179,13 +181,17 @@ Connection::Impl::NotRunning::~NotRunning()
     }
 }
 
-// An open query: its transaction and statement, and the connection it runs on (null once that
-// connection has closed it).
+// An open query: its statement, the transaction it runs in, and the connection it runs on (null
+// once that connection has closed it).
 struct QueryCursor::Impl
 {
     Connection::Impl* connection = nullptr;
     QueryResult first;
     bool connection_closed = false;
+
+    // The explicit transaction the query runs in, which it never commits or rolls back; null when
+    // the query has its own `transaction` instead.
+    Transaction::Impl* owner = nullptr;
 
     // Declared in this order so the statement is released before its transaction ends.
     std::unique_ptr<firebird::Transaction> transaction;
@@ -193,20 +199,41 @@ struct QueryCursor::Impl
 
     bool open() const noexcept { return statement != nullptr; }
 
-    // Ends the query after a failure: releasing the transaction without commit rolls it back.
+    // Prepares and starts the statement in `in` and reads the first batch. Call inside the
+    // connection's cancellable window, with its mutex held.
+    void start(Firebird::ThrowStatusWrapper* status, Firebird::IAttachment* attachment, Firebird::ITransaction* in,
+        std::string_view sql, const Parameters& parameters, const QueryOptions& options, const std::atomic<bool>* stop)
+    {
+        statement = std::make_unique<firebird::OpenStatement>(status, attachment, in, sql, parameters, options);
+
+        auto rows = statement->read(status, options.max_rows, stop);
+        first = std::move(statement->result());
+        first.rows.insert(first.rows.end(), std::make_move_iterator(rows.begin()), std::make_move_iterator(rows.end()));
+        // Run's Stop ends the statement (unlike a later fetch's, which keeps what it read).
+        if (stop && stop->load())
+            throw Error(ErrorKind::Cancelled, "operation was cancelled");
+        first.truncated = !statement->exhausted();
+        finish_if_exhausted(status);
+    }
+
+    // Ends the query after a failure: releasing its own transaction without commit rolls it back.
+    // An owner's transaction is left as it is.
     void abandon() noexcept
     {
         statement.reset();
         transaction.reset();
     }
 
-    // Closes the cursor and commits. Call with the connection's mutex held.
+    // Closes the cursor and commits its own transaction. Call with the connection's mutex held.
     void finish(Firebird::ThrowStatusWrapper* status)
     {
         statement->close(status);
         statement.reset();
-        transaction->commit(status);
-        transaction.reset();
+        if (transaction)
+        {
+            transaction->commit(status);
+            transaction.reset();
+        }
     }
 
     // Commits once every row has been read. Call with the connection's mutex held.
@@ -367,18 +394,7 @@ std::unique_ptr<QueryCursor> Connection::open_query(std::string_view sql, const 
         try
         {
             query->transaction = std::make_unique<firebird::Transaction>(status.get(), impl_->attachment);
-            query->statement = std::make_unique<firebird::OpenStatement>(status.get(), impl_->attachment,
-                query->transaction->get(), sql, parameters, options);
-
-            auto rows = query->statement->read(status.get(), options.max_rows, stop);
-            query->first = std::move(query->statement->result());
-            query->first.rows.insert(query->first.rows.end(),
-                std::make_move_iterator(rows.begin()), std::make_move_iterator(rows.end()));
-            // Run's Stop ends the statement (unlike a later fetch's, which keeps what it read).
-            if (stop && stop->load())
-                throw Error(ErrorKind::Cancelled, "operation was cancelled");
-            query->first.truncated = !query->statement->exhausted();
-            query->finish_if_exhausted(status.get());
+            query->start(status.get(), impl_->attachment, query->transaction->get(), sql, parameters, options, stop);
         }
         catch (const Firebird::FbException& e)
         {
@@ -480,14 +496,13 @@ void QueryCursor::close()
         return;
 
     std::lock_guard lock(query.connection->mutex);
+    if (!query.open())
+        return;
     query.unregister();
     Status status;
     try
     {
-        query.statement->close(status.get());
-        query.statement.reset();
-        query.transaction->commit(status.get());
-        query.transaction.reset();
+        query.finish(status.get());
     }
     catch (const Firebird::FbException& e)
     {
@@ -528,16 +543,73 @@ void Connection::cancel() noexcept
 
 struct Transaction::Impl
 {
-    Firebird::IAttachment* attachment;
-    std::mutex& mutex; // Shared with the owning Connection: calls on either serialize together.
-    firebird::Transaction native;
+    // Null once the transaction has ended or its connection has closed (see `finished`).
+    Connection::Impl* connection = nullptr;
     bool finished = false; // Set once commit() or rollback() has run.
+    std::unique_ptr<firebird::Transaction> native;
 
-    Impl(Firebird::IAttachment* attachment_, std::mutex& mutex_, Firebird::ThrowStatusWrapper* status)
-        : attachment(attachment_)
-        , mutex(mutex_)
-        , native(status, attachment_)
+    // The connection, if the transaction can still be used; throws why not otherwise.
+    Connection::Impl& usable() const
     {
+        if (finished)
+            throw Error(ErrorKind::InvalidArgument, "The transaction has already been committed or rolled back.");
+        if (!connection)
+            throw Error(ErrorKind::InvalidArgument, "The connection is closed.");
+        return *connection;
+    }
+
+    // Closes the queries still open in this transaction. Call with the connection's mutex held.
+    void end_queries() noexcept
+    {
+        auto& list = connection->cursors;
+        for (auto* query : list)
+        {
+            if (query->owner != this)
+                continue;
+            try
+            {
+                Status status;
+                query->statement->close(status.get());
+            }
+            catch (const Firebird::FbException&)
+            {
+                // Releasing the statement below frees it all the same.
+            }
+            query->statement.reset();
+            query->owner = nullptr;
+        }
+        list.erase(std::remove_if(list.begin(), list.end(), [](auto* query) { return !query->open(); }), list.end());
+    }
+
+    // Forgets this transaction in its connection once it has ended. Call with the mutex held.
+    void forget() noexcept
+    {
+        auto& list = connection->transactions;
+        list.erase(std::remove(list.begin(), list.end(), this), list.end());
+        connection = nullptr;
+    }
+
+    // Commits (or rolls back) after ending this transaction's queries.
+    template <typename End>
+    void end(End&& how, const char* failure)
+    {
+        auto& owner = usable();
+        std::lock_guard lock(owner.mutex);
+        usable();
+
+        end_queries();
+        Status status;
+        try
+        {
+            how(status.get());
+        }
+        catch (const Firebird::FbException& e)
+        {
+            firebird::throw_error(e, ErrorKind::Database, failure);
+        }
+        finished = true;
+        native.reset();
+        forget();
     }
 };
 
@@ -546,54 +618,77 @@ Transaction::Transaction(std::unique_ptr<Impl> impl)
 {
 }
 
-Transaction::~Transaction() = default;
-
-QueryResult Transaction::execute(std::string_view sql, const Parameters& parameters, const QueryOptions& options)
+Transaction::~Transaction()
 {
-    std::lock_guard lock(impl_->mutex);
-    if (impl_->finished)
-        throw Error(ErrorKind::InvalidArgument, "The transaction has already been committed or rolled back.");
+    auto& impl = *impl_;
+    if (impl.finished || !impl.connection)
+        return; // Already ended, or rolled back when its connection closed.
 
-    return firebird::run_statement(impl_->attachment, impl_->native.get(), sql, parameters, options);
+    std::lock_guard lock(impl.connection->mutex);
+    if (!impl.connection)
+        return;
+    impl.end_queries();
+    impl.native.reset(); // Releasing it without commit rolls it back.
+    impl.forget();
+}
+
+QueryResult Transaction::execute(std::string_view sql, const Parameters& parameters, const QueryOptions& options,
+    const std::atomic<bool>* stop)
+{
+    auto cursor = open_query(sql, parameters, options, stop);
+    cursor->close();
+    return cursor->first();
+}
+
+std::unique_ptr<QueryCursor> Transaction::open_query(std::string_view sql, const Parameters& parameters,
+    const QueryOptions& options, const std::atomic<bool>* stop)
+{
+    auto& connection = impl_->usable();
+    std::lock_guard lock(connection.mutex);
+    impl_->usable();
+
+    auto query = std::make_unique<QueryCursor::Impl>();
+    query->connection = &connection;
+    query->owner = impl_.get();
+
+    // A statement that fails or is cancelled undoes only itself: Firebird runs each statement under
+    // its own savepoint, so the transaction keeps what ran before it.
+    connection.cancellable(stop, [&] {
+        Status status;
+        try
+        {
+            query->start(status.get(), connection.attachment, impl_->native->get(), sql, parameters, options, stop);
+        }
+        catch (const Firebird::FbException& e)
+        {
+            query->abandon();
+            firebird::throw_error(e, ErrorKind::Database, "Statement failed");
+        }
+        catch (...)
+        {
+            query->abandon();
+            throw;
+        }
+    });
+
+    firebird::refine_declared_types(connection.attachment, query->first);
+
+    if (query->open())
+        connection.cursors.push_back(query.get());
+    return std::unique_ptr<QueryCursor>(new QueryCursor(std::move(query)));
 }
 
 void Transaction::commit()
 {
-    std::lock_guard lock(impl_->mutex);
-    if (impl_->finished)
-        throw Error(ErrorKind::InvalidArgument, "The transaction has already been committed or rolled back.");
-
-    Status status;
-    try
-    {
-        impl_->native.commit(status.get());
-    }
-    catch (const Firebird::FbException& e)
-    {
-        firebird::throw_error(e, ErrorKind::Database, "Could not commit transaction");
-    }
-    impl_->finished = true;
+    impl_->end([this](auto* status) { impl_->native->commit(status); }, "Could not commit transaction");
 }
 
 void Transaction::rollback()
 {
-    std::lock_guard lock(impl_->mutex);
-    if (impl_->finished)
-        throw Error(ErrorKind::InvalidArgument, "The transaction has already been committed or rolled back.");
-
-    Status status;
-    try
-    {
-        impl_->native.rollback(status.get());
-    }
-    catch (const Firebird::FbException& e)
-    {
-        firebird::throw_error(e, ErrorKind::Database, "Could not roll back transaction");
-    }
-    impl_->finished = true;
+    impl_->end([this](auto* status) { impl_->native->rollback(status); }, "Could not roll back transaction");
 }
 
-std::unique_ptr<Transaction> Connection::begin_transaction()
+std::unique_ptr<Transaction> Connection::begin_transaction(const TransactionOptions& options)
 {
     std::lock_guard lock(impl_->mutex);
     if (!impl_->attachment)
@@ -602,7 +697,10 @@ std::unique_ptr<Transaction> Connection::begin_transaction()
     Status status;
     try
     {
-        auto impl = std::make_unique<Transaction::Impl>(impl_->attachment, impl_->mutex, status.get());
+        auto impl = std::make_unique<Transaction::Impl>();
+        impl->connection = impl_.get();
+        impl->native = std::make_unique<firebird::Transaction>(status.get(), impl_->attachment, options);
+        impl_->transactions.push_back(impl.get());
         return std::unique_ptr<Transaction>(new Transaction(std::move(impl)));
     }
     catch (const Firebird::FbException& e)
@@ -617,25 +715,42 @@ void Connection::close()
     if (!impl_->attachment)
         return;
 
-    // End open queries first: Firebird will not detach while their transactions are active.
+    // End open queries and transactions first: Firebird will not detach while transactions are
+    // active. A query's own transaction commits (it only read); an explicit one rolls back.
     for (auto* query : impl_->cursors)
     {
         Status status;
         try
         {
-            query->statement->close(status.get());
-            query->statement.reset();
-            query->transaction->commit(status.get());
-            query->transaction.reset();
+            query->finish(status.get());
         }
         catch (const Firebird::FbException&)
         {
             query->abandon();
         }
+        query->owner = nullptr;
         query->connection = nullptr;
         query->connection_closed = true;
     }
     impl_->cursors.clear();
+
+    for (auto* transaction : impl_->transactions)
+    {
+        try
+        {
+            Status status;
+            transaction->native->rollback(status.get());
+        }
+        catch (const Firebird::FbException&)
+        {
+            // Releasing it below tries once more, then lets the detach end it.
+        }
+        transaction->native.reset();
+        transaction->connection = nullptr;
+    }
+    if (!impl_->transactions.empty())
+        log(LogLevel::Info, "Connection", "Rolled back open transactions before disconnecting");
+    impl_->transactions.clear();
 
     auto* attachment = impl_->attachment;
     impl_->attachment = nullptr;
