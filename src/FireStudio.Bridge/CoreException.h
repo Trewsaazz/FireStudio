@@ -9,6 +9,7 @@ public enum class CoreErrorKind
     InvalidArgument,
     Connection,
     Database,
+    Cancelled,
 };
 
 // A failure reported by the native core. The message is meant to be shown to users.

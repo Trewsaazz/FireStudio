@@ -252,6 +252,12 @@ System::Collections::Generic::IReadOnlyList<DatabaseObjectInfo^>^ DatabaseConnec
     }
 }
 
+void DatabaseConnection::Cancel()
+{
+    if (auto* connection = _connection)
+        connection->cancel();
+}
+
 QueryResultData^ DatabaseConnection::Execute(
     System::String^ sql, System::Collections::Generic::IList<System::Object^>^ parameters, int maxRows)
 {

@@ -25,6 +25,33 @@ public sealed class EmbeddedDatabaseTests : IDisposable
 
     private ConnectionSettings Local => new() { Database = _path, User = "SYSDBA" };
 
+    // Long enough never to finish on its own.
+    private const string Endless = "select count(*) from rdb$fields a, rdb$fields b, rdb$fields c, rdb$fields d";
+
+    [Fact]
+    public async Task Cancel_StopsARunningStatement()
+    {
+        using var connection = DatabaseConnection.Create(Local);
+
+        var running = Task.Run(() => connection.Execute(Endless, [], 0), TestContext.Current.CancellationToken);
+        await Task.Delay(300, TestContext.Current.CancellationToken);
+        connection.Cancel();
+
+        var finished = await Task.WhenAny(running, Task.Delay(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken));
+        Assert.Same(running, finished);
+        var error = await Assert.ThrowsAsync<CoreException>(() => running);
+        Assert.Equal(CoreErrorKind.Cancelled, error.Kind);
+    }
+
+    [Fact]
+    public void Cancel_AfterDispose_DoesNothing()
+    {
+        var connection = DatabaseConnection.Create(Local);
+        connection.Dispose();
+
+        connection.Cancel();
+    }
+
     [Fact]
     public void CreateAndReadDetails()
     {
