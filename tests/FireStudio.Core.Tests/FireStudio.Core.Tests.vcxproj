@@ -60,6 +60,7 @@ FIRESTUDIO_TEST_FIXTURES=$(OutDir)fixtures\</LocalDebuggerEnvironment>
     <ClInclude Include="test_support.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="cancel_tests.cpp" />
     <ClCompile Include="compatibility_tests.cpp" />
     <ClCompile Include="connection_tests.cpp" />
     <ClCompile Include="dependencies_tests.cpp" />

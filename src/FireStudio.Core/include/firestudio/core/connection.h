@@ -112,6 +112,12 @@ public:
     // Throws Error(Database) on failure to start.
     [[nodiscard]] std::unique_ptr<Transaction> begin_transaction();
 
+    // Asks Firebird to stop the statement execute() is running on this connection, from any thread
+    // (it does not wait for the running call). That execute() then throws Error(Cancelled), and its
+    // transaction is rolled back. Does nothing when no statement runs or the connection is closed.
+    // Never throws: a failure to deliver the cancel is logged.
+    void cancel() noexcept;
+
     // Detaches from the database. Throws Error(Database) if Firebird reports a problem.
     // Does nothing if already closed.
     void close();

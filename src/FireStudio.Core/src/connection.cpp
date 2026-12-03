@@ -114,6 +114,13 @@ struct Connection::Impl
     ConnectionParameters parameters;
     Firebird::IAttachment* attachment = nullptr;
     std::mutex mutex;
+
+    // cancel() runs while execute() holds `mutex`, so it has its own. `running` is true only while
+    // execute() is inside Firebird: a cancel is never raised between statements, and while it is
+    // true close() cannot run, so `attachment` stays valid for cancel().
+    std::mutex cancel_mutex;
+    bool running = false;
+    bool cancel_raised = false; // cancel() raised a cancel during the statement now running.
 };
 
 Connection::Connection(std::unique_ptr<Impl> impl)
@@ -238,9 +245,70 @@ QueryResult Connection::execute(std::string_view sql, const Parameters& paramete
     if (!impl_->attachment)
         throw Error(ErrorKind::InvalidArgument, "The connection is closed.");
 
+    {
+        std::lock_guard cancel_lock(impl_->cancel_mutex);
+        impl_->running = true;
+        impl_->cancel_raised = false;
+    }
+    struct NotRunning
+    {
+        Impl& impl;
+        ~NotRunning()
+        {
+            std::lock_guard cancel_lock(impl.cancel_mutex);
+            impl.running = false;
+
+            // A cancel that reaches Firebird after the statement's last check stays on the attachment
+            // and would fail the next call as it starts. Disabling and enabling cancel drops it.
+            if (impl.cancel_raised)
+            {
+                try
+                {
+                    Status status;
+                    impl.attachment->cancelOperation(status.get(), fb_cancel_disable);
+                    impl.attachment->cancelOperation(status.get(), fb_cancel_enable);
+                }
+                catch (...)
+                {
+                    log(LogLevel::Warning, "Connection", "Could not clear a cancel after the statement ended");
+                }
+            }
+        }
+    } not_running{*impl_};
+
     auto result = firebird::run_statement(impl_->attachment, sql, parameters, options);
     firebird::refine_declared_types(impl_->attachment, result);
     return result;
+}
+
+void Connection::cancel() noexcept
+{
+    std::lock_guard cancel_lock(impl_->cancel_mutex);
+    if (!impl_->running)
+        return;
+
+    impl_->cancel_raised = true;
+    try
+    {
+        Status status;
+        impl_->attachment->cancelOperation(status.get(), fb_cancel_raise);
+        log(LogLevel::Info, "Connection", "Cancel requested");
+    }
+    catch (const Firebird::FbException& e)
+    {
+        try
+        {
+            char buffer[1024] = {};
+            Client::get().util()->formatStatus(buffer, sizeof(buffer), e.getStatus());
+            log(LogLevel::Warning, "Connection", std::string("Could not cancel the statement: ") + buffer);
+        }
+        catch (...)
+        {
+        }
+    }
+    catch (...)
+    {
+    }
 }
 
 struct Transaction::Impl
