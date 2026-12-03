@@ -428,6 +428,10 @@ std::vector<std::vector<Value>> QueryCursor::fetch(std::size_t count, const std:
 
     auto& connection = *query.connection;
     std::lock_guard lock(connection.mutex);
+    if (query.connection_closed)
+        throw Error(ErrorKind::InvalidArgument, "The connection is closed.");
+    if (!query.open())
+        return {};
     try
     {
         return connection.cancellable(stop, [&] {

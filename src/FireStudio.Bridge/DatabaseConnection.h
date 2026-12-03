@@ -10,6 +10,7 @@ class Connection;
 namespace FireStudio::Bridge {
 
 ref class DatabaseTransaction;
+ref class QueryCursor;
 
 // Where and how to connect. Mirrors firestudio::core::ConnectionParameters.
 public ref class ConnectionSettings
@@ -248,6 +249,12 @@ public:
     // even when it is cancelled just before the statement starts.
     QueryResultData^ Execute(System::String^ sql, System::Collections::Generic::IList<System::Object^>^ parameters, int maxRows,
         System::Threading::CancellationToken cancellationToken);
+
+    // Runs one SQL statement like Execute, but a SELECT with more than maxRows rows keeps its
+    // cursor open to read the rest in batches (see QueryCursor) instead of stopping there.
+    // QueryCursor.First holds what Execute would return. Cancelling the token works as for Execute.
+    QueryCursor^ OpenQuery(System::String^ sql, System::Collections::Generic::IList<System::Object^>^ parameters,
+        int maxRows, System::Threading::CancellationToken cancellationToken);
 
     // Stops the statement Execute is running on another thread: that Execute then throws a
     // CoreException of kind Cancelled. Callable from any thread; does nothing when no statement runs

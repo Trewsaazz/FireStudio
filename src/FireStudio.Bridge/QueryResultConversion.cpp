@@ -70,22 +70,27 @@ QueryResultData^ ToManagedQueryResult(const firestudio::core::QueryResult& resul
         columns->Add(managed);
     }
 
-    auto rows = gcnew System::Collections::Generic::List<array<System::Object^>^>(static_cast<int>(result.rows.size()));
-    for (const auto& row : result.rows)
-    {
-        auto values = gcnew array<System::Object^>(static_cast<int>(row.size()));
-        for (int i = 0; i < values->Length; ++i)
-            values[i] = ToManagedValue(row[static_cast<std::size_t>(i)]);
-        rows->Add(values);
-    }
-
     auto data = gcnew QueryResultData();
     data->Columns = columns->AsReadOnly();
-    data->Rows = rows->AsReadOnly();
+    data->Rows = ToManagedRows(result.rows);
     data->Truncated = result.truncated;
     if (result.rows_affected)
         data->RowsAffected = *result.rows_affected;
     return data;
+}
+
+System::Collections::Generic::IReadOnlyList<array<System::Object^>^>^ ToManagedRows(
+    const std::vector<std::vector<firestudio::core::Value>>& rows)
+{
+    auto list = gcnew System::Collections::Generic::List<array<System::Object^>^>(static_cast<int>(rows.size()));
+    for (const auto& row : rows)
+    {
+        auto values = gcnew array<System::Object^>(static_cast<int>(row.size()));
+        for (int i = 0; i < values->Length; ++i)
+            values[i] = ToManagedValue(row[static_cast<std::size_t>(i)]);
+        list->Add(values);
+    }
+    return list->AsReadOnly();
 }
 
 firestudio::core::Parameters ToNativeParameters(System::Collections::Generic::IList<System::Object^>^ parameters)
