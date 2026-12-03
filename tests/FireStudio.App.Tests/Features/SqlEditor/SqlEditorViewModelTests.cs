@@ -264,7 +264,7 @@ public sealed class SqlEditorViewModelTests : IDisposable
     private static long Id(object?[] row) => (long)row[0]!;
 
     // Closing a query waits its turn on the editor connection, off the caller's thread.
-    private Task CursorsClosed() => _connections.Connections[0].Editor.WhenCursorsClosed;
+    private Task CursorsClosed() => _connections.Connections[0].Editor.WhenReleased;
 
     [Fact]
     public async Task Run_TruncatedResult_KeepsItsQueryOpen_AndLoadMoreAddsTheNextRows()

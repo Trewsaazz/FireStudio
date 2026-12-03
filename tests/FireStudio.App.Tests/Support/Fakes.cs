@@ -325,20 +325,41 @@ public sealed class FakeTransaction : IDatabaseTransaction
         return Task.FromResult<IQueryCursor>(cursor);
     }
 
-    public Task<QueryResultData> ExecuteAsync(
+    // When set, ExecuteAsync waits for it; cancelling the token ends the wait as Firebird's cancel would.
+    public TaskCompletionSource<QueryResultData>? Pending { get; set; }
+
+    public int CancelledCount { get; private set; }
+
+    // When set, CommitAsync fails with this and the transaction stays open.
+    public Exception? CommitFailure { get; set; }
+
+    public async Task<QueryResultData> ExecuteAsync(
         string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default)
     {
         ExecutedSql.Add(sql);
         ExecutedParameters.Add(parameters ?? []);
+        if (Pending is { } pending)
+        {
+            try
+            {
+                return await pending.Task.WaitAsync(cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                CancelledCount++;
+                throw;
+            }
+        }
         if (QueryFailure is not null)
-            return Task.FromException<QueryResultData>(QueryFailure);
+            throw QueryFailure;
 
-        return Task.FromResult(Query?.Invoke(sql, maxRows)
-            ?? new QueryResultData { Columns = [], Rows = [], Truncated = false });
+        return Query?.Invoke(sql, maxRows) ?? new QueryResultData { Columns = [], Rows = [], Truncated = false };
     }
 
     public Task CommitAsync(CancellationToken cancellationToken = default)
     {
+        if (CommitFailure is not null)
+            return Task.FromException(CommitFailure);
         Committed = true;
         return Task.CompletedTask;
     }
