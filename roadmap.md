@@ -154,7 +154,7 @@ New screens get the later polish for free: the theme rule tests make them use th
   - [x] An editor keeps its text when its database disconnects: Run is disabled ("Not connected") until that database is connected again
   - [x] Quitting asks first when any tab has unsaved SQL, unapplied object changes or uncommitted rows
 - [ ] Query results grid with export
-  - [ ] Cancel a running statement (Firebird's cancel operation, from another thread)
+  - [x] Cancel a running statement: Stop (Ctrl+Break) while a run is going cancels the running statement through Firebird's cancel operation; statements already finished stay committed, the rest do not run, and the summary says how many finished. The SQL editors run on their own connection per database, so Stop never cancels the explorer's or a grid's work, and long queries no longer hold those up (`feature/query-cancel`)
   - [ ] Load more rows past the first 1,000, sort and filter results, copy as CSV/TSV/INSERTs
 - [ ] SQL editor: transaction control — explicit transactions with Commit / Rollback, a pending-transaction indicator, isolation level, and the auto-commit toggle (with the "Production" confirmation from the design system)
 - [ ] SQL editor: connection picker (move a tab to another database), tabs and unsaved drafts restored on restart, query history
