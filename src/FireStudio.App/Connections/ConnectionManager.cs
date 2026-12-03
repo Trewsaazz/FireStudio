@@ -14,6 +14,9 @@ public sealed partial class ActiveConnection(IDatabaseSession session, Guid? sav
     // The SQL editors' own connection to this database, opened on their first Run.
     public EditorConnection Editor { get; } = new(session);
 
+    // The syntax check's own connection to this database, opened on the first check.
+    public CheckerConnection Checker { get; } = new(session);
+
     public Guid? SavedConnectionId { get; } = savedConnectionId;
 
     // A production database (from its saved connection): the SQL editor asks before committing.
@@ -60,6 +63,7 @@ public sealed class ConnectionManager(ILogger<ConnectionManager> logger) : IDisp
         try
         {
             connection.Editor.Dispose();
+            connection.Checker.Dispose();
             connection.Session.Dispose();
             logger.LogInformation("Disconnected from {Database}", settings.Database);
         }
@@ -81,7 +85,7 @@ public sealed class ConnectionManager(ILogger<ConnectionManager> logger) : IDisp
 
         try
         {
-            Task.WaitAll([.. connections.Select(c => c.Editor.Closed)], TimeSpan.FromSeconds(10));
+            Task.WaitAll([.. connections.Select(c => c.Editor.Closed), .. connections.Select(c => c.Checker.WhenClosed)], TimeSpan.FromSeconds(10));
         }
         catch (AggregateException ex)
         {
