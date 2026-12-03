@@ -80,6 +80,45 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
+// A query opened with Connection::open_query, read in batches. A SELECT with more rows than the
+// first batch keeps its cursor and its own transaction open until every row is read or close() is
+// called; anything else is already finished when open_query returns. Use it from one thread at a
+// time; its calls serialize with the Connection's. It may outlive the Connection: closing the
+// connection ends it.
+class QueryCursor
+{
+public:
+    ~QueryCursor();
+
+    QueryCursor(const QueryCursor&) = delete;
+    QueryCursor& operator=(const QueryCursor&) = delete;
+
+    // The columns and the first batch of rows; `truncated` when more rows were left.
+    [[nodiscard]] const QueryResult& first() const noexcept;
+
+    // Whether every row has been read, or the query was closed or failed.
+    [[nodiscard]] bool finished() const noexcept;
+
+    // Reads up to `count` more rows (fewer only at the end, which finishes the query and commits
+    // its transaction). Empty once finished. `stop` works as for Connection::execute: set it and
+    // call Connection::cancel() to stop the read, which throws Error(Cancelled) and ends the query.
+    // Throws Error(InvalidArgument) if the connection was closed, Error(Database) if Firebird fails
+    // (which also ends the query).
+    std::vector<std::vector<Value>> fetch(std::size_t count, const std::atomic<bool>* stop = nullptr);
+
+    // Ends the query: closes the cursor and commits its transaction. Does nothing once finished.
+    // Throws Error(Database) if the commit fails (the transaction is then rolled back).
+    void close();
+
+    struct Impl;
+
+private:
+    friend class Connection;
+    explicit QueryCursor(std::unique_ptr<Impl> impl);
+
+    std::unique_ptr<Impl> impl_;
+};
+
 // An attachment to a Firebird database. Not copyable; closes itself when destroyed.
 // Safe to use from any thread, one call at a time.
 class Connection
@@ -112,6 +151,12 @@ public:
     QueryResult execute(std::string_view sql, const Parameters& parameters = {}, const QueryOptions& options = {},
         const std::atomic<bool>* stop = nullptr);
 
+    // Runs one SQL statement like execute(), but a SELECT with more than options.max_rows rows keeps
+    // its cursor open (see QueryCursor) instead of stopping there. The cursor's first() holds what
+    // execute() would return. Throws as execute() does.
+    [[nodiscard]] std::unique_ptr<QueryCursor> open_query(std::string_view sql, const Parameters& parameters = {},
+        const QueryOptions& options = {}, const std::atomic<bool>* stop = nullptr);
+
     // Begins a multi-statement transaction: run statements with Transaction::execute, then
     // commit() or roll it back explicitly (destroying it without either rolls back).
     // Throws Error(Database) on failure to start.
@@ -128,10 +173,11 @@ public:
     void close();
 
 private:
+    friend class QueryCursor;
+
     struct Impl;
     explicit Connection(std::unique_ptr<Impl> impl);
 
-    QueryResult run_cancellable(std::string_view sql, const Parameters& parameters, const QueryOptions& options);
 
     std::unique_ptr<Impl> impl_;
 };
