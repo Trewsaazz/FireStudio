@@ -12,6 +12,8 @@
 #include <firestudio/core/query.h>
 #include <firestudio/core/schema.h>
 
+#include <atomic>
+
 namespace {
 
 using namespace FireStudio::Bridge;
@@ -258,8 +260,63 @@ void DatabaseConnection::Cancel()
         connection->cancel();
 }
 
+// std::atomic cannot be used from managed code, so the stop flag is handled natively.
+#pragma managed(push, off)
+namespace {
+
+std::atomic<bool>* new_stop_flag() { return new std::atomic<bool>(false); }
+
+void delete_stop_flag(std::atomic<bool>* stop) { delete stop; }
+
+void raise_stop(std::atomic<bool>* stop, firestudio::core::Connection* connection)
+{
+    stop->store(true);
+    connection->cancel();
+}
+
+} // namespace
+#pragma managed(pop)
+
+namespace {
+
+// One Execute call's stop flag, set from the cancellation token's callback.
+ref class StopRelay sealed
+{
+public:
+    explicit StopRelay(firestudio::core::Connection* connection)
+        : _stop(new_stop_flag())
+        , _connection(connection)
+    {
+    }
+
+    ~StopRelay() { this->!StopRelay(); }
+
+    !StopRelay()
+    {
+        delete_stop_flag(_stop);
+        _stop = nullptr;
+    }
+
+    const std::atomic<bool>* Flag() { return _stop; }
+
+    void Fire() { raise_stop(_stop, _connection); }
+
+private:
+    std::atomic<bool>* _stop;
+    firestudio::core::Connection* _connection;
+};
+
+} // namespace
+
 QueryResultData^ DatabaseConnection::Execute(
     System::String^ sql, System::Collections::Generic::IList<System::Object^>^ parameters, int maxRows)
+{
+    return Execute(sql, parameters, maxRows, System::Threading::CancellationToken::None);
+}
+
+QueryResultData^ DatabaseConnection::Execute(System::String^ sql,
+    System::Collections::Generic::IList<System::Object^>^ parameters, int maxRows,
+    System::Threading::CancellationToken cancellationToken)
 {
     if (_connection == nullptr)
         throw gcnew System::ObjectDisposedException("DatabaseConnection");
@@ -275,13 +332,29 @@ QueryResultData^ DatabaseConnection::Execute(
         options.max_rows = static_cast<std::size_t>(maxRows);
 
     const auto text = Interop::ToNative(sql);
+
+    // Disposing the registration below waits for a running callback, so the flag is only freed
+    // once nothing can set it.
+    auto relay = gcnew StopRelay(_connection);
+    System::Threading::CancellationTokenRegistration registration;
+    if (cancellationToken.CanBeCanceled)
+        registration = cancellationToken.Register(gcnew System::Action(relay, &StopRelay::Fire));
     try
     {
-        return ToManagedQueryResult(_connection->execute(text, native, options));
+        try
+        {
+            return ToManagedQueryResult(_connection->execute(text, native, options, relay->Flag()));
+        }
+        catch (const std::exception& e)
+        {
+            throw ToManagedException(e);
+        }
     }
-    catch (const std::exception& e)
+    finally
     {
-        throw ToManagedException(e);
+        // Waits for a callback that is running. (delete on the IDisposable is C++/CLI for Dispose.)
+        delete static_cast<System::IDisposable^>(registration);
+        delete relay;
     }
 }
 

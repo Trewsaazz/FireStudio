@@ -61,10 +61,22 @@ public sealed class ConnectionManager(ILogger<ConnectionManager> logger) : IDisp
         }
     }
 
-    // Disconnects everything, e.g. when the app exits. Safe to call more than once.
+    // Disconnects everything, e.g. when the app exits. Safe to call more than once. Waits (up to
+    // 10 s) for editor connections still closing after a cancelled statement, since the core shuts
+    // down next.
     public void Dispose()
     {
-        foreach (var connection in _connections.ToList())
+        var connections = _connections.ToList();
+        foreach (var connection in connections)
             Disconnect(connection);
+
+        try
+        {
+            Task.WaitAll([.. connections.Select(c => c.Editor.Closed)], TimeSpan.FromSeconds(10));
+        }
+        catch (AggregateException ex)
+        {
+            logger.LogWarning(ex, "Error while closing an editor connection");
+        }
     }
 }

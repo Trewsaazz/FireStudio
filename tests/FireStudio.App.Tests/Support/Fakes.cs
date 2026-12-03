@@ -61,6 +61,9 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
     // When set, only this statement waits for Pending; the others answer at once.
     public string? PendingSql { get; set; }
 
+    // When true, a statement waiting for Pending ignores its token, like one Firebird is slow to stop.
+    public bool PendingIgnoresCancel { get; set; }
+
     public int CancelledCount { get; private set; }
 
     public Task<QueryResultData> ExecuteAsync(
@@ -224,7 +227,7 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
     {
         try
         {
-            return await pending.WaitAsync(cancellationToken);
+            return PendingIgnoresCancel ? await pending : await pending.WaitAsync(cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

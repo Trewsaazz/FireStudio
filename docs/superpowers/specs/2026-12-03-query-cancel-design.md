@@ -47,7 +47,9 @@ so a long statement can be cut off instead of waited out.
   statement at a time, and Stop only cancels while that tab's own statement is the one running.
 
 **UI**
-- While a run is going, the Run button becomes Stop (square icon); Ctrl+Break also stops.
+- While a run is going, a Stop button (square icon) appears beside the disabled Run button, so a
+  double-click on Run cannot hit it; Ctrl+Break also stops. Neither button takes keyboard focus.
+  (Changed in the final review from "Run becomes Stop".)
 - After a stop: no error text; the summary says it was cancelled, with the elapsed time and, for
   several statements, how many finished ("Cancelled after 2 of 5 statements · 14 s"). Statements
   that finished stay committed; the interrupted one is rolled back; the rest are not run. The

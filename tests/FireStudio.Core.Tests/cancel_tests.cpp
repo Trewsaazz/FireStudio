@@ -73,6 +73,33 @@ TEST_CASE("cancel stops a running statement with Error(Cancelled)")
     CHECK(run_and_cancel(*db.connection) == ErrorKind::Cancelled);
 }
 
+TEST_CASE("a stop flag set before the statement starts cancels it")
+{
+    // The caller set its stop flag and called cancel() just before execute() began: cancel() had
+    // nothing to raise then, so execute() must see the flag itself, or the statement runs forever.
+    TestDatabase db;
+    std::atomic<bool> stop = true;
+    db.connection->cancel();
+
+    auto running = std::async(std::launch::async, [&] { db.connection->execute(endless, {}, {}, &stop); });
+    if (running.wait_for(30s) != std::future_status::ready)
+    {
+        MESSAGE("The statement ignored a stop flag set before it started");
+        std::abort();
+    }
+
+    try
+    {
+        running.get();
+        FAIL("The endless statement returned");
+    }
+    catch (const Error& e)
+    {
+        CHECK(e.kind() == ErrorKind::Cancelled);
+    }
+    CHECK(db.connection->execute(quick).rows.size() == 1);
+}
+
 TEST_CASE("the connection runs statements normally after a cancel")
 {
     TestDatabase db;
@@ -120,5 +147,43 @@ TEST_CASE("a cancel raised as a statement finishes never fails the next statemen
 
         INFO("round " << round);
         REQUIRE(connection.execute(quick).rows.size() == 1);
+    }
+}
+
+TEST_CASE("a statement reported as cancelled changed nothing, one that succeeded is committed")
+{
+    // INSERT ... RETURNING a NUMERIC column: after the insert commits, FireStudio looks up the
+    // column's declared precision. A cancel landing there must not turn a committed insert into
+    // "cancelled" (re-running it would insert the row twice).
+    TestDatabase db;
+    auto& connection = *db.connection;
+    connection.execute("create table t (id integer, amount numeric(10, 2))");
+
+    const auto count = [&] { return std::get<std::int64_t>(connection.execute("select count(*) from t").rows[0][0]); };
+
+    for (int round = 0; round < 1500; ++round)
+    {
+        const auto before = count();
+        std::thread canceller([&connection, round] {
+            const auto at = std::chrono::steady_clock::now() + std::chrono::microseconds(round % 300 * 10);
+            while (std::chrono::steady_clock::now() < at)
+            {
+            }
+            connection.cancel();
+        });
+        bool cancelled = false;
+        try
+        {
+            connection.execute("insert into t (id, amount) values (1, 2.5) returning amount");
+        }
+        catch (const Error& e)
+        {
+            REQUIRE(e.kind() == ErrorKind::Cancelled);
+            cancelled = true;
+        }
+        canceller.join();
+
+        INFO("round " << round << (cancelled ? ": cancelled" : ": succeeded"));
+        REQUIRE(count() == before + (cancelled ? 0 : 1));
     }
 }

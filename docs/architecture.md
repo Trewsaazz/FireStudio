@@ -69,8 +69,11 @@ Key rules:
   thread, one call at a time; an internal mutex serializes them.
 - **Cancel.** `Connection::cancel()` may be called from any other thread while `execute()` runs:
   it raises Firebird's cancel (`cancelOperation(fb_cancel_raise)`), and that `execute()` throws
-  `Error(Cancelled)`. It only acts while a statement runs, and after such a statement the core
-  drops a cancel that landed too late (disable + enable), so it never fails the next statement.
+  `Error(Cancelled)`. It only acts while a statement and its own transaction run (not the type
+  lookups after the commit, so a committed statement is never reported as cancelled), and after
+  such a statement the core drops a cancel that landed too late (disable + enable), so it never
+  fails the next statement. `execute()` also takes a per-call stop flag (`stop`): set it, then call
+  `cancel()`, and a stop that comes just before the statement starts is not lost.
 - **Errors are for users.** `Error::what()` is a readable UTF-8 message (usually Firebird's own
   status text), shown to the user as is. `ErrorKind` is `Connection`, `Database`,
   `InvalidArgument`, `Cancelled` or `Internal`.
@@ -186,7 +189,9 @@ ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDat
 - **`EditorConnection`** (`ActiveConnection.Editor`) is the SQL editors' own connection to a
   database, opened on their first Run and closed on disconnect. Every editor tab on the database
   shares it, one statement at a time. Because it is separate, Stop cancels only editor statements,
-  and a long query does not hold up the explorer or the data grids.
+  and a long query does not hold up the explorer or the data grids. Disposing it (on disconnect)
+  cancels a running statement and returns at once; the session closes once that statement has
+  ended (`Closed`), and on exit `ConnectionManager.Dispose` waits for that before the core shuts down.
 - **`ConnectionManager`** owns every open session (several databases can be open at once) and
   raises `Added`/`Removed`. Each is an `ActiveConnection` with a unique `Id`, used for example in
   document content ids.

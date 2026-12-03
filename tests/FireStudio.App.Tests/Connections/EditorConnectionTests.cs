@@ -108,7 +108,27 @@ public sealed class EditorConnectionTests : IDisposable
         _editor.Dispose();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => running);
+        await _editor.Closed.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Assert.Equal(1, _another.CancelledCount);
+        Assert.Equal(1, _another.DisposeCount);
+    }
+
+    [Fact]
+    public async Task Dispose_ClosesTheSessionOnlyOnceTheRunningStatementHasEnded()
+    {
+        // Closing a connection while another thread is inside a statement on it is unsafe, and
+        // waiting for it would block the UI thread: Dispose returns at once and closes it later.
+        var pending = new TaskCompletionSource<QueryResultData>();
+        _another.Pending = pending;
+        _another.PendingIgnoresCancel = true;
+        var running = _editor.ExecuteAsync("select 1 from rdb$database", 1000, CancellationToken.None);
+
+        _editor.Dispose();
+        Assert.Equal(0, _another.DisposeCount);
+
+        pending.SetResult(Rows(1));
+        await running;
+        await _editor.Closed.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Assert.Equal(1, _another.DisposeCount);
     }
 

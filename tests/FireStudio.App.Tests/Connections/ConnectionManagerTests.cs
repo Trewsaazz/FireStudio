@@ -1,5 +1,6 @@
 using FireStudio.App.Connections;
 using FireStudio.App.Tests.Support;
+using FireStudio.Bridge;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FireStudio.App.Tests.Connections;
@@ -72,6 +73,26 @@ public class ConnectionManagerTests
 
         Assert.Equal(1, editorSession.DisposeCount);
         Assert.Equal(1, session.DisposeCount);
+    }
+
+    [Fact]
+    public async Task Dispose_WaitsForEditorConnectionsToClose()
+    {
+        // On exit the core shuts down right after: an editor connection still closing would outlive it.
+        var pending = new TaskCompletionSource<QueryResultData>();
+        var editorSession = new FakeSession { Pending = pending, PendingIgnoresCancel = true };
+        var connection = _manager.Add(new FakeSession { Another = editorSession });
+        var running = connection.Editor.ExecuteAsync("select 1 from rdb$database", 1000, CancellationToken.None);
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(200);
+            pending.SetResult(new QueryResultData { Columns = [], Rows = [] });
+        }, TestContext.Current.CancellationToken);
+
+        _manager.Dispose();
+
+        Assert.Equal(1, editorSession.DisposeCount);
+        await running;
     }
 
     [Fact]

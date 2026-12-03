@@ -14,6 +14,9 @@ public sealed class EditorConnection(IDatabaseSession main) : IDisposable
     private IDatabaseSession? _session;
     private bool _isDisposed;
 
+    // Completes once the editor session is closed (at once unless a statement was running at Dispose).
+    public Task Closed { get; private set; } = Task.CompletedTask;
+
     // Runs one statement on the editor connection, opening it first if needed. Cancelling while
     // another tab's statement runs just stops waiting; cancelling while this one runs stops it in
     // Firebird. Either way the task ends with OperationCanceledException. Throws CoreException when
@@ -50,7 +53,9 @@ public sealed class EditorConnection(IDatabaseSession main) : IDisposable
         throw new OperationCanceledException(cancellationToken);
     }
 
-    // Stops a running statement and closes the editor connection, if it was ever opened.
+    // Stops a running statement and closes the editor connection, if it was ever opened. Never
+    // waits: if a statement is still running, the connection closes once it has ended (see Closed),
+    // because closing it under the running statement is unsafe and waiting would block the caller.
     public void Dispose()
     {
         IDatabaseSession? session;
@@ -64,6 +69,35 @@ public sealed class EditorConnection(IDatabaseSession main) : IDisposable
         }
 
         _disposed.Cancel();
-        session?.Dispose();
+        if (session is null)
+            return;
+
+        if (_gate.Wait(0))
+        {
+            try
+            {
+                session.Dispose();
+            }
+            finally
+            {
+                _gate.Release();
+            }
+            return;
+        }
+
+        Closed = CloseWhenFreeAsync(session);
+    }
+
+    private async Task CloseWhenFreeAsync(IDatabaseSession session)
+    {
+        await _gate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            session.Dispose();
+        }
+        finally
+        {
+            _gate.Release();
+        }
     }
 }

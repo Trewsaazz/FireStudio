@@ -112,7 +112,7 @@ public sealed class SqlEditorViewTests
     });
 
     [Fact]
-    public void WhileRunning_StopReplacesRun_AndCtrlBreakStops() => Sta.Run(() =>
+    public void WhileRunning_StopAppearsBesideADisabledRun_AndCtrlBreakStops() => Sta.Run(() =>
     {
         var connections = new ConnectionManager(NullLogger<ConnectionManager>.Instance);
         var session = new FakeSession { Pending = new TaskCompletionSource<QueryResultData>() };
@@ -128,11 +128,19 @@ public sealed class SqlEditorViewTests
         Assert.Equal(Visibility.Visible, run.Visibility);
         Assert.Equal(Visibility.Collapsed, stop.Visibility);
 
+        // Neither takes keyboard focus, so Ctrl+Break still reaches the editor after a click on Run.
+        Assert.False(run.Focusable);
+        Assert.False(stop.Focusable);
+
         editor.Text = "select 1 from rdb$database";
         _ = editor.RunCommand.ExecuteAsync(null);
         Flush();
-        Assert.Equal(Visibility.Collapsed, run.Visibility);
+
+        // Run stays where it was, disabled, so a double-click on Run does not land on Stop.
+        Assert.Equal(Visibility.Visible, run.Visibility);
+        Assert.False(run.IsEnabled);
         Assert.Equal(Visibility.Visible, stop.Visibility);
+        Assert.True(stop.IsEnabled);
 
         var ctrlBreak = view.InputBindings.OfType<KeyBinding>()
             .Single(b => b.Key == Key.Cancel && b.Modifiers == ModifierKeys.Control);

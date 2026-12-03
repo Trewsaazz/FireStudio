@@ -36,11 +36,10 @@ public sealed class FirebirdConnector : IDatabaseConnector
             string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default) =>
             Task.Run(() =>
             {
-                // Cancelling the token while the statement runs asks Firebird to stop it.
-                using var registration = cancellationToken.Register(connection.Cancel);
+                // Cancelling the token stops the statement, even just before it starts.
                 try
                 {
-                    return connection.Execute(sql, parameters?.ToList() ?? [], maxRows);
+                    return connection.Execute(sql, parameters?.ToList() ?? [], maxRows, cancellationToken);
                 }
                 catch (CoreException ex) when (ex.Kind == CoreErrorKind.Cancelled && cancellationToken.IsCancellationRequested)
                 {

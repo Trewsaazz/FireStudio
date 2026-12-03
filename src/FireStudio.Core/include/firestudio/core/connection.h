@@ -2,6 +2,7 @@
 
 #include <firestudio/core/query.h>
 
+#include <atomic>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -105,7 +106,11 @@ public:
     // rows; other statements return no columns. "?" placeholders take the parameters in order.
     // Throws Error(Database) if Firebird rejects the statement, Error(InvalidArgument) if the
     // parameter count does not match.
-    QueryResult execute(std::string_view sql, const Parameters& parameters = {}, const QueryOptions& options = {});
+    // `stop`, when given, is this call's own stop flag: to stop the statement from another thread,
+    // set it and then call cancel(). If it is already set when the statement starts, execute() throws
+    // Error(Cancelled) without running it, so a stop that comes just before the start is not lost.
+    QueryResult execute(std::string_view sql, const Parameters& parameters = {}, const QueryOptions& options = {},
+        const std::atomic<bool>* stop = nullptr);
 
     // Begins a multi-statement transaction: run statements with Transaction::execute, then
     // commit() or roll it back explicitly (destroying it without either rolls back).
@@ -125,6 +130,8 @@ public:
 private:
     struct Impl;
     explicit Connection(std::unique_ptr<Impl> impl);
+
+    QueryResult run_cancellable(std::string_view sql, const Parameters& parameters, const QueryOptions& options);
 
     std::unique_ptr<Impl> impl_;
 };

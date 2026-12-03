@@ -239,17 +239,33 @@ DatabaseInfo Connection::info()
     return parse_info(buffer, sizeof(buffer));
 }
 
-QueryResult Connection::execute(std::string_view sql, const Parameters& parameters, const QueryOptions& options)
+QueryResult Connection::execute(std::string_view sql, const Parameters& parameters, const QueryOptions& options,
+    const std::atomic<bool>* stop)
 {
     std::lock_guard lock(impl_->mutex);
     if (!impl_->attachment)
         throw Error(ErrorKind::InvalidArgument, "The connection is closed.");
 
     {
+        // Checked under cancel_mutex where `running` is set: a caller that sets its flag and then
+        // calls cancel() either finds the statement running (and raises) or is seen here.
         std::lock_guard cancel_lock(impl_->cancel_mutex);
+        if (stop && stop->load())
+            throw Error(ErrorKind::Cancelled, "operation was cancelled");
         impl_->running = true;
         impl_->cancel_raised = false;
     }
+
+    // Only the statement and its own transaction can be cancelled. Once that has committed, a
+    // cancel must not make it look as if it had not run.
+    auto result = run_cancellable(sql, parameters, options);
+    firebird::refine_declared_types(impl_->attachment, result);
+    return result;
+}
+
+// The part of execute() that cancel() can stop: runs while `running` is set, and clears it again.
+QueryResult Connection::run_cancellable(std::string_view sql, const Parameters& parameters, const QueryOptions& options)
+{
     struct NotRunning
     {
         Impl& impl;
@@ -276,9 +292,7 @@ QueryResult Connection::execute(std::string_view sql, const Parameters& paramete
         }
     } not_running{*impl_};
 
-    auto result = firebird::run_statement(impl_->attachment, sql, parameters, options);
-    firebird::refine_declared_types(impl_->attachment, result);
-    return result;
+    return firebird::run_statement(impl_->attachment, sql, parameters, options);
 }
 
 void Connection::cancel() noexcept
