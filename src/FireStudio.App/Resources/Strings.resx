@@ -1169,4 +1169,73 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Dialog_Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="SqlEditor_IsolationReadCommitted" xml:space="preserve">
+    <value>Read committed</value>
+  </data>
+  <data name="SqlEditor_IsolationSnapshot" xml:space="preserve">
+    <value>Snapshot</value>
+  </data>
+  <data name="SqlEditor_IsolationStable" xml:space="preserve">
+    <value>Snapshot table stability</value>
+  </data>
+  <data name="SqlEditor_TransactionOpen" xml:space="preserve">
+    <value>Transaction open</value>
+  </data>
+  <data name="SqlEditor_TransactionOpenOne" xml:space="preserve">
+    <value>Transaction open · 1 statement</value>
+  </data>
+  <data name="SqlEditor_TransactionOpenMany" xml:space="preserve">
+    <value>Transaction open · {0} statements</value>
+  </data>
+  <data name="SqlEditor_Committed" xml:space="preserve">
+    <value>Committed</value>
+  </data>
+  <data name="SqlEditor_RolledBack" xml:space="preserve">
+    <value>Rolled back</value>
+  </data>
+  <data name="SqlEditor_TransactionStarted" xml:space="preserve">
+    <value>Transaction started</value>
+  </data>
+  <data name="SqlEditor_TransactionLost" xml:space="preserve">
+    <value>The connection was lost; the transaction was rolled back.</value>
+  </data>
+  <data name="SqlEditor_TransactionRolledBackOnDisconnect" xml:space="preserve">
+    <value>The database was disconnected; its open transaction was rolled back.</value>
+  </data>
+  <data name="SqlEditor_OpenTransactionTitle" xml:space="preserve">
+    <value>Open transaction</value>
+  </data>
+  <data name="SqlEditor_AutoCommitPrompt" xml:space="preserve">
+    <value>{0} has an open transaction. Commit it or roll it back before turning auto-commit on?</value>
+  </data>
+  <data name="SqlEditor_CommitChoice" xml:space="preserve">
+    <value>Commit</value>
+  </data>
+  <data name="SqlEditor_RollbackChoice" xml:space="preserve">
+    <value>Roll Back</value>
+  </data>
+  <data name="SqlEditor_RunAndCommitChoice" xml:space="preserve">
+    <value>Run and Commit</value>
+  </data>
+  <data name="SqlEditor_ProductionTitle" xml:space="preserve">
+    <value>Production database</value>
+  </data>
+  <data name="SqlEditor_ProductionCommitPrompt" xml:space="preserve">
+    <value>{0} is a production database. Commit the open transaction and make its changes permanent?</value>
+  </data>
+  <data name="SqlEditor_ProductionRunPrompt" xml:space="preserve">
+    <value>{0} is a production database, and auto-commit is on: each statement is committed as soon as it runs. Run and commit?</value>
+  </data>
+  <data name="SqlEditor_NotRun" xml:space="preserve">
+    <value>Nothing was run.</value>
+  </data>
+  <data name="SqlEditor_AutoCommitNothingToEnd" xml:space="preserve">
+    <value>Auto-commit is on: each statement was committed when it ran.</value>
+  </data>
+  <data name="SqlEditor_SetTransactionUnsupported" xml:space="preserve">
+    <value>SET TRANSACTION here takes only an isolation level (and READ WRITE, NO WAIT): {0} cannot be honoured.</value>
+  </data>
+  <data name="SqlEditor_TransactionAlreadyOpen" xml:space="preserve">
+    <value>A transaction is already open. Commit or roll it back first.</value>
+  </data>
 </root>

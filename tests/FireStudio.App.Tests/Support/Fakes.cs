@@ -312,17 +312,14 @@ public sealed class FakeTransaction : IDatabaseTransaction
     // Rows OpenQueryAsync's queries have after their first batch (first comes from Query).
     public IReadOnlyList<object?[]> MoreRows { get; set; } = [];
 
-    public Task<IQueryCursor> OpenQueryAsync(string sql, int maxRows, CancellationToken cancellationToken = default)
+    // Runs like ExecuteAsync (recorded there, honouring Pending and QueryFailure); the rest of the
+    // rows come from MoreRows.
+    public async Task<IQueryCursor> OpenQueryAsync(string sql, int maxRows, CancellationToken cancellationToken = default)
     {
-        ExecutedSql.Add(sql);
-        ExecutedParameters.Add([]);
-        if (QueryFailure is not null)
-            return Task.FromException<IQueryCursor>(QueryFailure);
-
-        var first = Query?.Invoke(sql, maxRows) ?? new QueryResultData { Columns = [], Rows = [], Truncated = false };
+        var first = await ExecuteAsync(sql, null, maxRows, cancellationToken);
         var cursor = new FakeQueryCursor(first, MoreRows);
         Cursors.Add(cursor);
-        return Task.FromResult<IQueryCursor>(cursor);
+        return cursor;
     }
 
     // When set, ExecuteAsync waits for it; cancelling the token ends the wait as Firebird's cancel would.

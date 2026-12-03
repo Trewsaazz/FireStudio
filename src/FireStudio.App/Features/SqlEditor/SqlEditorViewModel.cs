@@ -15,9 +15,12 @@ using FireStudio.Bridge;
 namespace FireStudio.App.Features.SqlEditor;
 
 // A SQL editor tab on one database. Run (Ctrl+Enter) runs the selection, or the statement at the
-// caret, each statement in its own transaction, committed when it succeeds; the result shows under
-// the editor. Statements run on the database's editor connection (ActiveConnection.Editor), and
-// Stop (Ctrl+Break) cancels the one running: those already finished stay committed. The tab keeps
+// caret; the result shows under the editor. With auto-commit on (the default) each statement runs in
+// its own transaction, committed when it succeeds. With it off, the first Run starts the tab's own
+// transaction (with the chosen isolation) and every Run after it works inside it until Commit or
+// Roll Back; typed COMMIT, ROLLBACK and SET TRANSACTION do the same. Statements run on the
+// database's editor connection (ActiveConnection.Editor), and Stop (Ctrl+Break) cancels the one
+// running: what already ran stays. On a production database committing asks first. The tab keeps
 // its text when its database disconnects, and can run again once that database is connected again
 // (from the same saved connection, or the same server, file and user).
 //
@@ -51,6 +54,11 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     private ObservableCollection<object?[]> _visible = [];
     private ResultComparer? _sort;
 
+    // The tab's open transaction while auto-commit is off, and how many statements ran in it.
+    private EditorTransaction? _transaction;
+    private int _transactionStatements;
+    private bool _autoCommit = true;
+
     public SqlEditorViewModel(ConnectionManager connections, ActiveConnection connection, string databaseName, int number, IDialogService dialogs)
         : base(ContentIdFor(number), string.Empty)
     {
@@ -74,11 +82,193 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     // The open session statements run on; null while its database is disconnected.
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsConnected), nameof(StatusText))]
+    [NotifyPropertyChangedFor(nameof(IsConnected), nameof(StatusText), nameof(IsProduction))]
     [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(LoadMoreCommand), nameof(LoadAllCommand))]
     public partial ActiveConnection? Connection { get; private set; }
 
     public bool IsConnected => Connection is not null;
+
+    // The database is marked as production: committing asks first.
+    public bool IsProduction => Connection?.IsProduction == true;
+
+    partial void OnConnectionChanged(ActiveConnection? oldValue, ActiveConnection? newValue)
+    {
+        if (oldValue is not null)
+            oldValue.PropertyChanged -= OnConnectionPropertyChanged;
+        if (newValue is not null)
+            newValue.PropertyChanged += OnConnectionPropertyChanged;
+    }
+
+    private void OnConnectionPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ActiveConnection.IsProduction))
+            OnPropertyChanged(nameof(IsProduction));
+    }
+
+    // ---- Transactions ----
+
+    // Whether each statement commits as it runs. Turning it on while a transaction is open asks
+    // whether to commit or roll that back first (and stays off if cancelled; see WhenIdle).
+    public bool AutoCommit
+    {
+        get => _autoCommit;
+        set
+        {
+            if (value == _autoCommit)
+                return;
+            if (value && IsInTransaction)
+            {
+                WhenIdle = TurnOnAutoCommitAsync();
+                OnPropertyChanged(); // A two-way binding reads it back: still off until answered.
+                return;
+            }
+            SetAutoCommit(value);
+        }
+    }
+
+    private void SetAutoCommit(bool value)
+    {
+        _autoCommit = value;
+        OnPropertyChanged(nameof(AutoCommit));
+    }
+
+    // Completes when the work AutoCommit's setter started has finished.
+    public Task WhenIdle { get; private set; } = Task.CompletedTask;
+
+    // The isolation of the next transaction the tab starts.
+    [ObservableProperty]
+    public partial TransactionIsolation Isolation { get; set; } = TransactionIsolation.ReadCommitted;
+
+    public static IReadOnlyList<IsolationChoice> IsolationChoices { get; } =
+    [
+        new(TransactionIsolation.ReadCommitted, Strings.SqlEditor_IsolationReadCommitted),
+        new(TransactionIsolation.Snapshot, Strings.SqlEditor_IsolationSnapshot),
+        new(TransactionIsolation.SnapshotTableStability, Strings.SqlEditor_IsolationStable),
+    ];
+
+    // The tab's transaction is open: its work is not committed yet.
+    public bool IsInTransaction => _transaction is { IsOpen: true };
+
+    public bool CanChangeIsolation => !IsInTransaction;
+
+    // "Transaction open · 3 statements" while one is open; null otherwise.
+    public string? TransactionStatus => !IsInTransaction ? null
+        : _transactionStatements == 0 ? Strings.SqlEditor_TransactionOpen
+        : _transactionStatements == 1 ? Strings.SqlEditor_TransactionOpenOne
+        : string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_TransactionOpenMany, _transactionStatements);
+
+    private void TransactionChanged()
+    {
+        OnPropertyChanged(nameof(IsInTransaction));
+        OnPropertyChanged(nameof(CanChangeIsolation));
+        OnPropertyChanged(nameof(TransactionStatus));
+        CommitCommand.NotifyCanExecuteChanged();
+        RollbackCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool CanEndTransaction() => IsInTransaction && !IsRunning;
+
+    [RelayCommand(CanExecute = nameof(CanEndTransaction))]
+    private Task Commit() => CommitAsync();
+
+    [RelayCommand(CanExecute = nameof(CanEndTransaction))]
+    private Task Rollback() => RollbackAsync();
+
+    // Commits the open transaction (asking first on a production database). False if declined or
+    // it failed (the transaction then stays open and the reason shows in the error line). True when
+    // no transaction is open.
+    public Task<bool> CommitAsync() => EndOnRequestAsync(commit: true);
+
+    // Rolls the open transaction back. True when no transaction is open.
+    public Task<bool> RollbackAsync() => EndOnRequestAsync(commit: false);
+
+    private async Task<bool> EndOnRequestAsync(bool commit)
+    {
+        if (!IsInTransaction || IsRunning)
+            return !IsInTransaction;
+
+        ErrorMessage = null;
+        IsRunning = true;
+        var clock = Stopwatch.StartNew();
+        bool ended;
+        try
+        {
+            ended = await EndTransactionAsync(commit, retain: false) == true;
+        }
+        finally
+        {
+            IsRunning = false;
+        }
+
+        if (ended)
+            Summary = string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_SummaryWithTime,
+                commit ? Strings.SqlEditor_Committed : Strings.SqlEditor_RolledBack, FormatElapsed(clock.Elapsed));
+        return ended;
+    }
+
+    // Ends the open transaction (nothing to do when none is): true when ended, null when the user
+    // declined to commit on a production database, false when it failed (the reason shows in the
+    // error line). Closes the shown result's query first: it runs in the transaction. A failed commit
+    // keeps the transaction; a failed rollback drops it all the same (Firebird rolls back a
+    // transaction whose connection has failed).
+    private async Task<bool?> EndTransactionAsync(bool commit, bool retain)
+    {
+        if (_transaction is not { IsOpen: true } transaction)
+            return true;
+        if (commit && IsProduction && !ConfirmProduction(Strings.SqlEditor_ProductionCommitPrompt, Strings.SqlEditor_CommitChoice))
+            return null;
+
+        CloseQuery();
+        try
+        {
+            if (commit)
+                await transaction.CommitAsync(CancellationToken.None);
+            else
+                await transaction.RollbackAsync(CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is CoreException or OperationCanceledException)
+        {
+            ErrorMessage = ex is CoreException ? ex.Message : Strings.SqlEditor_TransactionLost;
+            if (commit && transaction.IsOpen)
+            {
+                TransactionChanged();
+                return false;
+            }
+            transaction.Dispose();
+        }
+
+        _transaction = null;
+        _transactionStatements = 0;
+        TransactionChanged();
+        if (retain && IsConnected)
+            await BeginTransactionAsync(transaction.Isolation, CancellationToken.None);
+        return true;
+    }
+
+    // Starts the tab's transaction. Throws as EditorConnection.BeginTransactionAsync does.
+    private async Task BeginTransactionAsync(TransactionIsolation isolation, CancellationToken cancellationToken)
+    {
+        _transaction = await Connection!.Editor.BeginTransactionAsync(isolation, cancellationToken);
+        _transactionStatements = 0;
+        TransactionChanged();
+    }
+
+    private async Task TurnOnAutoCommitAsync()
+    {
+        var choice = _dialogs.Choose(Strings.SqlEditor_OpenTransactionTitle,
+            string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_AutoCommitPrompt, Name),
+            new DialogChoice(Strings.SqlEditor_CommitChoice, DialogChoiceKind.Primary),
+            new DialogChoice(Strings.SqlEditor_RollbackChoice));
+        if (choice is { } chosen && await EndOnRequestAsync(commit: chosen == 0))
+            SetAutoCommit(true);
+        else
+            OnPropertyChanged(nameof(AutoCommit));
+    }
+
+    // Asks before committing on a production database; true to go ahead.
+    private bool ConfirmProduction(string prompt, string choice) =>
+        _dialogs.Choose(Strings.SqlEditor_ProductionTitle, string.Format(CultureInfo.CurrentCulture, prompt, DatabaseName),
+            new DialogChoice(choice, DialogChoiceKind.Danger)) == 0;
 
     // The editor's text; the view keeps it in step both ways.
     [ObservableProperty]
@@ -111,7 +301,8 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StatusText))]
-    [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(StopCommand), nameof(LoadMoreCommand), nameof(LoadAllCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(StopCommand), nameof(LoadMoreCommand), nameof(LoadAllCommand),
+        nameof(CommitCommand), nameof(RollbackCommand))]
     public partial bool IsRunning { get; private set; }
 
     // The columns and rows of the last statement that returned rows; empty for none.
@@ -199,6 +390,14 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
             return;
         }
 
+        var kinds = statements.Select(statement => TransactionStatement.Classify(statement.Text)).ToList();
+        if (AutoCommit && IsProduction && kinds.Any(kind => kind is TransactionStatement.Other { ChangesData: true })
+            && !ConfirmProduction(Strings.SqlEditor_ProductionRunPrompt, Strings.SqlEditor_RunAndCommitChoice))
+        {
+            Summary = Strings.SqlEditor_NotRun;
+            return;
+        }
+
         CloseQuery();
         _stop = new CancellationTokenSource();
         IsRunning = true;
@@ -206,22 +405,85 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         QueryResultData? last = null;
         QueryResultData? shown = null; // The last result with rows.
         IQueryCursor? open = null;     // Its query, while it can still be read further.
-        var openKeepsLocks = false;
+        var openCanStay = false;       // Whether that query may stay open after the run.
+        string? note = null;           // What a lone COMMIT, ROLLBACK or SET TRANSACTION did.
+        var noteHasTime = true;
         var done = 0;
         var cancelled = false;
         try
         {
-            foreach (var statement in statements)
+            for (var index = 0; index < statements.Count; index++)
             {
+                var statement = statements[index];
+
                 // An open query keeps the tables it reads in use, so a later DROP or ALTER in the
                 // script would fail: only the last statement's result can stay open.
                 open?.Dispose();
                 open = null;
 
+                switch (kinds[index])
+                {
+                    case TransactionStatement.Commit or TransactionStatement.Rollback when AutoCommit:
+                        done++;
+                        note = Strings.SqlEditor_AutoCommitNothingToEnd;
+                        noteHasTime = false;
+                        continue;
+
+                    case TransactionStatement.Commit { Retain: var retain }:
+                        if (await EndTransactionAsync(commit: true, retain) is not true and var ended)
+                        {
+                            cancelled = ended is null;
+                            goto Stopped;
+                        }
+                        done++;
+                        note = Strings.SqlEditor_Committed;
+                        continue;
+
+                    case TransactionStatement.Rollback { Retain: var retain }:
+                        if (await EndTransactionAsync(commit: false, retain) is not true)
+                            goto Stopped;
+                        done++;
+                        note = Strings.SqlEditor_RolledBack;
+                        continue;
+
+                    case TransactionStatement.SetTransaction setTransaction:
+                        if (setTransaction.Unsupported.Count > 0)
+                        {
+                            ErrorMessage = string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_SetTransactionUnsupported,
+                                string.Join(", ", setTransaction.Unsupported));
+                            goto Stopped;
+                        }
+                        if (IsInTransaction)
+                        {
+                            ErrorMessage = Strings.SqlEditor_TransactionAlreadyOpen;
+                            goto Stopped;
+                        }
+                        SetAutoCommit(false);
+                        Isolation = setTransaction.Isolation;
+                        break;
+                }
+
                 IQueryCursor cursor;
                 try
                 {
-                    cursor = await connection.Editor.OpenQueryAsync(statement.Text, MaxRows, _stop.Token);
+                    if (AutoCommit)
+                    {
+                        cursor = await connection.Editor.OpenQueryAsync(statement.Text, MaxRows, _stop.Token);
+                    }
+                    else
+                    {
+                        if (!IsInTransaction)
+                            await BeginTransactionAsync(Isolation, _stop.Token);
+                        if (kinds[index] is TransactionStatement.SetTransaction)
+                        {
+                            done++;
+                            note = Strings.SqlEditor_TransactionStarted;
+                            continue;
+                        }
+                        cursor = await _transaction!.OpenQueryAsync(statement.Text, MaxRows, _stop.Token);
+                        _transactionStatements++;
+                        TransactionChanged();
+                    }
                 }
                 catch (OperationCanceledException)
                 {
@@ -239,18 +501,23 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
                 }
 
                 done++;
+                note = null;
                 last = cursor.First;
                 if (last.Columns.Count > 0)
                 {
                     shown = last;
                     open = cursor;
-                    openKeepsLocks = TakesRowLocks(statement.Text);
+                    // A SELECT ... WITH LOCK in its own transaction would keep its row locks for as
+                    // long as the result is open; in the tab's transaction they last until it ends anyway.
+                    openCanStay = !AutoCommit || !TakesRowLocks(statement.Text);
                 }
                 else
                 {
                     cursor.Dispose();
                 }
             }
+
+        Stopped:;
         }
         finally
         {
@@ -263,23 +530,30 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         if (shown is not null)
         {
             ShowResult(shown);
-            // A SELECT ... WITH LOCK would keep its row locks for as long as the result is open.
-            if (open is null || open.IsFinished || openKeepsLocks || _isDisposed || Connection is null)
+            if (open is null || open.IsFinished || !openCanStay || _isDisposed || Connection is null)
                 open?.Dispose();
             else
                 _cursor = open;
             HasMoreRows = _cursor is not null;
         }
-        else if (done > 0)
+        else if (done > 0 && note is null)
         {
             ShowResult(null);
+        }
+
+        if (statements.Count == 1 && note is not null && !cancelled && ErrorMessage is null)
+        {
+            Summary = noteHasTime
+                ? string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_SummaryWithTime, note, FormatElapsed(clock.Elapsed))
+                : note;
+            return;
         }
 
         var what = cancelled
             ? statements.Count == 1
                 ? Strings.SqlEditor_Cancelled
                 : string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_CancelledAfter, done, statements.Count)
-            : done == 0 ? Strings.SqlEditor_Failed : Describe(done, statements.Count == 1 ? last! : null);
+            : done == 0 ? Strings.SqlEditor_Failed : Describe(done, statements.Count == 1 ? last : null);
         Summary = string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_SummaryWithTime, what, FormatElapsed(clock.Elapsed));
     }
 
@@ -553,11 +827,22 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     private void OnConnectionRemoved(object? sender, ActiveConnection connection)
     {
-        if (Connection == connection)
+        if (Connection != connection)
+            return;
+
+        CloseQuery();
+        // Closing the connection rolls back the tab's transaction: say so, as its work is gone.
+        if (_transaction is { } transaction)
         {
-            CloseQuery();
-            Connection = null;
+            var wasOpen = transaction.IsOpen || transaction.IsLost;
+            transaction.Dispose();
+            _transaction = null;
+            _transactionStatements = 0;
+            TransactionChanged();
+            if (wasOpen)
+                Summary = Strings.SqlEditor_TransactionRolledBackOnDisconnect;
         }
+        Connection = null;
     }
 
     private bool IsTarget(ActiveConnection connection)
@@ -578,10 +863,16 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         _isDisposed = true;
         _stop?.Cancel();
         CloseQuery();
+        // Rolls back an open transaction (after the cancelled statement has ended).
+        _transaction?.Dispose();
+        _transaction = null;
         _connections.Added -= OnConnectionAdded;
         _connections.Removed -= OnConnectionRemoved;
     }
 }
+
+// One entry of the isolation dropdown.
+public sealed record IsolationChoice(TransactionIsolation Isolation, string Label);
 
 // What CopyText writes.
 public enum ResultCopyFormat
