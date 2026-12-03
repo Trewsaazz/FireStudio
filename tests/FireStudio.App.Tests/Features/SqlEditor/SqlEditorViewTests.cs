@@ -1,7 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
+using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Tests.Support;
@@ -65,7 +67,9 @@ public sealed class SqlEditorViewTests
                 ],
             },
         };
-        var editor = new SqlEditorViewModel(connections, connections.Add(session), "employee.fdb", 1, new FakeDialogService());
+        // Statements run on the editor's own connection.
+        var main = new FakeSession { Another = session };
+        var editor = new SqlEditorViewModel(connections, connections.Add(main), "employee.fdb", 1, new FakeDialogService());
 
         var view = new SqlEditorView { Width = 1000, Height = 760 };
         var border = new Border { Child = view };
@@ -105,5 +109,33 @@ public sealed class SqlEditorViewTests
         var expected = (SolidColorBrush)border.FindResource("Brush.Syntax.Keyword");
         Assert.Equal(expected.Color, ((SolidColorBrush)select.TextRunProperties.ForegroundBrush).Color);
         Assert.Equal(4, ((DataGrid)view.FindName("Grid")).Columns.Count);
+    });
+
+    [Fact]
+    public void WhileRunning_StopReplacesRun_AndCtrlBreakStops() => Sta.Run(() =>
+    {
+        var connections = new ConnectionManager(NullLogger<ConnectionManager>.Instance);
+        var session = new FakeSession { Pending = new TaskCompletionSource<QueryResultData>() };
+        var editor = new SqlEditorViewModel(connections, connections.Add(new FakeSession { Another = session }), "employee.fdb", 1, new FakeDialogService());
+        var view = new SqlEditorView { DataContext = editor };
+        var run = (Button)view.FindName("RunButton");
+        var stop = (Button)view.FindName("StopButton");
+
+        // Bindings attach on the dispatcher queue: let it run before looking.
+        void Flush() => view.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
+
+        Flush();
+        Assert.Equal(Visibility.Visible, run.Visibility);
+        Assert.Equal(Visibility.Collapsed, stop.Visibility);
+
+        editor.Text = "select 1 from rdb$database";
+        _ = editor.RunCommand.ExecuteAsync(null);
+        Flush();
+        Assert.Equal(Visibility.Collapsed, run.Visibility);
+        Assert.Equal(Visibility.Visible, stop.Visibility);
+
+        var ctrlBreak = view.InputBindings.OfType<KeyBinding>()
+            .Single(b => b.Key == Key.Cancel && b.Modifiers == ModifierKeys.Control);
+        Assert.Same(editor.StopCommand, ctrlBreak.Command);
     });
 }

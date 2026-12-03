@@ -13,7 +13,8 @@ namespace FireStudio.App.Features.SqlEditor;
 
 // A SQL editor tab on one database. Run (Ctrl+Enter) runs the selection, or the statement at the
 // caret, each statement in its own transaction, committed when it succeeds; the result shows under
-// the editor. The tab keeps its text when its database disconnects, and can run again once that
+// the editor. Statements run on the database's editor connection (ActiveConnection.Editor), and
+// Stop (Ctrl+Break) cancels the one running: those already finished stay committed. The tab keeps its text when its database disconnects, and can run again once that
 // database is connected again (from the same saved connection, or the same server, file and user).
 public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 {
@@ -24,6 +25,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     private readonly ConnectionSettings _target;
     private readonly Guid? _savedConnectionId;
     private string _savedText = string.Empty;
+    private CancellationTokenSource? _stop;
     private bool _writeBom;
 
     public SqlEditorViewModel(ConnectionManager connections, ActiveConnection connection, string databaseName, int number, IDialogService dialogs)
@@ -86,7 +88,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StatusText))]
-    [NotifyCanExecuteChangedFor(nameof(RunCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(StopCommand))]
     public partial bool IsRunning { get; private set; }
 
     // The columns and rows of the last statement that returned rows; empty for none.
@@ -150,18 +152,25 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
             return;
         }
 
+        _stop = new CancellationTokenSource();
         IsRunning = true;
         var clock = Stopwatch.StartNew();
         QueryResultData? last = null;
         QueryResultData? lastWithRows = null;
         var done = 0;
+        var cancelled = false;
         try
         {
             foreach (var statement in statements)
             {
                 try
                 {
-                    last = await connection.Session.ExecuteAsync(statement.Text, maxRows: MaxRows);
+                    last = await connection.Editor.ExecuteAsync(statement.Text, MaxRows, _stop.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    cancelled = true;
+                    break;
                 }
                 catch (CoreException ex)
                 {
@@ -181,6 +190,8 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         finally
         {
             IsRunning = false;
+            _stop.Dispose();
+            _stop = null;
         }
 
         clock.Stop();
@@ -195,9 +206,17 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
             ResultRows = [];
         }
 
-        var what = done == 0 ? Strings.SqlEditor_Failed : Describe(done, statements.Count == 1 ? last! : null);
+        var what = cancelled
+            ? statements.Count == 1
+                ? Strings.SqlEditor_Cancelled
+                : string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_CancelledAfter, done, statements.Count)
+            : done == 0 ? Strings.SqlEditor_Failed : Describe(done, statements.Count == 1 ? last! : null);
         Summary = string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_SummaryWithTime, what, FormatElapsed(clock.Elapsed));
     }
+
+    // Cancels the running statement; the run ends there, and later statements do not run.
+    [RelayCommand(CanExecute = nameof(IsRunning))]
+    private void Stop() => _stop?.Cancel();
 
     // What a run did: for one statement its rows or rows affected, for several how many ran.
     private static string Describe(int done, QueryResultData? single)
@@ -290,8 +309,11 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
             && string.Equals(settings.User, _target.User, StringComparison.OrdinalIgnoreCase);
     }
 
+    // Closing the tab stops its running statement, which would otherwise hold the editor connection
+    // that every tab on the database shares.
     public void Dispose()
     {
+        _stop?.Cancel();
         _connections.Added -= OnConnectionAdded;
         _connections.Removed -= OnConnectionRemoved;
     }

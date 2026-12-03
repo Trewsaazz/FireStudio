@@ -58,6 +58,9 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
     // OperationCanceledException when its token is cancelled first (counted in CancelledCount).
     public TaskCompletionSource<QueryResultData>? Pending { get; set; }
 
+    // When set, only this statement waits for Pending; the others answer at once.
+    public string? PendingSql { get; set; }
+
     public int CancelledCount { get; private set; }
 
     public Task<QueryResultData> ExecuteAsync(
@@ -67,7 +70,7 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
         ExecutedParameters.Add(parameters ?? []);
         if (QueryFailure is not null)
             return Task.FromException<QueryResultData>(QueryFailure);
-        if (Pending is { } pending)
+        if (Pending is { } pending && (PendingSql is null || PendingSql == sql))
             return WaitForPending(pending.Task, cancellationToken);
 
         return Task.FromResult(Query?.Invoke(sql, maxRows)
