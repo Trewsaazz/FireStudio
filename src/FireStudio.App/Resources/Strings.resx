@@ -1006,6 +1006,24 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Command_Run" xml:space="preserve">
     <value>_Run</value>
   </data>
+  <data name="Command_Format" xml:space="preserve">
+    <value>_Format SQL</value>
+  </data>
+  <data name="SqlEditor_Format" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="SqlEditor_FormatTip" xml:space="preserve">
+    <value>Lay out the selection, or the whole text, and set the keyword case from Preferences (Ctrl+Shift+F)</value>
+  </data>
+  <data name="SqlEditor_FormatFailed" xml:space="preserve">
+    <value>The text could not be formatted without changing what it means, so it was left as it is.</value>
+  </data>
+  <data name="SqlEditor_Zoom" xml:space="preserve">
+    <value>{0} %</value>
+  </data>
+  <data name="SqlEditor_ZoomTip" xml:space="preserve">
+    <value>This tab's zoom: Ctrl+wheel or Ctrl+Plus / Ctrl+Minus. Click to reset (Ctrl+0).</value>
+  </data>
   <data name="Menu_Query" xml:space="preserve">
     <value>_Query</value>
   </data>

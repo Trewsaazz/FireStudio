@@ -74,6 +74,7 @@ public sealed partial class ShellViewModel : ObservableObject
         RunCommand = new RelayCommand(
             () => ActiveSqlEditor?.RunCommand.Execute(null),
             () => ActiveSqlEditor?.RunCommand.CanExecute(null) == true);
+        FormatCommand = new RelayCommand(() => ActiveSqlEditor?.FormatCommand.Execute(null), () => ActiveSqlEditor is not null);
 
         explorer.OpenDataRequested += (_, node) => OpenTableData(node);
         explorer.EditObjectRequested += (_, node) => OpenEditor(node.Database, node.Type, node.Name);
@@ -136,6 +137,9 @@ public sealed partial class ShellViewModel : ObservableObject
     // Query > Run (Ctrl+Enter) in the active SQL editor.
     public RelayCommand RunCommand { get; }
 
+    // Query > Format (Ctrl+Shift+F) in the active SQL editor.
+    public RelayCommand FormatCommand { get; }
+
     // The database shown in the title bar: the active document's, or the only open one when the
     // active document has none (the welcome page). Null when it would be ambiguous or none is open.
     public string? ActiveConnectionName
@@ -168,6 +172,7 @@ public sealed partial class ShellViewModel : ObservableObject
         SaveCommand.NotifyCanExecuteChanged();
         SaveAsCommand.NotifyCanExecuteChanged();
         RunCommand.NotifyCanExecuteChanged();
+        FormatCommand.NotifyCanExecuteChanged();
     }
 
     private void OnEditorRunChanged(object? sender, EventArgs e) => RunCommand.NotifyCanExecuteChanged();
@@ -281,6 +286,7 @@ public sealed partial class ShellViewModel : ObservableObject
     {
         editor.CheckAsYouType = _settings.Current.CheckSqlAsYouType;
         editor.KeywordCase = _settings.Current.KeywordCase;
+        editor.BaseFontSize = _settings.Current.EditorFontSize;
     }
 
     // Closes the checker connection of every database no SQL tab is on any more (it opens again on
@@ -310,7 +316,7 @@ public sealed partial class ShellViewModel : ObservableObject
             if (e.PropertyName == nameof(SqlEditorViewModel.Connection))
                 CloseIdleCheckers();
             if (e.PropertyName is nameof(SqlEditorViewModel.Text) or nameof(SqlEditorViewModel.FilePath) or nameof(SqlEditorViewModel.Target)
-                or nameof(SqlEditorViewModel.AutoCommit) or nameof(SqlEditorViewModel.Isolation))
+                or nameof(SqlEditorViewModel.AutoCommit) or nameof(SqlEditorViewModel.Isolation) or nameof(SqlEditorViewModel.Zoom))
                 OnSessionChanged();
         };
     }
@@ -362,6 +368,10 @@ public sealed partial class ShellViewModel : ObservableObject
         Commands.Register("sql.run", Strings.Command_Run,
             RunCommand,
             new KeyGesture(Key.Enter, ModifierKeys.Control));
+
+        Commands.Register("sql.format", Strings.Command_Format,
+            FormatCommand,
+            new KeyGesture(Key.F, ModifierKeys.Control | ModifierKeys.Shift));
 
         Commands.Register("database.disconnect", Strings.Command_Disconnect,
             explorer.DisconnectCommand);

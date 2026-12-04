@@ -53,6 +53,63 @@ public sealed class SqlEditorViewModelTests : IDisposable
     }
 
     [Fact]
+    public void Format_WithoutSelection_FormatsEverything_KeepingTheCaretByTheSameCode()
+    {
+        _editor.Text = "select a from t";
+        _editor.CaretOffset = "select a from".Length; // Before " t".
+        int? moved = null;
+        _editor.CaretMoveRequested += (_, offset) => moved = offset;
+
+        _editor.FormatCommand.Execute(null);
+
+        Assert.Equal("SELECT a\nFROM t", _editor.Text);
+        Assert.Equal("SELECT a\nFROM".Length, _editor.CaretOffset);
+        Assert.Equal(_editor.CaretOffset, moved);
+    }
+
+    [Fact]
+    public void Format_WithASelection_FormatsOnlyIt_InTheKeywordCaseOfPreferences()
+    {
+        _editor.KeywordCase = FireStudio.App.Features.Preferences.KeywordCase.Lower;
+        _editor.Text = "SELECT 1 FROM A;\nSELECT 2 FROM B;";
+        _editor.SelectionStart = "SELECT 1 FROM A;\n".Length;
+        _editor.SelectionLength = "SELECT 2 FROM B;".Length;
+
+        _editor.FormatCommand.Execute(null);
+
+        Assert.Equal("SELECT 1 FROM A;\nselect 2\nfrom B;", _editor.Text);
+    }
+
+    [Theory]
+    [InlineData(1, 1.1)]
+    [InlineData(25, 3.0)]
+    public void ZoomIn_GrowsTheFontInSteps_UpToTheMaximum(int times, double expected)
+    {
+        for (var i = 0; i < times; i++)
+            _editor.ZoomInCommand.Execute(null);
+
+        Assert.Equal(expected, _editor.Zoom);
+        Assert.Equal(Math.Round(13 * expected, 1), _editor.EditorFontSize);
+    }
+
+    [Fact]
+    public void ZoomOut_StopsAtTheMinimum_ResetGoesBack_AndTheChipShowsOnlyWhileZoomed()
+    {
+        Assert.Null(_editor.ZoomText);
+        for (var i = 0; i < 10; i++)
+            _editor.ZoomOutCommand.Execute(null);
+        Assert.Equal(SqlEditorViewModel.MinZoom, _editor.Zoom);
+        Assert.NotNull(_editor.ZoomText);
+
+        _editor.ResetZoomCommand.Execute(null);
+
+        Assert.Equal(1.0, _editor.Zoom);
+        Assert.Null(_editor.ZoomText);
+        _editor.Zoom = double.NaN;
+        Assert.Equal(1.0, _editor.Zoom);
+    }
+
+    [Fact]
     public void NewEditor_IsNumberedOnItsDatabase_AndMarksChangesInItsTitle()
     {
         Assert.Equal("SQL 1 (employee.fdb)", _editor.Title);
