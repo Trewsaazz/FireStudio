@@ -449,4 +449,24 @@ public sealed class EmbeddedDatabaseTests : IDisposable
         Assert.Equal(["COUNTRY"], await session.GetForeignKeyColumnsAsync("CITIES", TestContext.Current.CancellationToken));
         Assert.Empty(await session.GetForeignKeyColumnsAsync("COUNTRIES", TestContext.Current.CancellationToken));
     }
+
+    [Fact]
+    public async Task Session_ChecksAStatement_WithoutRunningIt()
+    {
+        using (var connection = DatabaseConnection.Create(Local))
+            connection.Execute("create table t (i integer)", [], 0, TestContext.Current.CancellationToken);
+        using var session = await new FirebirdConnector().ConnectAsync(Local, TestContext.Current.CancellationToken);
+
+        Assert.Null(await session.CheckAsync("insert into t values (1)", TestContext.Current.CancellationToken));
+        var problem = await session.CheckAsync("select 1\nfrom rdb$database\nwhere )", TestContext.Current.CancellationToken);
+        var unknown = await session.CheckAsync("select * from nowhere", TestContext.Current.CancellationToken);
+
+        Assert.NotNull(problem);
+        Assert.Equal(SqlProblemKind.Syntax, problem.Kind);
+        Assert.Equal((3, 7), (problem.Line, problem.Column));
+        Assert.Contains("Token unknown", problem.Message);
+        Assert.Equal(SqlProblemKind.UnknownObject, unknown!.Kind);
+        var rows = await session.ExecuteAsync("select count(*) from t", null, 0, TestContext.Current.CancellationToken);
+        Assert.Equal(0L, rows.Rows[0][0]);
+    }
 }

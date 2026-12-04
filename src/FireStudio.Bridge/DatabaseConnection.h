@@ -227,6 +227,33 @@ public enum class TransactionIsolation
     SnapshotTableStability,
 };
 
+// What DatabaseConnection.Check found wrong with a statement. Mirrors firestudio::core::ProblemKind.
+public enum class SqlProblemKind
+{
+    // It does not parse.
+    Syntax,
+    // It names a table, column, procedure or other object that does not exist.
+    UnknownObject,
+    // Anything else Firebird reports when preparing it.
+    Other,
+};
+
+public ref class SqlProblem sealed
+{
+public:
+    property SqlProblemKind Kind;
+
+    // Firebird's own text.
+    property System::String^ Message;
+
+    property int SqlCode;
+
+    // Where Firebird says the problem is: 1-based line and column, the column counted in UTF-8
+    // bytes. 0 when it does not say.
+    property int Line;
+    property int Column;
+};
+
 public ref class DatabaseConnection sealed
 {
 public:
@@ -297,6 +324,10 @@ public:
     // Its statements wait for no locks: one that meets another transaction's uncommitted change
     // fails at once.
     DatabaseTransaction^ BeginTransaction(TransactionIsolation isolation, bool readOnly);
+
+    // Prepares a statement without running it: the problem Firebird finds with it, or null when it
+    // prepares. Throws CoreException (Connection) when the check could not be done.
+    SqlProblem^ Check(System::String^ sql);
 
     // Disconnects, reporting errors as CoreException.
     void Close();

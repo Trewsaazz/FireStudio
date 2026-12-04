@@ -106,6 +106,9 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
             oldValue.PropertyChanged -= OnConnectionPropertyChanged;
         if (newValue is not null)
             newValue.PropertyChanged += OnConnectionPropertyChanged;
+        // Another database: what was found on the last one does not hold.
+        _checker.Forget();
+        ScheduleCheck();
     }
 
     private void OnConnectionPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -174,6 +177,12 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         CommitCommand.NotifyCanExecuteChanged();
         RollbackCommand.NotifyCanExecuteChanged();
         MoveChanged();
+        if (!IsInTransaction && _transactionHadDdl)
+        {
+            _transactionHadDdl = false;
+            _checker.Forget();
+            ScheduleCheck();
+        }
     }
 
     private bool CanEndTransaction() => IsInTransaction && !IsRunning;
@@ -366,7 +375,11 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     // Asks the view to put the caret at this offset (where Firebird says a statement went wrong).
     public event EventHandler<int>? ErrorPositionFound;
 
-    partial void OnTextChanged(string value) => UpdateTitle();
+    partial void OnTextChanged(string value)
+    {
+        UpdateTitle();
+        ScheduleCheck();
+    }
 
     partial void OnFilePathChanged(string? value) => UpdateTitle();
 
@@ -503,6 +516,8 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
                         }
                         cursor = await _transaction!.OpenQueryAsync(statement.Text, MaxRows, _stop.Token);
                         _transactionStatements++;
+                        // The checker connection cannot see objects this transaction made or changed.
+                        _transactionHadDdl |= SqlChecker.IsDdl(statement.Text);
                         TransactionChanged();
                     }
                 }
@@ -553,6 +568,9 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
             IsRunning = false;
             _stop.Dispose();
             _stop = null;
+            // What ran may have created, changed or dropped objects the text uses.
+            _checker.Forget();
+            ScheduleCheck();
         }
 
         clock.Stop();
@@ -931,6 +949,94 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         Connection = null;
     }
 
+    // ---- Checking as you type ----
+
+    private readonly SqlChecker _checker = new();
+    private CancellationTokenSource? _checkCancel;
+    private bool _transactionHadDdl;
+
+    // How long after the last change a check starts (tests set zero).
+    public TimeSpan CheckDelay { get; set; } = TimeSpan.FromMilliseconds(600);
+
+    // Completes when the check scheduled last has finished (or was dropped).
+    public Task WhenChecked { get; private set; } = Task.CompletedTask;
+
+    // Whether the text is checked as it is typed (Preferences).
+    [ObservableProperty]
+    public partial bool CheckAsYouType { get; set; } = true;
+
+    partial void OnCheckAsYouTypeChanged(bool value) => ScheduleCheck();
+
+    // What the last check found, in text order.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ProblemSummary))]
+    public partial IReadOnlyList<SqlCheckProblem> Problems { get; private set; } = [];
+
+    // "2 problems"; null when there are none.
+    public string? ProblemSummary => Problems.Count switch
+    {
+        0 => null,
+        1 => Strings.SqlEditor_OneProblem,
+        var count => string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_Problems, count),
+    };
+
+    // Why checking is not happening (the checker connection could not be opened); null normally.
+    [ObservableProperty]
+    public partial string? CheckStatus { get; private set; }
+
+    // Starts a check CheckDelay after now, replacing one not finished yet. Nothing is checked while
+    // the tab is disconnected, or with checking turned off.
+    private void ScheduleCheck()
+    {
+        _checkCancel?.Cancel();
+        _checkCancel?.Dispose();
+        _checkCancel = null;
+        if (!CheckAsYouType || Connection is not { } connection || _isDisposed)
+        {
+            Problems = [];
+            CheckStatus = null;
+            WhenChecked = Task.CompletedTask;
+            return;
+        }
+
+        var cancel = _checkCancel = new CancellationTokenSource();
+        WhenChecked = CheckLaterAsync(Text, connection.Checker, cancel.Token);
+    }
+
+    private async Task CheckLaterAsync(string text, CheckerConnection checker, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (CheckDelay > TimeSpan.Zero)
+                await Task.Delay(CheckDelay, cancellationToken);
+            while (true)
+            {
+                var result = await _checker.CheckAsync(text, CaretOffset, _transactionHadDdl, checker.CheckAsync, cancellationToken);
+                // The text changed meanwhile: its own check will say what is wrong now.
+                if (result is null || cancellationToken.IsCancellationRequested || Text != text)
+                    return;
+                Problems = result.Problems;
+                CheckStatus = null;
+                if (result.IsComplete)
+                    return;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (ObjectDisposedException)
+        {
+            // The database disconnected meanwhile.
+        }
+        catch (CoreException ex)
+        {
+            if (cancellationToken.IsCancellationRequested)
+                return;
+            Problems = [];
+            CheckStatus = string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_CheckPaused, ex.Message);
+        }
+    }
+
     // ---- History ----
 
     // Raised for each statement a run sent to the database (and each COMMIT, ROLLBACK or SET
@@ -999,6 +1105,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     public void Dispose()
     {
         _isDisposed = true;
+        _checkCancel?.Cancel();
         _stop?.Cancel();
         CloseQuery();
         // Rolls back an open transaction (after the cancelled statement has ended).

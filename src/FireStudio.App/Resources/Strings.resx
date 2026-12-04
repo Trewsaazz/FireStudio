@@ -1334,4 +1334,16 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="History_NoMatches" xml:space="preserve">
     <value>No statement matches.</value>
   </data>
+  <data name="SqlEditor_OneProblem" xml:space="preserve">
+    <value>1 problem</value>
+  </data>
+  <data name="SqlEditor_Problems" xml:space="preserve">
+    <value>{0} problems</value>
+  </data>
+  <data name="SqlEditor_CheckPaused" xml:space="preserve">
+    <value>Checking as you type is paused: {0}</value>
+  </data>
+  <data name="SqlEditor_ProblemsTip" xml:space="preserve">
+    <value>Go to the next problem (F8; Shift+F8 for the previous one)</value>
+  </data>
 </root>

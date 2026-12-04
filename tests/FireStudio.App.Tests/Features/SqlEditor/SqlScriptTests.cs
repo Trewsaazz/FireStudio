@@ -121,4 +121,21 @@ public sealed class SqlScriptTests
         Assert.Null(SqlScript.ErrorPosition("Table unknown"));
         Assert.Equal(12, SqlScript.OffsetOf("select *\nfrom   frm", 2, 4)); // Line 2 starts at 9.
     }
+
+    [Fact]
+    public void OffsetOf_CountsFirebirdsColumnsInUtf8Bytes()
+    {
+        // 'é😀' is 8 UTF-8 bytes but 5 UTF-16 units with its quotes: Firebird's column 23 is NOPE.
+        const string statement = "select 'é😀' as a, nope from x";
+
+        Assert.Equal(statement.IndexOf("nope", StringComparison.Ordinal), SqlScript.OffsetOf(statement, 1, 23));
+    }
+
+    [Fact]
+    public void OffsetOf_CountsBytesOnTheNamedLineOnly()
+    {
+        const string statement = "select 'ü'\nfrom é where nope = 1";
+
+        Assert.Equal(statement.IndexOf("nope", StringComparison.Ordinal), SqlScript.OffsetOf(statement, 2, 15));
+    }
 }

@@ -369,6 +369,41 @@ DatabaseInfo Connection::info()
     return parse_info(buffer, sizeof(buffer));
 }
 
+std::optional<SqlProblem> Connection::check(std::string_view sql)
+{
+    std::lock_guard lock(impl_->mutex);
+    if (!impl_->attachment)
+        throw Error(ErrorKind::InvalidArgument, "The connection is closed.");
+
+    Status status;
+    std::unique_ptr<firebird::Transaction> transaction;
+    try
+    {
+        transaction = std::make_unique<firebird::Transaction>(
+            status.get(), impl_->attachment, TransactionOptions{Isolation::ReadCommitted, true});
+    }
+    catch (const Firebird::FbException& e)
+    {
+        firebird::throw_error(e, ErrorKind::Connection, "Could not start a transaction to check a statement");
+    }
+
+    try
+    {
+        // Prepared only: nothing runs, and the read-only transaction is rolled back.
+        auto* statement = impl_->attachment->prepare(status.get(), transaction->get(), static_cast<unsigned>(sql.size()),
+            sql.data(), SQL_DIALECT_V6, 0);
+        statement->free(status.get());
+        transaction->rollback(status.get());
+        return std::nullopt;
+    }
+    catch (const Firebird::FbException& e)
+    {
+        if (firebird::is_connection_lost(e))
+            firebird::throw_error(e, ErrorKind::Connection, "Could not check a statement");
+        return firebird::describe_problem(e);
+    }
+}
+
 QueryResult Connection::execute(std::string_view sql, const Parameters& parameters, const QueryOptions& options,
     const std::atomic<bool>* stop)
 {

@@ -154,6 +154,31 @@ DatabaseDetails^ DatabaseConnection::GetDetails()
     }
 }
 
+SqlProblem^ DatabaseConnection::Check(System::String^ sql)
+{
+    if (_connection == nullptr)
+        throw gcnew System::ObjectDisposedException("DatabaseConnection");
+
+    try
+    {
+        const auto found = _connection->check(Interop::ToNative(sql));
+        if (!found)
+            return nullptr;
+
+        auto problem = gcnew SqlProblem();
+        problem->Kind = static_cast<SqlProblemKind>(found->kind);
+        problem->Message = Interop::ToManaged(found->message);
+        problem->SqlCode = found->sqlcode;
+        problem->Line = found->line;
+        problem->Column = found->column;
+        return problem;
+    }
+    catch (const std::exception& e)
+    {
+        throw ToManagedException(e);
+    }
+}
+
 DatabaseProperties^ DatabaseConnection::GetProperties()
 {
     if (_connection == nullptr)

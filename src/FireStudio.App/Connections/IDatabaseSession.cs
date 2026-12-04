@@ -26,6 +26,10 @@ public interface IDatabaseSession : IDisposable
     Task<IQueryCursor> OpenQueryAsync(
         string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default);
 
+    // Prepares a statement without running it: the problem Firebird finds, or null when it prepares.
+    // Throws CoreException (Connection) when the check itself could not be done.
+    Task<SqlProblem?> CheckAsync(string sql, CancellationToken cancellationToken = default);
+
     // Column names of a table's primary key, in key order; empty if it has none. Throws
     // CoreException on failure.
     Task<IReadOnlyList<string>> GetPrimaryKeyColumnsAsync(string table, CancellationToken cancellationToken = default);

@@ -298,4 +298,56 @@ public sealed class SqlEditorViewTests
         Assert.Empty(errors.Messages);
         editor.Dispose();
     });
+
+    [Theory]
+    [MemberData(nameof(ControlGalleryTests.Themes), MemberType = typeof(ControlGalleryTests))]
+    public void CheckProblems_AreUnderlined_F8GoesToEach_AndEditingAStatementHidesItsOwn(AppTheme theme) => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        var connections = new ConnectionManager(NullLogger<ConnectionManager>.Instance);
+        var another = new FakeSession
+        {
+            Check = sql => sql.StartsWith("selec ", StringComparison.Ordinal)
+                ? new SqlProblem { Kind = SqlProblemKind.Syntax, Line = 1, Column = 1, Message = "Token unknown - line 1, column 1\nselec" }
+                : sql.Contains("ordrs", StringComparison.Ordinal)
+                    ? new SqlProblem { Kind = SqlProblemKind.UnknownObject, Line = 2, Column = 6, Message = "Table unknown\nORDRS" }
+                    : null,
+        };
+        var active = connections.Add(new FakeSession { Another = another });
+        var editor = new SqlEditorViewModel(connections, active, "employee.fdb", 1, new FakeDialogService()) { CheckDelay = TimeSpan.Zero };
+        var view = new SqlEditorView { Width = 1100, Height = 360 };
+        var border = new Border { Child = view };
+        border.SetResourceReference(Border.BackgroundProperty, "Brush.Surface.Panel");
+        border.SetResourceReference(TextElement.FontFamilyProperty, "Font.UI");
+        border.SetResourceReference(TextElement.FontSizeProperty, "FontSize.Body");
+        border.SetResourceReference(TextElement.ForegroundProperty, "Brush.Text.Primary");
+        ControlGalleryTests.ApplyTheme(border.Resources, theme);
+        view.DataContext = editor;
+        void Flush() => view.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
+
+        const string text = "selec first_name from employee;\n\nselect *\nfrom ordrs\nwhere id = 7;";
+        editor.Text = text;
+        editor.WhenChecked.GetAwaiter().GetResult();
+        Flush();
+
+        var textEditor = (SqlTextEditor)view.FindName("Editor");
+        Assert.Equal([text.IndexOf("selec", StringComparison.Ordinal), text.IndexOf("ordrs", StringComparison.Ordinal)],
+            textEditor.VisibleProblems.Select(problem => problem.Offset));
+        Assert.Equal(Visibility.Visible, ((FrameworkElement)view.FindName("ProblemsButton")).Visibility);
+        ControlGalleryTests.Save(border, $"{theme}-sql-editor-problems.png");
+
+        textEditor.CaretOffset = 0;
+        textEditor.GoToProblem(forward: true);
+        Assert.Equal(text.IndexOf("ordrs", StringComparison.Ordinal), textEditor.CaretOffset);
+        textEditor.GoToProblem(forward: true);
+        Assert.Equal(0, textEditor.CaretOffset);
+        textEditor.GoToProblem(forward: false);
+        Assert.Equal(text.IndexOf("ordrs", StringComparison.Ordinal), textEditor.CaretOffset);
+
+        // Typing in the first statement hides its problem; the other one moves along with the text.
+        textEditor.Document.Insert(5, "t");
+        Assert.Equal([text.IndexOf("ordrs", StringComparison.Ordinal) + 1], textEditor.VisibleProblems.Select(problem => problem.Offset));
+        Assert.Empty(errors.Messages);
+        editor.Dispose();
+    });
 }

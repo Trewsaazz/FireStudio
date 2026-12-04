@@ -3,6 +3,7 @@
 // Internal to FireStudio.Core: the only place that talks to the Firebird OO API.
 // Public core headers never include this, so Firebird types stay out of the bridge.
 
+#include <firestudio/core/connection.h>
 #include <firestudio/core/error.h>
 
 #include <firebird/Interface.h>
@@ -57,6 +58,12 @@ private:
 
 // Whether Firebird's error carries the given error code (e.g. isc_cancelled) anywhere in its status.
 bool has_error_code(const Firebird::FbException& error, ISC_STATUS code);
+
+// Whether Firebird's error means the connection itself is gone (network failure, shutdown).
+bool is_connection_lost(const Firebird::FbException& error);
+
+// What a failed prepare says about the statement: its SQLCODE, kind and position.
+SqlProblem describe_problem(const Firebird::FbException& error);
 
 // Converts a Firebird error into firestudio::core::Error of the given kind, logging it with context.
 // An error that says the operation was cancelled (isc_cancelled) becomes Error(Cancelled) instead.

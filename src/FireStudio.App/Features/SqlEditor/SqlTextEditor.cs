@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using ICSharpCode.AvalonEdit;
@@ -18,6 +19,8 @@ public sealed class SqlTextEditor : TextEditor
 {
     private List<SqlToken>? _tokens;
     private (int Open, int Close)? _brackets;
+    private TextSegmentCollection<ProblemSegment>? _problems;
+    private readonly ToolTip _problemTip = new() { Placement = System.Windows.Controls.Primitives.PlacementMode.Mouse };
 
     public SqlTextEditor()
     {
@@ -50,6 +53,101 @@ public sealed class SqlTextEditor : TextEditor
         CommandBindings.Add(new CommandBinding(toggleComment, (_, _) => ToggleComment()));
         InputBindings.Add(new KeyBinding(toggleComment, Key.OemQuestion, ModifierKeys.Control));
         InputBindings.Add(new KeyBinding(toggleComment, Key.Divide, ModifierKeys.Control));
+
+        // F8 / Shift+F8: the next or previous problem the syntax check found.
+        var nextProblem = new RoutedCommand();
+        var previousProblem = new RoutedCommand();
+        CommandBindings.Add(new CommandBinding(nextProblem, (_, _) => GoToProblem(forward: true)));
+        CommandBindings.Add(new CommandBinding(previousProblem, (_, _) => GoToProblem(forward: false)));
+        InputBindings.Add(new KeyBinding(nextProblem, Key.F8, ModifierKeys.None));
+        InputBindings.Add(new KeyBinding(previousProblem, Key.F8, ModifierKeys.Shift));
+
+        // Hovering over a problem shows Firebird's message.
+        _problemTip.SetResourceReference(StyleProperty, typeof(ToolTip));
+        MouseHover += OnMouseHover;
+        MouseHoverStopped += (_, _) => _problemTip.IsOpen = false;
+    }
+
+    // ---- Problems found by the syntax check ----
+
+    // A problem's token, kept in step with edits; hidden once its statement is edited (until the
+    // next check says again what is wrong with it).
+    private sealed class ProblemSegment(SqlCheckProblem problem, TextAnchor statementStart, TextAnchor statementEnd) : TextSegment
+    {
+        public SqlCheckProblem Problem { get; } = problem;
+
+        public TextAnchor StatementStart { get; } = statementStart;
+
+        public TextAnchor StatementEnd { get; } = statementEnd;
+
+        public bool IsHidden { get; set; }
+    }
+
+    // Shows what the syntax check found in the current text (offsets as of now), replacing what it
+    // showed before.
+    public void ShowProblems(IReadOnlyList<SqlCheckProblem> problems)
+    {
+        _problemTip.IsOpen = false;
+        if (Document is not { } document)
+            return;
+        _problems = new TextSegmentCollection<ProblemSegment>(document);
+        foreach (var problem in problems)
+        {
+            if (problem.Start < 0 || problem.Start + problem.Length > document.TextLength)
+                continue;
+            var start = document.CreateAnchor(Math.Clamp(problem.StatementStart, 0, document.TextLength));
+            var end = document.CreateAnchor(Math.Clamp(problem.StatementEnd, 0, document.TextLength));
+            end.MovementType = AnchorMovementType.AfterInsertion;
+            _problems.Add(new ProblemSegment(problem, start, end) { StartOffset = problem.Start, Length = problem.Length });
+        }
+        TextArea.TextView.InvalidateLayer(KnownLayer.Selection);
+    }
+
+    // The problems shown now, in text order, where they are now.
+    public IReadOnlyList<(int Offset, int Length, string Message)> VisibleProblems =>
+        _problems is null
+            ? []
+            : _problems.Where(segment => !segment.IsHidden).OrderBy(segment => segment.StartOffset)
+                .Select(segment => (segment.StartOffset, segment.Length, segment.Problem.Message)).ToList();
+
+    // Moves the caret to the next (or previous) problem shown, round to the first (or last).
+    public void GoToProblem(bool forward)
+    {
+        var problems = VisibleProblems;
+        if (problems.Count == 0)
+            return;
+        var caret = CaretOffset;
+        var target = forward
+            ? problems.FirstOrDefault(problem => problem.Offset > caret, problems[0])
+            : problems.LastOrDefault(problem => problem.Offset < caret, problems[^1]);
+        CaretOffset = target.Offset;
+        TextArea.Caret.BringCaretToView();
+        TextArea.Focus();
+    }
+
+    private void OnMouseHover(object sender, MouseEventArgs e)
+    {
+        if (_problems is null || GetPositionFromPoint(e.GetPosition(this)) is not { } position || Document is null)
+            return;
+        var offset = Document.GetOffset(position.Location);
+        var problem = _problems.FindSegmentsContaining(offset).FirstOrDefault(segment => !segment.IsHidden);
+        if (problem is null)
+            return;
+        _problemTip.PlacementTarget = this;
+        _problemTip.Content = problem.Problem.Message;
+        _problemTip.IsOpen = true;
+        e.Handled = true;
+    }
+
+    private void HideEditedProblems(int changeOffset)
+    {
+        if (_problems is null)
+            return;
+        foreach (var segment in _problems)
+        {
+            if (!segment.IsHidden && segment.StatementStart.Offset <= changeOffset && changeOffset <= segment.StatementEnd.Offset)
+                segment.IsHidden = true;
+        }
     }
 
     public SearchPanel SearchPanel { get; }
@@ -97,6 +195,7 @@ public sealed class SqlTextEditor : TextEditor
     {
         _tokens = null;
         ErrorOffset = null;
+        _problems = null;
         if (Document is not null)
         {
             Document.Changed -= OnDocumentChanged;
@@ -109,6 +208,7 @@ public sealed class SqlTextEditor : TextEditor
     {
         _tokens = null;
         ErrorOffset = null;
+        HideEditedProblems(e.Offset);
         // An opened or closed comment or string recolours everything after it.
         var view = TextArea.TextView;
         var length = Document.TextLength - e.Offset;
@@ -277,6 +377,19 @@ public sealed class SqlTextEditor : TextEditor
                 builder.AddSegment(textView, new TextSegment { StartOffset = close, Length = 1 });
                 if (builder.CreateGeometry() is { } geometry)
                     drawingContext.DrawGeometry(bracketBrush, null, geometry);
+            }
+
+            if (editor._problems is { } problems && editor.ErrorBrush is { } problemBrush)
+            {
+                var pen = new Pen(problemBrush, 1);
+                pen.Freeze();
+                foreach (var problem in problems)
+                {
+                    if (problem.IsHidden || problem.EndOffset > document.TextLength)
+                        continue;
+                    foreach (var rect in BackgroundGeometryBuilder.GetRectsForSegment(textView, problem))
+                        DrawWave(drawingContext, pen, rect.Left, rect.Right, rect.Bottom - 1);
+                }
             }
 
             if (editor.ErrorOffset is { } offset && editor.ErrorBrush is { } errorBrush && offset <= document.TextLength)

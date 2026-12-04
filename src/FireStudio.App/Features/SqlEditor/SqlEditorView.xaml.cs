@@ -62,6 +62,7 @@ public partial class SqlEditorView : UserControl
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         viewModel.ErrorPositionFound += OnErrorPositionFound;
         viewModel.CaretMoveRequested += OnCaretMoveRequested;
+        Editor.ShowProblems(viewModel.Problems);
         BuildColumns();
     }
 
@@ -103,6 +104,13 @@ public partial class SqlEditorView : UserControl
             {
                 _syncing = false;
             }
+            // A check can finish before the text reaches the editor (inside the Text setter).
+            Editor.ShowProblems(_viewModel.Problems);
+        }
+        else if (e.PropertyName == nameof(SqlEditorViewModel.Problems) && _viewModel is not null && Editor.Text == _viewModel.Text)
+        {
+            // Offsets are in the view model's text: shown once the editor has that text.
+            Editor.ShowProblems(_viewModel.Problems);
         }
         else if (e.PropertyName == nameof(SqlEditorViewModel.ResultColumns))
         {
@@ -113,6 +121,9 @@ public partial class SqlEditorView : UserControl
             ShowSort();
         }
     }
+
+    // The "2 problems" chip: to the next one, as F8 does.
+    private void OnProblemsClick(object sender, RoutedEventArgs e) => Editor.GoToProblem(forward: true);
 
     private void OnCaretMoveRequested(object? sender, int offset)
     {
