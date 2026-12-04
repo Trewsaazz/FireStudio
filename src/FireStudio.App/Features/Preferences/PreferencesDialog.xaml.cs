@@ -1,0 +1,27 @@
+using System.Windows;
+using System.Windows.Controls;
+
+namespace FireStudio.App.Features.Preferences;
+
+// Tools › Preferences: Appearance and Editor pages, changes applied as they are made.
+public partial class PreferencesDialog : Window
+{
+    public PreferencesDialog(PreferencesViewModel preferences)
+    {
+        InitializeComponent();
+        DataContext = preferences;
+    }
+
+    // Shows the page at this index (0 Appearance, 1 Editor).
+    public void ShowPage(int index) => Pages.SelectedIndex = index;
+
+    private void OnPageChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (AppearancePage is null || EditorPage is null)
+            return;
+        AppearancePage.Visibility = Pages.SelectedIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
+        EditorPage.Visibility = Pages.SelectedIndex == 1 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
+}

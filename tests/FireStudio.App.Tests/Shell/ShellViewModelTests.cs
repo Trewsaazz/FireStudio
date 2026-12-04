@@ -36,7 +36,7 @@ public sealed class ShellViewModelTests : IDisposable
     // shell gets its own command registry, as a new process would.
     private ShellViewModel NewShell(CommandRegistry? commands = null) =>
         new(commands ?? _commands, _coordinator, _connections, _temp.CreateRecent(_connections), _explorer, _output, _dependencies, _dialogs,
-            _temp.History, _temp.Session, _loggerFactory.CreateLogger<ShellViewModel>());
+            _temp.History, _temp.Session, _temp.Settings, _loggerFactory.CreateLogger<ShellViewModel>());
 
     public ShellViewModelTests()
     {
@@ -952,5 +952,52 @@ public sealed class ShellViewModelTests : IDisposable
         Assert.Equal("select 1 from rdb$database", opened.Text);
         Assert.Same(editor.Connection, opened.Connection);
         Assert.Equal(2, opened.Number);
+    }
+
+    [Fact]
+    public void SqlTabs_CheckAsYouType_AsPreferencesSay_IncludingTabsAlreadyOpen()
+    {
+        _connections.Add(new FakeSession("C:/data/a.fdb"));
+        _commands["sql.new"].Execute(null);
+        var first = (SqlEditorViewModel)_shell.ActiveDocument!;
+        Assert.True(first.CheckAsYouType);
+
+        _temp.Settings.Update(settings => settings with { CheckSqlAsYouType = false });
+        _commands["sql.new"].Execute(null);
+        var second = (SqlEditorViewModel)_shell.ActiveDocument!;
+
+        Assert.False(first.CheckAsYouType);
+        Assert.False(second.CheckAsYouType);
+    }
+
+    [Fact]
+    public void Preferences_OpenWithCtrlComma_OnTheToolsMenu()
+    {
+        var command = _commands["tools.preferences"];
+        Assert.Equal((System.Windows.Input.Key.OemComma, System.Windows.Input.ModifierKeys.Control), (command.Gesture!.Key, command.Gesture.Modifiers));
+
+        command.Execute(null);
+
+        Assert.Single(_dialogs.PreferencesShown);
+    }
+
+    [Fact]
+    public async Task ClosingTheLastSqlTabOnADatabase_ClosesItsCheckerConnection()
+    {
+        var checkerSession = new FakeSession();
+        var connection = _connections.Add(new FakeSession("C:/data/a.fdb") { Another = checkerSession });
+        _commands["sql.new"].Execute(null);
+        var first = (SqlEditorViewModel)_shell.ActiveDocument!;
+        _commands["sql.new"].Execute(null);
+        var second = (SqlEditorViewModel)_shell.ActiveDocument!;
+        await connection.Checker.CheckAsync("select 1 from rdb$database", TestContext.Current.CancellationToken);
+
+        await _shell.CloseDocumentAsync(first);
+        await connection.Checker.WhenClosed;
+        Assert.Equal(0, checkerSession.DisposeCount);
+
+        await _shell.CloseDocumentAsync(second);
+        await connection.Checker.WhenClosed;
+        Assert.Equal(1, checkerSession.DisposeCount);
     }
 }

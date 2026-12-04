@@ -2,6 +2,7 @@
 using FireStudio.App.Connections;
 using FireStudio.App.Features.BlobEditor;
 using FireStudio.App.Features.History;
+using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Shell;
 using FireStudio.Bridge;
@@ -456,6 +457,10 @@ public sealed class FakeDialogService : IDialogService
 
     public List<BlobEditorViewModel> BlobEditorsShown { get; } = [];
 
+    public List<PreferencesViewModel> PreferencesShown { get; } = [];
+
+    public void ShowPreferences(PreferencesViewModel preferences) => PreferencesShown.Add(preferences);
+
     public bool ShowBlobEditor(BlobEditorViewModel editor)
     {
         BlobEditorsShown.Add(editor);
@@ -514,6 +519,11 @@ public sealed class TempSavedConnections : IDisposable
     public QueryHistoryViewModel History => _history ??= new(new QueryHistory(Path.Combine(_directory, "history.jsonl"), NullLogger<QueryHistory>.Instance));
 
     private QueryHistoryViewModel? _history;
+
+    // The user's settings, on a settings.json in the temporary folder (one store per test).
+    public SettingsStore Settings => _settings ??= new(Path.Combine(_directory, "settings.json"), NullLogger<SettingsStore>.Instance);
+
+    private SettingsStore? _settings;
 
     // The SQL tabs kept across restarts (session.json).
     public SqlSessionStore Session => new(Path.Combine(_directory, "session.json"), NullLogger<SqlSessionStore>.Instance);

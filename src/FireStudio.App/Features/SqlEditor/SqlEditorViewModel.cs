@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.History;
+using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.TableData;
 using FireStudio.App.Resources;
 using FireStudio.App.Shell;
@@ -960,6 +961,9 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     // Completes when the check scheduled last has finished (or was dropped).
     public Task WhenChecked { get; private set; } = Task.CompletedTask;
+
+    // How Format writes keywords (Preferences).
+    public KeywordCase KeywordCase { get; set; } = KeywordCase.Upper;
 
     // Whether the text is checked as it is typed (Preferences).
     [ObservableProperty]
