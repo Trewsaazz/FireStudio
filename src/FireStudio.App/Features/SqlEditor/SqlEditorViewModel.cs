@@ -965,6 +965,87 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     // How Format writes keywords (Preferences).
     public KeywordCase KeywordCase { get; set; } = KeywordCase.Upper;
 
+    // ---- Format ----
+
+    // Lays out the selection, or the whole text without one (Ctrl+Shift+F), as one undo step; the
+    // caret stays by the same code. Text the formatter cannot lay out safely is left as it is.
+    [RelayCommand]
+    private void Format()
+    {
+        var start = SelectionLength > 0 ? Math.Clamp(SelectionStart, 0, Text.Length) : 0;
+        var length = SelectionLength > 0 ? Math.Clamp(SelectionLength, 0, Text.Length - start) : Text.Length;
+        var part = Text.Substring(start, length);
+        if (!SqlFormatter.TryFormat(part, KeywordCase, out var formatted))
+        {
+            ErrorMessage = Strings.SqlEditor_FormatFailed;
+            return;
+        }
+        if (formatted == part)
+            return;
+
+        var caret = Math.Clamp(CaretOffset, start, start + length);
+        var newCaret = start + MapOffset(part, caret - start, formatted);
+        Text = string.Concat(Text.AsSpan(0, start), formatted, Text.AsSpan(start + length));
+        CaretOffset = newCaret;
+        CaretMoveRequested?.Invoke(this, CaretOffset);
+    }
+
+    // The offset in `after` with as many non-space characters before it as `before` has before `offset`.
+    private static int MapOffset(string before, int offset, string after)
+    {
+        var count = 0;
+        for (var k = 0; k < offset; k++)
+        {
+            if (!char.IsWhiteSpace(before[k]))
+                count++;
+        }
+        var position = 0;
+        while (position < after.Length && count > 0)
+        {
+            if (!char.IsWhiteSpace(after[position]))
+                count--;
+            position++;
+        }
+        return position;
+    }
+
+    // ---- Font size and zoom ----
+
+    public const double MinZoom = 0.5;
+    public const double MaxZoom = 3.0;
+    private const double ZoomStep = 0.1;
+
+    // The editor font size from Preferences; each tab zooms from it.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EditorFontSize))]
+    public partial int BaseFontSize { get; set; } = AppSettings.DefaultFontSize;
+
+    // This tab's zoom (1 = the Preferences size): Ctrl+wheel, Ctrl+Plus / Ctrl+Minus, Ctrl+0 resets.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EditorFontSize), nameof(ZoomText))]
+    public partial double Zoom { get; set; } = 1.0;
+
+    partial void OnZoomChanged(double value)
+    {
+        var clamped = double.IsFinite(value) ? Math.Round(Math.Clamp(value, MinZoom, MaxZoom), 2) : 1.0;
+        if (clamped != value)
+            Zoom = clamped;
+    }
+
+    public double EditorFontSize => Math.Round(BaseFontSize * Zoom, 1);
+
+    // "120 %" while zoomed; null at 100 %.
+    public string? ZoomText => Zoom == 1.0 ? null : string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_Zoom, Math.Round(Zoom * 100));
+
+    [RelayCommand]
+    private void ZoomIn() => Zoom = Math.Round(Zoom + ZoomStep, 2);
+
+    [RelayCommand]
+    private void ZoomOut() => Zoom = Math.Round(Zoom - ZoomStep, 2);
+
+    [RelayCommand]
+    private void ResetZoom() => Zoom = 1.0;
+
     // Whether the text is checked as it is typed (Preferences).
     [ObservableProperty]
     public partial bool CheckAsYouType { get; set; } = true;
@@ -1073,6 +1154,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         Target = Target,
         AutoCommit = AutoCommit,
         Isolation = Isolation,
+        Zoom = Zoom,
         IsActive = isActive,
     };
 
@@ -1099,6 +1181,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         editor.CaretOffset = Math.Clamp(state.CaretOffset, 0, editor.Text.Length);
         editor.AutoCommit = state.AutoCommit;
         editor.Isolation = state.Isolation;
+        editor.Zoom = state.Zoom > 0 ? state.Zoom : 1.0; // Sessions saved before zoom have none.
         editor.ErrorMessage = error;
         editor.UpdateTitle();
         return editor;

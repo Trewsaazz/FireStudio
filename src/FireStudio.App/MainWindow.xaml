@@ -89,6 +89,7 @@
                     </MenuItem>
                     <MenuItem Header="{x:Static res:Strings.Menu_Query}">
                         <MenuItem Command="{Binding Commands[sql.run]}" />
+                        <MenuItem Command="{Binding Commands[sql.format]}" />
                     </MenuItem>
                     <MenuItem Header="{x:Static res:Strings.Menu_View}">
                         <MenuItem Command="{Binding Commands[view.explorer]}" />

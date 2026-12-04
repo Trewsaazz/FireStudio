@@ -26,6 +26,7 @@ public partial class SqlEditorView : UserControl
         Editor.TextChanged += OnEditorTextChanged;
         Editor.TextArea.Caret.PositionChanged += (_, _) => PushCaret();
         Editor.TextArea.SelectionChanged += (_, _) => PushCaret();
+        Editor.PreviewMouseWheel += OnEditorMouseWheel;
         Loaded += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Input, () => Editor.TextArea.Focus());
         Grid.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnGridScrolled));
     }
@@ -120,6 +121,18 @@ public partial class SqlEditorView : UserControl
         {
             ShowSort();
         }
+    }
+
+    // Ctrl+wheel zooms the tab instead of scrolling.
+    private void OnEditorMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (_viewModel is null || (Keyboard.Modifiers & ModifierKeys.Control) == 0)
+            return;
+        e.Handled = true;
+        if (e.Delta > 0)
+            _viewModel.ZoomInCommand.Execute(null);
+        else if (e.Delta < 0)
+            _viewModel.ZoomOutCommand.Execute(null);
     }
 
     // The "2 problems" chip: to the next one, as F8 does.

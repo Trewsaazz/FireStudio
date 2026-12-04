@@ -59,5 +59,8 @@ public sealed record SqlTabState
     [JsonConverter(typeof(JsonStringEnumConverter<TransactionIsolation>))]
     public TransactionIsolation Isolation { get; init; } = TransactionIsolation.ReadCommitted;
 
+    // The tab's zoom (1 = the Preferences font size).
+    public double Zoom { get; init; } = 1.0;
+
     public bool IsActive { get; init; }
 }

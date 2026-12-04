@@ -971,6 +971,52 @@ public sealed class ShellViewModelTests : IDisposable
     }
 
     [Fact]
+    public void SqlTabs_UseTheFontSizeFromPreferences_EachZoomingFromIt()
+    {
+        _connections.Add(new FakeSession("C:/data/a.fdb"));
+        _commands["sql.new"].Execute(null);
+        var first = (SqlEditorViewModel)_shell.ActiveDocument!;
+        first.Zoom = 1.5;
+
+        _temp.Settings.Update(settings => settings with { EditorFontSize = 16 });
+        _commands["sql.new"].Execute(null);
+        var second = (SqlEditorViewModel)_shell.ActiveDocument!;
+
+        Assert.Equal(24, first.EditorFontSize);
+        Assert.Equal(16, second.EditorFontSize);
+    }
+
+    [Fact]
+    public void ATabsZoom_ComesBackAfterARestart()
+    {
+        _connections.Add(new FakeSession("C:/data/a.fdb"));
+        _commands["sql.new"].Execute(null);
+        ((SqlEditorViewModel)_shell.ActiveDocument!).Zoom = 1.3;
+
+        _shell.SaveSession();
+        var restarted = NewShell(new CommandRegistry());
+
+        Assert.Equal(1.3, restarted.Documents.OfType<SqlEditorViewModel>().Single().Zoom);
+    }
+
+    [Fact]
+    public void Format_IsOnTheQueryMenu_WithCtrlShiftF_AndFormatsTheActiveTab()
+    {
+        var command = _commands["sql.format"];
+        Assert.Equal((System.Windows.Input.Key.F, System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Shift),
+            (command.Gesture!.Key, command.Gesture.Modifiers));
+        Assert.False(command.CanExecute(null));
+
+        _connections.Add(new FakeSession("C:/data/a.fdb"));
+        _commands["sql.new"].Execute(null);
+        var editor = (SqlEditorViewModel)_shell.ActiveDocument!;
+        editor.Text = "select a from t";
+        command.Execute(null);
+
+        Assert.Equal("SELECT a\nFROM t", editor.Text);
+    }
+
+    [Fact]
     public void Preferences_OpenWithCtrlComma_OnTheToolsMenu()
     {
         var command = _commands["tools.preferences"];

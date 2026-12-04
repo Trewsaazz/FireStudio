@@ -131,6 +131,23 @@ public static partial class SqlScript
     [GeneratedRegex(@"line (\d+), column (\d+)")]
     private static partial Regex ErrorPositionPattern();
 
+    // Whether a statement starting with these (upper-case) words has a PSQL body: EXECUTE BLOCK,
+    // CREATE [OR ALTER] / ALTER / RECREATE PROCEDURE, FUNCTION, TRIGGER or PACKAGE.
+    internal static bool IsRoutine(IReadOnlyList<string> words)
+    {
+        if (words is ["EXECUTE", "BLOCK", ..])
+            return true;
+
+        var i = 0;
+        if (i < words.Count && words[i] is "CREATE" or "ALTER" or "RECREATE")
+            i++;
+        else
+            return false;
+        if (i + 1 < words.Count && words[i] == "OR" && words[i + 1] == "ALTER")
+            i += 2;
+        return i < words.Count && words[i] is "PROCEDURE" or "FUNCTION" or "TRIGGER" or "PACKAGE";
+    }
+
     // What the statement read so far says about where it can end.
     private sealed class StatementState
     {
@@ -182,21 +199,6 @@ public static partial class SqlScript
                     _blocks--;
                     break;
             }
-        }
-
-        private static bool IsRoutine(List<string> words)
-        {
-            if (words is ["EXECUTE", "BLOCK", ..])
-                return true;
-
-            var i = 0;
-            if (i < words.Count && words[i] is "CREATE" or "ALTER" or "RECREATE")
-                i++;
-            else
-                return false;
-            if (i + 1 < words.Count && words[i] == "OR" && words[i + 1] == "ALTER")
-                i += 2;
-            return i < words.Count && words[i] is "PROCEDURE" or "FUNCTION" or "TRIGGER" or "PACKAGE";
         }
     }
 }

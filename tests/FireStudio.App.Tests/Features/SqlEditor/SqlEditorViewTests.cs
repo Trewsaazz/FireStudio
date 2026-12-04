@@ -150,6 +150,38 @@ public sealed class SqlEditorViewTests
     });
 
     [Fact]
+    public void FormatAndZoom_HaveTheirKeys_TheFontFollowsTheZoom_AndTheChipResetsIt() => Sta.Run(() =>
+    {
+        var connections = new ConnectionManager(NullLogger<ConnectionManager>.Instance);
+        var editor = new SqlEditorViewModel(connections, connections.Add(new FakeSession()), "employee.fdb", 1, new FakeDialogService());
+        var view = new SqlEditorView { DataContext = editor };
+        var textEditor = (SqlTextEditor)view.FindName("Editor");
+        var zoomButton = (Button)view.FindName("ZoomButton");
+        void Flush() => view.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
+
+        ICommand? Bound(Key key, ModifierKeys modifiers) =>
+            view.InputBindings.OfType<KeyBinding>().SingleOrDefault(b => b.Key == key && b.Modifiers == modifiers)?.Command;
+
+        Flush();
+        Assert.Same(editor.FormatCommand, Bound(Key.F, ModifierKeys.Control | ModifierKeys.Shift));
+        Assert.Same(editor.ZoomInCommand, Bound(Key.OemPlus, ModifierKeys.Control));
+        Assert.Same(editor.ZoomOutCommand, Bound(Key.OemMinus, ModifierKeys.Control));
+        Assert.Same(editor.ResetZoomCommand, Bound(Key.D0, ModifierKeys.Control));
+        Assert.Equal(13, textEditor.FontSize);
+        Assert.Equal(Visibility.Collapsed, zoomButton.Visibility);
+
+        editor.ZoomInCommand.Execute(null);
+        editor.ZoomInCommand.Execute(null);
+        Flush();
+        Assert.Equal(15.6, textEditor.FontSize);
+        Assert.Equal(Visibility.Visible, zoomButton.Visibility);
+
+        zoomButton.Command.Execute(null);
+        Flush();
+        Assert.Equal(13, textEditor.FontSize);
+    });
+
+    [Fact]
     public void Results_LoadMoreShowsWhileRowsRemain_SortShowsItsArrow_AndCopyTakesTheSelection() => Sta.Run(() =>
     {
         using var errors = new BindingErrors();
