@@ -98,6 +98,9 @@
                         <Separator />
                         <MenuItem Command="{Binding Commands[view.welcome]}" />
                     </MenuItem>
+                    <MenuItem Header="{x:Static res:Strings.Menu_Tools}">
+                        <MenuItem Command="{Binding Commands[tools.preferences]}" />
+                    </MenuItem>
                 </Menu>
             </StackPanel>
 

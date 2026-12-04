@@ -11,6 +11,7 @@ using FireStudio.App.Features.Explorer;
 using FireStudio.App.Features.History;
 using FireStudio.App.Features.ObjectEditor;
 using FireStudio.App.Features.Output;
+using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Features.TableData;
 using FireStudio.App.Features.Welcome;
@@ -30,6 +31,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private readonly IDialogService _dialogs;
     private readonly ConnectionManager _connections;
     private readonly SqlSessionStore _session;
+    private readonly SettingsStore _settings;
     private readonly QueryHistoryViewModel _history;
     private readonly ILogger<ShellViewModel> _logger;
     private int _lastSqlEditorNumber;
@@ -46,10 +48,17 @@ public sealed partial class ShellViewModel : ObservableObject
         IDialogService dialogs,
         QueryHistoryViewModel history,
         SqlSessionStore session,
+        SettingsStore settings,
         ILogger<ShellViewModel> logger)
     {
         Commands = commands;
         _session = session;
+        _settings = settings;
+        settings.Changed += (_, _) =>
+        {
+            foreach (var editor in Documents.OfType<SqlEditorViewModel>())
+                ApplySettings(editor);
+        };
         _history = history;
         _logger = logger;
         _coordinator = coordinator;
@@ -267,8 +276,27 @@ public sealed partial class ShellViewModel : ObservableObject
     }
 
     // Gives a SQL tab its database picker and keeps the session up to date with it.
+    // What Preferences say about SQL tabs.
+    private void ApplySettings(SqlEditorViewModel editor)
+    {
+        editor.CheckAsYouType = _settings.Current.CheckSqlAsYouType;
+        editor.KeywordCase = _settings.Current.KeywordCase;
+    }
+
+    // Closes the checker connection of every database no SQL tab is on any more (it opens again on
+    // the next check).
+    private void CloseIdleCheckers()
+    {
+        foreach (var connection in _connections.Connections)
+        {
+            if (!Documents.OfType<SqlEditorViewModel>().Any(editor => editor.Connection == connection))
+                connection.Checker.Close();
+        }
+    }
+
     private void Follow(SqlEditorViewModel editor)
     {
+        ApplySettings(editor);
         editor.DatabaseChoices = () => _explorer.Databases.Select(node => new SqlDatabaseChoice(
             node.Name,
             node.IsConnected,
@@ -279,6 +307,8 @@ public sealed partial class ShellViewModel : ObservableObject
         {
             if (e.PropertyName == nameof(SqlEditorViewModel.Target) && editor == ActiveDocument)
                 _history.CurrentTarget = editor.Target;
+            if (e.PropertyName == nameof(SqlEditorViewModel.Connection))
+                CloseIdleCheckers();
             if (e.PropertyName is nameof(SqlEditorViewModel.Text) or nameof(SqlEditorViewModel.FilePath) or nameof(SqlEditorViewModel.Target)
                 or nameof(SqlEditorViewModel.AutoCommit) or nameof(SqlEditorViewModel.Isolation))
                 OnSessionChanged();
@@ -358,6 +388,10 @@ public sealed partial class ShellViewModel : ObservableObject
         Commands.Register("view.history", Strings.Command_ViewHistory,
             new RelayCommand(history.Show),
             new KeyGesture(Key.H, ModifierKeys.Control | ModifierKeys.Alt));
+
+        Commands.Register("tools.preferences", Strings.Command_Preferences,
+            new RelayCommand(() => _dialogs.ShowPreferences(new PreferencesViewModel(_settings))),
+            new KeyGesture(Key.OemComma, ModifierKeys.Control));
 
         Commands.Register("view.welcome", Strings.Command_ViewWelcome,
             new RelayCommand(() => OpenDocument(_welcome)));
@@ -569,5 +603,7 @@ public sealed partial class ShellViewModel : ObservableObject
         document.CloseRequested -= OnDocumentCloseRequested;
         Documents.Remove(document);
         (document as IDisposable)?.Dispose();
+        if (document is SqlEditorViewModel)
+            CloseIdleCheckers();
     }
 }

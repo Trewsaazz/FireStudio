@@ -1,5 +1,6 @@
 using FireStudio.App.Connections;
 using FireStudio.App.Features.BlobEditor;
+using FireStudio.App.Features.Preferences;
 
 namespace FireStudio.App.Shell;
 
@@ -32,6 +33,9 @@ public interface IDialogService
     // Asks the user to pick one of the choices, or Cancel (which is always offered, and is what Esc
     // and closing the dialog mean). Returns the index of the choice, or null for Cancel.
     int? Choose(string title, string message, params IReadOnlyList<DialogChoice> choices);
+
+    // Shows the Preferences window (its changes apply as they are made).
+    void ShowPreferences(PreferencesViewModel preferences);
 
     // Shows the blob viewer/editor. True when closed with OK after a change.
     bool ShowBlobEditor(BlobEditorViewModel editor);

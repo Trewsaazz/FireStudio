@@ -7,6 +7,7 @@ using FireStudio.App.Features.Dependencies;
 using FireStudio.App.Features.Explorer;
 using FireStudio.App.Features.History;
 using FireStudio.App.Features.Output;
+using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Shell;
 using FireStudio.App.Theming;
@@ -60,7 +61,13 @@ public partial class App : Application
             return;
         }
 
-        // Development preview of the themes until Preferences exist: FIRESTUDIO_THEME=Merlot.
+        // The appearance chosen in Preferences, now and whenever it changes.
+        var settings = _services.GetRequiredService<SettingsStore>();
+        var themes = _services.GetRequiredService<IThemeService>();
+        AppearanceSettings.Apply(settings.Current, previous: null, themes, Resources);
+        settings.Changed += (_, e) => AppearanceSettings.Apply(e.Current, e.Previous, themes, Resources);
+
+        // FIRESTUDIO_THEME=Linen shows another theme for this session (not saved).
         if (ThemeService.Parse(Environment.GetEnvironmentVariable(ThemeService.PreviewVariable)) is { } previewTheme)
         {
             _services.GetRequiredService<IThemeService>().Apply(previewTheme);
@@ -114,6 +121,7 @@ public partial class App : Application
         services.AddSingleton<RecentConnections>();
         services.AddSingleton(provider =>
             new SqlSessionStore(SqlSessionStore.DefaultPath, provider.GetRequiredService<ILogger<SqlSessionStore>>()));
+        services.AddSingleton(provider => new SettingsStore(SettingsStore.DefaultPath, provider.GetRequiredService<ILogger<SettingsStore>>()));
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<ConnectionCoordinator>();
 

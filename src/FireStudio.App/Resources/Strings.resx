@@ -1346,4 +1346,55 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="SqlEditor_ProblemsTip" xml:space="preserve">
     <value>Go to the next problem (F8; Shift+F8 for the previous one)</value>
   </data>
+  <data name="Preferences_Title" xml:space="preserve">
+    <value>Preferences</value>
+  </data>
+  <data name="Preferences_Appearance" xml:space="preserve">
+    <value>Appearance</value>
+  </data>
+  <data name="Preferences_Editor" xml:space="preserve">
+    <value>Editor</value>
+  </data>
+  <data name="Preferences_Theme" xml:space="preserve">
+    <value>_Theme</value>
+  </data>
+  <data name="Preferences_ThemeMerlot" xml:space="preserve">
+    <value>Merlot (dark)</value>
+  </data>
+  <data name="Preferences_ThemeLinen" xml:space="preserve">
+    <value>Linen (light)</value>
+  </data>
+  <data name="Preferences_FontSize" xml:space="preserve">
+    <value>_Font size</value>
+  </data>
+  <data name="Preferences_FontSizeHint" xml:space="preserve">
+    <value>Ctrl+wheel or Ctrl+Plus and Ctrl+Minus zoom one tab; Ctrl+0 goes back to this size.</value>
+  </data>
+  <data name="Preferences_CheckAsYouType" xml:space="preserve">
+    <value>_Check SQL as you type</value>
+  </data>
+  <data name="Preferences_CheckAsYouTypeHint" xml:space="preserve">
+    <value>Prepares each statement on a separate connection to find mistakes as you type. Nothing is run.</value>
+  </data>
+  <data name="Preferences_KeywordCase" xml:space="preserve">
+    <value>_Keywords when formatting</value>
+  </data>
+  <data name="Preferences_KeywordUpper" xml:space="preserve">
+    <value>UPPER CASE</value>
+  </data>
+  <data name="Preferences_KeywordLower" xml:space="preserve">
+    <value>lower case</value>
+  </data>
+  <data name="Preferences_KeywordAsTyped" xml:space="preserve">
+    <value>As typed</value>
+  </data>
+  <data name="Dialog_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Menu_Tools" xml:space="preserve">
+    <value>_Tools</value>
+  </data>
+  <data name="Command_Preferences" xml:space="preserve">
+    <value>_Preferences…</value>
+  </data>
 </root>
