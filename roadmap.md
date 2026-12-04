@@ -68,9 +68,9 @@ The new look, specified in [docs/theme.md](docs/theme.md): Merlot (dark, default
 2. Island docking and the custom title bar (the riskiest part, so it goes early) — done
 3. Data grid restyle — after it, Merlot becomes the default theme — done
 4. Object editors (Phase 1), already on the final design — done
-5. Polish, interleaved with features: command palette, toasts, welcome page, Preferences, motion, connection colours — **current step**
+5. Polish, interleaved with features: command palette, toasts, welcome page, Preferences (started), motion, connection colours — **current step**
 
-**Next up:** the query results grid with export (Phase 2), with the polish items above fitted in between.
+**Next up:** autocomplete for table, column and procedure names (Phase 2), with the polish items above fitted in between.
 
 New screens get the later polish for free: the theme rule tests make them use the tokens and base styles.
 
@@ -120,7 +120,7 @@ New screens get the later polish for free: the theme rule tests make them use th
 ### Shell
 
 - [x] Island docking and the custom title bar (`feature/islands-titlebar`)
-  - [x] Theme preview for development: `FIRESTUDIO_THEME=Merlot` (or `Linen`) picks the palette at startup, until Preferences exist
+  - [x] Theme preview for development: `FIRESTUDIO_THEME=Merlot` (or `Linen`) picks the palette at startup; since Preferences exist it shows a theme for that session only, without saving it
   - [x] Custom title bar (`WindowChrome`, 40 px): logo, integrated menu, active connection chip, window buttons with Windows 11 Snap Layouts; resizing, maximising and DPI as with the standard frame
   - [x] Island layout — a custom AvalonDock theme that draws docked panes as rounded islands on the canvas, with editor-style document tabs and quiet tool window headers; the output panel gets its own island at the bottom
   - [x] Docking indicators while dragging a panel in the palette's colours (drop zone in the accent at 16 %); the shapes are still VS2013's
@@ -138,6 +138,8 @@ New screens get the later polish for free: the theme rule tests make them use th
 - [ ] Connect and blob editor dialogs on the new components
 - [x] Merlot as the default theme — once the control templates, the data grid restyle and the island docking are done (until then the dark palette would sit on light, unstyled controls); the last step of `feature/data-grid`
 - [ ] Settings store and Preferences — theme (Merlot / Linen / Follow Windows), ligatures, zebra rows, folded menu
+  - [x] `settings.json` (`SettingsStore`) and the Preferences dialog (Tools > Preferences, Ctrl+,): theme (Merlot / Linen), SQL editor font size, check SQL as you type, keyword case for Format; every change applies at once (`feature/preferences`)
+  - [ ] Follow Windows, ligatures, zebra rows, folded menu
 - [ ] Connection colours and the "Production" flag (warning chip, confirmation before Commit) — the Production flag, its chip in the SQL editor and the confirmation came with SQL editor transaction control; connection colours remain
 - [x] FireStudio as the only name — solution, projects, namespaces, executable, strings and data folders (saved connections move from the old folder on first start)
 - [ ] App icon and wordmark
@@ -158,7 +160,7 @@ New screens get the later polish for free: the theme rule tests make them use th
   - [x] Load more rows past the first 1,000, sort and filter results, copy as CSV/TSV/INSERTs: a result with more rows keeps its query open, so Load more (and scrolling to the last row) reads the next 1,000 and Load all reads the rest, exactly where it stopped, and Stop keeps what was loaded; a header click sorts and a filter box narrows the loaded rows; Ctrl+C and the grid's menu copy the selected cells, or every row shown, as TSV, CSV or INSERT statements (`feature/query-results`)
 - [x] SQL editor: transaction control — explicit transactions with Commit / Rollback, a pending-transaction indicator, isolation level, and the auto-commit toggle (with the "Production" confirmation from the design system): auto-commit on by default; off, each tab has its own transaction (read committed, snapshot or snapshot table stability) across Runs and Load more until Commit (Ctrl+Alt+Enter) or Roll Back (Ctrl+Alt+Backspace), with an amber "Transaction open · N statements" chip; a failed or stopped statement leaves the transaction and its earlier work; typed COMMIT [RETAIN], ROLLBACK and SET TRANSACTION do the same as the buttons; closing the tab, disconnecting and quitting ask to commit or roll back; a saved connection can be marked production (Connect dialog, explorer menu), which shows a chip and asks before committing (`feature/sql-transactions`)
 - [x] SQL editor: connection picker (move a tab to another database), tabs and unsaved drafts restored on restart, query history: the database name in the editor's toolbar lists the explorer's databases (a disconnected saved one is connected first; not while a run or transaction is in progress); every SQL tab comes back after a restart with its text, file, caret and settings, attaching when its database connects, so quitting no longer asks about SQL text; the Query History panel (Ctrl+Alt+H) lists every statement run with its outcome, searchable and filterable to the tab's database, with passwords hidden; double-click inserts it, or open it in a new tab (`feature/sql-editor-sessions`)
-- [ ] SQL editor: syntax check as you type (Firebird prepares the statement; errors as squiggles), SQL formatter, editor font size and zoom in Preferences
+- [x] SQL editor: syntax check as you type (Firebird prepares the statement; errors as squiggles), SQL formatter, editor font size and zoom in Preferences: a checker connection per database prepares each statement without running it, and problems show as squiggles with the message on hover, F8 / Shift+F8 and a problems chip (`feature/sql-check`); Format (Ctrl+Shift+F, Query menu) lays out the selection or the whole text (clauses on their own lines, joins, AND / OR and PSQL blocks indented, keywords in the case Preferences chose), keeps strings, comments and SET TERM as written, and leaves the text alone if the result would not lex the same; the font size comes from Preferences and each tab zooms from it (Ctrl+wheel, Ctrl+Plus / Minus, Ctrl+0), kept in the session (`feature/sql-format-zoom`)
 - [ ] Autocomplete / code completion for table, column, and procedure names
 - [ ] Visual query builder (drag tables in, build joins visually)
 - [ ] Script executive — run multi-statement DDL/DML scripts as a unit

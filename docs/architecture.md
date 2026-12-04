@@ -246,11 +246,15 @@ ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDat
   passwords still decrypt.
 - **The SQL session:** `session.json` (`SqlSessionStore`) keeps the open SQL tabs in order, each as
   a `SqlTabState`: its number, file, text (only when untitled or edited, so an unchanged file is read
-  again), caret, auto-commit, isolation, whether it was active, and its database as a
+  again), caret, auto-commit, isolation, zoom, whether it was active, and its database as a
   `SqlEditorTarget` (the saved connection's id, or else server, port, file and user; never a
   password). The shell saves it 2 s after a tab changes (`SessionChanged`, debounced in
   `MainWindow`) and on quit, and restores it at startup; restored tabs wait disconnected and attach
   when their database connects. Quitting therefore never asks about SQL text.
+- **Preferences:** `settings.json` (`SettingsStore`) holds `AppSettings`: theme, editor font size,
+  checking SQL as you type and the formatter's keyword case. Each change is saved at once and
+  raises `Changed`. `App` applies the theme (`AppearanceSettings`) and the shell passes the rest to
+  every SQL tab (`ShellViewModel.ApplySettings`), open ones included.
 - **Query history:** `history.jsonl` (`QueryHistory`) gets one JSON line per statement a SQL editor
   runs (`SqlEditorViewModel.StatementRan`): its text with passwords hidden (`SqlRedaction`, using the
   lexer), database, time, duration and outcome. Lines are only appended while working; at startup
@@ -267,10 +271,11 @@ Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model an
 | `TableData` | A document showing a table's rows: paging, server-side sort and filter, inline editing |
 | `ObjectEditor` | A document per database object: a form, the DDL it will run, Apply and Revert |
 | `BlobEditor` | The value viewer/editor dialog: text, image preview, hex dump, load/save files |
-| `SqlEditor` | SQL editor tabs: `SqlLexer` (Firebird SQL tokens), `SqlScript` (statements, as isql splits them, SET TERM included), `SqlTextEditor` (AvalonEdit with highlighting, bracket matching, indent guides, Ctrl+/), Run and Stop (Ctrl+Break) on the editor connection, the result grid, `.sql` files, the database picker (`MoveToCommand`: a tab can move to another database unless a run or a transaction is in progress) |
+| `SqlEditor` | SQL editor tabs: `SqlLexer` (Firebird SQL tokens), `SqlScript` (statements, as isql splits them, SET TERM included), `SqlTextEditor` (AvalonEdit with highlighting, bracket matching, indent guides, Ctrl+/), `SqlFormatter` (Format, Ctrl+Shift+F: lays out a statement from its tokens, keeps the text between statements, and refuses if the result would not lex to the same tokens), zoom per tab from the Preferences font size (Ctrl+wheel, Ctrl+Plus / Minus / 0), Run and Stop (Ctrl+Break) on the editor connection, the result grid, `.sql` files, the database picker (`MoveToCommand`: a tab can move to another database unless a run or a transaction is in progress) |
 | `DatabaseProperties` | A read-only document with a database's engine, ODS, size, state and transaction markers |
 | `Output` | The log panel |
 | `Dependencies` | A panel listing what the selected object uses and what uses it |
+| `Preferences` | The Preferences dialog (Tools > Preferences, Ctrl+,): Appearance and Editor pages; every change applies at once |
 | `History` | The Query History panel (`QueryHistoryViewModel`, Ctrl+Alt+H): search, this-database filter, insert into the active tab or open in a new one |
 | `Welcome` | The start page with recent connections |
 
@@ -372,8 +377,8 @@ Rules:
   `DockingManager.Theme` from `IThemeService.DockTheme` and replaces it on `Changed`.
   `DockTheme.BrushMap` lists which VS2013 brushes follow the palette.
 
-To see the app in another theme before Preferences exist, set `FIRESTUDIO_THEME=Merlot` (or
-`Linen`) in the environment that starts it.
+The theme is chosen in Preferences. To see another one for a single session without saving it, set
+`FIRESTUDIO_THEME=Merlot` (or `Linen`) in the environment that starts it.
 
 `ControlGalleryTests` renders `tests/FireStudio.App.Tests/Theming/ControlGallery.xaml` (every
 standard control in its common states), an open context menu and a tooltip in each palette, and
