@@ -169,6 +169,69 @@ struct GeneratorDefinition
     std::int64_t increment = 1;
 };
 
+// A named, typed item in a schema outline: a column, a parameter or an argument.
+struct OutlineItem
+{
+    std::string name;
+    std::string data_type;
+};
+
+// A table, view or virtual (MON$) table with its columns, in position order.
+struct OutlineRelation
+{
+    std::string name;
+    bool is_view = false;
+    bool is_system = false;
+    std::vector<OutlineItem> columns;
+};
+
+enum class RoutineKind
+{
+    Procedure,
+    Function,
+};
+
+// A stored procedure or function that can be called from SQL; a package member has its package's
+// name in `package` (private members are left out).
+struct OutlineRoutine
+{
+    RoutineKind kind = RoutineKind::Procedure;
+    std::string package;
+    std::string name;
+    bool is_system = false;
+
+    // A procedure with SUSPEND, used in FROM; others are run with EXECUTE PROCEDURE.
+    bool selectable = false;
+
+    // Input parameters (procedures) or arguments (functions), in order.
+    std::vector<OutlineItem> inputs;
+
+    // Output parameters of a procedure, in order.
+    std::vector<OutlineItem> outputs;
+
+    // The type a function returns.
+    std::string return_type;
+};
+
+struct OutlinePackage
+{
+    std::string name;
+    bool is_system = false;
+};
+
+// Every name SQL completion offers, read in a few queries for the whole database. Each list is
+// ordered by name (routines by package, then name); system objects are included and flagged.
+struct SchemaOutline
+{
+    std::vector<OutlineRelation> relations;
+    std::vector<OutlineRoutine> routines;
+    std::vector<OutlinePackage> packages;
+};
+
+// Reads the outline of the whole database. Throws Error(Database) if the system tables cannot be
+// read.
+[[nodiscard]] SchemaOutline get_schema_outline(Connection& connection);
+
 // Each reads one object's definition. Throws Error(Database) if there is no such object, or if the
 // system tables cannot be read.
 [[nodiscard]] TableDefinition describe_table(Connection& connection, std::string_view name);

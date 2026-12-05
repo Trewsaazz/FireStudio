@@ -316,3 +316,131 @@ TEST_CASE("describe_generator reads the current value and options")
 
     CHECK_THROWS_AS(auto _ = describe_generator(*db.connection, "NOPE"), Error);
 }
+
+namespace {
+
+const OutlineRelation& relation(const SchemaOutline& outline, const std::string& name)
+{
+    auto it = std::find_if(outline.relations.begin(), outline.relations.end(), [&](const OutlineRelation& r) { return r.name == name; });
+    REQUIRE_MESSAGE(it != outline.relations.end(), name, " not found");
+    return *it;
+}
+
+const OutlineRoutine* routine(const SchemaOutline& outline, const std::string& package, const std::string& name)
+{
+    auto it = std::find_if(outline.routines.begin(), outline.routines.end(),
+        [&](const OutlineRoutine& r) { return r.package == package && r.name == name; });
+    return it == outline.routines.end() ? nullptr : &*it;
+}
+
+} // namespace
+
+TEST_CASE("get_schema_outline lists relations with their columns in position order")
+{
+    Database db({
+        "create table things (id integer not null, name varchar(60), price numeric(12,2))",
+        "create view cheap_things as select id, name from things where price < 10",
+        "create table empty_one (only_column smallint)",
+        "alter table empty_one drop only_column, add later bigint",
+    });
+
+    const auto outline = get_schema_outline(*db.connection);
+
+    const auto& things = relation(outline, "THINGS");
+    CHECK_FALSE(things.is_view);
+    CHECK_FALSE(things.is_system);
+    REQUIRE(things.columns.size() == 3);
+    CHECK(things.columns[0].name == "ID");
+    CHECK(things.columns[0].data_type == "INTEGER");
+    CHECK(things.columns[1].name == "NAME");
+    CHECK(things.columns[1].data_type == "VARCHAR(60)");
+    CHECK(things.columns[2].data_type == "NUMERIC(12,2)");
+
+    const auto& view = relation(outline, "CHEAP_THINGS");
+    CHECK(view.is_view);
+    REQUIRE(view.columns.size() == 2);
+    CHECK(view.columns[1].name == "NAME");
+
+    CHECK(relation(outline, "EMPTY_ONE").columns.size() == 1);
+
+    const auto& system = relation(outline, "RDB$RELATIONS");
+    CHECK(system.is_system);
+    CHECK_FALSE(system.columns.empty());
+    CHECK(relation(outline, "MON$ATTACHMENTS").is_system);
+
+    CHECK(std::is_sorted(outline.relations.begin(), outline.relations.end(),
+        [](const OutlineRelation& a, const OutlineRelation& b) { return a.name < b.name; }));
+}
+
+TEST_CASE("get_schema_outline lists procedures and functions with their parameters")
+{
+    Database db({
+        "create procedure list_things (min_id integer, max_id integer) returns (id integer, name varchar(20)) as "
+        "begin id = min_id; name = 'x'; suspend; end",
+        "create procedure touch_thing (id integer) as begin end",
+        "create procedure no_params as begin end",
+        "create function twice (x integer) returns bigint as begin return x * 2; end",
+    });
+
+    const auto outline = get_schema_outline(*db.connection);
+
+    const auto* list = routine(outline, "", "LIST_THINGS");
+    REQUIRE(list);
+    CHECK(list->kind == RoutineKind::Procedure);
+    CHECK(list->selectable);
+    REQUIRE(list->inputs.size() == 2);
+    CHECK(list->inputs[0].name == "MIN_ID");
+    CHECK(list->inputs[0].data_type == "INTEGER");
+    CHECK(list->inputs[1].name == "MAX_ID");
+    REQUIRE(list->outputs.size() == 2);
+    CHECK(list->outputs[0].name == "ID");
+    CHECK(list->outputs[1].data_type == "VARCHAR(20)");
+
+    const auto* touch = routine(outline, "", "TOUCH_THING");
+    REQUIRE(touch);
+    CHECK_FALSE(touch->selectable);
+    CHECK(touch->inputs.size() == 1);
+    CHECK(touch->outputs.empty());
+
+    const auto* none = routine(outline, "", "NO_PARAMS");
+    REQUIRE(none);
+    CHECK(none->inputs.empty());
+
+    const auto* twice = routine(outline, "", "TWICE");
+    REQUIRE(twice);
+    CHECK(twice->kind == RoutineKind::Function);
+    CHECK(twice->return_type == "BIGINT");
+    REQUIRE(twice->inputs.size() == 1);
+    CHECK(twice->inputs[0].name == "X");
+    CHECK(twice->inputs[0].data_type == "INTEGER");
+}
+
+TEST_CASE("get_schema_outline lists packages and their public routines only")
+{
+    Database db({
+        "create package tools as begin "
+        "  procedure log_it (message varchar(100)); "
+        "  function add_one (x integer) returns integer; "
+        "end",
+        "create package body tools as begin "
+        "  procedure log_it (message varchar(100)) as begin end "
+        "  function add_one (x integer) returns integer as begin return x + 1; end "
+        "  procedure hidden as begin end "
+        "end",
+    });
+
+    const auto outline = get_schema_outline(*db.connection);
+
+    auto package = std::find_if(outline.packages.begin(), outline.packages.end(), [](const OutlinePackage& p) { return p.name == "TOOLS"; });
+    REQUIRE(package != outline.packages.end());
+    CHECK_FALSE(package->is_system);
+
+    const auto* log_it = routine(outline, "TOOLS", "LOG_IT");
+    REQUIRE(log_it);
+    CHECK(log_it->inputs.size() == 1);
+    const auto* add_one = routine(outline, "TOOLS", "ADD_ONE");
+    REQUIRE(add_one);
+    CHECK(add_one->return_type == "INTEGER");
+    CHECK_FALSE(routine(outline, "TOOLS", "HIDDEN"));
+    CHECK_FALSE(routine(outline, "", "LOG_IT"));
+}

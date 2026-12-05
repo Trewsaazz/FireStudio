@@ -390,6 +390,126 @@ ViewDefinition describe_view(Connection& connection, std::string_view name)
     return view;
 }
 
+SchemaOutline get_schema_outline(Connection& connection)
+{
+    const auto charset = database_charset(connection);
+    SchemaOutline outline;
+
+    // The type columns FieldType::read expects, from f (RDB$FIELDS) or, for a legacy UDF's
+    // argument that has no field source, from the argument row a. Collations are not needed.
+    const auto type_columns = [](bool with_argument) {
+        if (!with_argument)
+            return std::string(R"(
+                f.rdb$field_type, f.rdb$field_sub_type, f.rdb$field_length, f.rdb$field_precision, f.rdb$field_scale,
+                f.rdb$character_length, cs.rdb$character_set_name, cast(null as varchar(63)), cast(null as varchar(63)))");
+        return std::string(R"(
+                coalesce(f.rdb$field_type, a.rdb$field_type), coalesce(f.rdb$field_sub_type, a.rdb$field_sub_type),
+                coalesce(f.rdb$field_length, a.rdb$field_length), coalesce(f.rdb$field_precision, a.rdb$field_precision),
+                coalesce(f.rdb$field_scale, a.rdb$field_scale), coalesce(f.rdb$character_length, a.rdb$character_length),
+                cs.rdb$character_set_name, cast(null as varchar(63)), cast(null as varchar(63)))");
+    };
+
+    const auto relations = connection.execute(R"(
+        select r.rdb$relation_name, iif(r.rdb$view_blr is null, 0, 1), coalesce(r.rdb$system_flag, 0),
+               rf.rdb$field_name,)" + type_columns(false) + R"(
+        from rdb$relations r
+        left join rdb$relation_fields rf on rf.rdb$relation_name = r.rdb$relation_name
+        left join rdb$fields f on f.rdb$field_name = rf.rdb$field_source
+        left join rdb$character_sets cs on cs.rdb$character_set_id = f.rdb$character_set_id
+        order by r.rdb$relation_name, rf.rdb$field_position)");
+    for (const auto& row : relations.rows)
+    {
+        auto name = text_of(row[0]);
+        if (outline.relations.empty() || outline.relations.back().name != name)
+        {
+            OutlineRelation relation;
+            relation.name = std::move(name);
+            relation.is_view = is_set(row[1]);
+            relation.is_system = is_set(row[2]);
+            outline.relations.push_back(std::move(relation));
+        }
+        if (is_null(row[3]))
+            continue;
+        outline.relations.back().columns.push_back({text_of(row[3]), FieldType::read(row, 4).sql(charset)});
+    }
+
+    // Procedure types: 1 selectable, 2 executable (null before Firebird 2.1 kept no type).
+    // Parameter type 0 is an input, 1 an output.
+    const auto procedures = connection.execute(R"(
+        select p.rdb$package_name, p.rdb$procedure_name, coalesce(p.rdb$system_flag, 0),
+               iif(p.rdb$procedure_type = 1, 1, 0), a.rdb$parameter_name, a.rdb$parameter_type,)" + type_columns(false) + R"(
+        from rdb$procedures p
+        left join rdb$procedure_parameters a on a.rdb$procedure_name = p.rdb$procedure_name
+            and a.rdb$package_name is not distinct from p.rdb$package_name
+        left join rdb$fields f on f.rdb$field_name = a.rdb$field_source
+        left join rdb$character_sets cs on cs.rdb$character_set_id = f.rdb$character_set_id
+        where coalesce(p.rdb$private_flag, 0) = 0
+        order by p.rdb$package_name, p.rdb$procedure_name, a.rdb$parameter_type, a.rdb$parameter_number)");
+    for (const auto& row : procedures.rows)
+    {
+        auto package = text_of(row[0]);
+        auto name = text_of(row[1]);
+        auto& routines = outline.routines;
+        if (routines.empty() || routines.back().kind != RoutineKind::Procedure || routines.back().package != package
+            || routines.back().name != name)
+        {
+            OutlineRoutine routine;
+            routine.kind = RoutineKind::Procedure;
+            routine.package = std::move(package);
+            routine.name = std::move(name);
+            routine.is_system = is_set(row[2]);
+            routine.selectable = is_set(row[3]);
+            routines.push_back(std::move(routine));
+        }
+        if (is_null(row[4]))
+            continue;
+        OutlineItem parameter{text_of(row[4]), FieldType::read(row, 6).sql(charset)};
+        (is_set(row[5]) ? routines.back().outputs : routines.back().inputs).push_back(std::move(parameter));
+    }
+
+    // A function's return value is the argument at RDB$RETURN_ARGUMENT (0 for PSQL functions).
+    const auto functions = connection.execute(R"(
+        select fn.rdb$package_name, fn.rdb$function_name, coalesce(fn.rdb$system_flag, 0),
+               a.rdb$argument_name, iif(a.rdb$argument_position = fn.rdb$return_argument, 1, 0),)" + type_columns(true) + R"(
+        from rdb$functions fn
+        left join rdb$function_arguments a on a.rdb$function_name = fn.rdb$function_name
+            and a.rdb$package_name is not distinct from fn.rdb$package_name
+        left join rdb$fields f on f.rdb$field_name = a.rdb$field_source
+        left join rdb$character_sets cs on cs.rdb$character_set_id = coalesce(f.rdb$character_set_id, a.rdb$character_set_id)
+        where coalesce(fn.rdb$private_flag, 0) = 0
+        order by fn.rdb$package_name, fn.rdb$function_name, a.rdb$argument_position)");
+    for (const auto& row : functions.rows)
+    {
+        auto package = text_of(row[0]);
+        auto name = text_of(row[1]);
+        auto& routines = outline.routines;
+        if (routines.empty() || routines.back().kind != RoutineKind::Function || routines.back().package != package
+            || routines.back().name != name)
+        {
+            OutlineRoutine routine;
+            routine.kind = RoutineKind::Function;
+            routine.package = std::move(package);
+            routine.name = std::move(name);
+            routine.is_system = is_set(row[2]);
+            routines.push_back(std::move(routine));
+        }
+        if (is_null(row[5]))
+            continue;
+        auto type = FieldType::read(row, 5).sql(charset);
+        if (is_set(row[4]))
+            routines.back().return_type = std::move(type);
+        else
+            routines.back().inputs.push_back({text_of(row[3]), std::move(type)});
+    }
+
+    const auto packages = connection.execute(
+        "select rdb$package_name, coalesce(rdb$system_flag, 0) from rdb$packages order by 1");
+    for (const auto& row : packages.rows)
+        outline.packages.push_back({text_of(row[0]), is_set(row[1])});
+
+    return outline;
+}
+
 IndexDefinition describe_index(Connection& connection, std::string_view name)
 {
     const auto result = connection.execute(R"(

@@ -106,6 +106,21 @@ void check_sample_database(Connection& c)
         CHECK(orders.checks[0].condition == "amount < 100000");
     }
 
+    SUBCASE("the schema outline for SQL completion reads every relation and routine")
+    {
+        const auto outline = get_schema_outline(c);
+        auto customers = std::find_if(outline.relations.begin(), outline.relations.end(),
+            [](const OutlineRelation& r) { return r.name == "CUSTOMERS"; });
+        REQUIRE(customers != outline.relations.end());
+        REQUIRE(customers->columns.size() == 3);
+        CHECK(customers->columns[1].name == "NAME");
+        auto total = std::find_if(outline.routines.begin(), outline.routines.end(),
+            [](const OutlineRoutine& r) { return r.name == "CUSTOMER_TOTAL"; });
+        REQUIRE(total != outline.routines.end());
+        CHECK(total->inputs.size() == 1);
+        CHECK(total->outputs.size() == 1);
+    }
+
     SUBCASE("other objects read back as created")
     {
         CHECK(describe_domain(c, "D_AMOUNT").check == "value >= 0");
