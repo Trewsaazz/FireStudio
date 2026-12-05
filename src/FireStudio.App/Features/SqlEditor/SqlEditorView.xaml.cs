@@ -41,6 +41,7 @@ public partial class SqlEditorView : UserControl
         }
 
         _viewModel = viewModel;
+        Editor.OutlineSource = viewModel is null ? null : viewModel.GetOutlineAsync;
         if (viewModel is null)
             return;
 

@@ -148,7 +148,7 @@
                 <RowDefinition Height="240" MinHeight="64" />
             </Grid.RowDefinitions>
 
-            <local:SqlTextEditor x:Name="Editor" FontSize="{Binding EditorFontSize}" />
+            <local:SqlTextEditor x:Name="Editor" FontSize="{Binding EditorFontSize}" SuggestAsYouType="{Binding SuggestCompletions}" />
 
             <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch"
                           ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" />

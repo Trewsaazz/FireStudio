@@ -5,8 +5,10 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Tests.Support;
 using FireStudio.App.Theming;
+using ICSharpCode.AvalonEdit.CodeCompletion;
 
 namespace FireStudio.App.Tests.Theming;
 
@@ -54,6 +56,38 @@ public class ControlGalleryTests
         // Popups cannot have a parent, so each is laid out on its own and drawn onto a panel.
         Save($"{theme}-popups.png", theme, menu, tip);
 
+        Assert.Empty(errors.Messages);
+    });
+
+    // The SQL editor's completion list, as its window shows it, with one row selected.
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public void CompletionList_RendersWithoutBindingErrors(AppTheme theme) => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        var completion = new CompletionList { Width = 420 };
+        SqlCompletionItem[] items =
+        [
+            new("EMP_NO", "EMP_NO", SqlCompletionKind.Column, "SMALLINT · E"),
+            new("EMPLOYEE", "EMPLOYEE", SqlCompletionKind.Table),
+            new("PHONE_LIST", "PHONE_LIST", SqlCompletionKind.View),
+            new("GET_EMP_PROJ", "GET_EMP_PROJ", SqlCompletionKind.Procedure, "(EMP_NO SMALLINT) → (PROJ_ID CHAR(5))"),
+            new("TWICE", "TWICE", SqlCompletionKind.Function, "(X INTEGER) → BIGINT"),
+            new("TOOLS", "TOOLS", SqlCompletionKind.Package),
+            new("RDB$DATABASE", "RDB$DATABASE", SqlCompletionKind.SystemTable),
+            new("EXISTS", "EXISTS", SqlCompletionKind.Keyword),
+        ];
+        foreach (var item in items)
+            completion.CompletionData.Add(new SqlCompletionEntry(item, 0));
+        var canvas = new Border { Child = completion, Padding = new Thickness(24) };
+        canvas.SetResourceReference(Border.BackgroundProperty, "Brush.Surface.Panel");
+        ApplyTheme(canvas.Resources, theme);
+        completion.ApplyTemplate();
+        completion.ListBox.SelectedIndex = 1;
+
+        Save(canvas, $"{theme}-completion.png");
+
+        Assert.Equal("EMPLOYEE", ((SqlCompletionEntry)completion.SelectedItem).Text);
         Assert.Empty(errors.Messages);
     });
 

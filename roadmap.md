@@ -166,7 +166,7 @@ New screens get the later polish for free: the theme rule tests make them use th
   - [x] Bridge and session: `GetSchemaOutline` / `GetSchemaOutlineAsync`, in `FakeSession` too
   - [x] A schema cache per open database, loaded once on first use, and a "schema changed" signal raised by object editors (Apply, drop) and by DDL run in a SQL tab, which empties the cache and reloads the explorer's open folders
   - [x] Completion logic: what fits at the caret — tables, views and selectable procedures after FROM / JOIN / UPDATE / INTO; columns after `alias.` or `table.`; package routines after `package.`; procedures after EXECUTE PROCEDURE; otherwise the columns of the statement's tables, then functions and keywords; mixed-case names quoted
-  - [ ] Completion popup in the SQL editor: Ctrl+Space, or by itself after `.` and while typing a name; object icons, the column type or routine signature; themed for Merlot and Linen
+  - [x] Completion popup in the SQL editor: Ctrl+Space, or by itself after `.` and while typing a name; object icons, the column type or routine signature; themed for Merlot and Linen
   - [ ] Preferences: "Suggest completions as you type"
 - [ ] Visual query builder (drag tables in, build joins visually)
 - [ ] Script executive — run multi-statement DDL/DML scripts as a unit

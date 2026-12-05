@@ -1057,6 +1057,27 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     partial void OnCheckAsYouTypeChanged(bool value) => ScheduleCheck();
 
+    // Whether completion opens by itself while typing (Preferences); Ctrl+Space always opens it.
+    [ObservableProperty]
+    public partial bool SuggestCompletions { get; set; } = true;
+
+    // The schema outline completion offers names from: the tab's database's, read once and kept
+    // until the schema changes (ActiveConnection.Schema). Null while the tab is disconnected or
+    // when the outline cannot be read; completion then offers keywords only.
+    public async Task<SchemaOutline?> GetOutlineAsync()
+    {
+        if (Connection is not { } connection)
+            return null;
+        try
+        {
+            return await connection.Schema.GetAsync();
+        }
+        catch (Exception ex) when (ex is CoreException or ObjectDisposedException)
+        {
+            return null;
+        }
+    }
+
     // What the last check found, in text order.
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ProblemSummary))]
