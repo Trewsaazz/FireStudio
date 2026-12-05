@@ -112,6 +112,19 @@ public static class SqlLexer
 
     public static bool IsKeyword(string upperWord) => Keywords.Contains(upperWord);
 
+    // Whether a name reads as a keyword, type or context variable, so it needs quotes to be taken
+    // as a name.
+    public static bool IsReservedLooking(string upperWord) =>
+        Keywords.Contains(upperWord) || Types.Contains(upperWord) || ContextVariables.Contains(upperWord);
+
+    // Keywords, types, built-in functions and context variables, in alphabetical order: what SQL
+    // completion offers besides names.
+    // (Built on first use: the word sets are initialized further down.)
+    public static IReadOnlyList<string> CompletionWords => _completionWords ??=
+        [.. Keywords.Concat(Types).Concat(BuiltIns).Concat(ContextVariables).Distinct().Order(StringComparer.Ordinal)];
+
+    private static IReadOnlyList<string>? _completionWords;
+
     // Words become keywords, types or built-ins; a name followed by "(" is a function call, except
     // where the parenthesis lists columns (INSERT INTO t (...), CREATE TABLE t (...), ON t (...)).
     private static void Classify(string text, List<SqlToken> tokens)
