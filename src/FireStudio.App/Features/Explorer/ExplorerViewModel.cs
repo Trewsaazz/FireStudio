@@ -98,12 +98,13 @@ public sealed partial class ExplorerViewModel : ToolViewModel
     }
 
     // Reloads a connected database's folder of one type, if it has been opened: after an editor
-    // created or changed an object there.
-    public Task ReloadFolderAsync(ActiveConnection connection, DatabaseObjectType type)
+    // created or changed an object there. With no type, every folder that has been opened: after
+    // DDL from a SQL tab.
+    public Task ReloadFolderAsync(ActiveConnection connection, DatabaseObjectType? type)
     {
-        var folder = Databases.FirstOrDefault(d => d.Active == connection)?.Children
-            .OfType<ObjectFolderNode>().FirstOrDefault(f => f.Type == type);
-        return folder is { IsLoaded: true } ? folder.LoadAsync() : Task.CompletedTask;
+        var folders = Databases.FirstOrDefault(d => d.Active == connection)?.Children
+            .OfType<ObjectFolderNode>().Where(f => f.IsLoaded && (type is null || f.Type == type)).ToList() ?? [];
+        return Task.WhenAll(folders.Select(f => f.LoadAsync()));
     }
 
     [RelayCommand]

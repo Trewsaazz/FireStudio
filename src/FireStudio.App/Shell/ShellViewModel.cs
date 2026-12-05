@@ -93,6 +93,8 @@ public sealed partial class ShellViewModel : ObservableObject
         connections.ConfirmDisconnect = connection => EndTransactionsAsync(
             Documents.OfType<SqlEditorViewModel>().Where(editor => editor.Connection == connection).ToList());
         connections.Added += (_, _) => OnPropertyChanged(nameof(ActiveConnectionName));
+        // Created, changed or dropped objects show in the explorer, wherever the DDL came from.
+        connections.Added += (_, connection) => connection.SchemaChanged += (_, type) => _ = _explorer.ReloadFolderAsync(connection, type);
         connections.Removed += (_, _) => OnPropertyChanged(nameof(ActiveConnectionName));
         CoreVersion = CoreInfo.Version;
 
@@ -529,7 +531,7 @@ public sealed partial class ShellViewModel : ObservableObject
         }
 
         var editor = ObjectEditors.Create(connection, database.Name, type, name);
-        editor.Applied += (_, _) => _ = _explorer.ReloadFolderAsync(connection, type);
+        editor.Applied += (_, _) => connection.NotifySchemaChanged(type);
         editor.DropRequested += (_, _) => _ = DropObjectAsync(database, type, editor.Name!, editor);
         OpenDocument(editor);
         await editor.LoadAsync();
@@ -562,7 +564,7 @@ public sealed partial class ShellViewModel : ObservableObject
             document.CloseRequested -= OnDocumentCloseRequested;
             Documents.Remove(document);
         }
-        await _explorer.ReloadFolderAsync(connection, type);
+        connection.NotifySchemaChanged(type);
     }
 
     // A disconnected database's documents cannot work any more.
