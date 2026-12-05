@@ -308,6 +308,10 @@ public:
     // What an object uses and what uses it, each ordered by type, then name.
     DependencyList^ GetDependencies(DatabaseObjectType type, System::String^ name);
 
+    // Every relation with its columns, every callable routine with its parameters, and the
+    // packages: what SQL completion offers. Throws CoreException on failure.
+    SchemaOutline^ GetSchemaOutline();
+
     // Each reads one object's definition; throws CoreException if there is no such object.
     TableDefinition^ DescribeTable(System::String^ name);
     ViewDefinition^ DescribeView(System::String^ name);

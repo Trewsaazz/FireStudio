@@ -61,6 +61,9 @@ public sealed class FirebirdConnector : IDatabaseConnector
         public Task<DatabaseProperties> GetPropertiesAsync(CancellationToken cancellationToken = default) =>
             Task.Run(connection.GetProperties, cancellationToken);
 
+        public Task<SchemaOutline> GetSchemaOutlineAsync(CancellationToken cancellationToken = default) =>
+            Task.Run(() => connection.GetSchemaOutline(), cancellationToken);
+
         public Task<TableDefinition> DescribeTableAsync(string name, CancellationToken cancellationToken = default) =>
             Task.Run(() => connection.DescribeTable(name), cancellationToken);
 

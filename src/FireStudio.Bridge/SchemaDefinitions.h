@@ -161,4 +161,60 @@ public:
     property long long Increment;
 };
 
+// Mirrors firestudio::core::OutlineItem: a column, parameter or argument.
+public ref class OutlineItem sealed
+{
+public:
+    property System::String^ Name;
+    property System::String^ DataType;
+};
+
+// Mirrors firestudio::core::OutlineRelation.
+public ref class OutlineRelation sealed
+{
+public:
+    property System::String^ Name;
+    property bool IsView;
+    property bool IsSystem;
+    property System::Collections::Generic::IReadOnlyList<OutlineItem^>^ Columns;
+};
+
+// Mirrors firestudio::core::RoutineKind.
+public enum class OutlineRoutineKind
+{
+    Procedure,
+    Function,
+};
+
+// Mirrors firestudio::core::OutlineRoutine. Package is empty for a routine outside a package.
+public ref class OutlineRoutine sealed
+{
+public:
+    property OutlineRoutineKind Kind;
+    property System::String^ Package;
+    property System::String^ Name;
+    property bool IsSystem;
+    property bool Selectable;
+    property System::Collections::Generic::IReadOnlyList<OutlineItem^>^ Inputs;
+    property System::Collections::Generic::IReadOnlyList<OutlineItem^>^ Outputs;
+    property System::String^ ReturnType;
+};
+
+// Mirrors firestudio::core::OutlinePackage.
+public ref class OutlinePackage sealed
+{
+public:
+    property System::String^ Name;
+    property bool IsSystem;
+};
+
+// Mirrors firestudio::core::SchemaOutline: every name SQL completion offers.
+public ref class SchemaOutline sealed
+{
+public:
+    property System::Collections::Generic::IReadOnlyList<OutlineRelation^>^ Relations;
+    property System::Collections::Generic::IReadOnlyList<OutlineRoutine^>^ Routines;
+    property System::Collections::Generic::IReadOnlyList<OutlinePackage^>^ Packages;
+};
+
 } // namespace FireStudio::Bridge

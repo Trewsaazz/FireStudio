@@ -196,6 +196,27 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
             : Task.FromResult(Properties);
     }
 
+    // What GetSchemaOutlineAsync returns; empty lists by default.
+    public SchemaOutline Outline { get; set; } = new() { Relations = [], Routines = [], Packages = [] };
+
+    // When set, GetSchemaOutlineAsync fails with this.
+    public Exception? OutlineFailure { get; set; }
+
+    // When set, GetSchemaOutlineAsync waits for it before answering.
+    public TaskCompletionSource? OutlineGate { get; set; }
+
+    public int OutlineCalls { get; private set; }
+
+    public async Task<SchemaOutline> GetSchemaOutlineAsync(CancellationToken cancellationToken = default)
+    {
+        OutlineCalls++;
+        if (OutlineGate is not null)
+            await OutlineGate.Task.WaitAsync(cancellationToken);
+        if (OutlineFailure is not null)
+            throw OutlineFailure;
+        return Outline;
+    }
+
     // Definitions served by the Describe*Async methods, by object name. Unknown names fail like
     // the core does, with a CoreException.
     public Dictionary<string, object> Definitions { get; } = [];
@@ -551,8 +572,10 @@ public static class TestData
 
     public static SavedConnection Saved(string name = "Employee", string database = "C:/data/employee.fdb", string host = "localhost") =>
         new() { Name = name, Database = database, Host = host, IsLocal = host.Length == 0 };
-}
-
+}
+
+
+
 // A scripted IQueryCursor: First, then `rest` served in batches.
 public sealed class FakeQueryCursor(QueryResultData first, IReadOnlyList<object?[]> rest) : IQueryCursor
 {

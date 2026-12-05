@@ -2,7 +2,9 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using FireStudio.Bridge;
 using ICSharpCode.AvalonEdit;
+using ICSharpCode.AvalonEdit.CodeCompletion;
 using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Editing;
 using ICSharpCode.AvalonEdit.Rendering;
@@ -14,7 +16,8 @@ namespace FireStudio.App.Features.SqlEditor;
 // line numbers, the caret's line, the matching bracket and indent guides. Every colour is a
 // dependency property that the theme's style (Theming/Controls/SqlEditor.xaml) sets with
 // DynamicResource, so switching themes repaints the text at once. Ctrl+/ comments lines in and
-// out; Ctrl+F and F3 search.
+// out; Ctrl+F and F3 search; Ctrl+Space lists the names and keywords that fit at the caret (see
+// SqlCompletion), as does typing "." or a name when SuggestAsYouType is on.
 public sealed class SqlTextEditor : TextEditor
 {
     private List<SqlToken>? _tokens;
@@ -62,10 +65,125 @@ public sealed class SqlTextEditor : TextEditor
         InputBindings.Add(new KeyBinding(nextProblem, Key.F8, ModifierKeys.None));
         InputBindings.Add(new KeyBinding(previousProblem, Key.F8, ModifierKeys.Shift));
 
+        // Ctrl+Space: what fits at the caret.
+        var complete = new RoutedCommand();
+        CommandBindings.Add(new CommandBinding(complete, (_, _) => _ = ShowCompletionAsync(explicitly: true)));
+        InputBindings.Add(new KeyBinding(complete, Key.Space, ModifierKeys.Control));
+        TextArea.TextEntering += OnTextEntering;
+        TextArea.TextEntered += OnTextEntered;
+
         // Hovering over a problem shows Firebird's message.
         _problemTip.SetResourceReference(StyleProperty, typeof(ToolTip));
         MouseHover += OnMouseHover;
         MouseHoverStopped += (_, _) => _problemTip.IsOpen = false;
+    }
+
+    // ---- Completion ----
+
+    private CompletionWindow? _completion;
+    private int _completionRequest;
+
+    // Where the names completion offers come from: the schema outline of the tab's database, or
+    // null (keywords only) when there is none.
+    public Func<Task<SchemaOutline?>>? OutlineSource { get; set; }
+
+    public static readonly DependencyProperty SuggestAsYouTypeProperty = DependencyProperty.Register(
+        nameof(SuggestAsYouType), typeof(bool), typeof(SqlTextEditor), new PropertyMetadata(true));
+
+    // Whether typing "." or the second letter of a name opens the list (Ctrl+Space always does).
+    public bool SuggestAsYouType
+    {
+        get => (bool)GetValue(SuggestAsYouTypeProperty);
+        set => SetValue(SuggestAsYouTypeProperty, value);
+    }
+
+    // What the last completion offered for the word at the caret, best first; null when it
+    // offered nothing. Set even where no list can be shown (an editor outside a window).
+    public IReadOnlyList<SqlCompletionItem>? OfferedCompletions { get; private set; }
+
+    public bool IsCompletionOpen => _completion is not null;
+
+    // Lists what fits at the caret. Opened by typing (not explicitly), it stays closed when
+    // nothing matches or the word is already complete; asked for (Ctrl+Space), a single match is
+    // put in at once.
+    public async Task ShowCompletionAsync(bool explicitly)
+    {
+        var request = ++_completionRequest;
+        SchemaOutline? outline = null;
+        if (OutlineSource is { } source)
+            outline = await source();
+        if (request != _completionRequest || Document is not { } document)
+            return;
+
+        _completion?.Close();
+        OfferedCompletions = null;
+        var result = SqlCompletion.Complete(document.Text, CaretOffset, outline);
+        if (result is null)
+            return;
+        var matching = SqlCompletion.Matching(result.Items, result.Prefix);
+        var typed = result.Prefix.TrimStart('"');
+        if (matching.Count == 0 || !explicitly && matching.Count == 1 && string.Equals(matching[0].Text, typed, StringComparison.OrdinalIgnoreCase))
+            return;
+        OfferedCompletions = matching;
+
+        if (explicitly && matching.Count == 1 && typed.Length > 0)
+        {
+            document.Replace(result.Start, result.End - result.Start, matching[0].InsertText);
+            return;
+        }
+
+        // The list is a window placed under the caret, which needs the editor on screen.
+        if (PresentationSource.FromVisual(TextArea) is null)
+            return;
+
+        var window = new CompletionWindow(TextArea)
+        {
+            StartOffset = result.Start,
+            EndOffset = result.End,
+            CloseWhenCaretAtBeginning = false,
+            AllowsTransparency = true,
+            Width = 420,
+        };
+        window.SetResourceReference(StyleProperty, "Window.Completion");
+        var entries = window.CompletionList.CompletionData;
+        for (var i = 0; i < result.Items.Count; i++)
+            entries.Add(new SqlCompletionEntry(result.Items[i], result.Items.Count - i));
+        window.Closed += (_, _) =>
+        {
+            if (_completion == window)
+                _completion = null;
+        };
+        _completion = window;
+        window.Show();
+        window.CompletionList.SelectItem(result.Prefix);
+    }
+
+    private static bool IsNamePart(char c) => char.IsLetterOrDigit(c) || c is '_' or '$';
+
+    // A character that cannot be part of a name ends the word: the list closes without putting
+    // anything in (Enter and Tab put the selected item in).
+    private void OnTextEntering(object sender, TextCompositionEventArgs e)
+    {
+        if (_completion is not null && e.Text.Length > 0 && !IsNamePart(e.Text[0]))
+            _completion.Close();
+    }
+
+    private void OnTextEntered(object sender, TextCompositionEventArgs e)
+    {
+        if (!SuggestAsYouType || _completion is not null || e.Text.Length != 1 || Document is null)
+            return;
+        var c = e.Text[0];
+        if (c == '.' || IsNamePart(c) && NameLengthBeforeCaret() == 2)
+            _ = ShowCompletionAsync(explicitly: false);
+    }
+
+    // Length of the name that ends at the caret; 0 when what is there starts with a digit.
+    private int NameLengthBeforeCaret()
+    {
+        var start = CaretOffset;
+        while (start > 0 && IsNamePart(Document.GetCharAt(start - 1)))
+            start--;
+        return start < CaretOffset && char.IsAsciiDigit(Document.GetCharAt(start)) ? 0 : CaretOffset - start;
     }
 
     // ---- Problems found by the syntax check ----

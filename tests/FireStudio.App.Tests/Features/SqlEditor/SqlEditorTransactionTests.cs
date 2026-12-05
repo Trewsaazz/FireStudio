@@ -132,6 +132,37 @@ public sealed class SqlEditorTransactionTests : IDisposable
     }
 
     [Fact]
+    public async Task AutoCommit_DdlChangesTheSchema_OtherStatementsDoNot()
+    {
+        var changes = 0;
+        _connection.SchemaChanged += (_, type) =>
+        {
+            Assert.Null(type);
+            changes++;
+        };
+
+        await RunAsync("insert into t values (1)");
+        Assert.Equal(0, changes);
+
+        await RunAsync("create table u (id integer)");
+        Assert.Equal(1, changes);
+    }
+
+    [Fact]
+    public async Task Transaction_DdlChangesTheSchema_WhenTheTransactionEnds()
+    {
+        var changes = 0;
+        _connection.SchemaChanged += (_, _) => changes++;
+        _editor.AutoCommit = false;
+
+        await RunAsync("create table u (id integer)");
+        Assert.Equal(0, changes);
+
+        await _editor.CommitCommand.ExecuteAsync(null);
+        Assert.Equal(1, changes);
+    }
+
+    [Fact]
     public async Task Commit_Fails_KeepsTheTransactionAndShowsWhy()
     {
         await StartTransactionAsync();

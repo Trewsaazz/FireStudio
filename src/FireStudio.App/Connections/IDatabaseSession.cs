@@ -46,6 +46,12 @@ public interface IDatabaseSession : IDisposable
     // read fresh each time, without blocking the UI. Throws CoreException on failure.
     Task<DatabaseProperties> GetPropertiesAsync(CancellationToken cancellationToken = default);
 
+    // Every relation with its columns, every callable routine with its parameters, and the
+    // packages (see DatabaseConnection.GetSchemaOutline): what SQL completion offers. Read fresh
+    // each time without blocking the UI; SchemaCache keeps one per database. Throws CoreException
+    // on failure.
+    Task<SchemaOutline> GetSchemaOutlineAsync(CancellationToken cancellationToken = default);
+
     // Each reads one object's definition without blocking the UI. Throws CoreException if there
     // is no such object.
     Task<TableDefinition> DescribeTableAsync(string name, CancellationToken cancellationToken = default);

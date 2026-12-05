@@ -451,6 +451,39 @@ public sealed class EmbeddedDatabaseTests : IDisposable
     }
 
     [Fact]
+    public async Task Session_ReadsTheSchemaOutline()
+    {
+        using (var connection = DatabaseConnection.Create(Local))
+        {
+            connection.Execute("create table cities (id integer not null, name varchar(40))", [], 0, TestContext.Current.CancellationToken);
+            connection.Execute(
+                "create procedure find_city (id integer) returns (name varchar(40)) as begin suspend; end",
+                [], 0, TestContext.Current.CancellationToken);
+            connection.Execute(
+                "create function half (x integer) returns double precision as begin return x / 2e0; end",
+                [], 0, TestContext.Current.CancellationToken);
+        }
+
+        using var session = await new FirebirdConnector().ConnectAsync(Local, TestContext.Current.CancellationToken);
+        var outline = await session.GetSchemaOutlineAsync(TestContext.Current.CancellationToken);
+
+        var cities = outline.Relations.Single(r => r.Name == "CITIES");
+        Assert.False(cities.IsView);
+        Assert.Equal(["ID", "NAME"], cities.Columns.Select(c => c.Name));
+        Assert.Equal("VARCHAR(40)", cities.Columns[1].DataType);
+        var find = outline.Routines.Single(r => r.Name == "FIND_CITY");
+        Assert.Equal(OutlineRoutineKind.Procedure, find.Kind);
+        Assert.True(find.Selectable);
+        Assert.Equal("", find.Package);
+        Assert.Equal("ID", Assert.Single(find.Inputs).Name);
+        Assert.Equal("NAME", Assert.Single(find.Outputs).Name);
+        var half = outline.Routines.Single(r => r.Name == "HALF");
+        Assert.Equal(OutlineRoutineKind.Function, half.Kind);
+        Assert.Equal("DOUBLE PRECISION", half.ReturnType);
+        Assert.Contains(outline.Relations, r => r.Name == "RDB$DATABASE" && r.IsSystem);
+    }
+
+    [Fact]
     public async Task Session_ChecksAStatement_WithoutRunningIt()
     {
         using (var connection = DatabaseConnection.Create(Local))

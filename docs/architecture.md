@@ -45,6 +45,7 @@ Static library in `src/FireStudio.Core`. Public API in `include/firestudio/core/
 | `connection.h` | `Connection` (attach, create, `info()`, `execute()`), `Transaction` (multi-statement) |
 | `query.h` | `Value` (a `std::variant` of every value kind), `Column`, `QueryResult`, `Parameters` |
 | `metadata.h` | `list_objects()` for the explorer, `get_primary_key_columns()`, `get_foreign_key_columns()` |
+| `schema.h` | `describe_table()` and the other `describe_*()` for the object editors; `get_schema_outline()` for SQL completion: every relation with its columns, every callable routine (package members included) with its parameters, and the packages, in four queries |
 | `dependencies.h` | `get_dependencies()`: what an object uses and what uses it, for the Dependencies panel |
 | `properties.h` | `get_database_properties()`: engine, ODS, character set, size, state and transaction markers, for the properties document (Firebird 4+ only fields are optional) |
 | `error.h` | `Error` with an `ErrorKind`: the only exception type the core throws |
@@ -233,6 +234,13 @@ ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDat
   statement's result stays open (each is closed before the next statement runs), and a
   SELECT ... WITH LOCK never stays open (its row locks would stay held). Sorting, filtering and copying work on
   the rows loaded (`ResultComparer`, `ResultExport`).
+- **`SchemaCache`** (`ActiveConnection.Schema`) keeps a database's schema outline for SQL
+  completion: read on the main session the first time a SQL tab asks, then kept. A failed read is
+  not tried again for 30 s. **`ActiveConnection.NotifySchemaChanged(type)`** empties it and raises
+  `SchemaChanged`, which the shell answers by reloading the explorer's opened folders of that type
+  (all of them when the type is not known). It is raised after an object editor's Apply, after a
+  drop, and by a SQL tab after DDL is committed (an auto-commit run, or the end of a transaction
+  that ran DDL), so objects made in SQL show in the explorer and in completion.
 - **`ConnectionManager`** owns every open session (several databases can be open at once) and
   raises `Added`/`Removed`. Each is an `ActiveConnection` with a unique `Id`, used for example in
   document content ids.
@@ -252,7 +260,7 @@ ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDat
   `MainWindow`) and on quit, and restores it at startup; restored tabs wait disconnected and attach
   when their database connects. Quitting therefore never asks about SQL text.
 - **Preferences:** `settings.json` (`SettingsStore`) holds `AppSettings`: theme, editor font size,
-  checking SQL as you type and the formatter's keyword case. Each change is saved at once and
+  checking SQL as you type, suggesting completions as you type and the formatter's keyword case. Each change is saved at once and
   raises `Changed`. `App` applies the theme (`AppearanceSettings`) and the shell passes the rest to
   every SQL tab (`ShellViewModel.ApplySettings`), open ones included.
 - **Query history:** `history.jsonl` (`QueryHistory`) gets one JSON line per statement a SQL editor
@@ -271,7 +279,7 @@ Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model an
 | `TableData` | A document showing a table's rows: paging, server-side sort and filter, inline editing |
 | `ObjectEditor` | A document per database object: a form, the DDL it will run, Apply and Revert |
 | `BlobEditor` | The value viewer/editor dialog: text, image preview, hex dump, load/save files |
-| `SqlEditor` | SQL editor tabs: `SqlLexer` (Firebird SQL tokens), `SqlScript` (statements, as isql splits them, SET TERM included), `SqlTextEditor` (AvalonEdit with highlighting, bracket matching, indent guides, Ctrl+/), `SqlFormatter` (Format, Ctrl+Shift+F: lays out a statement from its tokens, keeps the text between statements, and refuses if the result would not lex to the same tokens), zoom per tab from the Preferences font size (Ctrl+wheel, Ctrl+Plus / Minus / 0), Run and Stop (Ctrl+Break) on the editor connection, the result grid, `.sql` files, the database picker (`MoveToCommand`: a tab can move to another database unless a run or a transaction is in progress) |
+| `SqlEditor` | SQL editor tabs: `SqlLexer` (Firebird SQL tokens), `SqlScript` (statements, as isql splits them, SET TERM included), `SqlTextEditor` (AvalonEdit with highlighting, bracket matching, indent guides, Ctrl+/), `SqlFormatter` (Format, Ctrl+Shift+F: lays out a statement from its tokens, keeps the text between statements, and refuses if the result would not lex to the same tokens), zoom per tab from the Preferences font size (Ctrl+wheel, Ctrl+Plus / Minus / 0), Run and Stop (Ctrl+Break) on the editor connection, the result grid, `.sql` files, the database picker (`MoveToCommand`: a tab can move to another database unless a run or a transaction is in progress), completion (`SqlCompletion` works out from the caret's statement what fits: relations after FROM / JOIN / UPDATE / INTO, columns after `alias.`, package routines after `package.`, procedures after EXECUTE PROCEDURE, otherwise the statement's columns, functions and keywords; `SqlTextEditor` shows it in AvalonEdit's `CompletionWindow` on Ctrl+Space, after "." and at a name's second letter, from the tab's `SchemaCache`) |
 | `DatabaseProperties` | A read-only document with a database's engine, ODS, size, state and transaction markers |
 | `Output` | The log panel |
 | `Dependencies` | A panel listing what the selected object uses and what uses it |
@@ -306,8 +314,10 @@ Every object editor derives from `ObjectEditorViewModel`, which does the shared 
   them live under the form, and Apply is enabled only when there are some.
 - **Apply** runs every statement in one `IDatabaseTransaction` (all or nothing). If Firebird
   rejects one, its message shows inline and the form keeps what was typed. After a commit the
-  editor reloads the object and raises `Applied`; the shell then reloads the explorer folder
-  (`ExplorerViewModel.ReloadFolderAsync`) so new objects appear. **Revert** reloads.
+  editor reloads the object and raises `Applied`; the shell then calls
+  `ActiveConnection.NotifySchemaChanged`, which reloads the explorer folder
+  (`ExplorerViewModel.ReloadFolderAsync`) so new objects appear, and empties the completion cache.
+  **Revert** reloads.
 - `ObjectEditors` says which object types have an editor and creates one. The explorer offers
   "Edit" on those objects (double-click on objects without data) and "New …" on their folders.
 - **Drop** (editor button, explorer menu or Del) goes through the shell: it asks with

@@ -201,4 +201,24 @@ public sealed class ExplorerTreeTests : IDisposable
         Assert.Equal(2, session.ListCalls);
         Assert.Equal(2, Folder(database, DatabaseObjectType.Generator).Count);
     }
+
+    [Fact]
+    public async Task SchemaChanged_WithoutAType_ReloadsEveryOpenedFolder()
+    {
+        var session = new FakeSession()
+            .WithObjects(DatabaseObjectType.Generator, "A")
+            .WithObjects(DatabaseObjectType.Table, "T");
+        var database = Connect(session);
+        var active = _connections.Connections.Single();
+        await Folder(database, DatabaseObjectType.Generator).LoadAsync();
+        await Folder(database, DatabaseObjectType.Table).LoadAsync();
+        session.WithObjects(DatabaseObjectType.Generator, "A", "B");
+        session.WithObjects(DatabaseObjectType.Table, "T", "U");
+
+        await _explorer.ReloadFolderAsync(active, null);
+
+        Assert.Equal(4, session.ListCalls);
+        Assert.Equal(2, Folder(database, DatabaseObjectType.Generator).Count);
+        Assert.Equal(2, Folder(database, DatabaseObjectType.Table).Count);
+    }
 }

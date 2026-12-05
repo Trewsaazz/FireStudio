@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using FireStudio.Bridge;
 using Microsoft.Extensions.Logging;
 
 namespace FireStudio.App.Connections;
@@ -17,7 +18,21 @@ public sealed partial class ActiveConnection(IDatabaseSession session, Guid? sav
     // The syntax check's own connection to this database, opened on the first check.
     public CheckerConnection Checker { get; } = new(session);
 
+    // What SQL completion offers for this database, read once and kept until the schema changes.
+    public SchemaCache Schema { get; } = new(session);
+
     public Guid? SavedConnectionId { get; } = savedConnectionId;
+
+    // Raised after objects were created, changed or dropped: with their type when it is known (an
+    // object editor), null when it is not (DDL run in a SQL tab).
+    public event EventHandler<DatabaseObjectType?>? SchemaChanged;
+
+    // Forgets the schema outline and tells the explorer, after DDL ran on this database.
+    public void NotifySchemaChanged(DatabaseObjectType? type = null)
+    {
+        Schema.Invalidate();
+        SchemaChanged?.Invoke(this, type);
+    }
 
     // A production database (from its saved connection): the SQL editor asks before committing.
     [ObservableProperty]

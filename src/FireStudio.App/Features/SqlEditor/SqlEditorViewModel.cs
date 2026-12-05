@@ -183,6 +183,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
             _transactionHadDdl = false;
             _checker.Forget();
             ScheduleCheck();
+            Connection?.NotifySchemaChanged();
         }
     }
 
@@ -436,6 +437,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         var noteHasTime = true;
         var done = 0;
         var cancelled = false;
+        var committedDdl = false;      // Whether DDL ran and was committed, so the schema changed.
         try
         {
             for (var index = 0; index < statements.Count; index++)
@@ -503,6 +505,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
                     if (AutoCommit)
                     {
                         cursor = await connection.Editor.OpenQueryAsync(statement.Text, MaxRows, _stop.Token);
+                        committedDdl |= SqlChecker.IsDdl(statement.Text);
                     }
                     else
                     {
@@ -572,6 +575,8 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
             // What ran may have created, changed or dropped objects the text uses.
             _checker.Forget();
             ScheduleCheck();
+            if (committedDdl)
+                connection.NotifySchemaChanged();
         }
 
         clock.Stop();
@@ -1051,6 +1056,27 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     public partial bool CheckAsYouType { get; set; } = true;
 
     partial void OnCheckAsYouTypeChanged(bool value) => ScheduleCheck();
+
+    // Whether completion opens by itself while typing (Preferences); Ctrl+Space always opens it.
+    [ObservableProperty]
+    public partial bool SuggestCompletions { get; set; } = true;
+
+    // The schema outline completion offers names from: the tab's database's, read once and kept
+    // until the schema changes (ActiveConnection.Schema). Null while the tab is disconnected or
+    // when the outline cannot be read; completion then offers keywords only.
+    public async Task<SchemaOutline?> GetOutlineAsync()
+    {
+        if (Connection is not { } connection)
+            return null;
+        try
+        {
+            return await connection.Schema.GetAsync();
+        }
+        catch (Exception ex) when (ex is CoreException or ObjectDisposedException)
+        {
+            return null;
+        }
+    }
 
     // What the last check found, in text order.
     [ObservableProperty]

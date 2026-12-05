@@ -382,4 +382,66 @@ public sealed class SqlEditorViewTests
         Assert.Empty(errors.Messages);
         editor.Dispose();
     });
+    [Fact]
+    public void Completion_OffersTheTabsDatabaseNames_AndCtrlSpacePutsASingleMatchInAtOnce() => Sta.Run(() =>
+    {
+        var connections = new ConnectionManager(NullLogger<ConnectionManager>.Instance);
+        var session = new FakeSession
+        {
+            Outline = new SchemaOutline
+            {
+                Relations =
+                [
+                    new OutlineRelation
+                    {
+                        Name = "EMPLOYEE",
+                        Columns =
+                        [
+                            new OutlineItem { Name = "FIRST_NAME", DataType = "VARCHAR(15)" },
+                            new OutlineItem { Name = "LAST_NAME", DataType = "VARCHAR(20)" },
+                        ],
+                    },
+                    new OutlineRelation { Name = "EMPLOYEE_PROJECT", Columns = [new OutlineItem { Name = "PROJ_ID", DataType = "CHAR(5)" }] },
+                ],
+                Routines = [],
+                Packages = [],
+            },
+        };
+        var active = connections.Add(session);
+        var editor = new SqlEditorViewModel(connections, active, "employee.fdb", 1, new FakeDialogService());
+        var view = new SqlEditorView { Width = 900, Height = 300, DataContext = editor };
+        var textEditor = (SqlTextEditor)view.FindName("Editor");
+
+        void Complete(string marked, bool explicitly)
+        {
+            var caret = marked.IndexOf('|', StringComparison.Ordinal);
+            textEditor.Text = marked.Remove(caret, 1);
+            textEditor.CaretOffset = caret;
+            textEditor.ShowCompletionAsync(explicitly).GetAwaiter().GetResult();
+        }
+
+        Complete("select * from EMP|", explicitly: false);
+        Assert.Equal(["EMPLOYEE", "EMPLOYEE_PROJECT"], textEditor.OfferedCompletions!.Select(i => i.Text));
+        Assert.Equal("select * from EMP", textEditor.Text);
+
+        Complete("select e.| from employee e", explicitly: false);
+        Assert.Equal(["FIRST_NAME", "LAST_NAME"], textEditor.OfferedCompletions!.Select(i => i.Text));
+
+        // Typing a name that is already complete opens nothing; Ctrl+Space on a single match puts it in.
+        Complete("select * from EMPLOYEE_PROJECT|", explicitly: false);
+        Assert.Null(textEditor.OfferedCompletions);
+        Complete("select * from employee_p|", explicitly: true);
+        Assert.Equal("select * from EMPLOYEE_PROJECT", textEditor.Text);
+
+        Assert.Equal(1, session.OutlineCalls);
+        Assert.Contains(textEditor.InputBindings.OfType<KeyBinding>(), b => b.Key == Key.Space && b.Modifiers == ModifierKeys.Control);
+
+        // Without a connection there are only keywords.
+        connections.Disconnect(active);
+        Complete("select * from EMP|", explicitly: true);
+        Assert.Null(textEditor.OfferedCompletions);
+        Complete("sel|", explicitly: true);
+        Assert.Equal("select", textEditor.Text);
+        editor.Dispose();
+    });
 }

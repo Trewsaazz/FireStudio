@@ -29,6 +29,7 @@ public sealed class PreferencesViewModelTests : IDisposable
         Assert.Equal(AppTheme.Linen, preferences.Theme.Value);
         Assert.Equal(15, preferences.EditorFontSize);
         Assert.True(preferences.CheckSqlAsYouType);
+        Assert.True(preferences.SuggestCompletions);
         Assert.Equal(KeywordCase.Upper, preferences.KeywordCase.Value);
     }
 
@@ -40,9 +41,17 @@ public sealed class PreferencesViewModelTests : IDisposable
         preferences.Theme = preferences.Themes.Single(choice => choice.Value == AppTheme.Linen);
         preferences.EditorFontSize = 18;
         preferences.CheckSqlAsYouType = false;
+        preferences.SuggestCompletions = false;
         preferences.KeywordCase = preferences.KeywordCases.Single(choice => choice.Value == KeywordCase.Lower);
 
-        Assert.Equal(new AppSettings { Theme = AppTheme.Linen, EditorFontSize = 18, CheckSqlAsYouType = false, KeywordCase = KeywordCase.Lower }, _store.Current);
+        Assert.Equal(new AppSettings
+        {
+            Theme = AppTheme.Linen,
+            EditorFontSize = 18,
+            CheckSqlAsYouType = false,
+            SuggestCompletions = false,
+            KeywordCase = KeywordCase.Lower,
+        }, _store.Current);
     }
 
     [Fact]

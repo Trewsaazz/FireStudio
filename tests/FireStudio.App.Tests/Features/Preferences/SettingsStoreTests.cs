@@ -27,6 +27,7 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.Equal(ThemeService.Default, settings.Theme);
         Assert.Equal(13, settings.EditorFontSize);
         Assert.True(settings.CheckSqlAsYouType);
+        Assert.True(settings.SuggestCompletions);
         Assert.Equal(KeywordCase.Upper, settings.KeywordCase);
         Assert.False(File.Exists(FilePath));
     }
@@ -34,13 +35,21 @@ public sealed class SettingsStoreTests : IDisposable
     [Fact]
     public void Changes_AreSaved_AndReadBack()
     {
-        Open().Update(settings => settings with { Theme = AppTheme.Linen, EditorFontSize = 16, CheckSqlAsYouType = false, KeywordCase = KeywordCase.Lower });
+        Open().Update(settings => settings with
+        {
+            Theme = AppTheme.Linen,
+            EditorFontSize = 16,
+            CheckSqlAsYouType = false,
+            SuggestCompletions = false,
+            KeywordCase = KeywordCase.Lower,
+        });
 
         var settings = Open().Current;
 
         Assert.Equal(AppTheme.Linen, settings.Theme);
         Assert.Equal(16, settings.EditorFontSize);
         Assert.False(settings.CheckSqlAsYouType);
+        Assert.False(settings.SuggestCompletions);
         Assert.Equal(KeywordCase.Lower, settings.KeywordCase);
         Assert.Contains("\"theme\": \"Linen\"", File.ReadAllText(FilePath), StringComparison.Ordinal);
     }
