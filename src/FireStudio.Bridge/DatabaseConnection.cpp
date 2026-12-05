@@ -446,6 +446,21 @@ DependencyList^ DatabaseConnection::GetDependencies(DatabaseObjectType type, Sys
     }
 }
 
+SchemaOutline^ DatabaseConnection::GetSchemaOutline()
+{
+    if (_connection == nullptr)
+        throw gcnew System::ObjectDisposedException("DatabaseConnection");
+
+    try
+    {
+        return ToManaged(firestudio::core::get_schema_outline(*_connection));
+    }
+    catch (const std::exception& e)
+    {
+        throw ToManagedException(e);
+    }
+}
+
 TableDefinition^ DatabaseConnection::DescribeTable(System::String^ name)
 {
     return DescribeObject(_connection, name, &firestudio::core::describe_table);

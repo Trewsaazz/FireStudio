@@ -141,4 +141,60 @@ GeneratorDefinition^ ToManaged(const firestudio::core::GeneratorDefinition& gene
     return result;
 }
 
+SchemaOutline^ ToManaged(const firestudio::core::SchemaOutline& outline)
+{
+    const auto items = [](const std::vector<firestudio::core::OutlineItem>& native) {
+        auto list = gcnew List<OutlineItem^>(static_cast<int>(native.size()));
+        for (const auto& item : native)
+        {
+            auto managed = gcnew OutlineItem();
+            managed->Name = Interop::ToManaged(item.name);
+            managed->DataType = Interop::ToManaged(item.data_type);
+            list->Add(managed);
+        }
+        return list->AsReadOnly();
+    };
+
+    auto relations = gcnew List<OutlineRelation^>(static_cast<int>(outline.relations.size()));
+    for (const auto& relation : outline.relations)
+    {
+        auto managed = gcnew OutlineRelation();
+        managed->Name = Interop::ToManaged(relation.name);
+        managed->IsView = relation.is_view;
+        managed->IsSystem = relation.is_system;
+        managed->Columns = items(relation.columns);
+        relations->Add(managed);
+    }
+
+    auto routines = gcnew List<OutlineRoutine^>(static_cast<int>(outline.routines.size()));
+    for (const auto& routine : outline.routines)
+    {
+        auto managed = gcnew OutlineRoutine();
+        managed->Kind = routine.kind == firestudio::core::RoutineKind::Function ? OutlineRoutineKind::Function : OutlineRoutineKind::Procedure;
+        managed->Package = Interop::ToManaged(routine.package);
+        managed->Name = Interop::ToManaged(routine.name);
+        managed->IsSystem = routine.is_system;
+        managed->Selectable = routine.selectable;
+        managed->Inputs = items(routine.inputs);
+        managed->Outputs = items(routine.outputs);
+        managed->ReturnType = Interop::ToManaged(routine.return_type);
+        routines->Add(managed);
+    }
+
+    auto packages = gcnew List<OutlinePackage^>(static_cast<int>(outline.packages.size()));
+    for (const auto& package : outline.packages)
+    {
+        auto managed = gcnew OutlinePackage();
+        managed->Name = Interop::ToManaged(package.name);
+        managed->IsSystem = package.is_system;
+        packages->Add(managed);
+    }
+
+    auto result = gcnew SchemaOutline();
+    result->Relations = relations->AsReadOnly();
+    result->Routines = routines->AsReadOnly();
+    result->Packages = packages->AsReadOnly();
+    return result;
+}
+
 } // namespace FireStudio::Bridge
