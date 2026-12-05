@@ -24,6 +24,9 @@ public sealed record AppSettings
 
     public bool CheckSqlAsYouType { get; init; } = true;
 
+    // Whether the SQL editor's completion list opens by itself while typing (Ctrl+Space always opens it).
+    public bool SuggestCompletions { get; init; } = true;
+
     public KeywordCase KeywordCase { get; init; } = KeywordCase.Upper;
 
     // The same settings with every value in its range.

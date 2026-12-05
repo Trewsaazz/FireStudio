@@ -1394,6 +1394,12 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Preferences_CheckAsYouTypeHint" xml:space="preserve">
     <value>Prepares each statement on a separate connection to find mistakes as you type. Nothing is run.</value>
   </data>
+  <data name="Preferences_SuggestCompletions" xml:space="preserve">
+    <value>_Suggest completions as you type</value>
+  </data>
+  <data name="Preferences_SuggestCompletionsHint" xml:space="preserve">
+    <value>Lists the tables, columns, routines and keywords that fit after "." and while you type a name. Ctrl+Space always lists them.</value>
+  </data>
   <data name="Preferences_KeywordCase" xml:space="preserve">
     <value>_Keywords when formatting</value>
   </data>

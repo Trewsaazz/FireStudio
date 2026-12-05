@@ -36,6 +36,7 @@ public sealed class PreferencesDialogTests : IDisposable
                 Assert.Equal(Visibility.Collapsed, ((FrameworkElement)dialog.FindName("AppearancePage")).Visibility);
 
                 ((ComboBox)dialog.FindName("FontSizeBox")).SelectedItem = 16;
+                ((CheckBox)dialog.FindName("SuggestBox")).IsChecked = false;
                 ((Button)dialog.FindName("CloseButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             }, DispatcherPriority.Background);
 
@@ -50,5 +51,6 @@ public sealed class PreferencesDialogTests : IDisposable
 
         Assert.Empty(messages);
         Assert.Equal(16, store.Current.EditorFontSize);
+        Assert.False(store.Current.SuggestCompletions);
     }
 }

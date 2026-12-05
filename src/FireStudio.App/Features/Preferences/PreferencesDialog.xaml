@@ -64,6 +64,9 @@
                 <CheckBox x:Name="CheckBox" Content="{x:Static res:Strings.Preferences_CheckAsYouType}" IsChecked="{Binding CheckSqlAsYouType}" />
                 <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.Preferences_CheckAsYouTypeHint}" />
 
+                <CheckBox x:Name="SuggestBox" Content="{x:Static res:Strings.Preferences_SuggestCompletions}" IsChecked="{Binding SuggestCompletions}" />
+                <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.Preferences_SuggestCompletionsHint}" />
+
                 <Label Target="{Binding ElementName=KeywordCaseBox}" Margin="0,4,0,0" Content="{x:Static res:Strings.Preferences_KeywordCase}" />
                 <ComboBox x:Name="KeywordCaseBox" ItemsSource="{Binding KeywordCases}" SelectedItem="{Binding KeywordCase}" DisplayMemberPath="Label" />
             </StackPanel>

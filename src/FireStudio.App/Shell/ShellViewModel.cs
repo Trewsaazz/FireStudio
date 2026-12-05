@@ -287,6 +287,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private void ApplySettings(SqlEditorViewModel editor)
     {
         editor.CheckAsYouType = _settings.Current.CheckSqlAsYouType;
+        editor.SuggestCompletions = _settings.Current.SuggestCompletions;
         editor.KeywordCase = _settings.Current.KeywordCase;
         editor.BaseFontSize = _settings.Current.EditorFontSize;
     }

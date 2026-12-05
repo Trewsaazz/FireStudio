@@ -22,6 +22,7 @@ public sealed partial class PreferencesViewModel : ObservableObject
         Theme = Themes.First(choice => choice.Value == settings.Theme);
         EditorFontSize = settings.EditorFontSize;
         CheckSqlAsYouType = settings.CheckSqlAsYouType;
+        SuggestCompletions = settings.SuggestCompletions;
         KeywordCase = KeywordCases.First(choice => choice.Value == settings.KeywordCase);
     }
 
@@ -51,6 +52,9 @@ public sealed partial class PreferencesViewModel : ObservableObject
     public partial bool CheckSqlAsYouType { get; set; }
 
     [ObservableProperty]
+    public partial bool SuggestCompletions { get; set; }
+
+    [ObservableProperty]
     public partial Choice<KeywordCase> KeywordCase { get; set; }
 
     partial void OnThemeChanged(Choice<AppTheme> value) => _store.Update(settings => settings with { Theme = value.Value });
@@ -58,6 +62,8 @@ public sealed partial class PreferencesViewModel : ObservableObject
     partial void OnEditorFontSizeChanged(int value) => _store.Update(settings => settings with { EditorFontSize = value });
 
     partial void OnCheckSqlAsYouTypeChanged(bool value) => _store.Update(settings => settings with { CheckSqlAsYouType = value });
+
+    partial void OnSuggestCompletionsChanged(bool value) => _store.Update(settings => settings with { SuggestCompletions = value });
 
     partial void OnKeywordCaseChanged(Choice<KeywordCase> value) => _store.Update(settings => settings with { KeywordCase = value.Value });
 }

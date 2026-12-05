@@ -84,6 +84,7 @@ public sealed class SettingsStore
             Theme = Read(root, "theme", defaults.Theme),
             EditorFontSize = Read(root, "editorFontSize", defaults.EditorFontSize),
             CheckSqlAsYouType = Read(root, "checkSqlAsYouType", defaults.CheckSqlAsYouType),
+            SuggestCompletions = Read(root, "suggestCompletions", defaults.SuggestCompletions),
             KeywordCase = Read(root, "keywordCase", defaults.KeywordCase),
         }.Normalized();
     }

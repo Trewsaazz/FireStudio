@@ -971,6 +971,22 @@ public sealed class ShellViewModelTests : IDisposable
     }
 
     [Fact]
+    public void SqlTabs_SuggestCompletions_AsPreferencesSay_IncludingTabsAlreadyOpen()
+    {
+        _connections.Add(new FakeSession("C:/data/a.fdb"));
+        _commands["sql.new"].Execute(null);
+        var first = (SqlEditorViewModel)_shell.ActiveDocument!;
+        Assert.True(first.SuggestCompletions);
+
+        _temp.Settings.Update(settings => settings with { SuggestCompletions = false });
+        _commands["sql.new"].Execute(null);
+        var second = (SqlEditorViewModel)_shell.ActiveDocument!;
+
+        Assert.False(first.SuggestCompletions);
+        Assert.False(second.SuggestCompletions);
+    }
+
+    [Fact]
     public void SqlTabs_UseTheFontSizeFromPreferences_EachZoomingFromIt()
     {
         _connections.Add(new FakeSession("C:/data/a.fdb"));
