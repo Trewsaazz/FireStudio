@@ -172,7 +172,7 @@ New screens get the later polish for free: the theme rule tests make them use th
   - [x] Primary and foreign keys of the whole database in the schema outline (core → bridge → session)
   - [x] Query model and SQL generation: tables with aliases, joins from foreign keys, output columns, aggregates and GROUP BY, criteria, sort, DISTINCT and FIRST
   - [x] Query Builder tab: New Query Builder (Ctrl+Shift+N, File menu, the explorer's database menu), Open in Query Builder on tables and views, live SQL, Run and Open in SQL Editor through a SQL tab
-  - [ ] Canvas: table cards moved by their header, join lines with their kind (inner, left, right, full), joins made by dragging one column onto another, tables dragged in from the explorer or the builder's own list; themed for Merlot and Linen
+  - [x] Canvas: table cards moved by their header, join lines with their kind (inner, left, right, full), joins made by dragging one column onto another, tables dragged in from the explorer or the builder's own list; themed for Merlot and Linen
   - [ ] Builder tabs restored after a restart, like SQL tabs
 - [ ] Script executive — run multi-statement DDL/DML scripts as a unit
 - [ ] Stored procedure & trigger editor with syntax highlighting

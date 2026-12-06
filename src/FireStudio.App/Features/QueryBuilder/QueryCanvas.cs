@@ -46,6 +46,59 @@ public static class QueryCanvas
         return (Anchor(join.Left, fromRight), fromRight, Anchor(join.Right, toRight), toRight);
     }
 
+    // A join line: a curve that leaves each card straight out of its edge, from the left column's
+    // row to the right column's.
+    public static (Point Start, Point Control1, Point Control2, Point End) Curve(QueryJoin join)
+    {
+        var (from, fromRight, to, toRight) = Ends(join);
+        var lead = Math.Max(Lead, Math.Abs(to.X - from.X) / 2);
+        return (from,
+            new Point(from.X + (fromRight ? lead : -lead), from.Y),
+            new Point(to.X + (toRight ? lead : -lead), to.Y),
+            to);
+    }
+
+    // The join whose line passes within `tolerance` of the point, the nearest one; null if none does.
+    public static QueryJoin? JoinAt(IEnumerable<QueryJoin> joins, Point point, double tolerance = 5)
+    {
+        QueryJoin? nearest = null;
+        var best = tolerance;
+        foreach (var join in joins)
+        {
+            var distance = Distance(join, point);
+            if (distance <= best)
+                (nearest, best) = (join, distance);
+        }
+        return nearest;
+    }
+
+    private static double Distance(QueryJoin join, Point point)
+    {
+        const int Segments = 32;
+        var (p0, c1, c2, p1) = Curve(join);
+        var best = double.MaxValue;
+        var previous = p0;
+        for (var i = 1; i <= Segments; i++)
+        {
+            var t = (double)i / Segments;
+            var u = 1 - t;
+            var next = new Point(
+                u * u * u * p0.X + 3 * u * u * t * c1.X + 3 * u * t * t * c2.X + t * t * t * p1.X,
+                u * u * u * p0.Y + 3 * u * u * t * c1.Y + 3 * u * t * t * c2.Y + t * t * t * p1.Y);
+            best = Math.Min(best, SegmentDistance(point, previous, next));
+            previous = next;
+        }
+        return best;
+    }
+
+    private static double SegmentDistance(Point p, Point a, Point b)
+    {
+        var ab = b - a;
+        var length = ab.LengthSquared;
+        var t = length == 0 ? 0 : Math.Clamp(Vector.Multiply(p - a, ab) / length, 0, 1);
+        return (p - (a + t * ab)).Length;
+    }
+
     // The canvas size that holds every card with a margin, at least the viewport's.
     public static Size Extent(IEnumerable<QueryTable> tables, Size viewport)
     {

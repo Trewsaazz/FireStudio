@@ -14,6 +14,9 @@ namespace FireStudio.App.Features.QueryBuilder;
 // A table or view the builder's list offers.
 public sealed record QueryTableChoice(string Name, bool IsView, bool IsSystem);
 
+// An entry of the output grid's Aggregate and Sort lists.
+public sealed record QueryChoice<T>(T Value, string Label);
+
 // What the builder asks the shell for: a new SQL tab on its database with the query, run at once or not.
 public sealed record QuerySqlRequest(string Sql, SqlEditorTarget Target, bool Run);
 
@@ -51,6 +54,41 @@ public sealed partial class QueryBuilderViewModel : DocumentViewModel, IDisposab
     }
 
     public static string ContentIdFor(int number) => $"query:{number}";
+
+    public static IReadOnlyList<QueryChoice<QueryAggregate>> AggregateChoices { get; } =
+    [
+        new(QueryAggregate.None, Strings.QueryBuilder_AggregateNone),
+        new(QueryAggregate.Count, "COUNT"),
+        new(QueryAggregate.Sum, "SUM"),
+        new(QueryAggregate.Avg, "AVG"),
+        new(QueryAggregate.Min, "MIN"),
+        new(QueryAggregate.Max, "MAX"),
+    ];
+
+    public static IReadOnlyList<QueryChoice<QuerySort>> SortChoices { get; } =
+    [
+        new(QuerySort.None, Strings.QueryBuilder_SortNone),
+        new(QuerySort.Ascending, Strings.QueryBuilder_SortAscending),
+        new(QuerySort.Descending, Strings.QueryBuilder_SortDescending),
+    ];
+
+    // How the join menu (with its access key) or the line's tooltip (without) describes each kind
+    // for this join's tables.
+    public static string Describe(QueryJoin join, QueryJoinKind kind, bool accessKey = true)
+    {
+        var format = kind switch
+        {
+            QueryJoinKind.Left => Strings.QueryBuilder_JoinLeft,
+            QueryJoinKind.Right => Strings.QueryBuilder_JoinRight,
+            QueryJoinKind.Full => Strings.QueryBuilder_JoinFull,
+            _ => Strings.QueryBuilder_JoinInner,
+        };
+        var table = kind == QueryJoinKind.Right ? join.Right.Table.Name : join.Left.Table.Name;
+        if (!accessKey)
+            return string.Format(CultureInfo.CurrentCulture, format.Replace("_", "", StringComparison.Ordinal), table);
+        // A menu shows a doubled underscore as one.
+        return string.Format(CultureInfo.CurrentCulture, format, table.Replace("_", "__", StringComparison.Ordinal));
+    }
 
     public int Number { get; }
 
