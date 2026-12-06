@@ -119,6 +119,14 @@ void check_sample_database(Connection& c)
         REQUIRE(total != outline.routines.end());
         CHECK(total->inputs.size() == 1);
         CHECK(total->outputs.size() == 1);
+
+        CHECK(customers->primary_key == std::vector<std::string>{"ID"});
+        auto key = std::find_if(outline.foreign_keys.begin(), outline.foreign_keys.end(),
+            [](const OutlineForeignKey& k) { return k.table == "ORDERS"; });
+        REQUIRE(key != outline.foreign_keys.end());
+        CHECK(key->referenced_table == "CUSTOMERS");
+        CHECK(key->columns == std::vector<std::string>{"CUSTOMER_ID"});
+        CHECK(key->referenced_columns == std::vector<std::string>{"ID"});
     }
 
     SUBCASE("other objects read back as created")

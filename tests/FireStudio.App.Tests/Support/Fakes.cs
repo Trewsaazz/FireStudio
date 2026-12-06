@@ -197,7 +197,7 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
     }
 
     // What GetSchemaOutlineAsync returns; empty lists by default.
-    public SchemaOutline Outline { get; set; } = new() { Relations = [], Routines = [], Packages = [] };
+    public SchemaOutline Outline { get; set; } = new() { Relations = [], Routines = [], Packages = [], ForeignKeys = [] };
 
     // When set, GetSchemaOutlineAsync fails with this.
     public Exception? OutlineFailure { get; set; }

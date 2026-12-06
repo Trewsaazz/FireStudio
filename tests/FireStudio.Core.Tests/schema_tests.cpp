@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <initializer_list>
+#include <iterator>
 #include <memory>
 
 using namespace firestudio::core;
@@ -443,4 +444,36 @@ TEST_CASE("get_schema_outline lists packages and their public routines only")
     CHECK(add_one->return_type == "INTEGER");
     CHECK_FALSE(routine(outline, "TOOLS", "HIDDEN"));
     CHECK_FALSE(routine(outline, "", "LOG_IT"));
+}
+
+TEST_CASE("get_schema_outline reads primary keys and every foreign key")
+{
+    Database db({
+        "create table regions (country char(2) not null, code varchar(5) not null, "
+        "constraint pk_regions primary key (country, code))",
+        "create table people (id integer not null primary key, boss_id integer references people (id), "
+        "country char(2), region varchar(5), "
+        "constraint fk_people_region foreign key (country, region) references regions (country, code))",
+        "create table notes (body varchar(10))",
+    });
+
+    const auto outline = get_schema_outline(*db.connection);
+
+    CHECK(relation(outline, "REGIONS").primary_key == std::vector<std::string>{"COUNTRY", "CODE"});
+    CHECK(relation(outline, "PEOPLE").primary_key == std::vector<std::string>{"ID"});
+    CHECK(relation(outline, "NOTES").primary_key.empty());
+
+    std::vector<OutlineForeignKey> people;
+    std::copy_if(outline.foreign_keys.begin(), outline.foreign_keys.end(), std::back_inserter(people),
+        [](const OutlineForeignKey& k) { return k.table == "PEOPLE"; });
+    REQUIRE(people.size() == 2);
+
+    // Ordered by name: FK_PEOPLE_REGION, then the self-reference Firebird named INTEG_n.
+    CHECK(people[0].name == "FK_PEOPLE_REGION");
+    CHECK(people[0].referenced_table == "REGIONS");
+    CHECK(people[0].columns == std::vector<std::string>{"COUNTRY", "REGION"});
+    CHECK(people[0].referenced_columns == std::vector<std::string>{"COUNTRY", "CODE"});
+    CHECK(people[1].referenced_table == "PEOPLE");
+    CHECK(people[1].columns == std::vector<std::string>{"BOSS_ID"});
+    CHECK(people[1].referenced_columns == std::vector<std::string>{"ID"});
 }

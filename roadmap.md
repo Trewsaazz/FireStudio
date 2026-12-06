@@ -168,7 +168,12 @@ New screens get the later polish for free: the theme rule tests make them use th
   - [x] Completion logic: what fits at the caret — tables, views and selectable procedures after FROM / JOIN / UPDATE / INTO; columns after `alias.` or `table.`; package routines after `package.`; procedures after EXECUTE PROCEDURE; otherwise the columns of the statement's tables, then functions and keywords; mixed-case names quoted
   - [x] Completion popup in the SQL editor: Ctrl+Space, or by itself after `.` and while typing a name; object icons, the column type or routine signature; themed for Merlot and Linen
   - [x] Preferences: "Suggest completions as you type"
-- [ ] Visual query builder (drag tables in, build joins visually)
+- [ ] Visual query builder (drag tables in, build joins visually) (`feature/query-builder`)
+  - [x] Primary and foreign keys of the whole database in the schema outline (core → bridge → session)
+  - [ ] Query model and SQL generation: tables with aliases, joins from foreign keys, output columns, aggregates and GROUP BY, criteria, sort, DISTINCT and FIRST
+  - [ ] Query Builder tab: New Query Builder (Ctrl+Shift+N, File menu, the explorer's database menu), Open in Query Builder on tables and views, live SQL, Run and Open in SQL Editor through a SQL tab
+  - [ ] Canvas: table cards moved by their header, join lines with their kind (inner, left, right, full), joins made by dragging one column onto another, tables dragged in from the explorer or the builder's own list; themed for Merlot and Linen
+  - [ ] Builder tabs restored after a restart, like SQL tabs
 - [ ] Script executive — run multi-statement DDL/DML scripts as a unit
 - [ ] Stored procedure & trigger editor with syntax highlighting
 - [ ] Stored procedure/trigger debugger — breakpoints, step-through, variable inspection
