@@ -245,7 +245,7 @@ public static class SqlCompletion
 
     // How a stored name is typed: as it is when it is a plain upper-case name that is not a
     // keyword, in quotes otherwise.
-    private static string NameText(string stored)
+    public static string NameText(string stored)
     {
         var typed = Ddl.TypedName(stored);
         return typed == stored && SqlLexer.IsReservedLooking(stored) ? Ddl.Quote(stored) : typed;
