@@ -38,7 +38,7 @@ public sealed class ShellViewModelTests : IDisposable
     // shell gets its own command registry, as a new process would.
     private ShellViewModel NewShell(CommandRegistry? commands = null) =>
         new(commands ?? _commands, _coordinator, _connections, _temp.CreateRecent(_connections), _explorer, _output, _dependencies, _dialogs,
-            _temp.History, _temp.Session, _temp.Settings, _loggerFactory.CreateLogger<ShellViewModel>());
+            _temp.History, _temp.Session, _temp.Builders, _temp.Settings, _loggerFactory.CreateLogger<ShellViewModel>());
 
     public ShellViewModelTests()
     {
@@ -667,6 +667,53 @@ public sealed class ShellViewModelTests : IDisposable
         _connections.Disconnect(connection);
         Assert.Contains(builder, _shell.Documents);
         Assert.False(builder.IsConnected);
+    }
+
+    [Fact]
+    public async Task Builders_ComeBackAfterARestart_WithTheirQuery_AndAttachWhenTheirDatabaseConnects()
+    {
+        var connection = _connections.Add(ShopSession());
+        _commands["query.newBuilder"].Execute(null);
+        var builder = (QueryBuilderViewModel)_shell.ActiveDocument!;
+        var customers = await builder.AddTableAsync("CUSTOMERS", 40, 60);
+        await builder.AddTableAsync("ORDERS", 400, 80);
+        builder.Model.SetKind(builder.Model.Joins[0], QueryJoinKind.Left);
+        customers!.Column("NAME")!.IsSelected = true;
+        builder.Model.Columns[0].Criteria = "like 'A%'";
+        var sql = builder.Sql;
+        _shell.SaveSession();
+        _connections.Disconnect(connection);
+
+        var restarted = NewShell(new CommandRegistry());
+        var restored = Assert.Single(restarted.Documents.OfType<QueryBuilderViewModel>());
+
+        Assert.Same(restored, restarted.ActiveDocument);
+        Assert.Equal("Query 1 (shop.fdb)", restored.Title);
+        Assert.Equal(sql, restored.Sql);
+        Assert.Equal((40d, 60d), (restored.Model.Tables[0].X, restored.Model.Tables[0].Y));
+        Assert.False(restored.IsConnected);
+
+        var again = _connections.Add(ShopSession());
+        Assert.Same(again, restored.Connection);
+        restarted.Commands["query.newBuilder"].Execute(null);
+        Assert.Equal(2, ((QueryBuilderViewModel)restarted.ActiveDocument!).Number);
+    }
+
+    [Fact]
+    public void ChangingABuilder_ChangesTheSession_AndAClosedOneIsNotRestored()
+    {
+        _connections.Add(ShopSession());
+        _commands["query.newBuilder"].Execute(null);
+        var builder = (QueryBuilderViewModel)_shell.ActiveDocument!;
+        var changes = 0;
+        _shell.SessionChanged += (_, _) => changes++;
+
+        builder.Model.Distinct = true;
+        Assert.Equal(1, changes);
+
+        builder.CloseCommand.Execute(null);
+        _shell.SaveSession();
+        Assert.Empty(_temp.Builders.Load());
     }
 
     [Fact]

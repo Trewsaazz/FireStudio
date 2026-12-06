@@ -8,6 +8,7 @@ using FireStudio.App.Features.Explorer;
 using FireStudio.App.Features.History;
 using FireStudio.App.Features.Output;
 using FireStudio.App.Features.Preferences;
+using FireStudio.App.Features.QueryBuilder;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Shell;
 using FireStudio.App.Theming;
@@ -121,6 +122,8 @@ public partial class App : Application
         services.AddSingleton<RecentConnections>();
         services.AddSingleton(provider =>
             new SqlSessionStore(SqlSessionStore.DefaultPath, provider.GetRequiredService<ILogger<SqlSessionStore>>()));
+        services.AddSingleton(provider =>
+            new QueryBuilderSessionStore(QueryBuilderSessionStore.DefaultPath, provider.GetRequiredService<ILogger<QueryBuilderSessionStore>>()));
         services.AddSingleton(provider => new SettingsStore(SettingsStore.DefaultPath, provider.GetRequiredService<ILogger<SettingsStore>>()));
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<ConnectionCoordinator>();

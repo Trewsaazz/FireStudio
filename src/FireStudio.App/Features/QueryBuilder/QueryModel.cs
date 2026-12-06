@@ -1,12 +1,14 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Text.Json.Serialization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.Bridge;
 
 namespace FireStudio.App.Features.QueryBuilder;
 
+[JsonConverter(typeof(JsonStringEnumConverter<QueryJoinKind>))]
 public enum QueryJoinKind
 {
     Inner,
@@ -15,6 +17,7 @@ public enum QueryJoinKind
     Full,
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter<QueryAggregate>))]
 public enum QueryAggregate
 {
     None,
@@ -25,6 +28,7 @@ public enum QueryAggregate
     Max,
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter<QuerySort>))]
 public enum QuerySort
 {
     None,

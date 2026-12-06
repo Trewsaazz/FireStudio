@@ -549,6 +549,10 @@ public sealed class TempSavedConnections : IDisposable
     // The SQL tabs kept across restarts (session.json).
     public SqlSessionStore Session => new(Path.Combine(_directory, "session.json"), NullLogger<SqlSessionStore>.Instance);
 
+    // The query builder tabs kept across restarts (query-builders.json).
+    public FireStudio.App.Features.QueryBuilder.QueryBuilderSessionStore Builders =>
+        new(Path.Combine(_directory, "query-builders.json"), NullLogger<FireStudio.App.Features.QueryBuilder.QueryBuilderSessionStore>.Instance);
+
     public void Dispose()
     {
         if (Directory.Exists(_directory))

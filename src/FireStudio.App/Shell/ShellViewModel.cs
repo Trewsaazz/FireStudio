@@ -32,6 +32,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private readonly IDialogService _dialogs;
     private readonly ConnectionManager _connections;
     private readonly SqlSessionStore _session;
+    private readonly QueryBuilderSessionStore _builderSession;
     private readonly SettingsStore _settings;
     private readonly QueryHistoryViewModel _history;
     private readonly ILogger<ShellViewModel> _logger;
@@ -50,11 +51,13 @@ public sealed partial class ShellViewModel : ObservableObject
         IDialogService dialogs,
         QueryHistoryViewModel history,
         SqlSessionStore session,
+        QueryBuilderSessionStore builderSession,
         SettingsStore settings,
         ILogger<ShellViewModel> logger)
     {
         Commands = commands;
         _session = session;
+        _builderSession = builderSession;
         _settings = settings;
         settings.Changed += (_, _) =>
         {
@@ -256,13 +259,15 @@ public sealed partial class ShellViewModel : ObservableObject
 
     // ---- Session ----
 
-    // Raised when the SQL tabs change in a way session.json keeps: the window saves it shortly after.
+    // Raised when the SQL or query builder tabs change in a way the session keeps: the window saves it
+    // shortly after.
     public event EventHandler? SessionChanged;
 
     private void OnSessionChanged() => SessionChanged?.Invoke(this, EventArgs.Empty);
 
-    // Writes the open SQL tabs to session.json, so they come back on the next start. A failure is
-    // logged: it must never stop the user from working or quitting.
+    // Writes the open SQL tabs to session.json and the query builders to query-builders.json, so they
+    // come back on the next start. A failure is logged: it must never stop the user from working or
+    // quitting.
     public void SaveSession()
     {
         try
@@ -273,24 +278,23 @@ public sealed partial class ShellViewModel : ObservableObject
         {
             _logger.LogWarning(ex, "Couldn't save the SQL tabs to {File}", _session.FilePath);
         }
-    }
-
-    // Reopens the SQL tabs of the last session, disconnected: each attaches when its database connects.
-    private void RestoreSession()
-    {
-        IReadOnlyList<SqlTabState> states;
         try
         {
-            states = _session.Load();
+            _builderSession.Save(Documents.OfType<QueryBuilderViewModel>().Select(builder => builder.SaveState(builder == ActiveDocument)).ToList());
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _logger.LogWarning(ex, "Couldn't read the SQL tabs from {File}", _session.FilePath);
-            return;
+            _logger.LogWarning(ex, "Couldn't save the query builders to {File}", _builderSession.FilePath);
         }
+    }
 
-        SqlEditorViewModel? active = null;
-        foreach (var state in states)
+    // Reopens the SQL tabs and query builders of the last session, disconnected: each attaches when
+    // its database connects.
+    private void RestoreSession()
+    {
+        DocumentViewModel? active = null;
+
+        foreach (var state in Load(_session, "SQL tabs"))
         {
             if (state.Number <= 0 || Documents.OfType<SqlEditorViewModel>().Any(editor => editor.Number == state.Number))
                 continue;
@@ -300,8 +304,34 @@ public sealed partial class ShellViewModel : ObservableObject
             if (state.IsActive)
                 active = editor;
         }
+
+        foreach (var state in Load(_builderSession, "query builders"))
+        {
+            if (state.Number <= 0 || state.Target is null
+                || Documents.OfType<QueryBuilderViewModel>().Any(builder => builder.Number == state.Number))
+                continue;
+            var builder = QueryBuilderViewModel.Restore(_connections, state);
+            OpenDocument(builder);
+            _lastQueryBuilderNumber = Math.Max(_lastQueryBuilderNumber, state.Number);
+            if (state.IsActive)
+                active = builder;
+        }
+
         if (active is not null)
             ActiveDocument = active;
+    }
+
+    private IReadOnlyList<T> Load<T>(JsonListFile<T> file, string what)
+    {
+        try
+        {
+            return file.Load();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(ex, "Couldn't read the {What} from {File}", what, file.FilePath);
+            return [];
+        }
     }
 
     // Gives a SQL tab its database picker and keeps the session up to date with it.
