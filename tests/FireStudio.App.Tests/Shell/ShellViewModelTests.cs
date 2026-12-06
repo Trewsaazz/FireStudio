@@ -6,6 +6,8 @@ using FireStudio.App.Features.Explorer;
 using FireStudio.App.Features.History;
 using FireStudio.App.Features.ObjectEditor;
 using FireStudio.App.Features.Output;
+using FireStudio.App.Features.Preferences;
+using FireStudio.App.Features.QueryBuilder;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Features.TableData;
 using FireStudio.App.Features.Welcome;
@@ -579,6 +581,92 @@ public sealed class ShellViewModelTests : IDisposable
         var editors = _shell.Documents.OfType<SqlEditorViewModel>().ToList();
         Assert.Equal(["SQL 1 (b.fdb)", "SQL 2 (a.fdb)"], editors.Select(e => e.Title));
         Assert.Same(editors[1], _shell.ActiveDocument);
+    }
+
+    // ---- Query builder ----
+
+    private static FakeSession ShopSession(FakeSession? editorSession = null) => new("C:/data/shop.fdb")
+    {
+        Another = editorSession,
+        Outline = new SchemaOutline
+        {
+            Relations = [Features.QueryBuilder.QueryModelTests.Customers, Features.QueryBuilder.QueryModelTests.Orders],
+            Routines = [],
+            Packages = [],
+            ForeignKeys = Features.QueryBuilder.QueryModelTests.Keys,
+        },
+    };
+
+    [Fact]
+    public void NewQueryBuilder_OpensNumberedTabs_WithCtrlShiftN_AndIsOnTheFileMenu()
+    {
+        var command = _commands["query.newBuilder"];
+        Assert.False(command.CanExecute(null));
+        Assert.Equal((System.Windows.Input.Key.N, System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Shift),
+            (command.Gesture!.Key, command.Gesture.Modifiers));
+        _connections.Add(ShopSession());
+
+        command.Execute(null);
+        _explorer.NewQueryBuilderCommand.Execute(null);
+
+        var builders = _shell.Documents.OfType<QueryBuilderViewModel>().ToList();
+        Assert.Equal(["Query 1 (shop.fdb)", "Query 2 (shop.fdb)"], builders.Select(b => b.Title));
+        Assert.Same(builders[1], _shell.ActiveDocument);
+        Assert.Equal("shop.fdb", _shell.ActiveConnectionName);
+    }
+
+    [Fact]
+    public async Task OpenInQueryBuilder_PutsTheTableOnANewBuilder()
+    {
+        var node = ConnectWithTable(ShopSession(), "ORDERS");
+
+        _explorer.OpenInQueryBuilderCommand.Execute(node);
+        var builder = (QueryBuilderViewModel)_shell.ActiveDocument!;
+        await builder.LoadTablesAsync();
+
+        Assert.Equal("ORDERS", Assert.Single(builder.Model.Tables).Name);
+    }
+
+    [Fact]
+    public async Task BuilderRun_OpensTheQueryInASqlTab_AndRunsIt_WithCtrlEnter()
+    {
+        var editorSession = new FakeSession();
+        _connections.Add(ShopSession(editorSession));
+        _commands["query.newBuilder"].Execute(null);
+        var builder = (QueryBuilderViewModel)_shell.ActiveDocument!;
+        var run = _commands["sql.run"];
+        Assert.False(run.CanExecute(null));
+
+        await builder.AddTableAsync("CUSTOMERS");
+        Assert.True(run.CanExecute(null));
+        run.Execute(null);
+        await Task.Yield();
+
+        var editor = Assert.IsType<SqlEditorViewModel>(_shell.ActiveDocument);
+        Assert.Equal(builder.Sql, editor.Text);
+        Assert.Equal("SQL 1* (shop.fdb)", editor.Title);
+        Assert.Equal([builder.Sql], editorSession.ExecutedSql);
+
+        builder.OpenInSqlEditorCommand.Execute(null);
+        var second = Assert.IsType<SqlEditorViewModel>(_shell.ActiveDocument);
+        Assert.Equal(builder.Sql, second.Text);
+        Assert.Single(editorSession.ExecutedSql);
+    }
+
+    [Fact]
+    public async Task Builders_StayOpenWhenTheirDatabaseDisconnects_AndFollowTheKeywordCase()
+    {
+        var connection = _connections.Add(ShopSession());
+        _commands["query.newBuilder"].Execute(null);
+        var builder = (QueryBuilderViewModel)_shell.ActiveDocument!;
+        await builder.AddTableAsync("CUSTOMERS");
+
+        _temp.Settings.Update(settings => settings with { KeywordCase = KeywordCase.Lower });
+        Assert.StartsWith("select", builder.Sql);
+
+        _connections.Disconnect(connection);
+        Assert.Contains(builder, _shell.Documents);
+        Assert.False(builder.IsConnected);
     }
 
     [Fact]

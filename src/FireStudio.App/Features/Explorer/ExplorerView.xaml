@@ -22,6 +22,13 @@
                     <theming:Icon Glyph="{DynamicResource Icon.FileCode}" />
                 </MenuItem.Icon>
             </MenuItem>
+            <MenuItem Header="{x:Static res:Strings.Command_NewQueryBuilder}" InputGestureText="{x:Static res:Strings.QueryBuilder_NewGesture}"
+                      Command="{Binding PlacementTarget.Tag.NewQueryBuilderCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding}">
+                <MenuItem.Icon>
+                    <theming:Icon Glyph="{DynamicResource Icon.Workflow}" />
+                </MenuItem.Icon>
+            </MenuItem>
             <Separator />
             <MenuItem Header="{x:Static res:Strings.Command_Connect}"
                       Command="{Binding PlacementTarget.Tag.ConnectCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
@@ -73,6 +80,14 @@
                       Visibility="{Binding HasData, Converter={StaticResource BoolToVisibility}}">
                 <MenuItem.Icon>
                     <theming:Icon Glyph="{DynamicResource Icon.Table}" />
+                </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="{x:Static res:Strings.Command_OpenInQueryBuilder}"
+                      Command="{Binding PlacementTarget.Tag.OpenInQueryBuilderCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding}"
+                      Visibility="{Binding HasData, Converter={StaticResource BoolToVisibility}}">
+                <MenuItem.Icon>
+                    <theming:Icon Glyph="{DynamicResource Icon.Workflow}" />
                 </MenuItem.Icon>
             </MenuItem>
             <MenuItem Header="{x:Static res:Strings.Command_EditObject}"
