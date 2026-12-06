@@ -163,6 +163,7 @@ SchemaOutline^ ToManaged(const firestudio::core::SchemaOutline& outline)
         managed->IsView = relation.is_view;
         managed->IsSystem = relation.is_system;
         managed->Columns = items(relation.columns);
+        managed->PrimaryKey = ToManagedList(relation.primary_key);
         relations->Add(managed);
     }
 
@@ -190,10 +191,23 @@ SchemaOutline^ ToManaged(const firestudio::core::SchemaOutline& outline)
         packages->Add(managed);
     }
 
+    auto foreign_keys = gcnew List<OutlineForeignKey^>(static_cast<int>(outline.foreign_keys.size()));
+    for (const auto& key : outline.foreign_keys)
+    {
+        auto managed = gcnew OutlineForeignKey();
+        managed->Name = Interop::ToManaged(key.name);
+        managed->Table = Interop::ToManaged(key.table);
+        managed->Columns = ToManagedList(key.columns);
+        managed->ReferencedTable = Interop::ToManaged(key.referenced_table);
+        managed->ReferencedColumns = ToManagedList(key.referenced_columns);
+        foreign_keys->Add(managed);
+    }
+
     auto result = gcnew SchemaOutline();
     result->Relations = relations->AsReadOnly();
     result->Routines = routines->AsReadOnly();
     result->Packages = packages->AsReadOnly();
+    result->ForeignKeys = foreign_keys->AsReadOnly();
     return result;
 }
 

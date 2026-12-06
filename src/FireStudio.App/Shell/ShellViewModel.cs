@@ -12,6 +12,7 @@ using FireStudio.App.Features.History;
 using FireStudio.App.Features.ObjectEditor;
 using FireStudio.App.Features.Output;
 using FireStudio.App.Features.Preferences;
+using FireStudio.App.Features.QueryBuilder;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Features.TableData;
 using FireStudio.App.Features.Welcome;
@@ -31,11 +32,13 @@ public sealed partial class ShellViewModel : ObservableObject
     private readonly IDialogService _dialogs;
     private readonly ConnectionManager _connections;
     private readonly SqlSessionStore _session;
+    private readonly QueryBuilderSessionStore _builderSession;
     private readonly SettingsStore _settings;
     private readonly QueryHistoryViewModel _history;
     private readonly ILogger<ShellViewModel> _logger;
     private int _lastSqlEditorNumber;
-    private SqlEditorViewModel? _watchedEditor;
+    private int _lastQueryBuilderNumber;
+    private IRelayCommand? _watchedRun;
 
     public ShellViewModel(
         CommandRegistry commands,
@@ -48,16 +51,20 @@ public sealed partial class ShellViewModel : ObservableObject
         IDialogService dialogs,
         QueryHistoryViewModel history,
         SqlSessionStore session,
+        QueryBuilderSessionStore builderSession,
         SettingsStore settings,
         ILogger<ShellViewModel> logger)
     {
         Commands = commands;
         _session = session;
+        _builderSession = builderSession;
         _settings = settings;
         settings.Changed += (_, _) =>
         {
             foreach (var editor in Documents.OfType<SqlEditorViewModel>())
                 ApplySettings(editor);
+            foreach (var builder in Documents.OfType<QueryBuilderViewModel>())
+                builder.KeywordCase = settings.Current.KeywordCase;
         };
         _history = history;
         _logger = logger;
@@ -72,8 +79,8 @@ public sealed partial class ShellViewModel : ObservableObject
         SaveCommand = new RelayCommand(() => ActiveSqlEditor?.Save(), () => ActiveSqlEditor is not null);
         SaveAsCommand = new RelayCommand(() => ActiveSqlEditor?.SaveAs(), () => ActiveSqlEditor is not null);
         RunCommand = new RelayCommand(
-            () => ActiveSqlEditor?.RunCommand.Execute(null),
-            () => ActiveSqlEditor?.RunCommand.CanExecute(null) == true);
+            () => ActiveRunCommand?.Execute(null),
+            () => ActiveRunCommand?.CanExecute(null) == true);
         FormatCommand = new RelayCommand(() => ActiveSqlEditor?.FormatCommand.Execute(null), () => ActiveSqlEditor is not null);
 
         explorer.OpenDataRequested += (_, node) => OpenTableData(node);
@@ -83,6 +90,12 @@ public sealed partial class ShellViewModel : ObservableObject
         explorer.ShowDependenciesRequested += (_, node) => ShowDependencies(dependencies, node);
         explorer.ShowPropertiesRequested += (_, database) => OpenProperties(database);
         explorer.NewSqlEditorRequested += (_, database) => NewSqlEditor(database);
+        explorer.NewQueryBuilderRequested += (_, database) => NewQueryBuilder(database);
+        explorer.OpenInQueryBuilderRequested += (_, node) =>
+        {
+            if (NewQueryBuilder(node.Database) is { } builder)
+                _ = builder.AddTableAsync(node.Name);
+        };
         explorer.PropertyChanged += (_, e) =>
         {
             // The panel follows the object selected in the explorer.
@@ -128,6 +141,14 @@ public sealed partial class ShellViewModel : ObservableObject
 
     private SqlEditorViewModel? ActiveSqlEditor => ActiveDocument as SqlEditorViewModel;
 
+    // What Run (Ctrl+Enter) does in the active tab: run the SQL tab's statement, or the builder's query.
+    private IRelayCommand? ActiveRunCommand => ActiveDocument switch
+    {
+        SqlEditorViewModel editor => editor.RunCommand,
+        QueryBuilderViewModel builder => builder.RunCommand,
+        _ => null,
+    };
+
     // File > Open SQL File (Ctrl+O): opens a .sql file in a SQL editor on the selected database.
     public RelayCommand OpenSqlFileCommand { get; }
 
@@ -153,6 +174,8 @@ public sealed partial class ShellViewModel : ObservableObject
                 return connected.FirstOrDefault(database => database.Active == table.Connection)?.Name;
             if (ActiveDocument is SqlEditorViewModel { Connection: { } editorConnection })
                 return connected.FirstOrDefault(database => database.Active == editorConnection)?.Name;
+            if (ActiveDocument is QueryBuilderViewModel { Connection: { } builderConnection })
+                return connected.FirstOrDefault(database => database.Active == builderConnection)?.Name;
 
             return connected.Count == 1 ? connected[0].Name : null;
         }
@@ -164,12 +187,12 @@ public sealed partial class ShellViewModel : ObservableObject
         _history.CurrentTarget = (value as SqlEditorViewModel)?.Target;
         OnPropertyChanged(nameof(ActiveConnectionName));
 
-        // Run follows the active editor's (connected, not already running).
-        if (_watchedEditor is not null)
-            _watchedEditor.RunCommand.CanExecuteChanged -= OnEditorRunChanged;
-        _watchedEditor = value as SqlEditorViewModel;
-        if (_watchedEditor is not null)
-            _watchedEditor.RunCommand.CanExecuteChanged += OnEditorRunChanged;
+        // Run follows the active tab's (connected, not already running).
+        if (_watchedRun is not null)
+            _watchedRun.CanExecuteChanged -= OnEditorRunChanged;
+        _watchedRun = ActiveRunCommand;
+        if (_watchedRun is not null)
+            _watchedRun.CanExecuteChanged += OnEditorRunChanged;
 
         SaveCommand.NotifyCanExecuteChanged();
         SaveAsCommand.NotifyCanExecuteChanged();
@@ -226,6 +249,8 @@ public sealed partial class ShellViewModel : ObservableObject
             document.CloseRequested += OnDocumentCloseRequested;
             if (document is SqlEditorViewModel editor)
                 Follow(editor);
+            if (document is QueryBuilderViewModel builder)
+                Follow(builder);
             Documents.Add(document);
         }
 
@@ -234,13 +259,15 @@ public sealed partial class ShellViewModel : ObservableObject
 
     // ---- Session ----
 
-    // Raised when the SQL tabs change in a way session.json keeps: the window saves it shortly after.
+    // Raised when the SQL or query builder tabs change in a way the session keeps: the window saves it
+    // shortly after.
     public event EventHandler? SessionChanged;
 
     private void OnSessionChanged() => SessionChanged?.Invoke(this, EventArgs.Empty);
 
-    // Writes the open SQL tabs to session.json, so they come back on the next start. A failure is
-    // logged: it must never stop the user from working or quitting.
+    // Writes the open SQL tabs to session.json and the query builders to query-builders.json, so they
+    // come back on the next start. A failure is logged: it must never stop the user from working or
+    // quitting.
     public void SaveSession()
     {
         try
@@ -251,24 +278,23 @@ public sealed partial class ShellViewModel : ObservableObject
         {
             _logger.LogWarning(ex, "Couldn't save the SQL tabs to {File}", _session.FilePath);
         }
-    }
-
-    // Reopens the SQL tabs of the last session, disconnected: each attaches when its database connects.
-    private void RestoreSession()
-    {
-        IReadOnlyList<SqlTabState> states;
         try
         {
-            states = _session.Load();
+            _builderSession.Save(Documents.OfType<QueryBuilderViewModel>().Select(builder => builder.SaveState(builder == ActiveDocument)).ToList());
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _logger.LogWarning(ex, "Couldn't read the SQL tabs from {File}", _session.FilePath);
-            return;
+            _logger.LogWarning(ex, "Couldn't save the query builders to {File}", _builderSession.FilePath);
         }
+    }
 
-        SqlEditorViewModel? active = null;
-        foreach (var state in states)
+    // Reopens the SQL tabs and query builders of the last session, disconnected: each attaches when
+    // its database connects.
+    private void RestoreSession()
+    {
+        DocumentViewModel? active = null;
+
+        foreach (var state in Load(_session, "SQL tabs"))
         {
             if (state.Number <= 0 || Documents.OfType<SqlEditorViewModel>().Any(editor => editor.Number == state.Number))
                 continue;
@@ -278,8 +304,34 @@ public sealed partial class ShellViewModel : ObservableObject
             if (state.IsActive)
                 active = editor;
         }
+
+        foreach (var state in Load(_builderSession, "query builders"))
+        {
+            if (state.Number <= 0 || state.Target is null
+                || Documents.OfType<QueryBuilderViewModel>().Any(builder => builder.Number == state.Number))
+                continue;
+            var builder = QueryBuilderViewModel.Restore(_connections, state);
+            OpenDocument(builder);
+            _lastQueryBuilderNumber = Math.Max(_lastQueryBuilderNumber, state.Number);
+            if (state.IsActive)
+                active = builder;
+        }
+
         if (active is not null)
             ActiveDocument = active;
+    }
+
+    private IReadOnlyList<T> Load<T>(JsonListFile<T> file, string what)
+    {
+        try
+        {
+            return file.Load();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(ex, "Couldn't read the {What} from {File}", what, file.FilePath);
+            return [];
+        }
     }
 
     // Gives a SQL tab its database picker and keeps the session up to date with it.
@@ -324,6 +376,33 @@ public sealed partial class ShellViewModel : ObservableObject
         };
     }
 
+    private void Follow(QueryBuilderViewModel builder)
+    {
+        builder.KeywordCase = _settings.Current.KeywordCase;
+        builder.SqlRequested += (_, request) => OpenSql(request);
+        builder.StateChanged += (_, _) => OnSessionChanged();
+    }
+
+    // A new SQL tab with a query builder's SELECT, run at once when asked.
+    private void OpenSql(QuerySqlRequest request)
+    {
+        var editor = new SqlEditorViewModel(_connections, request.Target, ++_lastSqlEditorNumber, _dialogs) { Text = request.Sql };
+        OpenDocument(editor);
+        if (request.Run && editor.RunCommand.CanExecute(null))
+            editor.RunCommand.Execute(null);
+    }
+
+    // A new query builder tab on a connected database: "Query 1", "Query 2", ...
+    private QueryBuilderViewModel? NewQueryBuilder(DatabaseNodeViewModel database)
+    {
+        if (database.Active is not { } connection)
+            return null;
+
+        var builder = new QueryBuilderViewModel(_connections, connection, database.Name, ++_lastQueryBuilderNumber);
+        OpenDocument(builder);
+        return builder;
+    }
+
     // Puts a statement from the history at the active SQL tab's caret, or in a new tab if none is active.
     private void InsertFromHistory(QueryHistoryEntry entry)
     {
@@ -355,6 +434,10 @@ public sealed partial class ShellViewModel : ObservableObject
         Commands.Register("sql.new", Strings.Command_NewSqlEditor,
             explorer.NewSqlEditorCommand,
             new KeyGesture(Key.N, ModifierKeys.Control));
+
+        Commands.Register("query.newBuilder", Strings.Command_NewQueryBuilder,
+            explorer.NewQueryBuilderCommand,
+            new KeyGesture(Key.N, ModifierKeys.Control | ModifierKeys.Shift));
 
         Commands.Register("file.open", Strings.Command_OpenSqlFile,
             OpenSqlFileCommand,

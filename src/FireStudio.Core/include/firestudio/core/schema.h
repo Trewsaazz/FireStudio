@@ -183,6 +183,9 @@ struct OutlineRelation
     bool is_view = false;
     bool is_system = false;
     std::vector<OutlineItem> columns;
+
+    // The PRIMARY KEY's columns in key order; empty for a view or a table without one.
+    std::vector<std::string> primary_key;
 };
 
 enum class RoutineKind
@@ -219,13 +222,25 @@ struct OutlinePackage
     bool is_system = false;
 };
 
-// Every name SQL completion offers, read in a few queries for the whole database. Each list is
-// ordered by name (routines by package, then name); system objects are included and flagged.
+// A FOREIGN KEY of `table`: its columns and the referenced table's columns, matching one to one.
+struct OutlineForeignKey
+{
+    std::string name;
+    std::string table;
+    std::vector<std::string> columns;
+    std::string referenced_table;
+    std::vector<std::string> referenced_columns;
+};
+
+// Every name SQL completion offers and the keys the query builder joins on, read in a few queries
+// for the whole database. Each list is ordered by name (routines by package, then name; foreign
+// keys by table, then name); system objects are included and flagged.
 struct SchemaOutline
 {
     std::vector<OutlineRelation> relations;
     std::vector<OutlineRoutine> routines;
     std::vector<OutlinePackage> packages;
+    std::vector<OutlineForeignKey> foreign_keys;
 };
 
 // Reads the outline of the whole database. Throws Error(Database) if the system tables cannot be

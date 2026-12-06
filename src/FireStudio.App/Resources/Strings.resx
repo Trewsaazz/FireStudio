@@ -1421,4 +1421,121 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Command_Preferences" xml:space="preserve">
     <value>_Preferences…</value>
   </data>
+  <data name="Command_NewQueryBuilder" xml:space="preserve">
+    <value>New _Query Builder</value>
+  </data>
+  <data name="Command_OpenInQueryBuilder" xml:space="preserve">
+    <value>Open in _Query Builder</value>
+  </data>
+  <data name="QueryBuilder_NewGesture" xml:space="preserve">
+    <value>Ctrl+Shift+N</value>
+  </data>
+  <data name="QueryBuilder_Name" xml:space="preserve">
+    <value>Query {0}</value>
+  </data>
+  <data name="QueryBuilder_NotConnected" xml:space="preserve">
+    <value>Not connected. Connect to {0} to add tables and run the query.</value>
+  </data>
+  <data name="QueryBuilder_LoadFailed" xml:space="preserve">
+    <value>Couldn&apos;t read the tables: {0}</value>
+  </data>
+  <data name="QueryBuilder_Empty" xml:space="preserve">
+    <value>Drag tables and views here from the list or the explorer, or double-click one in the list.</value>
+  </data>
+  <data name="QueryBuilder_JoinHint" xml:space="preserve">
+    <value>Drag a column onto a column of another table to join them. Right-click a join line to change it.</value>
+  </data>
+  <data name="QueryBuilder_Tables" xml:space="preserve">
+    <value>Tables and views</value>
+  </data>
+  <data name="QueryBuilder_Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="QueryBuilder_Run" xml:space="preserve">
+    <value>Run</value>
+  </data>
+  <data name="QueryBuilder_RunTooltip" xml:space="preserve">
+    <value>Open the query in a new SQL tab and run it (Ctrl+Enter)</value>
+  </data>
+  <data name="QueryBuilder_OpenInSql" xml:space="preserve">
+    <value>Open in SQL Editor</value>
+  </data>
+  <data name="QueryBuilder_OpenInSqlTooltip" xml:space="preserve">
+    <value>Open the query in a new SQL tab to edit it further</value>
+  </data>
+  <data name="QueryBuilder_Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="QueryBuilder_ClearTooltip" xml:space="preserve">
+    <value>Take every table off the canvas</value>
+  </data>
+  <data name="QueryBuilder_ColumnsTab" xml:space="preserve">
+    <value>Columns</value>
+  </data>
+  <data name="QueryBuilder_SqlTab" xml:space="preserve">
+    <value>SQL</value>
+  </data>
+  <data name="QueryBuilder_Column" xml:space="preserve">
+    <value>Column</value>
+  </data>
+  <data name="QueryBuilder_OutputName" xml:space="preserve">
+    <value>Alias</value>
+  </data>
+  <data name="QueryBuilder_Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="QueryBuilder_Aggregate" xml:space="preserve">
+    <value>Aggregate</value>
+  </data>
+  <data name="QueryBuilder_Sort" xml:space="preserve">
+    <value>Sort</value>
+  </data>
+  <data name="QueryBuilder_Criteria" xml:space="preserve">
+    <value>Criteria</value>
+  </data>
+  <data name="QueryBuilder_CriteriaTooltip" xml:space="preserve">
+    <value>A condition such as &gt; 10, like &apos;A%&apos; or is null; a value alone means equals</value>
+  </data>
+  <data name="QueryBuilder_Distinct" xml:space="preserve">
+    <value>_Distinct rows</value>
+  </data>
+  <data name="QueryBuilder_First" xml:space="preserve">
+    <value>First</value>
+  </data>
+  <data name="QueryBuilder_FirstTooltip" xml:space="preserve">
+    <value>Return only this many rows (0 for all)</value>
+  </data>
+  <data name="QueryBuilder_NoColumns" xml:space="preserve">
+    <value>Tick columns on the tables to choose what the query returns; with none ticked it returns every column.</value>
+  </data>
+  <data name="QueryBuilder_SortNone" xml:space="preserve">
+    <value>—</value>
+  </data>
+  <data name="QueryBuilder_SortAscending" xml:space="preserve">
+    <value>Ascending</value>
+  </data>
+  <data name="QueryBuilder_SortDescending" xml:space="preserve">
+    <value>Descending</value>
+  </data>
+  <data name="QueryBuilder_AggregateNone" xml:space="preserve">
+    <value>—</value>
+  </data>
+  <data name="QueryBuilder_JoinInner" xml:space="preserve">
+    <value>_Inner join: matching rows only</value>
+  </data>
+  <data name="QueryBuilder_JoinLeft" xml:space="preserve">
+    <value>_Left join: every row of {0}</value>
+  </data>
+  <data name="QueryBuilder_JoinRight" xml:space="preserve">
+    <value>_Right join: every row of {0}</value>
+  </data>
+  <data name="QueryBuilder_JoinFull" xml:space="preserve">
+    <value>_Full join: every row of both</value>
+  </data>
+  <data name="QueryBuilder_RemoveJoin" xml:space="preserve">
+    <value>Remove _Join</value>
+  </data>
+  <data name="QueryBuilder_RemoveTable" xml:space="preserve">
+    <value>Remove from the query</value>
+  </data>
 </root>

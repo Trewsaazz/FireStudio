@@ -455,7 +455,8 @@ public sealed class EmbeddedDatabaseTests : IDisposable
     {
         using (var connection = DatabaseConnection.Create(Local))
         {
-            connection.Execute("create table cities (id integer not null, name varchar(40))", [], 0, TestContext.Current.CancellationToken);
+            connection.Execute("create table cities (id integer not null primary key, name varchar(40))", [], 0, TestContext.Current.CancellationToken);
+            connection.Execute("create table streets (name varchar(40), city_id integer references cities)", [], 0, TestContext.Current.CancellationToken);
             connection.Execute(
                 "create procedure find_city (id integer) returns (name varchar(40)) as begin suspend; end",
                 [], 0, TestContext.Current.CancellationToken);
@@ -471,6 +472,11 @@ public sealed class EmbeddedDatabaseTests : IDisposable
         Assert.False(cities.IsView);
         Assert.Equal(["ID", "NAME"], cities.Columns.Select(c => c.Name));
         Assert.Equal("VARCHAR(40)", cities.Columns[1].DataType);
+        Assert.Equal(["ID"], cities.PrimaryKey);
+        var key = Assert.Single(outline.ForeignKeys, k => k.Table == "STREETS");
+        Assert.Equal("CITIES", key.ReferencedTable);
+        Assert.Equal(["CITY_ID"], key.Columns);
+        Assert.Equal(["ID"], key.ReferencedColumns);
         var find = outline.Routines.Single(r => r.Name == "FIND_CITY");
         Assert.Equal(OutlineRoutineKind.Procedure, find.Kind);
         Assert.True(find.Selectable);

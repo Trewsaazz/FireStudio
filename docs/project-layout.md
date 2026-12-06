@@ -48,7 +48,7 @@ FireStudio.Core/
 │   ├── connection.h                ConnectionParameters, Connection, Transaction, DatabaseInfo
 │   ├── query.h                     Value, ColumnKind, Column, QueryResult, QueryOptions, Parameters
 │   ├── metadata.h                  ObjectType, DatabaseObject, list_objects, get_primary/foreign_key_columns
-│   ├── schema.h                    describe_* for the object editors, get_schema_outline for completion
+│   ├── schema.h                    describe_* for the object editors, get_schema_outline for completion and the query builder
 │   ├── properties.h                DatabaseProperties, get_database_properties
 │   ├── runtime.h                   initialize()
 │   ├── error.h                     Error, ErrorKind
@@ -103,6 +103,7 @@ FireStudio.App/
 │   ├── Connect/                    Connect dialog (+ shared converters)
 │   ├── DatabaseProperties/         Read-only properties document of an open database (Alt+Enter)
 │   ├── SqlEditor/                  SQL editor tabs: lexer, statement splitter, AvalonEdit control, completion, Run, results
+│   ├── QueryBuilder/               Query builder tabs: QueryModel, QuerySql, the canvas (QueryCanvas, JoinLayer), session store
 │   ├── Dependencies/               Bottom panel: what the selected object uses and what uses it
 │   ├── Explorer/                   Database tree: DatabaseNode, ObjectFolderNode, ObjectNode
 │   ├── ObjectEditor/               Object editors: ObjectEditorViewModel (base), one view model + form per type, Ddl
@@ -115,7 +116,7 @@ FireStudio.App/
     ├── Palettes/Linen.xaml, Merlot.xaml   Brushes by role; ThemeService swaps between them
     ├── Typography.xaml             Font families and the type scale
     ├── Metrics.xaml                Sizes shared by control styles
-    ├── Controls/                   Control templates: Base (windows, focus, text), Buttons, Inputs, Choices, SqlEditor, …
+    ├── Controls/                   Control templates: Base (windows, focus, text), Buttons, Inputs, Choices, SqlEditor, QueryBuilder, …
     ├── Theme.xaml                  Merges the three above (App.xaml adds the palette)
     ├── ThemeService.cs             IThemeService, AppTheme
     └── DockTheme.cs                AvalonDock theme fed by the palette

@@ -57,6 +57,7 @@
                 <Menu x:Name="MainMenu" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
                     <MenuItem Header="{x:Static res:Strings.Menu_File}">
                         <MenuItem Command="{Binding Commands[sql.new]}" />
+                <MenuItem Command="{Binding Commands[query.newBuilder]}" />
                         <MenuItem Command="{Binding Commands[file.open]}" />
                         <MenuItem Command="{Binding Commands[file.save]}" />
                         <MenuItem Command="{Binding Commands[file.saveAs]}" />

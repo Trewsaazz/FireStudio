@@ -10,7 +10,40 @@ public partial class ExplorerView : UserControl
     {
         InitializeComponent();
         Tree.PreviewKeyDown += OnPreviewKeyDown;
+        Tree.PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            _dragStart = e.GetPosition(Tree);
+            _dragItem = (e.OriginalSource as FrameworkElement)?.DataContext;
+        };
+        Tree.PreviewMouseMove += OnPreviewMouseMove;
     }
+
+    private Point? _dragStart;
+    private object? _dragItem;
+
+    // A table or view dragged out of the tree can be dropped on a query builder of its database.
+    private void OnPreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed || _dragStart is not { } start)
+        {
+            _dragStart = null;
+            return;
+        }
+        var moved = e.GetPosition(Tree) - start;
+        if (Math.Abs(moved.X) < SystemParameters.MinimumHorizontalDragDistance
+            && Math.Abs(moved.Y) < SystemParameters.MinimumVerticalDragDistance)
+            return;
+
+        _dragStart = null;
+        if (DragData(_dragItem) is { } data)
+            DragDrop.DoDragDrop(Tree, data, DragDropEffects.Copy);
+    }
+
+    // What dragging this item carries: a table or view of a connected database; null for anything else.
+    public static DataObject? DragData(object? item) =>
+        item is ObjectNode { HasData: true, Database.Active: { } connection } node
+            ? new DatabaseObjectDrag(connection, node.Name).ToData()
+            : null;
 
     private ExplorerViewModel? ViewModel => DataContext as ExplorerViewModel;
 

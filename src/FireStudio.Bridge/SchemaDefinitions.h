@@ -177,6 +177,7 @@ public:
     property bool IsView;
     property bool IsSystem;
     property System::Collections::Generic::IReadOnlyList<OutlineItem^>^ Columns;
+    property System::Collections::Generic::IReadOnlyList<System::String^>^ PrimaryKey;
 };
 
 // Mirrors firestudio::core::RoutineKind.
@@ -208,13 +209,26 @@ public:
     property bool IsSystem;
 };
 
-// Mirrors firestudio::core::SchemaOutline: every name SQL completion offers.
+// Mirrors firestudio::core::OutlineForeignKey.
+public ref class OutlineForeignKey sealed
+{
+public:
+    property System::String^ Name;
+    property System::String^ Table;
+    property System::Collections::Generic::IReadOnlyList<System::String^>^ Columns;
+    property System::String^ ReferencedTable;
+    property System::Collections::Generic::IReadOnlyList<System::String^>^ ReferencedColumns;
+};
+
+// Mirrors firestudio::core::SchemaOutline: every name SQL completion offers and the keys the query
+// builder joins on.
 public ref class SchemaOutline sealed
 {
 public:
     property System::Collections::Generic::IReadOnlyList<OutlineRelation^>^ Relations;
     property System::Collections::Generic::IReadOnlyList<OutlineRoutine^>^ Routines;
     property System::Collections::Generic::IReadOnlyList<OutlinePackage^>^ Packages;
+    property System::Collections::Generic::IReadOnlyList<OutlineForeignKey^>^ ForeignKeys;
 };
 
 } // namespace FireStudio::Bridge

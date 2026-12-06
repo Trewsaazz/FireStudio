@@ -8,7 +8,8 @@
                     xmlns:dependencies="clr-namespace:FireStudio.App.Features.Dependencies"
                     xmlns:history="clr-namespace:FireStudio.App.Features.History"
                     xmlns:properties="clr-namespace:FireStudio.App.Features.DatabaseProperties"
-                    xmlns:sql="clr-namespace:FireStudio.App.Features.SqlEditor">
+                    xmlns:sql="clr-namespace:FireStudio.App.Features.SqlEditor"
+                    xmlns:queryBuilder="clr-namespace:FireStudio.App.Features.QueryBuilder">
 
     <!-- Maps each pane view model to its view. Add one entry per new panel or document type. -->
 
@@ -42,6 +43,10 @@
 
     <DataTemplate DataType="{x:Type sql:SqlEditorViewModel}">
         <sql:SqlEditorView />
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type queryBuilder:QueryBuilderViewModel}">
+        <queryBuilder:QueryBuilderView />
     </DataTemplate>
 
     <!-- Every object editor: the shared frame, which picks the form for the editor's type. -->

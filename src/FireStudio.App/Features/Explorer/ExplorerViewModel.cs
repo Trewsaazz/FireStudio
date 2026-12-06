@@ -43,7 +43,7 @@ public sealed partial class ExplorerViewModel : ToolViewModel
 
     // The database the selection belongs to; the target of Connect, Disconnect, ...
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(DisconnectCommand), nameof(RemoveCommand), nameof(ForgetPasswordCommand), nameof(ToggleProductionCommand), nameof(ShowPropertiesCommand), nameof(NewSqlEditorCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(DisconnectCommand), nameof(RemoveCommand), nameof(ForgetPasswordCommand), nameof(ToggleProductionCommand), nameof(ShowPropertiesCommand), nameof(NewSqlEditorCommand), nameof(NewQueryBuilderCommand))]
     public partial DatabaseNodeViewModel? SelectedDatabase { get; set; }
 
     partial void OnSelectedNodeChanged(ExplorerNode? value)
@@ -175,6 +175,26 @@ public sealed partial class ExplorerViewModel : ToolViewModel
             NewSqlEditorRequested?.Invoke(this, target);
     }
 
+    // A query builder tab on a connected database (the selected one, from the File menu and Ctrl+Shift+N).
+    public event EventHandler<DatabaseNodeViewModel>? NewQueryBuilderRequested;
+
+    [RelayCommand(CanExecute = nameof(CanNewSqlEditor))]
+    private void NewQueryBuilder(DatabaseNodeViewModel? node)
+    {
+        if (Target(node) is { IsConnected: true } target)
+            NewQueryBuilderRequested?.Invoke(this, target);
+    }
+
+    // A query builder tab with a table or view on it.
+    public event EventHandler<ObjectNode>? OpenInQueryBuilderRequested;
+
+    [RelayCommand]
+    private void OpenInQueryBuilder(ObjectNode? node)
+    {
+        if ((node ?? SelectedNode as ObjectNode) is { HasData: true, Database.IsConnected: true } target)
+            OpenInQueryBuilderRequested?.Invoke(this, target);
+    }
+
     private bool CanForgetPassword(DatabaseNodeViewModel? node) => Target(node) is { HasSavedPassword: true };
 
     [RelayCommand(CanExecute = nameof(CanForgetPassword))]
@@ -280,5 +300,6 @@ public sealed partial class ExplorerViewModel : ToolViewModel
         ForgetPasswordCommand.NotifyCanExecuteChanged();
         ShowPropertiesCommand.NotifyCanExecuteChanged();
         NewSqlEditorCommand.NotifyCanExecuteChanged();
+        NewQueryBuilderCommand.NotifyCanExecuteChanged();
     }
 }

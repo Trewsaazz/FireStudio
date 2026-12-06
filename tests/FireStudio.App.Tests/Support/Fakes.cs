@@ -197,7 +197,7 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
     }
 
     // What GetSchemaOutlineAsync returns; empty lists by default.
-    public SchemaOutline Outline { get; set; } = new() { Relations = [], Routines = [], Packages = [] };
+    public SchemaOutline Outline { get; set; } = new() { Relations = [], Routines = [], Packages = [], ForeignKeys = [] };
 
     // When set, GetSchemaOutlineAsync fails with this.
     public Exception? OutlineFailure { get; set; }
@@ -548,6 +548,10 @@ public sealed class TempSavedConnections : IDisposable
 
     // The SQL tabs kept across restarts (session.json).
     public SqlSessionStore Session => new(Path.Combine(_directory, "session.json"), NullLogger<SqlSessionStore>.Instance);
+
+    // The query builder tabs kept across restarts (query-builders.json).
+    public FireStudio.App.Features.QueryBuilder.QueryBuilderSessionStore Builders =>
+        new(Path.Combine(_directory, "query-builders.json"), NullLogger<FireStudio.App.Features.QueryBuilder.QueryBuilderSessionStore>.Instance);
 
     public void Dispose()
     {

@@ -45,7 +45,7 @@ Static library in `src/FireStudio.Core`. Public API in `include/firestudio/core/
 | `connection.h` | `Connection` (attach, create, `info()`, `execute()`), `Transaction` (multi-statement) |
 | `query.h` | `Value` (a `std::variant` of every value kind), `Column`, `QueryResult`, `Parameters` |
 | `metadata.h` | `list_objects()` for the explorer, `get_primary_key_columns()`, `get_foreign_key_columns()` |
-| `schema.h` | `describe_table()` and the other `describe_*()` for the object editors; `get_schema_outline()` for SQL completion: every relation with its columns, every callable routine (package members included) with its parameters, and the packages, in four queries |
+| `schema.h` | `describe_table()` and the other `describe_*()` for the object editors; `get_schema_outline()` for SQL completion and the query builder: every relation with its columns and primary key, every callable routine (package members included) with its parameters, the packages and every foreign key, in six queries |
 | `dependencies.h` | `get_dependencies()`: what an object uses and what uses it, for the Dependencies panel |
 | `properties.h` | `get_database_properties()`: engine, ODS, character set, size, state and transaction markers, for the properties document (Firebird 4+ only fields are optional) |
 | `error.h` | `Error` with an `ErrorKind`: the only exception type the core throws |
@@ -235,7 +235,7 @@ ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDat
   SELECT ... WITH LOCK never stays open (its row locks would stay held). Sorting, filtering and copying work on
   the rows loaded (`ResultComparer`, `ResultExport`).
 - **`SchemaCache`** (`ActiveConnection.Schema`) keeps a database's schema outline for SQL
-  completion: read on the main session the first time a SQL tab asks, then kept. A failed read is
+  completion and the query builder: read on the main session the first time a tab asks, then kept. A failed read is
   not tried again for 30 s. **`ActiveConnection.NotifySchemaChanged(type)`** empties it and raises
   `SchemaChanged`, which the shell answers by reloading the explorer's opened folders of that type
   (all of them when the type is not known). It is raised after an object editor's Apply, after a
@@ -258,7 +258,11 @@ ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDat
   `SqlEditorTarget` (the saved connection's id, or else server, port, file and user; never a
   password). The shell saves it 2 s after a tab changes (`SessionChanged`, debounced in
   `MainWindow`) and on quit, and restores it at startup; restored tabs wait disconnected and attach
-  when their database connects. Quitting therefore never asks about SQL text.
+  when their database connects. Quitting therefore never asks about SQL text. Query builder tabs
+  are kept the same way in `query-builders.json` (`QueryBuilderSessionStore`): each as a
+  `QueryBuilderState` with its number, `SqlEditorTarget`, whether it was active, and its query
+  (`QueryModelState`: tables with their columns and positions, joins, output rows, DISTINCT and
+  FIRST), so a restored builder shows its query before its database is connected.
 - **Preferences:** `settings.json` (`SettingsStore`) holds `AppSettings`: theme, editor font size,
   checking SQL as you type, suggesting completions as you type and the formatter's keyword case. Each change is saved at once and
   raises `Changed`. `App` applies the theme (`AppearanceSettings`) and the shell passes the rest to
@@ -280,6 +284,7 @@ Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model an
 | `ObjectEditor` | A document per database object: a form, the DDL it will run, Apply and Revert |
 | `BlobEditor` | The value viewer/editor dialog: text, image preview, hex dump, load/save files |
 | `SqlEditor` | SQL editor tabs: `SqlLexer` (Firebird SQL tokens), `SqlScript` (statements, as isql splits them, SET TERM included), `SqlTextEditor` (AvalonEdit with highlighting, bracket matching, indent guides, Ctrl+/), `SqlFormatter` (Format, Ctrl+Shift+F: lays out a statement from its tokens, keeps the text between statements, and refuses if the result would not lex to the same tokens), zoom per tab from the Preferences font size (Ctrl+wheel, Ctrl+Plus / Minus / 0), Run and Stop (Ctrl+Break) on the editor connection, the result grid, `.sql` files, the database picker (`MoveToCommand`: a tab can move to another database unless a run or a transaction is in progress), completion (`SqlCompletion` works out from the caret's statement what fits: relations after FROM / JOIN / UPDATE / INTO, columns after `alias.`, package routines after `package.`, procedures after EXECUTE PROCEDURE, otherwise the statement's columns, functions and keywords; `SqlTextEditor` shows it in AvalonEdit's `CompletionWindow` on Ctrl+Space, after "." and at a name's second letter, from the tab's `SchemaCache`) |
+| `QueryBuilder` | Query builder tabs (New Query Builder, Ctrl+Shift+N; Open in Query Builder on a table or view): `QueryModel` (tables on the canvas with unique aliases, joins added along foreign keys when a table comes in, output rows with aggregates, sort and criteria), `QuerySql` (the SELECT it makes: FROM follows the joins from the first table, CROSS JOIN for a table joined to none, GROUP BY and HAVING from the aggregates, laid out by `SqlFormatter`), `QueryCanvas` (fixed card geometry, so join ends and hit tests follow from positions alone), `JoinLayer` (draws the joins), and the view: cards moved by their header, a column dragged onto another joins them, tables dropped from the builder's list or the explorer (`DatabaseObjectDrag`, in-process). Run and Open in SQL Editor hand the SQL to a new SQL tab (`SqlRequested`), which runs it with its own grid |
 | `DatabaseProperties` | A read-only document with a database's engine, ODS, size, state and transaction markers |
 | `Output` | The log panel |
 | `Dependencies` | A panel listing what the selected object uses and what uses it |

@@ -3,6 +3,7 @@
 #include <firestudio/core/connection.h>
 #include <firestudio/core/error.h>
 
+#include <algorithm>
 #include <cctype>
 #include <optional>
 #include <string>
@@ -506,6 +507,58 @@ SchemaOutline get_schema_outline(Connection& connection)
         "select rdb$package_name, coalesce(rdb$system_flag, 0) from rdb$packages order by 1");
     for (const auto& row : packages.rows)
         outline.packages.push_back({text_of(row[0]), is_set(row[1])});
+
+    // Key rows come grouped by relation, so the last relation found is usually the next one wanted.
+    OutlineRelation* last = nullptr;
+    const auto relation_named = [&](const std::string& name) -> OutlineRelation* {
+        if (last == nullptr || last->name != name)
+        {
+            const auto it = std::find_if(outline.relations.begin(), outline.relations.end(),
+                [&](const OutlineRelation& relation) { return relation.name == name; });
+            last = it != outline.relations.end() ? &*it : nullptr;
+        }
+        return last;
+    };
+
+    const auto primary_keys = connection.execute(R"(
+        select con.rdb$relation_name, seg.rdb$field_name
+        from rdb$relation_constraints con
+        join rdb$index_segments seg on seg.rdb$index_name = con.rdb$index_name
+        where con.rdb$constraint_type = 'PRIMARY KEY'
+        order by con.rdb$relation_name, seg.rdb$field_position)");
+    for (const auto& row : primary_keys.rows)
+        if (auto* relation = relation_named(text_of(row[0])))
+            relation->primary_key.push_back(text_of(row[1]));
+
+    // As in describe_table: the referenced columns are those of the key the foreign key points at,
+    // segment by segment.
+    const auto foreign_keys = connection.execute(R"(
+        select rc.rdb$relation_name, rc.rdb$constraint_name, seg.rdb$field_name, target.rdb$relation_name,
+               target_seg.rdb$field_name
+        from rdb$relation_constraints rc
+        join rdb$ref_constraints ref on ref.rdb$constraint_name = rc.rdb$constraint_name
+        join rdb$relation_constraints target on target.rdb$constraint_name = ref.rdb$const_name_uq
+        join rdb$index_segments seg on seg.rdb$index_name = rc.rdb$index_name
+        join rdb$index_segments target_seg on target_seg.rdb$index_name = target.rdb$index_name
+            and target_seg.rdb$field_position = seg.rdb$field_position
+        where rc.rdb$constraint_type = 'FOREIGN KEY'
+        order by rc.rdb$relation_name, rc.rdb$constraint_name, seg.rdb$field_position)");
+    for (const auto& row : foreign_keys.rows)
+    {
+        auto table = text_of(row[0]);
+        auto name = text_of(row[1]);
+        auto& keys = outline.foreign_keys;
+        if (keys.empty() || keys.back().table != table || keys.back().name != name)
+        {
+            OutlineForeignKey key;
+            key.name = std::move(name);
+            key.table = std::move(table);
+            key.referenced_table = text_of(row[3]);
+            keys.push_back(std::move(key));
+        }
+        keys.back().columns.push_back(text_of(row[2]));
+        keys.back().referenced_columns.push_back(text_of(row[4]));
+    }
 
     return outline;
 }
