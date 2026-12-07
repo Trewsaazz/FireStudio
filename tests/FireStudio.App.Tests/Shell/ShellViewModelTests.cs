@@ -11,7 +11,6 @@ using FireStudio.App.Features.QueryBuilder;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Features.TableData;
 using FireStudio.App.Features.Welcome;
-using FireStudio.App.Licensing;
 using FireStudio.App.Shell;
 using FireStudio.App.Tests.Support;
 using FireStudio.Bridge;
@@ -39,7 +38,7 @@ public sealed class ShellViewModelTests : IDisposable
     // shell gets its own command registry, as a new process would.
     private ShellViewModel NewShell(CommandRegistry? commands = null) =>
         new(commands ?? _commands, _coordinator, _connections, _temp.CreateRecent(_connections), _explorer, _output, _dependencies, _dialogs,
-            _temp.History, _temp.Session, _temp.Builders, _temp.Settings, _temp.Saved, new LocalLicenseService(), TimeProvider.System,
+            _temp.History, _temp.Session, _temp.Builders, _temp.Settings, _temp.Saved, _temp.License(), TimeProvider.System,
             _loggerFactory.CreateLogger<ShellViewModel>());
 
     public ShellViewModelTests()

@@ -207,41 +207,47 @@ ODS {2}.{3} · {4} byte pages</value>
   </data>
 
   <!-- Licensing -->
-  <data name="License_NonCommercialSummary" xml:space="preserve">
-    <value>Free for non-commercial use · PolyForm Noncommercial 1.0.0</value>
+  <data name="License_TrialSummary" xml:space="preserve">
+    <value>Free trial · {0} days left</value>
+    <comment>{0} = days the trial still covers, today included (2 or more)</comment>
+  </data>
+  <data name="License_TrialLastDaySummary" xml:space="preserve">
+    <value>Free trial · last day</value>
+  </data>
+  <data name="License_TrialEndedSummary" xml:space="preserve">
+    <value>Free trial ended</value>
   </data>
   <data name="License_ValidSummary" xml:space="preserve">
-    <value>Commercial license active · {0}</value>
+    <value>Licensed to {0}</value>
+    <comment>{0} = license holder</comment>
   </data>
   <data name="License_ValidWithExpiry" xml:space="preserve">
-    <value>Commercial license active · {0} · valid until {1}</value>
+    <value>Licensed to {0} · valid until {1}</value>
+    <comment>{0} = license holder, {1} = expiry date (yyyy-MM-dd)</comment>
   </data>
   <data name="License_ExpiredSummary" xml:space="preserve">
-    <value>Commercial license expired</value>
-  </data>
-  <data name="License_InvalidSummary" xml:space="preserve">
-    <value>License key could not be verified</value>
-  </data>
-  <data name="License_NetworkErrorSummary" xml:space="preserve">
-    <value>Could not reach the licensing server</value>
-  </data>
-  <data name="License_BackendUnavailableSummary" xml:space="preserve">
-    <value>Online activation not yet connected</value>
-  </data>
-  <data name="License_ActivateLink" xml:space="preserve">
-    <value>Commercial license…</value>
-  </data>
-  <data name="License_HideLink" xml:space="preserve">
-    <value>Hide</value>
+    <value>License expired</value>
   </data>
   <data name="License_SectionTitle" xml:space="preserve">
-    <value>Commercial license</value>
+    <value>License key</value>
   </data>
   <data name="License_Info" xml:space="preserve">
-    <value>FireStudio is free for personal use, study, research, and non-profits under PolyForm Noncommercial 1.0.0. Commercial and internal company use requires a commercial license from Software Solutions.</value>
+    <value>FireStudio is free to try for {0} days from the day you first open it. After that, it needs a license.</value>
+    <comment>{0} = length of the trial in days</comment>
+  </data>
+  <data name="License_TrialReminder" xml:space="preserve">
+    <value>Your free trial runs until {0}: {1} days left. After that, FireStudio needs a license.</value>
+    <comment>{0} = last day of the trial (long date), {1} = days left (2 or more)</comment>
+  </data>
+  <data name="License_TrialLastDayReminder" xml:space="preserve">
+    <value>Your free trial ends today. After today, FireStudio needs a license.</value>
+  </data>
+  <data name="License_TrialEndedReminder" xml:space="preserve">
+    <value>Your free trial ended on {0}. Enter a license key to keep using FireStudio.</value>
+    <comment>{0} = last day of the trial (long date)</comment>
   </data>
   <data name="License_PurchaseInfo" xml:space="preserve">
-    <value>To request a commercial license, open an issue in the FireStudio repository on GitHub (github.com/Trewsaazz/FireStudio/issues).</value>
+    <value>To buy a license, open an issue in the FireStudio repository on GitHub (github.com/Trewsaazz/FireStudio/issues).</value>
   </data>
   <data name="License_KeyPlaceholder" xml:space="preserve">
     <value>Enter license key (e.g. FS-XXXX-XXXX-XXXX)</value>
@@ -255,17 +261,15 @@ ODS {2}.{3} · {4} byte pages</value>
   <data name="License_Retry" xml:space="preserve">
     <value>Retry</value>
   </data>
-  <data name="License_UseNonCommercial" xml:space="preserve">
-    <value>Use non-commercial mode</value>
-  </data>
   <data name="License_EmptyKey" xml:space="preserve">
     <value>Enter a license key to activate.</value>
   </data>
   <data name="License_BackendPending" xml:space="preserve">
-    <value>Online license validation is not available yet — the Software Solutions licensing service is still in development. You can continue using FireStudio for non-commercial work.</value>
+    <value>License keys cannot be checked yet: the Software Solutions licensing service is still in development. FireStudio keeps working in the meantime.</value>
   </data>
   <data name="License_ExpiredDetail" xml:space="preserve">
-    <value>This commercial license expired on {0}. Renew it or switch to non-commercial mode if eligible.</value>
+    <value>This license expired on {0}. Renew it to keep using FireStudio.</value>
+    <comment>{0} = expiry date (long date)</comment>
   </data>
   <data name="License_InvalidDetail" xml:space="preserve">
     <value>The key was not recognized. Check for typos and try again.</value>

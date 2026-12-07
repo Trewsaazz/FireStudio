@@ -30,7 +30,7 @@ internal static class WelcomeFixtures
             NoOpCommand.Instance,
             NoOpCommand.Instance,
             commands,
-            license ?? new LocalLicenseService(),
+            license ?? temp.License(clock),
             clock ?? TimeProvider.System);
     }
 

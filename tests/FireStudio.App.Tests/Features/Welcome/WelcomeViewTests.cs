@@ -3,6 +3,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.Welcome;
+using FireStudio.App.Licensing;
 using FireStudio.App.Tests.Support;
 using FireStudio.App.Tests.Theming;
 using FireStudio.App.Theming;
@@ -24,7 +25,6 @@ public sealed class WelcomeViewTests : IDisposable
         using var errors = new BindingErrors();
         _temp.Saved.Add(new SavedConnection { Name = "Employee", IsLocal = true, Database = "C:/data/employee.fdb", IsProduction = true });
         var vm = WelcomeFixtures.Create(_temp);
-        vm.IsLicenseExpanded = true;
 
         var view = new WelcomeView { DataContext = vm, Width = 900, Height = 700 };
         ControlGalleryTests.ApplyTheme(view.Resources, theme);
@@ -32,6 +32,31 @@ public sealed class WelcomeViewTests : IDisposable
         view.Arrange(new Rect(0, 0, 900, 700));
         view.UpdateLayout();
 
+        Assert.Empty(errors.Messages);
+    });
+
+    // Until a key is active the page asks for one, with how the trial stands (known-bugs #7).
+    [Theory]
+    [InlineData(LicenseState.Trial, true)]
+    [InlineData(LicenseState.TrialEnded, true)]
+    [InlineData(LicenseState.Expired, true)]
+    [InlineData(LicenseState.Valid, false)]
+    public void LicensePanel_ShowsUntilAKeyIsActive(LicenseState state, bool shown) => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        var status = new LicenseStatus(state, Holder: "Acme Corp", ExpiresOn: new DateOnly(2027, 12, 31),
+            TrialEndsOn: DateOnly.FromDateTime(DateTime.Today).AddDays(state == LicenseState.Trial ? 9 : -2));
+        var vm = WelcomeFixtures.Create(_temp, new StandingLicense(status));
+        var view = new WelcomeView { DataContext = vm, Width = 900, Height = 900 };
+        ControlGalleryTests.ApplyTheme(view.Resources, AppTheme.Merlot);
+        view.Measure(new Size(900, 900));
+        view.Arrange(new Rect(0, 0, 900, 900));
+        view.UpdateLayout();
+
+        var panel = Assert.IsAssignableFrom<FrameworkElement>(view.FindName("LicensePanel"));
+        Assert.Equal(shown ? Visibility.Visible : Visibility.Collapsed, panel.Visibility);
+        if (shown)
+            Assert.Equal(vm.TrialReminder, Assert.IsAssignableFrom<System.Windows.Controls.TextBlock>(view.FindName("TrialReminderText")).Text);
         Assert.Empty(errors.Messages);
     });
 
@@ -151,4 +176,14 @@ public sealed class WelcomeViewTests : IDisposable
     }
 
     private static void Pump() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);
+
+    private sealed class StandingLicense(LicenseStatus current) : ILicenseService
+    {
+        public LicenseStatus Current => current;
+
+        public event EventHandler<LicenseStatus>? Changed { add { } remove { } }
+
+        public Task<LicenseStatus> ActivateAsync(string licenseKey, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new LicenseStatus(LicenseState.BackendUnavailable));
+    }
 }

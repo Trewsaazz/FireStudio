@@ -164,55 +164,64 @@
                     </StackPanel>
                 </Grid>
 
-                <!-- Licensing status & commercial activation path -->
+                <!-- License: the trial's days left, or that it ended, and the key panel until a key is active.
+                     Nothing is enforced until the licensing backend exists. -->
                 <Border Margin="0,36,0,0" Padding="0,16,0,0" BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="0,1,0,0">
                     <StackPanel>
-                        <DockPanel LastChildFill="False">
-                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Ellipse Width="7" Height="7" Margin="0,1,8,0" VerticalAlignment="Center">
-                                    <Ellipse.Style>
-                                        <Style TargetType="Ellipse">
-                                            <Setter Property="Fill" Value="{DynamicResource Brush.Status.Neutral}" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.Valid}">
-                                                    <Setter Property="Fill" Value="{DynamicResource Brush.Status.Success}" />
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.Expired}">
-                                                    <Setter Property="Fill" Value="{DynamicResource Brush.Status.Warning}" />
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.BackendUnavailable}">
-                                                    <Setter Property="Fill" Value="{DynamicResource Brush.Status.Warning}" />
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.Invalid}">
-                                                    <Setter Property="Fill" Value="{DynamicResource Brush.Status.Error}" />
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.NetworkError}">
-                                                    <Setter Property="Fill" Value="{DynamicResource Brush.Status.Error}" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Ellipse.Style>
-                                </Ellipse>
-                                <TextBlock Text="{Binding LicenseSummary}" Style="{DynamicResource Text.Caption}" VerticalAlignment="Center" />
-                            </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse Width="7" Height="7" Margin="0,1,8,0" VerticalAlignment="Center">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="{DynamicResource Brush.Status.Info}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.Valid}">
+                                                <Setter Property="Fill" Value="{DynamicResource Brush.Status.Success}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.TrialEnded}">
+                                                <Setter Property="Fill" Value="{DynamicResource Brush.Status.Warning}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.Expired}">
+                                                <Setter Property="Fill" Value="{DynamicResource Brush.Status.Warning}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
+                            <TextBlock Text="{Binding LicenseSummary}" Style="{DynamicResource Text.Caption}" VerticalAlignment="Center" />
+                        </StackPanel>
 
-                            <Button DockPanel.Dock="Left" Margin="12,0,0,0" VerticalAlignment="Center"
-                                    Style="{DynamicResource Button.Link}"
-                                    FontSize="{DynamicResource FontSize.Caption}"
-                                    Content="{Binding LicenseToggleLabel}"
-                                    Command="{Binding ToggleLicensePanelCommand}" />
-                        </DockPanel>
-
-                        <Border Margin="0,12,0,0" Padding="16"
+                        <Border x:Name="LicensePanel" Margin="0,12,0,0" Padding="16"
                                 Background="{DynamicResource Brush.Surface.Window}"
                                 BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="1"
                                 CornerRadius="{DynamicResource Radius.Control}"
-                                Visibility="{Binding IsLicenseExpanded, Converter={StaticResource BoolToVisibility}}">
+                                Visibility="{Binding IsLicensed, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}">
                             <StackPanel>
                                 <TextBlock Text="{x:Static res:Strings.License_SectionTitle}" Style="{DynamicResource Text.Subtitle}" />
-                                <TextBlock Text="{x:Static res:Strings.License_Info}" Margin="0,6,0,0"
-                                           TextWrapping="Wrap" Foreground="{DynamicResource Brush.Text.Secondary}" />
-                                <TextBlock Text="{x:Static res:Strings.License_PurchaseInfo}" Margin="0,4,0,0"
+
+                                <!-- How the trial stands: always icon + text, never colour alone. -->
+                                <DockPanel Margin="0,8,0,0">
+                                    <theming:Icon DockPanel.Dock="Left" Size="16" Margin="0,1,8,0" VerticalAlignment="Top">
+                                        <theming:Icon.Style>
+                                            <Style TargetType="theming:Icon">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.Clock}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Info}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsTrialOver}" Value="True">
+                                                        <Setter Property="Glyph" Value="{DynamicResource Icon.TriangleExclamationPoint}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Warning}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.Expired}">
+                                                        <Setter Property="Glyph" Value="{DynamicResource Icon.TriangleExclamationPoint}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Warning}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </theming:Icon.Style>
+                                    </theming:Icon>
+                                    <TextBlock x:Name="TrialReminderText" Text="{Binding TrialReminder}" TextWrapping="Wrap"
+                                               Foreground="{DynamicResource Brush.Text.Primary}" />
+                                </DockPanel>
+                                <TextBlock Text="{x:Static res:Strings.License_PurchaseInfo}" Margin="24,4,0,0"
                                            TextWrapping="Wrap" Style="{DynamicResource Text.Caption}" />
 
                                 <DockPanel Margin="0,12,0,0">
@@ -234,7 +243,7 @@
                                                Style="{DynamicResource Text.Caption}" VerticalAlignment="Center" />
                                 </StackPanel>
 
-                                <!-- Feedback: always icon + text, never colour alone. -->
+                                <!-- The answer to the last key tried: always icon + text, never colour alone. -->
                                 <DockPanel Margin="0,10,0,0"
                                            Visibility="{Binding HasLicenseDetail, Converter={StaticResource BoolToVisibility}}">
                                     <theming:Icon DockPanel.Dock="Left" Size="16" Margin="0,1,8,0" VerticalAlignment="Top">
@@ -243,23 +252,22 @@
                                                 <Setter Property="Glyph" Value="{DynamicResource Icon.Info}" />
                                                 <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Info}" />
                                                 <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.Valid}">
+                                                    <DataTrigger Binding="{Binding ActivationState}" Value="{x:Static licensing:LicenseState.Valid}">
                                                         <Setter Property="Glyph" Value="{DynamicResource Icon.ShieldCheck}" />
                                                         <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Success}" />
                                                     </DataTrigger>
-                                                    <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.Expired}">
+                                                    <DataTrigger Binding="{Binding ActivationState}" Value="{x:Static licensing:LicenseState.Expired}">
                                                         <Setter Property="Glyph" Value="{DynamicResource Icon.TriangleExclamationPoint}" />
                                                         <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Warning}" />
                                                     </DataTrigger>
-                                                    <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.BackendUnavailable}">
-                                                        <Setter Property="Glyph" Value="{DynamicResource Icon.Info}" />
+                                                    <DataTrigger Binding="{Binding ActivationState}" Value="{x:Static licensing:LicenseState.BackendUnavailable}">
                                                         <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Warning}" />
                                                     </DataTrigger>
-                                                    <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.Invalid}">
+                                                    <DataTrigger Binding="{Binding ActivationState}" Value="{x:Static licensing:LicenseState.Invalid}">
                                                         <Setter Property="Glyph" Value="{DynamicResource Icon.CircleExclamationPoint}" />
                                                         <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
                                                     </DataTrigger>
-                                                    <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.NetworkError}">
+                                                    <DataTrigger Binding="{Binding ActivationState}" Value="{x:Static licensing:LicenseState.NetworkError}">
                                                         <Setter Property="Glyph" Value="{DynamicResource Icon.CircleExclamationPoint}" />
                                                         <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
                                                     </DataTrigger>
@@ -272,16 +280,16 @@
                                             <Style TargetType="TextBlock">
                                                 <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
                                                 <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.Valid}">
+                                                    <DataTrigger Binding="{Binding ActivationState}" Value="{x:Static licensing:LicenseState.Valid}">
                                                         <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Success}" />
                                                     </DataTrigger>
-                                                    <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.Expired}">
+                                                    <DataTrigger Binding="{Binding ActivationState}" Value="{x:Static licensing:LicenseState.Expired}">
                                                         <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Warning}" />
                                                     </DataTrigger>
-                                                    <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.Invalid}">
+                                                    <DataTrigger Binding="{Binding ActivationState}" Value="{x:Static licensing:LicenseState.Invalid}">
                                                         <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
                                                     </DataTrigger>
-                                                    <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.NetworkError}">
+                                                    <DataTrigger Binding="{Binding ActivationState}" Value="{x:Static licensing:LicenseState.NetworkError}">
                                                         <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
@@ -290,16 +298,10 @@
                                     </TextBlock>
                                 </DockPanel>
 
-                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                    <Button Margin="0,0,8,0"
-                                            Content="{x:Static res:Strings.License_Retry}"
-                                            Command="{Binding RetryLicenseCommand}"
-                                            Visibility="{Binding CanRetryLicense, Converter={StaticResource BoolToVisibility}}" />
-                                    <Button Style="{DynamicResource Button.Ghost}"
-                                            Content="{x:Static res:Strings.License_UseNonCommercial}"
-                                            Command="{Binding UseNonCommercialCommand}"
-                                            Visibility="{Binding ShowUseNonCommercial, Converter={StaticResource BoolToVisibility}}" />
-                                </StackPanel>
+                                <Button HorizontalAlignment="Left" Margin="0,10,0,0"
+                                        Content="{x:Static res:Strings.License_Retry}"
+                                        Command="{Binding RetryLicenseCommand}"
+                                        Visibility="{Binding CanRetryLicense, Converter={StaticResource BoolToVisibility}}" />
                             </StackPanel>
                         </Border>
 

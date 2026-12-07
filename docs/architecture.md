@@ -312,22 +312,33 @@ Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model an
 | `Dependencies` | A panel listing what the selected object uses and what uses it |
 | `Preferences` | The Preferences dialog (Tools > Preferences, Ctrl+,): Appearance and Editor pages; every change applies at once |
 | `History` | The Query History panel (`QueryHistoryViewModel`, Ctrl+Alt+H): search, this-database filter, insert into the active tab or open in a new one |
-| `Welcome` | The start page: a greeting by time of day, Connect and Open .fdb (`ConnectionCoordinator.ConnectLocalFile` opens the Connect dialog in local mode on the chosen file), saved connections as cards (local and production badges), recent databases, the main shortcuts read from the `CommandRegistry`, and the licence status with the commercial activation panel (see Licensing). It rises in once when FireStudio opens, and a faint glow drifts behind the greeting |
+| `Welcome` | The start page: a greeting by time of day, Connect and Open .fdb (`ConnectionCoordinator.ConnectLocalFile` opens the Connect dialog in local mode on the chosen file), saved connections as cards (local and production badges), recent databases, the main shortcuts read from the `CommandRegistry`, and the license: the free trial's days left, or that it ended, with a key panel until a key is active (see Licensing). It rises in once when FireStudio opens, and a faint glow drifts behind the greeting |
 
 ### Licensing
 
-FireStudio is free for non-commercial use (PolyForm Noncommercial 1.0.0); commercial use needs a
-licence. `Licensing/ILicenseService` is the boundary between the UI and the licensing backend that
-is still to be built: `Current` (a `LicenseStatus`: `NonCommercial`, `Valid` with holder and expiry,
-`Invalid`, `Expired`, `NetworkError`, `BackendUnavailable`), `ActivateAsync(key)`, `UseNonCommercial()`
-and `Changed`. The welcome page shows the status and, on request, a panel to enter a key, with the
-in-progress, error and retry states; it never blocks non-commercial use.
+Every installation gets a 14-day free trial (`LicensePolicy.TrialDays`) from the first time
+FireStudio opens; after that it needs a license key. `Licensing/ILicenseService` is the boundary
+between the UI and the licensing backend that is still to be built:
 
-`LocalLicenseService` is the implementation until the backend exists: it starts as non-commercial,
-rejects an empty key, and answers any other key with `BackendUnavailable`. It validates nothing and
-holds no keys or secrets. The real service replaces it in `App.xaml.cs` and nothing else changes;
-the open questions for it (attestation, offline grace, seat binding, purchase URLs) are listed in
-the roadmap.
+- `Current` is where the user stands, a `LicenseStatus`: `Trial` or `TrialEnded` with the day the
+  trial ends, `Valid` with holder and expiry, or `Expired`. `Changed` announces a new standing.
+- `ActivateAsync(key)` answers a key. `Valid` or `Expired` becomes the standing; `Invalid`,
+  `NetworkError` and `BackendUnavailable` answer that attempt only, so a mistyped key never hides
+  the trial.
+
+The welcome page shows the standing ("Free trial · 9 days left", "Free trial ended") and, until a
+key is active, a panel with the trial reminder, where to buy a license and the key field, with the
+in-progress, error and retry states. The days left are counted from the clock on each read, so a
+page left open past midnight stays right. Nothing is blocked when the trial ends: enforcement comes
+with the backend (roadmap, Release).
+
+`LocalLicenseService` is the implementation until the backend exists. It keeps the day the trial
+started in `%APPDATA%\FireStudio\license.json` (`{ "version": 1, "trialStartedOn": "2026-12-07" }`),
+written on the first start; a missing, damaged or future date starts the trial today. It rejects an
+empty key and answers any other with `BackendUnavailable`: it validates no keys and holds no
+secrets. The real service replaces it in `App.xaml.cs` and nothing else changes; the open questions
+for it (what an ended trial blocks, offline grace, seat binding, purchase URLs) are listed in the
+roadmap.
 
 #### Example: the table data grid
 
