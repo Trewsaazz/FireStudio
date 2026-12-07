@@ -123,6 +123,7 @@
                     <theming:Icon DockPanel.Dock="Left" Glyph="{DynamicResource Icon.Search}" Foreground="{DynamicResource Brush.Text.Muted}"
                                   Margin="0,0,6,0" VerticalAlignment="Center" />
                     <TextBox x:Name="SearchBox" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=150}"
+                             theming:Placeholder.Text="{x:Static res:Strings.QueryBuilder_Search}"
                              AutomationProperties.Name="{x:Static res:Strings.QueryBuilder_Search}" />
                 </DockPanel>
                 <ListBox x:Name="TableList" ItemsSource="{Binding TableChoices}"

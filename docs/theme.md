@@ -308,9 +308,16 @@ case / whole words / regular expression switches (`Aa`, `ab`, `.*`), previous, n
 | --- | --- | --- |
 | `Motion.Fast` | 90 ms | Hover, colour |
 | `Motion.Normal` | 150 ms | Menus, tooltips, tabs |
-| `Motion.Slow` | 240 ms | Panels, dialogs |
+| `Motion.Slow` | 240 ms | Panels, page entrances |
+| `Motion.Dialog` | 160 ms | Dialogs and the command palette (scale + fade) |
+| `Motion.Shimmer` | 1.6 s | One pass of the progress bar's shimmer |
+| `Motion.Glow` | 24 s | One leg of the welcome glow's drift (ambient) |
 | `Easing.Standard` | KeySpline `0.2,0 0,1` | Enter (cubic-bezier(0.2, 0, 0, 1)) |
 | `Easing.Exit` | KeySpline `0.3,0 1,1` | Exit, 30 % shorter than the enter |
+
+The values live in `Theming/MotionTokens.cs` (the curves as `CubicBezierEase`); `Theming/Motion.xaml`
+exposes them to templates, which animate state changes through visual states (see
+[architecture.md](architecture.md#theming)).
 
 - Subtle and fast, with three signature moments: command palette and dialogs (scale 0.97 → 1 +
   fade, 160 ms), the Gemini-style shimmer on long loads, and the slow welcome glow.

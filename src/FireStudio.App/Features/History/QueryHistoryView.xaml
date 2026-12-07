@@ -38,6 +38,7 @@
                           Margin="0,0,6,0" VerticalAlignment="Center" />
             <TextBox x:Name="SearchBox" DockPanel.Dock="Left" Width="260" VerticalAlignment="Center"
                      Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=200}"
+                     theming:Placeholder.Text="{x:Static res:Strings.History_SearchPlaceholder}"
                      ToolTip="{x:Static res:Strings.History_SearchPlaceholder}"
                      AutomationProperties.Name="{x:Static res:Strings.History_SearchPlaceholder}" />
             <CheckBox x:Name="ThisDatabaseBox" DockPanel.Dock="Left" Margin="12,0,0,0" VerticalAlignment="Center"

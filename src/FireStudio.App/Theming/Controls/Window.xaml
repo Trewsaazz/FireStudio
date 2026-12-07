@@ -7,6 +7,10 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:theming="clr-namespace:FireStudio.App.Theming">
 
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="../Motion.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
     <Style x:Key="Button.Caption" TargetType="Button">
         <Setter Property="Width" Value="46" />
         <Setter Property="Height" Value="{DynamicResource Height.TitleBar}" />
@@ -69,16 +73,47 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
                     <Grid>
+                        <!-- The bar grows in from 40 % height when a panel opens; closing hides it at once. -->
+                        <VisualStateManager.CustomVisualStateManager>
+                            <theming:MotionVisualStateManager />
+                        </VisualStateManager.CustomVisualStateManager>
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CheckStates">
+                                <VisualStateGroup.Transitions>
+                                    <VisualTransition To="Checked">
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Bar" Storyboard.TargetProperty="Opacity" To="1"
+                                                             Duration="{StaticResource Motion.Fast}" EasingFunction="{StaticResource Easing.Standard}" />
+                                            <DoubleAnimation Storyboard.TargetName="BarScale" Storyboard.TargetProperty="ScaleY" To="1"
+                                                             Duration="{StaticResource Motion.Fast}" EasingFunction="{StaticResource Easing.Standard}" />
+                                        </Storyboard>
+                                    </VisualTransition>
+                                    <VisualTransition To="Unchecked" GeneratedDuration="0" />
+                                </VisualStateGroup.Transitions>
+                                <VisualState x:Name="Checked">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Bar" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                                        <DoubleAnimation Storyboard.TargetName="BarScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0" />
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Unchecked" />
+                                <VisualState x:Name="Indeterminate" />
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
                         <Border x:Name="Surface" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource Radius.Control}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <Border x:Name="Bar" Width="2" Height="16" Margin="-4,0,0,0" HorizontalAlignment="Left"
-                                CornerRadius="1" Background="{DynamicResource Brush.Accent}" Visibility="Collapsed" />
+                                CornerRadius="1" Background="{DynamicResource Brush.Accent}" Opacity="0" IsHitTestVisible="False"
+                                RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <ScaleTransform x:Name="BarScale" ScaleY="0.4" />
+                            </Border.RenderTransform>
+                        </Border>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
-                            <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />

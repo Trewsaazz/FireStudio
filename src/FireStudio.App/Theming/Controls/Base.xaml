@@ -9,7 +9,8 @@
         <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:theming="clr-namespace:FireStudio.App.Theming">
 
     <!-- Windows. Implicit styles do not reach Window subclasses, so each window sets this one. -->
     <Style x:Key="Window.Base" TargetType="Window">
@@ -18,6 +19,11 @@
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
         <Setter Property="Background" Value="{DynamicResource Brush.Surface.Window}" />
         <Setter Property="UseLayoutRounding" Value="True" />
+    </Style>
+
+    <!-- Dialog windows: subtle scale + fade entrance when motion is enabled. -->
+    <Style x:Key="Window.Dialog" TargetType="Window" BasedOn="{StaticResource Window.Base}">
+        <Setter Property="theming:Motion.DialogEntrance" Value="True" />
     </Style>
 
     <!-- Keyboard focus: a 2 px ring with a 2 px gap around the control. WPF shows focus visuals

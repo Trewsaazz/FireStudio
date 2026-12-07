@@ -15,7 +15,7 @@
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
         FocusManager.FocusedElement="{Binding ElementName=DatabaseBox}"
-        Style="{DynamicResource Window.Base}">
+        Style="{DynamicResource Window.Dialog}">
 
     <Window.Resources>
         <!-- Dialogs use the larger control height. -->

@@ -4,24 +4,66 @@
     35 %). Validation errors turn the border to the error colour.
 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:theming="clr-namespace:FireStudio.App.Theming">
+
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="../Motion.xaml" />
+    </ResourceDictionary.MergedDictionaries>
 
     <!-- Shared by TextBox and PasswordBox: the outer ring, the field and the text host. -->
     <ControlTemplate x:Key="InputTemplate" TargetType="Control">
         <Grid>
+            <!-- The ring fades in on keyboard focus and goes at once when focus leaves. -->
+            <VisualStateManager.CustomVisualStateManager>
+                <theming:MotionVisualStateManager />
+            </VisualStateManager.CustomVisualStateManager>
+            <VisualStateManager.VisualStateGroups>
+                <VisualStateGroup x:Name="FocusStates">
+                    <VisualStateGroup.Transitions>
+                        <VisualTransition To="Focused">
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetName="Ring" Storyboard.TargetProperty="Opacity" To="1"
+                                                 Duration="{StaticResource Motion.Fast}" EasingFunction="{StaticResource Easing.Standard}" />
+                            </Storyboard>
+                        </VisualTransition>
+                        <VisualTransition To="Unfocused" GeneratedDuration="0" />
+                    </VisualStateGroup.Transitions>
+                    <VisualState x:Name="Focused">
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetName="Ring" Storyboard.TargetProperty="Opacity" To="1" Duration="0" />
+                        </Storyboard>
+                    </VisualState>
+                    <VisualState x:Name="Unfocused" />
+                </VisualStateGroup>
+            </VisualStateManager.VisualStateGroups>
             <Border x:Name="Ring" Margin="-2" BorderThickness="2" CornerRadius="{DynamicResource Radius.Menu}"
-                    BorderBrush="{DynamicResource Brush.Focus.Ring}" Visibility="Collapsed" SnapsToDevicePixels="True" />
+                    BorderBrush="{DynamicResource Brush.Focus.Ring}" Opacity="0" Visibility="Collapsed" SnapsToDevicePixels="True" />
             <Border x:Name="Field"
                     Background="{TemplateBinding Background}"
                     BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="{TemplateBinding BorderThickness}"
                     CornerRadius="{DynamicResource Radius.Control}"
                     SnapsToDevicePixels="True">
-                <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
-                              HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" />
+                <Grid>
+                    <TextBlock x:Name="PlaceholderLabel"
+                               Margin="{TemplateBinding Padding}"
+                               Padding="2,0,0,0"
+                               VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                               Foreground="{DynamicResource Brush.Text.Muted}"
+                               Text="{TemplateBinding theming:Placeholder.Text}"
+                               TextTrimming="CharacterEllipsis"
+                               IsHitTestVisible="False"
+                               Visibility="Collapsed" />
+                    <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
+                                  HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" />
+                </Grid>
             </Border>
         </Grid>
         <ControlTemplate.Triggers>
+            <Trigger Property="theming:Placeholder.IsVisible" Value="True">
+                <Setter TargetName="PlaceholderLabel" Property="Visibility" Value="Visible" />
+            </Trigger>
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="Field" Property="BorderBrush" Value="{DynamicResource Brush.Text.Muted}" />
             </Trigger>

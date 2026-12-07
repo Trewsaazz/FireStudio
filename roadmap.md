@@ -97,9 +97,9 @@ Audited `src/FireStudio.App/` (shell, `Theming/`, `Features/`, `Connections/`, `
 - **Verified gaps found during inspection (prioritized below; status in brackets):**
   1. *[Open]* *Needed / Bug:* Activity Bar in `MainWindow.xaml` lacks a `DataTrigger` for `ContentId="history"` (`QueryHistoryViewModel`), leaving the Query History button blank despite `Icon.Clock` already existing in `Icons.xaml`.
   2. *[Open]* *Needed:* `DialogService.Confirm` still calls `System.Windows.MessageBox.Show` (unstyled light OS chrome over Merlot) instead of the themed `ChoiceDialog`.
-  3. *[Open]* *Needed:* `Theming/Motion.xaml` (`Motion.*`, `Easing.*`) is missing, and `Progress.xaml`'s indeterminate shimmer loops unconditionally instead of stopping when `SystemParameters.ClientAreaAnimation` is false (reduced motion).
+  3. *[Done]* *Needed:* `Theming/Motion.xaml` (`Motion.*`, `Easing.*`) is missing, and `Progress.xaml`'s indeterminate shimmer loops unconditionally instead of stopping when `SystemParameters.ClientAreaAnimation` is false (reduced motion).
   4. *[Open]* *Needed:* `WelcomeView` is still a minimal placeholder without saved connection cards, primary/secondary pill actions, keyboard shortcuts, hero glow, or commercial/non-commercial licensing path.
-  5. *[Open]* *Polish:* Input placeholder attached property (`Placeholder.Text`), subtle micro-interactions on toggle/expander/focus/tab indicators and dialog entrance, richer status bar (active connection / transaction state), document tab icons + dirty dot, and AvalonDock drop indicator shapes.
+  5. *[Partly done: placeholders, micro-interactions, dialog entrance; status bar, tab icons, dirty dot and drop indicator shapes remain]* *Polish:* Input placeholder attached property (`Placeholder.Text`), subtle micro-interactions on toggle/expander/focus/tab indicators and dialog entrance, richer status bar (active connection / transaction state), document tab icons + dirty dot, and AvalonDock drop indicator shapes.
   6. *[Deferred]* *Deferred / Separate milestones:* Command palette (`Ctrl+K`), toast notifications, overlay dialog host (scrim over main window), connection colours, folded menu, Follow Windows / ligatures / zebra rows / compact density preferences, `design-tokens.json` generator.
   7. *[Open]* *Polish:* Buttons around Connect to a database in welcome page are malformed and should be square with rounded edges
 
@@ -124,7 +124,12 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 - [x] Icon system (`feature/fonts-icons`)
   - [x] Lucide SVGs converted to `Icons.xaml` geometries by `eng/generate-icons.ps1`, an `Icon` control, an icon sheet in the gallery
   - [x] Icons in use: explorer tree with object-type tints and folders, explorer context menus, buttons in the data grid bar and the dialogs (`ButtonIcon.Glyph`)
-- [ ] Motion tokens (`Motion.*`, `Easing.*`) and short fades for hover and state changes in the control templates; reduced motion sets every duration to 0 and stops the progress bar shimmer when Windows animations are off
+- [x] Motion tokens and transitions (`feature/motion-and-placeholders`)
+  - [x] Tokens in `Theming/MotionTokens.cs`, exposed by `Theming/Motion.xaml`: `Motion.Fast`/`Normal`/`Slow`/`Dialog`/`Shimmer`/`Glow`, and `Easing.Standard`/`Exit` as docs/theme.md's cubic-bezier curves (`CubicBezierEase`)
+  - [x] State changes animated through visual states (`MotionVisualStateManager`): toggle knob, tree chevron, tab line, activity bar indicator, input focus ring. The first state shows without a transition; `TemplateMotionTests` check both
+  - [x] Dialog entrance (`Window.Dialog`: scale 0.97 → 1 + fade, 160 ms) on the Connect, blob editor, Preferences and choice dialogs
+  - [x] Reduced motion (`SystemParameters.ClientAreaAnimation` off, followed live by `MotionSettings`) snaps every state, skips the entrances and stops the progress bar shimmer
+  - Hover and colour changes stay instant on purpose: animating brushes would fight the live palette swap
 
 ### Controls
 
@@ -139,7 +144,7 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
   - [x] Tabs, tree, list, progress bar and status bar
   - [x] Keyboard focus ring
 - [ ] Empty strings in the data grid: an emptied cell means NULL when editing, so entering and leaving a cell that holds '' without typing may turn it into NULL; check, and give NULL its own gesture (e.g. Ctrl+0) so an empty cell can mean ''
-- [ ] Placeholder text in empty inputs (an attached property; WPF has none), when a screen first needs one
+- [x] Placeholder text in empty inputs (`Theming/Placeholder.cs` attached property; WPF has none), for filter and search inputs
 - [ ] Editable dropdown (only the non-editable one is styled), when a screen first needs one
 - [x] Data grid restyle (`feature/data-grid`, docs/theme.md section 10)
   - [x] Grid templates in the theme: 28 px rows with a subtle bottom line and no zebra, quiet header with resize lines only in it, thin scrollbars, selection on Surface.Selection, current cell with a 2 px accent border
@@ -180,7 +185,7 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
     3. *Seat / activation binding:* whether keys bind per user, per machine fingerprint, or floating seat count, and deactivation flow when moving machines.
     4. *Purchase & portal URLs:* final Software Solutions checkout/licensing URL once the website backend goes live (currently points to the GitHub commercial licensing contact path in `README.md`).
 - [ ] Connect and blob editor dialogs on the new components (placeholder inputs, dialog entrance motion)
-  - [ ] Dialog entrance (`Window.Dialog`)
+  - [x] Dialog entrance (`Window.Dialog`)
   - [ ] Placeholder inputs where a field needs a hint
 - [x] Merlot as the default theme — once the control templates, the data grid restyle and the island docking are done (until then the dark palette would sit on light, unstyled controls); the last step of `feature/data-grid`
 - [ ] Settings store and Preferences — theme (Merlot / Linen / Follow Windows), ligatures, zebra rows, folded menu

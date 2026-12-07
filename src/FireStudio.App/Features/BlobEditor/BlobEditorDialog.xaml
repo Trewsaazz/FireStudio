@@ -14,7 +14,7 @@
         Width="720" Height="520" MinWidth="420" MinHeight="300"
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
-        Style="{DynamicResource Window.Base}">
+        Style="{DynamicResource Window.Dialog}">
 
     <Window.Resources>
         <!-- Dialogs use the larger control height. -->
