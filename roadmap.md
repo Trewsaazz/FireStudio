@@ -72,7 +72,9 @@ The new look, specified in [docs/theme.md](docs/theme.md): Merlot (dark, default
 
 **Next up:** the script executive (Phase 2), with the polish items above fitted in between.
 
-> **Before continuing:** check [pr-bugs.md](pr-bugs.md), the review findings on the script executive's milestone 1. Every entry there must be fixed (or dismissed with a reason) and ticked before milestone 2 (`feature/script-engine`) starts.
+> **Before continuing:** fix all open entries in [known-bugs.md](known-bugs.md) before starting new features or milestone 2 (`feature/script-engine`).
+
+- [ ] Fix known runtime bugs ([known-bugs.md](known-bugs.md)) before continuing
 
 New screens get the later polish for free: the theme rule tests make them use the tokens and base styles.
 
@@ -84,6 +86,34 @@ New screens get the later polish for free: the theme rule tests make them use th
 - [x] AvalonDock colours driven by the same palette
 - [x] Rule tests — fail on colour or font literals, unknown resource keys, or view styles that skip the theme's base style
 - [x] Design direction — decided in [docs/theme.md](docs/theme.md)
+
+### Architecture readiness audit (2026-12-07)
+
+Audited `src/FireStudio.App/` (shell, `Theming/`, `Features/`, `Connections/`, `Commands/`), `docs/architecture.md`, and `docs/theme.md`. **Conclusion: the architecture is already well prepared and requires no structural modification.**
+
+- **Three-layer & MVVM boundaries:** `FireStudio.Core` (C++20) → `FireStudio.Bridge` (C++/CLI) → `FireStudio.App` (WPF, CommunityToolkit.Mvvm, DI with `ValidateOnBuild`) are clean and respected. Async `IDatabaseSession` calls run on `Task.Run`; UI motion does not block database operations.
+- **Dynamic theming & tokens:** `Palettes/Merlot.xaml` and `Palettes/Linen.xaml` share identical semantic keys via `DynamicResource`, enforced by `ThemeRulesTests` and `ControlGalleryTests`. Note for WPF motion: control template animations should target `Opacity` and `RenderTransform` (`TranslateTransform` / `ScaleTransform` / `RotateTransform`) rather than `SolidColorBrush.Color` so live palette swaps remain instant and conflict-free.
+- **Shell, docking & performance:** `WindowChrome` (Windows 11 `HTMAXBUTTON` Snap Layouts, DPI-aware maximize padding) and AvalonDock (`DockTheme` + `Docking.xaml` islands) are solid. `DataGrid` and `QueryHistoryView` use UI virtualization with container recycling; keep virtualized row/cell templates free of per-row entrance animations or drop-shadow effects.
+- **Verified gaps found during inspection (prioritized below; status in brackets):**
+  1. *[Open]* *Needed / Bug:* Activity Bar in `MainWindow.xaml` lacks a `DataTrigger` for `ContentId="history"` (`QueryHistoryViewModel`), leaving the Query History button blank despite `Icon.Clock` already existing in `Icons.xaml`.
+  2. *[Open]* *Needed:* `DialogService.Confirm` still calls `System.Windows.MessageBox.Show` (unstyled light OS chrome over Merlot) instead of the themed `ChoiceDialog`.
+  3. *[Open]* *Needed:* `Theming/Motion.xaml` (`Motion.*`, `Easing.*`) is missing, and `Progress.xaml`'s indeterminate shimmer loops unconditionally instead of stopping when `SystemParameters.ClientAreaAnimation` is false (reduced motion).
+  4. *[Open]* *Needed:* `WelcomeView` is still a minimal placeholder without saved connection cards, primary/secondary pill actions, keyboard shortcuts, hero glow, or commercial/non-commercial licensing path.
+  5. *[Open]* *Polish:* Input placeholder attached property (`Placeholder.Text`), subtle micro-interactions on toggle/expander/focus/tab indicators and dialog entrance, richer status bar (active connection / transaction state), document tab icons + dirty dot, and AvalonDock drop indicator shapes.
+  6. *[Deferred]* *Deferred / Separate milestones:* Command palette (`Ctrl+K`), toast notifications, overlay dialog host (scrim over main window), connection colours, folded menu, Follow Windows / ligatures / zebra rows / compact density preferences, `design-tokens.json` generator.
+  7. *[Open]* *Polish:* Buttons around Connect to a database in welcome page are malformed and should be square with rounded edges
+
+### Theme collection
+
+Fifteen proposed themes (Obsidian, Nocturne, Nord, Evergreen, Ember, Amethyst, Abyss, Graphite, Sakura, Sovereign; light: Sandstone, Porcelain, Rosewater, Sage, Champagne) are described in `FireStudio_Theme_Collection.md` at the repository root (a local draft, not committed yet), with the token structure they share. Implement them as soon as the steps they depend on are in, in this order:
+
+- [ ] 1. Prerequisites: `design-tokens.json` as the single source (the item below), so a theme is one set of values rather than a hand-written palette file; a test that checks text/background contrast (WCAG AA) for every palette, including selection, disabled and syntax colours; the Preferences theme picker as a list with a swatch per theme (the chosen theme is already saved in `settings.json`)
+- [ ] 2. The four themes the collection highlights, one dark and one light first so the picker shows the range: Obsidian (everyday dark), Champagne (premium light), then Evergreen and Nocturne
+- [ ] 3. Darks closest to the existing keys: Graphite, Abyss, Nord
+- [ ] 4. The other darks: Ember, Amethyst, Sovereign, Sakura
+- [ ] 5. The other lights: Porcelain, Sandstone, Sage, Rosewater
+
+Each step maps the collection's values onto the real keys (docs/theme.md section 4; the draft's token names differ), renders the control gallery, SQL editor and data grid in every new theme, and passes the contrast test.
 
 ### Tokens and assets
 
@@ -127,17 +157,31 @@ New screens get the later polish for free: the theme rule tests make them use th
   - [x] Island layout — a custom AvalonDock theme that draws docked panes as rounded islands on the canvas, with editor-style document tabs and quiet tool window headers; the output panel gets its own island at the bottom
   - [x] Docking indicators while dragging a panel in the palette's colours (drop zone in the accent at 16 %); the shapes are still VS2013's
   - [x] Activity bar (44 px) on the left to show and hide the side and bottom panels
+- [ ] Activity bar: add missing `history` (`Icon.Clock`) trigger so Query History shows its icon
+- [ ] Themed confirmations: route `DialogService.Confirm` through `ChoiceDialog` instead of OS `MessageBox.Show`
 - [ ] Document tabs: an icon for the document type, and a dot instead of the close button while the document has unsaved changes (e.g. staged edits in the data grid)
 - [ ] Own shapes for the docking indicators (rounded, Lucide-style), and a check by hand while dragging a panel
-- [ ] Status bar with connection, transaction and query information
+- [ ] Status bar with connection, transaction and query information (incremental: active connection + open transaction state first; cursor/query telemetry later)
+  - [ ] Active connection and open transaction state in the status bar
 - [ ] Command palette (Ctrl+K) over the command registry, with fuzzy search of commands, objects and connections; it brings the search pill in the centre of the title bar
-- [ ] Toast notifications for background events
-- [ ] Overlay dialogs for short dialogs (scrim, scale + fade)
+- [ ] Toast notifications (`IToastService` + bottom-right overlay stack above status bar, max 3 stacked, 5 s auto-dismiss except errors) for background events
+- [ ] Overlay dialogs for short dialogs (scrim + scale/fade in `MainWindow` overlay host)
 
-### Screens and settings
+### Screens, welcome flow & licensing
 
-- [ ] Welcome page redesign — hero, glow, saved connections as cards, recent databases, shortcuts
-- [ ] Connect and blob editor dialogs on the new components
+- [ ] Welcome page redesign — hero greeting, slow drifting burgundy glow (off with reduced motion), primary/secondary pill buttons (Connect, Open .fdb), saved connections as cards, recent databases, keyboard shortcuts
+- [ ] Licensing integration (Welcome page + decoupled `ILicenseService`):
+  - [ ] UI & `ILicenseService` contract (`LocalLicenseService` defaults to non-commercial without blocking, reports backend unavailability on commercial activation)
+  - **Model preserved:** FireStudio remains free for non-commercial use under PolyForm Noncommercial 1.0.0; commercial use requires a commercial license. Non-commercial users are never blocked or forced to activate a key.
+  - **UI & abstraction:** Introduce a minimal `ILicenseService` contract (`NonCommercial`, `Valid`, `Invalid`, `Expired`, `NetworkError`, `BackendUnavailable`; validating in progress is the view model's `IsActivatingLicense`) so the Welcome UI stays independent of the future Software Solutions backend. Support license key input, loading state, valid/invalid/expired/network-error feedback, retry action, and clear commercial purchase/contact info without inventing fake endpoints, fake key validation, or hardcoded secrets.
+  - **Policy decisions requiring clarification before backend integration:**
+    1. *Non-commercial attestation:* remain implicit ("Free for non-commercial use") or ask for a one-time self-attestation checkbox in commercial environments?
+    2. *Offline & renewal grace:* how long a cached commercial license token remains valid offline (e.g., 14 or 30 days) and whether expired licenses fall back to read-only warning or non-commercial notice.
+    3. *Seat / activation binding:* whether keys bind per user, per machine fingerprint, or floating seat count, and deactivation flow when moving machines.
+    4. *Purchase & portal URLs:* final Software Solutions checkout/licensing URL once the website backend goes live (currently points to the GitHub commercial licensing contact path in `README.md`).
+- [ ] Connect and blob editor dialogs on the new components (placeholder inputs, dialog entrance motion)
+  - [ ] Dialog entrance (`Window.Dialog`)
+  - [ ] Placeholder inputs where a field needs a hint
 - [x] Merlot as the default theme — once the control templates, the data grid restyle and the island docking are done (until then the dark palette would sit on light, unstyled controls); the last step of `feature/data-grid`
 - [ ] Settings store and Preferences — theme (Merlot / Linen / Follow Windows), ligatures, zebra rows, folded menu
   - [x] `settings.json` (`SettingsStore`) and the Preferences dialog (Tools > Preferences, Ctrl+,): theme (Merlot / Linen), SQL editor font size, check SQL as you type, keyword case for Format; every change applies at once (`feature/preferences`)
@@ -243,18 +287,6 @@ New screens get the later polish for free: the theme rule tests make them use th
   * Test installation and execution on clean Windows 10/11 x64 machines without Visual Studio or development tools installed
   * Produce a versioned, release-ready `.msi` package for distribution through GitHub Releases
 
-## Phase 9 - Code signing
-
-* [] Sign all code make sure the app doesnt get blocked by security
-
-### Visual design & polish
-
-Follow-ups after the redesign above.
-
-- [ ] Compact density setting (Compact / Normal)
-- [ ] More themes from the same keys: Graphite, Abyss, Paper
-- [ ] High contrast palette from Windows system colours
-- [ ] Optional Mica background for Linen
 
 ## Release
 
@@ -266,8 +298,23 @@ What it takes to ship FireStudio to other people; needed for 1.0, and the first 
 - [ ] Code signing, so Windows does not warn on install (needs a signing certificate)
 - [ ] App icon and wordmark in the installer, the taskbar and the window (the "App icon and wordmark" item above)
 - [ ] Check for updates (a notice when a newer release exists)
+------------------------------------------------Version 1.0-----------------------------------------------------------------
+
+## Phase 9 - Code signing 
+
+* [] Sign all code make sure the app doesnt get blocked by security
+
+### Visual design & polish (Need to add more ideas to this, main selling point)
+
+Follow-ups after the redesign above.
+
+- [ ] Compact density setting (Compact / Normal)
+- [ ] More themes from the same keys: Graphite, Abyss, Paper (now part of the theme collection above)
+- [ ] High contrast palette from Windows system colours
+- [ ] Optional Mica background for Linen
+
 
 ## Explicitly out of scope for now
 
 - OLAP / cross-classified table tools
-- Legacy InterBase-only quirks IBExpert still carries for backward compatibility but that don't apply to modern Firebird versions
+- (Look into when we get into the more advanced stages and see how much effort this will take.)Legacy InterBase-only quirks IBExpert still carries for backward compatibility but that don't apply to modern Firebird versions
