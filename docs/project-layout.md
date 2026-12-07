@@ -124,6 +124,7 @@ FireStudio.App/
     ├── MotionSettings.cs           Reduced motion (Windows' animation setting), live
     ├── MotionVisualStateManager.cs Visual state transitions that snap with reduced motion
     ├── Motion.cs                   Dialog entrance and page rise-in from code
+    ├── DialogChrome.cs             Dialog title bar support: the close command, re-measure of self-sizing dialogs
     ├── Placeholder.cs              Placeholder.Text: hint text in empty inputs
     ├── Controls/                   Control templates: Base (windows, dialogs, focus, text), Buttons, Inputs, Choices, SqlEditor, QueryBuilder, …
     ├── Theme.xaml                  Merges the dictionaries above (App.xaml adds the palette)
@@ -149,6 +150,7 @@ tests/
     ├── Licensing/LocalLicenseServiceTests.cs  The trial starts on first launch, lasts 14 days, is remembered; keys get no fake validation
     ├── Shell/AppIconTests.cs       The exe and every window carry the app icon, in every size Windows asks for
     ├── Theming/ThemeRulesTests.cs  No colour/font literals, no unknown resource keys, styles BasedOn the theme
+    ├── Theming/DialogChromeTests.cs  Every dialog draws a title bar in the palette, closes from it, follows a theme swap and shows all its content
     ├── Theming/TemplateMotionTests.cs  Templates show their first state at once, transition later changes, snap with reduced motion
     ├── Commands/, Connections/, Diagnostics/, Features/, Shell/   Mirrors src/FireStudio.App
     └── *DatabaseTests.cs           Go through the real bridge + embedded engine

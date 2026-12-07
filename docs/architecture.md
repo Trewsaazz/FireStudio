@@ -422,6 +422,7 @@ switch between light and dark at runtime:
 | `Metrics.xaml` | Sizes shared by control styles (`Padding.Button`, `Padding.Input`) |
 | `Motion.xaml`, `MotionTokens.cs`, `CubicBezierEase.cs` | The motion tokens of [theme.md](theme.md#12-motion): `Motion.Fast` (90 ms), `Motion.Normal` (150), `Motion.Slow` (240), `Motion.Dialog` (160), `Motion.Shimmer`, `Motion.Glow`, and `Easing.Standard` / `Easing.Exit` as the spec's cubic-bezier curves. `MotionTokens` holds the values; `Motion.xaml` exposes them to XAML |
 | `MotionSettings.cs`, `MotionVisualStateManager.cs`, `Motion.cs` | Reduced motion and the transitions: `MotionSettings.Current.IsEnabled` follows Windows' animation setting live; `MotionVisualStateManager` drops visual state transitions while it is off; `Motion.DialogEntrance` (set by `Window.Dialog`) scales a dialog's content 0.97 → 1 and fades it in, and `Motion.RiseIn` is a page entrance |
+| `DialogChrome.cs` | What a dialog's own title bar (`Window.Dialog`) needs from code: its close button's command, and a re-measure for dialogs that size to their content |
 | `Placeholder.cs` | `Placeholder.Text`, an attached property that shows grey hint text in an empty `TextBox` or `PasswordBox` (drawn by the input template) |
 | `Controls/*.xaml` | Control templates and base styles: `Base.xaml` (`Window.Base`, `Window.Dialog`, `Focus.Ring`, text styles `Text.Title`, `Text.Muted`, `Text.Caption`, `Text.Error`, …), `Buttons.xaml` (`Button.Primary`, `Button.PrimaryLarge`, `Button.SecondaryLarge`, `Button.Ghost`, `Button.Card`, `Button.Danger`, `Button.Link`), `Inputs.xaml`, `Choices.xaml` (`CheckBox.Toggle`), `SqlEditor.xaml` (the SQL editor's colours from `Brush.Syntax.*` and `Brush.Editor.*`, and its search panel), … |
 | `ThemeService.cs` | `IThemeService`: swaps the palette dictionary in the application resources |
@@ -439,7 +440,11 @@ Rules:
   `BasedOn="{StaticResource {x:Type Button}}"`, or it hides the theme's style for that control.
 - **Windows set `Style="{DynamicResource Window.Base}"`**, because implicit styles do not apply to
   `Window` subclasses; it also gives them the app icon (`Assets/FireStudio.ico`, which the exe
-  carries too, as its `ApplicationIcon`). Dialogs set `Window.Dialog`, which adds the entrance.
+  carries too, as its `ApplicationIcon`). Dialogs set `Window.Dialog`, which adds the entrance and
+  draws their title bar from the palette (a rule test requires it of every window but the main
+  one): `WindowChrome` removes Windows' light bar, the template draws the title and a close button,
+  and `DialogChrome` (set by the style) handles the close command and measures a self-sizing
+  dialog again once its window exists, because WPF sizes it with the standard bar first.
 - **Motion goes through visual states.** A template that animates a state change puts a
   `MotionVisualStateManager` on its root and describes the change as visual states (the control's
   own groups: `CheckStates`, `SelectionStates`, `FocusStates`, …) with a `Storyboard` on each
