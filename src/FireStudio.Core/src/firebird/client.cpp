@@ -169,6 +169,23 @@ Status::~Status()
     wrapper_.dispose();
 }
 
+namespace {
+
+// The SQLCODE of a status vector: the argument of its first isc_sqlerr (DSQL errors carry one),
+// otherwise fbclient's own mapping (0 if the library lacks it). The one rule Error and
+// SqlProblem share.
+int sqlcode_of(const ISC_STATUS* status)
+{
+    std::optional<int> found;
+    for_each_argument(status, [&](const ISC_STATUS* p) {
+        if (!found && p[0] == isc_arg_gds && p[1] == isc_sqlerr && p[2] == isc_arg_number)
+            found = static_cast<int>(p[3]);
+    });
+    return found ? *found : Client::get().sqlcode(status);
+}
+
+} // namespace
+
 bool has_error_code(const Firebird::FbException& error, ISC_STATUS code)
 {
     auto found = false;
@@ -196,31 +213,28 @@ SqlProblem describe_problem(const Firebird::FbException& error)
     Client::get().util()->formatStatus(buffer, sizeof(buffer), error.getStatus());
     problem.message = buffer;
 
-    // The status vector: (argument type, value) pairs, isc_arg_cstring taking three. A code's own
-    // arguments follow it: isc_sqlerr its SQLCODE; the codes that carry a position, line and column.
+    // A code's own arguments follow it in the status vector: the codes that carry a position give
+    // its line and column.
+    const auto* errors = error.getStatus()->getErrors();
+    problem.sqlcode = sqlcode_of(errors);
     auto syntax = false;
     auto unknown = false;
-    for (const auto* p = error.getStatus()->getErrors(); p[0] != isc_arg_end;)
-    {
-        if (p[0] == isc_arg_gds)
+    for_each_argument(errors, [&](const ISC_STATUS* p) {
+        if (p[0] != isc_arg_gds)
+            return;
+        const auto code = p[1];
+        if (code == isc_dsql_token_unk_err || code == isc_command_end_err || code == isc_command_end_err2)
+            syntax = true;
+        if (code == isc_dsql_relation_err || code == isc_dsql_field_err || code == isc_dsql_procedure_err
+            || code == isc_dsql_function_err)
+            unknown = true;
+        if ((code == isc_dsql_token_unk_err || code == isc_dsql_line_col_error || code == isc_command_end_err2)
+            && problem.line == 0 && p[2] == isc_arg_number && p[4] == isc_arg_number)
         {
-            const auto code = p[1];
-            if (code == isc_sqlerr && p[2] == isc_arg_number)
-                problem.sqlcode = static_cast<int>(p[3]);
-            if (code == isc_dsql_token_unk_err || code == isc_command_end_err || code == isc_command_end_err2)
-                syntax = true;
-            if (code == isc_dsql_relation_err || code == isc_dsql_field_err || code == isc_dsql_procedure_err
-                || code == isc_dsql_function_err)
-                unknown = true;
-            if ((code == isc_dsql_token_unk_err || code == isc_dsql_line_col_error || code == isc_command_end_err2)
-                && problem.line == 0 && p[2] == isc_arg_number && p[4] == isc_arg_number)
-            {
-                problem.line = static_cast<int>(p[3]);
-                problem.column = static_cast<int>(p[5]);
-            }
+            problem.line = static_cast<int>(p[3]);
+            problem.column = static_cast<int>(p[5]);
         }
-        p += p[0] == isc_arg_cstring ? 3 : 2;
-    }
+    });
 
     problem.kind = syntax || problem.sqlcode == -104 ? ProblemKind::Syntax
         : unknown || problem.sqlcode == -204 || problem.sqlcode == -206 ? ProblemKind::UnknownObject
@@ -236,33 +250,22 @@ void throw_error(const Firebird::FbException& error, ErrorKind kind, std::string
     std::string message(buffer);
     log(LogLevel::Error, "Firebird", std::string(context) + ": " + message);
 
-    // The GDS codes in order; the SQLCODE from isc_sqlerr's argument (DSQL errors carry it) or else
-    // fbclient's mapping; the SQLSTATE from the status when it has one, or else fbclient's.
+    // The GDS codes in order; the SQLSTATE from the status when it has one, or else fbclient's.
     const auto* errors = error.getStatus()->getErrors();
     std::vector<std::int64_t> codes;
-    std::optional<int> sqlcode;
     std::string sqlstate;
     for_each_argument(errors, [&](const ISC_STATUS* p) {
         if (p[0] == isc_arg_gds)
-        {
             codes.push_back(static_cast<std::int64_t>(p[1]));
-            if (p[1] == isc_sqlerr && p[2] == isc_arg_number && !sqlcode)
-                sqlcode = static_cast<int>(p[3]);
-        }
         else if (p[0] == isc_arg_sql_state && sqlstate.empty() && p[1] != 0)
-        {
             sqlstate = reinterpret_cast<const char*>(p[1]);
-        }
     });
-    auto& client = Client::get();
-    if (!sqlcode)
-        sqlcode = client.sqlcode(errors);
     if (sqlstate.empty())
-        sqlstate = client.sqlstate(errors);
+        sqlstate = Client::get().sqlstate(errors);
 
     // A statement stopped by Connection::cancel() fails with isc_cancelled, whatever the caller expected.
     const auto cancelled = std::find(codes.begin(), codes.end(), static_cast<std::int64_t>(isc_cancelled)) != codes.end();
-    throw Error(cancelled ? ErrorKind::Cancelled : kind, message, std::move(codes), *sqlcode, std::move(sqlstate));
+    throw Error(cancelled ? ErrorKind::Cancelled : kind, message, std::move(codes), sqlcode_of(errors), std::move(sqlstate));
 }
 
 } // namespace firestudio::core::firebird

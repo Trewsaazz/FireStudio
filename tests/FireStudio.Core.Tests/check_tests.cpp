@@ -136,3 +136,26 @@ TEST_CASE("check works the same on Firebird 3.0 (Engine12)")
     CHECK(table->kind == ProblemKind::UnknownObject);
     CHECK(table->column == 15);
 }
+
+TEST_CASE("check and execute give a statement's failure the same SQLCODE")
+{
+    TestDatabase db;
+    db.connection->execute("create table t (i integer)");
+
+    for (const auto* sql : {"select * from nowhere", "select nope from t", "selec 1 from rdb$database", "insert into t (nope) values (1)"})
+    {
+        CAPTURE(sql);
+        const auto problem = db.connection->check(sql);
+        REQUIRE(problem.has_value());
+        try
+        {
+            (void)db.connection->execute(sql);
+            FAIL("the statement ran");
+        }
+        catch (const Error& error)
+        {
+            CHECK(problem->sqlcode != 0);
+            CHECK(problem->sqlcode == error.sqlcode());
+        }
+    }
+}

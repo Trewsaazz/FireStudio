@@ -72,6 +72,8 @@ The new look, specified in [docs/theme.md](docs/theme.md): Merlot (dark, default
 
 **Next up:** the script executive (Phase 2), with the polish items above fitted in between.
 
+> **Before continuing:** check [pr-bugs.md](pr-bugs.md), the review findings on the script executive's milestone 1. Every entry there must be fixed (or dismissed with a reason) and ticked before milestone 2 (`feature/script-engine`) starts.
+
 New screens get the later polish for free: the theme rule tests make them use the tokens and base styles.
 
 ### Foundation

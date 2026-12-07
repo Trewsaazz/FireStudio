@@ -85,7 +85,7 @@ enum class StatementType
 {
     Other,            // Anything Firebird reports otherwise.
     Select,           // SELECT, a selectable procedure, EXECUTE BLOCK that returns rows.
-    SelectForUpdate,  // SELECT ... FOR UPDATE or WITH LOCK.
+    SelectForUpdate,  // SELECT ... FOR UPDATE. WITH LOCK comes as Select: detect it from the text.
     Insert,           // INSERT; MERGE and UPDATE OR INSERT come as one of these three as well.
     Update,
     Delete,
