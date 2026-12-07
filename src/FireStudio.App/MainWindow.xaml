@@ -66,19 +66,20 @@
                         <MenuItem Command="{Binding Commands[database.disconnect]}" />
                         <MenuItem Command="{Binding Commands[database.properties]}" />
                         <Separator />
-                        <MenuItem Header="{x:Static res:Strings.Menu_RecentConnections}"
+                        <MenuItem x:Name="RecentConnectionsMenu"
+                                  Header="{x:Static res:Strings.Menu_RecentConnections}"
                                   ItemsSource="{Binding Recent.Items}"
                                   IsEnabled="{Binding Recent.Items.Count, Converter={x:Static shell:NonZeroConverter.Instance}}">
+                            <MenuItem.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock>
+                                        <Run Text="{Binding Name, Mode=OneWay}" />
+                                        <Run Text="{Binding Location, Mode=OneWay}" Foreground="{DynamicResource Brush.Text.Muted}" />
+                                    </TextBlock>
+                                </DataTemplate>
+                            </MenuItem.ItemTemplate>
                             <MenuItem.ItemContainerStyle>
                                 <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
-                                    <Setter Property="Header">
-                                        <Setter.Value>
-                                            <TextBlock>
-                                                <Run Text="{Binding Name, Mode=OneWay}" />
-                                                <Run Text="{Binding Location, Mode=OneWay}" Foreground="{DynamicResource Brush.Text.Muted}" />
-                                            </TextBlock>
-                                        </Setter.Value>
-                                    </Setter>
                                     <Setter Property="ToolTip" Value="{Binding Database}" />
                                     <Setter Property="Command" Value="{Binding DataContext.OpenRecentCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
                                     <Setter Property="CommandParameter" Value="{Binding}" />
