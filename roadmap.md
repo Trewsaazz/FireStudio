@@ -98,7 +98,7 @@ Audited `src/FireStudio.App/` (shell, `Theming/`, `Features/`, `Connections/`, `
   1. *[Done]* *Needed / Bug:* Activity Bar in `MainWindow.xaml` lacks a `DataTrigger` for `ContentId="history"` (`QueryHistoryViewModel`), leaving the Query History button blank despite `Icon.Clock` already existing in `Icons.xaml`.
   2. *[Done]* *Needed:* `DialogService.Confirm` still calls `System.Windows.MessageBox.Show` (unstyled light OS chrome over Merlot) instead of the themed `ChoiceDialog`.
   3. *[Done]* *Needed:* `Theming/Motion.xaml` (`Motion.*`, `Easing.*`) is missing, and `Progress.xaml`'s indeterminate shimmer loops unconditionally instead of stopping when `SystemParameters.ClientAreaAnimation` is false (reduced motion).
-  4. *[Open]* *Needed:* `WelcomeView` is still a minimal placeholder without saved connection cards, primary/secondary pill actions, keyboard shortcuts, hero glow, or commercial/non-commercial licensing path.
+  4. *[Done; trial reminder still to come, known-bugs #7]* *Needed:* `WelcomeView` is still a minimal placeholder without saved connection cards, primary/secondary pill actions, keyboard shortcuts, hero glow, or commercial/non-commercial licensing path.
   5. *[Partly done: placeholders, micro-interactions, dialog entrance, status bar connection/transaction; tab icons, dirty dot and drop indicator shapes remain]* *Polish:* Input placeholder attached property (`Placeholder.Text`), subtle micro-interactions on toggle/expander/focus/tab indicators and dialog entrance, richer status bar (active connection / transaction state), document tab icons + dirty dot, and AvalonDock drop indicator shapes.
   6. *[Deferred]* *Deferred / Separate milestones:* Command palette (`Ctrl+K`), toast notifications, overlay dialog host (scrim over main window), connection colours, folded menu, Follow Windows / ligatures / zebra rows / compact density preferences, `design-tokens.json` generator.
   7. *[Open]* *Polish:* Buttons around Connect to a database in welcome page are malformed and should be square with rounded edges
@@ -174,9 +174,9 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 
 ### Screens, welcome flow & licensing
 
-- [ ] Welcome page redesign — hero greeting, slow drifting burgundy glow (off with reduced motion), primary/secondary pill buttons (Connect, Open .fdb), saved connections as cards, recent databases, keyboard shortcuts
+- [x] Welcome page redesign — hero greeting, slow drifting burgundy glow (off with reduced motion), primary/secondary pill buttons (Connect, Open .fdb), saved connections as cards, recent databases, keyboard shortcuts
 - [ ] Licensing integration (Welcome page + decoupled `ILicenseService`):
-  - [ ] UI & `ILicenseService` contract (`LocalLicenseService` defaults to non-commercial without blocking, reports backend unavailability on commercial activation)
+  - [x] UI & `ILicenseService` contract (`LocalLicenseService` defaults to non-commercial without blocking, reports backend unavailability on commercial activation)
   - **Model preserved:** FireStudio remains free for non-commercial use under PolyForm Noncommercial 1.0.0; commercial use requires a commercial license. Non-commercial users are never blocked or forced to activate a key.
   - **UI & abstraction:** Introduce a minimal `ILicenseService` contract (`NonCommercial`, `Valid`, `Invalid`, `Expired`, `NetworkError`, `BackendUnavailable`; validating in progress is the view model's `IsActivatingLicense`) so the Welcome UI stays independent of the future Software Solutions backend. Support license key input, loading state, valid/invalid/expired/network-error feedback, retry action, and clear commercial purchase/contact info without inventing fake endpoints, fake key validation, or hardcoded secrets.
   - **Policy decisions requiring clarification before backend integration:**

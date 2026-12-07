@@ -92,7 +92,7 @@ FireStudio.App/
 │   ├── FirebirdConnector.cs        The real implementation over the bridge (Task.Run per call)
 │   ├── ConnectionManager.cs        ActiveConnection, ConnectionManager (all open sessions)
 │   ├── SchemaCache.cs              A database's schema outline for SQL completion, kept until DDL
-│   ├── ConnectionCoordinator.cs    Connect workflows (new, saved, recent)
+│   ├── ConnectionCoordinator.cs    Connect workflows (new, saved, recent, a local .fdb file)
 │   ├── SavedConnection(s).cs       Saved connections list
 │   ├── RecentConnections.cs        Recently used list
 │   ├── ConnectionStore.cs, JsonListFile.cs   JSON files under %APPDATA%\FireStudio
@@ -110,7 +110,8 @@ FireStudio.App/
 │   ├── ObjectEditor/               Object editors: ObjectEditorViewModel (base), one view model + form per type, Ddl
 │   ├── TableData/                  Table grid: TableQuery, TableRow, TableEdit, ValueFormatter, ValueParser
 │   ├── Output/                     Log panel
-│   └── Welcome/                    Start page
+│   └── Welcome/                    Start page: greeting, connect / open file, saved connections, recent, shortcuts, licence
+├── Licensing/                      ILicenseService (licence status, activation) and LocalLicenseService until the backend exists
 ├── Resources/Strings.resx          Every UI string
 ├── Shell/                          ShellViewModel, pane base classes, dialogs, pane templates
 └── Theming/                        Colours, fonts and base styles (see architecture.md#theming)

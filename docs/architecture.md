@@ -158,8 +158,9 @@ generators (`[ObservableProperty]`, `[RelayCommand]`), dependency injection with
 
 ### Startup (`App.xaml.cs`)
 
-1. Build the service provider: logging, connection services, shell, tool panels. Everything is a
-   singleton and validated on build, so a missing registration fails immediately.
+1. Build the service provider: logging, connection services, licensing (`ILicenseService`), shell,
+   tool panels. Everything is a singleton and validated on build, so a missing registration fails
+   immediately.
 2. Install the `ErrorHandler` (catches UI-thread, background-thread and unobserved-task errors).
 3. `CoreRuntime.Initialize(...)`: loads `fbclient.dll` and attaches the core's log sink. If this
    fails the error is shown and the app exits.
@@ -311,7 +312,22 @@ Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model an
 | `Dependencies` | A panel listing what the selected object uses and what uses it |
 | `Preferences` | The Preferences dialog (Tools > Preferences, Ctrl+,): Appearance and Editor pages; every change applies at once |
 | `History` | The Query History panel (`QueryHistoryViewModel`, Ctrl+Alt+H): search, this-database filter, insert into the active tab or open in a new one |
-| `Welcome` | The start page with recent connections |
+| `Welcome` | The start page: a greeting by time of day, Connect and Open .fdb (`ConnectionCoordinator.ConnectLocalFile` opens the Connect dialog in local mode on the chosen file), saved connections as cards (local and production badges), recent databases, the main shortcuts read from the `CommandRegistry`, and the licence status with the commercial activation panel (see Licensing). It rises in once when FireStudio opens, and a faint glow drifts behind the greeting |
+
+### Licensing
+
+FireStudio is free for non-commercial use (PolyForm Noncommercial 1.0.0); commercial use needs a
+licence. `Licensing/ILicenseService` is the boundary between the UI and the licensing backend that
+is still to be built: `Current` (a `LicenseStatus`: `NonCommercial`, `Valid` with holder and expiry,
+`Invalid`, `Expired`, `NetworkError`, `BackendUnavailable`), `ActivateAsync(key)`, `UseNonCommercial()`
+and `Changed`. The welcome page shows the status and, on request, a panel to enter a key, with the
+in-progress, error and retry states; it never blocks non-commercial use.
+
+`LocalLicenseService` is the implementation until the backend exists: it starts as non-commercial,
+rejects an empty key, and answers any other key with `BackendUnavailable`. It validates nothing and
+holds no keys or secrets. The real service replaces it in `App.xaml.cs` and nothing else changes;
+the open questions for it (attestation, offline grace, seat binding, purchase URLs) are listed in
+the roadmap.
 
 #### Example: the table data grid
 
@@ -396,7 +412,7 @@ switch between light and dark at runtime:
 | `Motion.xaml`, `MotionTokens.cs`, `CubicBezierEase.cs` | The motion tokens of [theme.md](theme.md#12-motion): `Motion.Fast` (90 ms), `Motion.Normal` (150), `Motion.Slow` (240), `Motion.Dialog` (160), `Motion.Shimmer`, `Motion.Glow`, and `Easing.Standard` / `Easing.Exit` as the spec's cubic-bezier curves. `MotionTokens` holds the values; `Motion.xaml` exposes them to XAML |
 | `MotionSettings.cs`, `MotionVisualStateManager.cs`, `Motion.cs` | Reduced motion and the transitions: `MotionSettings.Current.IsEnabled` follows Windows' animation setting live; `MotionVisualStateManager` drops visual state transitions while it is off; `Motion.DialogEntrance` (set by `Window.Dialog`) scales a dialog's content 0.97 → 1 and fades it in, and `Motion.RiseIn` is a page entrance |
 | `Placeholder.cs` | `Placeholder.Text`, an attached property that shows grey hint text in an empty `TextBox` or `PasswordBox` (drawn by the input template) |
-| `Controls/*.xaml` | Control templates and base styles: `Base.xaml` (`Window.Base`, `Window.Dialog`, `Focus.Ring`, text styles `Text.Title`, `Text.Muted`, `Text.Caption`, `Text.Error`, …), `Buttons.xaml` (`Button.Primary`, `Button.Ghost`, `Button.Danger`, `Button.Link`), `Inputs.xaml`, `Choices.xaml` (`CheckBox.Toggle`), `SqlEditor.xaml` (the SQL editor's colours from `Brush.Syntax.*` and `Brush.Editor.*`, and its search panel), … |
+| `Controls/*.xaml` | Control templates and base styles: `Base.xaml` (`Window.Base`, `Window.Dialog`, `Focus.Ring`, text styles `Text.Title`, `Text.Muted`, `Text.Caption`, `Text.Error`, …), `Buttons.xaml` (`Button.Primary`, `Button.PrimaryPill`, `Button.SecondaryPill`, `Button.Ghost`, `Button.Card`, `Button.Danger`, `Button.Link`), `Inputs.xaml`, `Choices.xaml` (`CheckBox.Toggle`), `SqlEditor.xaml` (the SQL editor's colours from `Brush.Syntax.*` and `Brush.Editor.*`, and its search panel), … |
 | `ThemeService.cs` | `IThemeService`: swaps the palette dictionary in the application resources |
 | `DockTheme.cs`, `Docking.xaml` | AvalonDock's theme: the VS2013 theme with our island templates for docked panes on top (`Dock.DocumentPane`, `Dock.ToolPane`, document tab and tool window header styles; adapted from AvalonDock, Ms-PL, see `third_party/avalondock`), its brushes taken from the palette |
 
