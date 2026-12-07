@@ -321,7 +321,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     public bool HasChanges => Text != _savedText;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StatusText))]
+    [NotifyPropertyChangedFor(nameof(StatusText), nameof(ShowsResultsPlaceholder))]
     [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(StopCommand), nameof(LoadMoreCommand), nameof(LoadAllCommand),
         nameof(CommitCommand), nameof(RollbackCommand))]
     public partial bool IsRunning { get; private set; }
@@ -330,6 +330,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     // The columns and rows of the last statement that returned rows; empty for none.
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsResultsPlaceholder))]
     public partial IReadOnlyList<ResultColumn> ResultColumns { get; private set; } = [];
 
     // The rows shown: those loaded so far that pass the filter, in the chosen order. Grows (as an
@@ -361,12 +362,17 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     // What the last run did ("12 rows · 8 ms", "3 rows affected · 2 ms").
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StatusText))]
+    [NotifyPropertyChangedFor(nameof(StatusText), nameof(ShowsResultsPlaceholder))]
     public partial string? Summary { get; private set; }
 
     // Firebird's message when the last run failed, or why a file could not be saved.
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsResultsPlaceholder))]
     public partial string? ErrorMessage { get; private set; }
+
+    // True while nothing has run in this tab (or the last result was cleared): the results card then
+    // shows its empty state instead of an empty grid.
+    public bool ShowsResultsPlaceholder => !IsRunning && ResultColumns.Count == 0 && Summary is null && ErrorMessage is null;
 
     // The line under the results: running, not connected, the summary or a hint.
     public string StatusText =>

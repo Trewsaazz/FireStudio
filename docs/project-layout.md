@@ -125,6 +125,7 @@ FireStudio.App/
     ├── MotionVisualStateManager.cs Visual state transitions that snap with reduced motion
     ├── Motion.cs                   Dialog entrance and page rise-in from code
     ├── DialogChrome.cs             Dialog title bar support: the close command, re-measure of self-sizing dialogs
+    ├── RoundedClip.cs              RoundedClip.IsEnabled: clips a border's child to its rounded inner edge (panes)
     ├── Placeholder.cs              Placeholder.Text: hint text in empty inputs
     ├── Controls/                   Control templates: Base (windows, dialogs, focus, text), Buttons, Inputs, Choices, SqlEditor, QueryBuilder, …
     ├── Theme.xaml                  Merges the dictionaries above (App.xaml adds the palette)
@@ -150,6 +151,8 @@ tests/
     ├── Licensing/LocalLicenseServiceTests.cs  The trial starts on first launch, lasts 14 days, is remembered; keys get no fake validation
     ├── Shell/AppIconTests.cs       The exe and every window carry the app icon, in every size Windows asks for
     ├── Theming/ThemeRulesTests.cs  No colour/font literals, no unknown resource keys, styles BasedOn the theme
+    ├── Theming/RoundedClipTests.cs   The clip follows the border's size, its inner radius, and turns off
+    ├── Theming/PaneAssert.cs         What a pane and a pane splitter must look like, shared by the view tests
     ├── Theming/DialogChromeTests.cs  Every dialog draws a title bar in the palette, closes from it, follows a theme swap and shows all its content
     ├── Theming/TemplateMotionTests.cs  Templates show their first state at once, transition later changes, snap with reduced motion
     ├── Commands/, Connections/, Diagnostics/, Features/, Shell/   Mirrors src/FireStudio.App

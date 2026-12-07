@@ -423,8 +423,9 @@ switch between light and dark at runtime:
 | `Motion.xaml`, `MotionTokens.cs`, `CubicBezierEase.cs` | The motion tokens of [theme.md](theme.md#12-motion): `Motion.Fast` (90 ms), `Motion.Normal` (150), `Motion.Slow` (240), `Motion.Dialog` (160), `Motion.Shimmer`, `Motion.Glow`, and `Easing.Standard` / `Easing.Exit` as the spec's cubic-bezier curves. `MotionTokens` holds the values; `Motion.xaml` exposes them to XAML |
 | `MotionSettings.cs`, `MotionVisualStateManager.cs`, `Motion.cs` | Reduced motion and the transitions: `MotionSettings.Current.IsEnabled` follows Windows' animation setting live; `MotionVisualStateManager` drops visual state transitions while it is off; `Motion.DialogEntrance` (set by `Window.Dialog`) scales a dialog's content 0.97 → 1 and fades it in, and `Motion.RiseIn` is a page entrance |
 | `DialogChrome.cs` | What a dialog's own title bar (`Window.Dialog`) needs from code: its close button's command, and a re-measure for dialogs that size to their content |
+| `RoundedClip.cs` | `RoundedClip.IsEnabled`, an attached property for a `Border`: clips its child to the border's rounded inner edge (corner radius minus the frame), following resizes. `Border.Pane` sets it |
 | `Placeholder.cs` | `Placeholder.Text`, an attached property that shows grey hint text in an empty `TextBox` or `PasswordBox` (drawn by the input template) |
-| `Controls/*.xaml` | Control templates and base styles: `Base.xaml` (`Window.Base`, `Window.Dialog`, `Focus.Ring`, text styles `Text.Title`, `Text.Muted`, `Text.Caption`, `Text.Error`, …), `Buttons.xaml` (`Button.Primary`, `Button.PrimaryLarge`, `Button.SecondaryLarge`, `Button.Ghost`, `Button.Card`, `Button.Danger`, `Button.Link`), `Inputs.xaml`, `Choices.xaml` (`CheckBox.Toggle`), `SqlEditor.xaml` (the SQL editor's colours from `Brush.Syntax.*` and `Brush.Editor.*`, and its search panel), … |
+| `Controls/*.xaml` | Control templates and base styles: `Base.xaml` (`Window.Base`, `Window.Dialog`, `Focus.Ring`, text styles `Text.Title`, `Text.Muted`, `Text.Caption`, `Text.Error`, …), `Buttons.xaml` (`Button.Primary`, `Button.PrimaryLarge`, `Button.SecondaryLarge`, `Button.Ghost`, `Button.Card`, `Button.Danger`, `Button.Link`), `Base.xaml` also holds `Border.Pane` (a framed card for a secondary area of a document) and `GridSplitter.Pane` (the splitter above or beside one, with an always-visible handle), `Inputs.xaml` (with `TextBox.CodeInPane`, code in a pane without a field of its own), `Choices.xaml` (`CheckBox.Toggle`), `SqlEditor.xaml` (the SQL editor's colours from `Brush.Syntax.*` and `Brush.Editor.*`, and its search panel), … |
 | `ThemeService.cs` | `IThemeService`: swaps the palette dictionary in the application resources |
 | `DockTheme.cs`, `Docking.xaml` | AvalonDock's theme: the VS2013 theme with our island templates for docked panes on top (`Dock.DocumentPane`, `Dock.ToolPane`, document tab and tool window header styles; adapted from AvalonDock, Ms-PL, see `third_party/avalondock`), its brushes taken from the palette |
 
@@ -465,7 +466,8 @@ writes the images to `gallery/` next to the test binaries. Use them to review a 
 both themes; a template that throws or has a broken binding fails the test.
 
 `ThemeRulesTests` enforce these rules by reading the source files: a colour or font literal, an
-unknown resource key or a view style without `BasedOn` fails the build's tests with its file and line.
+unknown resource key, a view style without `BasedOn`, a window without `Window.Dialog` or a
+`GridSplitter` without `GridSplitter.Pane` fails the build's tests with its file and line.
 
 ### Strings and localization
 

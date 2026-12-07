@@ -1296,6 +1296,12 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="SqlEditor_Results" xml:space="preserve">
     <value>Results</value>
   </data>
+  <data name="SqlEditor_ResultsEmptyTitle" xml:space="preserve">
+    <value>No results yet</value>
+  </data>
+  <data name="SqlEditor_ResultsEmptyBody" xml:space="preserve">
+    <value>The rows a statement returns, or what it did, show here.</value>
+  </data>
   <data name="SqlEditor_Failed" xml:space="preserve">
     <value>Failed</value>
   </data>

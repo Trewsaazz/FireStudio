@@ -38,18 +38,22 @@ See the logs in `BugLogs/` (captured from `%LOCALAPPDATA%\FireStudio\logs`, igno
   - `[ERR] Core.Firebird: Could not connect to C:\Users\trews\Desktop\AFEX\Phi\dbs\PERSONAL_DEVEL.FDB: unsupported on-disk structure for file C:\USERS\TREWS\DESKTOP\AFEX\PHI\DBS\PERSONAL_DEVEL.FDB; found 12.0, support 13.1`
 - **Resolution:** Already fixed in `fix/ods12-engine12` (`src/FireStudio.Core/src/connection.cpp:44-45`, `"Providers=Engine13,Engine12"`, bundled `Engine12`; tracked in `roadmap.md`). Verified working for `PERSONAL_DEVEL.FDB` in `BugLogs/firestudio-20261207.log` (line 7).
 
-## 4. [ ] (Needs verification) `Core.Firebird: Statement failed: validation error for variable ID_OBRA, value "*** null ***"`
+## 4. [x] `Core.Firebird: Statement failed: validation error for variable ID_OBRA, value "*** null ***"`
 
 - **Severity:** Statement execution error (not an unhandled app crash; FireStudio handled the error and exited cleanly with code 0).
 - **Observed when:** Connected to `PERSONAL_TEST.FDB` (`WI-V3.0.14.33856 Firebird 3.0`) on 2026-12-03.
 - **Log details (`BugLogs/firestudio-20261203.log`, lines 8–13):**
   - `[ERR] Core.Firebird: Statement failed: validation error for variable ID_OBRA, value "*** null ***"`
   - `-At function 'OBRA_VALIDA'` / `At trigger 'ALBARA_TERCER' line: 5, col: 3` (logged twice, at `17:02:38.325` and `17:02:57.365`).
+- **Not a bug (owner, 2026-12-07):** the error comes from the database's own trigger (`ALBARA_TERCER`, through `OBRA_VALIDA`) refusing a NULL `ID_OBRA`. FireStudio showed Firebird's message and rolled the statement back, as it should; the grid only sends the columns that were filled in, so a row saved without that value fails the same way in any client. No change.
 - **Notes:** Logged by `run_statement` (`src/FireStudio.Core/src/firebird/statement.cpp:715,730`). Because the log does not record the SQL text or caller, confirm whether this was a normal database trigger validation failure from a user-executed query / table edit (where `ID_OBRA` was `NULL`) or an issue in app-generated DML (such as `TableEdit`).
 
-## 5. [ ] Results Island in SQL Editor doesnt appear properly.
+## 5. [x] Results Island in SQL Editor doesnt appear properly.
 
 Theres no borders, its resizable but you cant see a ending or beginning, mistake.
+
+- **Root cause:** the editor and the results shared one tone (`Surface.Panel`, the grid transparent), and the `GridSplitter` between them was invisible until hovered, so the results had no visible start, end or grip. The object editor's DDL preview and the query builder's lower tabs had the same problem. The results row was also a fixed height, so in a short window the bottom of the results ran past the document.
+- **Fixed in `fix/sql-results-pane`:** the results sit in a framed card (`Border.Pane`: `Surface.Panel`, 1 px `Border.Subtle`, `Radius.Panel`, 12 px from the edges, contents clipped to the rounded corners by `RoundedClip`) below a splitter with an always-visible handle (`GridSplitter.Pane`). Before the first run the card shows an empty state ("No results yet" with a Run button). The editor and results rows are proportional (3\* and 2\*, each with a minimum), so the card stays inside a short window. The DDL preview and the query builder's lower tabs and splitters got the same treatment. Tests: `SqlEditorViewTests.Results_SitInAFramedPane_BelowAVisibleGrip`, the pane assertions in `ObjectEditorRenderTests` and `QueryBuilderViewTests`, `RoundedClipTests`, `ThemeRulesTests.GridSplitters_InViews_UseThePaneStyle`.
 
 ## 6. [x] FireStudioLogo.png 2 parent folders up is Not showing anywhere as the app icon, not in taskbar, not in taskmanager
 
