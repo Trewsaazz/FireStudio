@@ -52,7 +52,7 @@ public sealed class DialogChromeTests : IDisposable
             var color = Assert.IsType<SolidColorBrush>(window.Background).Color;
             Assert.Equal(((SolidColorBrush)dialog.FindResource("Brush.Surface.Window")).Color, color);
             var brightness = (color.R + color.G + color.B) / 765.0;
-            Assert.True(theme == AppTheme.Merlot ? brightness < 0.2 : brightness > 0.8, $"{theme} title bar colour {color} is the wrong brightness.");
+            Assert.True(AppThemes.IsDark(theme) ? brightness < 0.2 : brightness > 0.8, $"{theme} title bar colour {color} is the wrong brightness.");
 
             var title = Part<TextBlock>(dialog, "TitleText");
             Assert.False(string.IsNullOrWhiteSpace(dialog.Title));

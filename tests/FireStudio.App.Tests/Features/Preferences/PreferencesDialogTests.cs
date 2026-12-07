@@ -95,16 +95,28 @@ public sealed class PreferencesDialogTests : IDisposable
         Assert.False(store.Current.SuggestCompletions);
     }
 
+    // The Editor page fits the default window. The Appearance page grows with the number of themes, so it may
+    // scroll, but every theme tile can be brought into the visible page.
     [Fact]
-    public void BothPages_FitWithoutScrollingAtTheDefaultSize() => Sta.Run(() => Show(NewStore(), dialog =>
+    public void EditorPageFits_AndEveryThemeTileCanBeReached() => Sta.Run(() => Show(NewStore(), dialog =>
     {
         var scroller = (ScrollViewer)dialog.FindName("PageScroller");
 
-        foreach (var page in new[] { 0, 1 })
+        dialog.ShowPage(1);
+        dialog.UpdateLayout();
+        Assert.Equal(0, scroller.ScrollableHeight);
+
+        dialog.ShowPage(0);
+        dialog.UpdateLayout();
+        var tiles = (ListBox)dialog.FindName("ThemeTiles");
+        foreach (var item in tiles.Items)
         {
-            dialog.ShowPage(page);
+            var tile = (FrameworkElement)tiles.ItemContainerGenerator.ContainerFromItem(item);
+            tile.BringIntoView();
             dialog.UpdateLayout();
-            Assert.Equal(0, scroller.ScrollableHeight);
+            var bounds = tile.TransformToAncestor(scroller).TransformBounds(new Rect(tile.RenderSize));
+            Assert.True(bounds.Top >= -0.5 && bounds.Bottom <= scroller.ActualHeight + 0.5,
+                $"{item} is outside the visible page: {bounds} in a {scroller.ActualHeight} px viewport.");
         }
     }));
 
