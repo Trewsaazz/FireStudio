@@ -43,6 +43,12 @@ Decided on 2026-12-02. Change it here first, then in code.
   step lighter, lit burgundy accent.
 - **Linen** (light): warm off-white. Never pure white as a background; white only for inputs
   and menus.
+- **Obsidian** (dark): charcoal and steel with an electric blue accent. Professional, everyday.
+- **Nocturne** (dark): night blue and indigo with a soft violet accent.
+- **Evergreen** (dark): forest green and natural black with an emerald accent.
+- **Champagne** (light): ivory and champagne with a soft gold accent. Premium.
+- Eleven more come in steps (roadmap, "Theme collection"): Graphite, Abyss, Nord, Ember, Amethyst,
+  Sovereign, Sakura, Porcelain, Sandstone, Sage and Rosewater.
 - Preferences: a picker of swatches, Dark themes above Light ones (each swatch is a miniature window
   drawn from that theme's own palette), and Follow Windows later. Default Merlot, in the app and on
   the website. Burgundy stays the **brand** colour (logo, website, Merlot); every other theme carries
@@ -87,7 +93,8 @@ committed and carries a "GENERATED" header; a test fails if it differs from what
 
 The rest is derived in OKLab/OKLCH: `Sunken`, `Hover`, `Pressed`, `Selection` (the panel toward the
 accent), `Border.Subtle`, `Border.Control` (the muted tone shifted until it reaches 3:1), `Accent.Hover`
-and `Accent.Pressed` (lightness steps), the foregrounds, `Accent.Text`, `Link`, `Accent.Indicator`,
+and `Accent.Pressed` (lightness steps that keep the foreground at 4.5:1; where there is no room to get
+darker, as with a gold under dark text, pressed is lit instead), the foregrounds, `Accent.Text`, `Link`, `Accent.Indicator`,
 the grid, row, editor, tooltip, scrollbar, shadow, close-button, docking and glow keys, and
 `Theme.IsDark` (which picks AvalonDock's base theme and the picker's group). Status, object and syntax
 colours come from a fixed set per kind (Merlot's for dark, Linen's for light), with
@@ -119,6 +126,31 @@ is value-identical to before): `Syntax.Comment` is a little lighter (`#8C8189` â
 `#74686F` â†’ `#72666D`) because the comment colour was just under 4.5:1 on the editor's current line
 (4.45:1 and 4.48:1); and the new keys `Text.OnError` (Merlot: dark text on the coral error fill,
 because white on it was 2.8:1), `Accent.Indicator`, `Window.CloseText` and `Theme.IsDark`.
+
+### The collection themes
+
+Seeds are the collection's values (`FireStudio_Theme_Collection.md`; a light theme's Background is its
+`panel` and its Surface its `canvas`). **Accents are exactly the collection's.** Anything else that
+failed a rule was corrected in `design-tokens.json`, and is listed here.
+
+| Theme | canvas | panel | elevated | border | text | muted | accent |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Obsidian | `#111318` | `#191C23` | `#222630` | `#303642` | `#E8EAF0` | `#929BAA` | `#78A9FF` |
+| Nocturne | `#111426` | `#1A1E33` | `#242944` | `#353B5A` | `#ECEBFA` | `#A1A1BE` | `#A99BFF` |
+| Evergreen | `#101C19` | `#182820` | `#20352A` | `#30493A` | `#E5EEE7` | `#9DAFA2` | `#91C99B` |
+| Champagne | `#EEE9DC` | `#F7F4EC` | `#E5DECE` | `#D7CCB7` | `#352F24` | `#6A604F` (draft `#827866`) | `#B39454` |
+
+Corrections, each because of the rule that failed:
+
+- **Obsidian:** `Status.Info` `#58D1E5` (cyan). The standard blue info colour was 0.01 from the accent.
+- **Nocturne:** `Status.Info` `#5CD0EA` (cyan, the standard blue was 0.07 from the violet accent) and
+  `Syntax.Type` `#EAA4D2` (orchid, the standard violet was 0.04 from `Keyword`, which is the accent's text shade).
+- **Evergreen:** `Status.Success` `#2FBF71` (a deeper green, 0.07 from the accent before) and `Syntax.String`
+  `#E1CA74` (sand yellow, the standard green was 0.03 from `Keyword`).
+- **Champagne:** the draft's muted `#827866` was 3.3:1 on the hover surface and 4.0:1 on the panel; `#6A604F` is the same
+  hue and chroma, darker, and reaches 4.6:1 on every surface. The gold accent takes dark text
+  (`OnAccent`), and `Accent.Text` and `Accent.Indicator` are a deeper gold where the accent itself is too
+  pale on ivory.
 
 ### Merlot and Linen
 
