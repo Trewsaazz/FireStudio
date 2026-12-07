@@ -64,26 +64,28 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="*" MinHeight="120" />
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="140" MinHeight="72" />
+                <RowDefinition Height="152" MinHeight="88" />
             </Grid.RowDefinitions>
 
             <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
                 <ContentControl Content="{Binding}" Margin="16,4,16,12" MaxWidth="640" HorizontalAlignment="Left" Focusable="False" />
             </ScrollViewer>
 
-            <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch"
+            <GridSplitter x:Name="DdlSplitter" Grid.Row="1" Style="{DynamicResource GridSplitter.Pane}"
                           ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" />
 
-            <DockPanel Grid.Row="2" Margin="16,0,16,12">
-                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
-                    <TextBlock DockPanel.Dock="Right" Style="{DynamicResource Text.Caption}"
-                               Foreground="{DynamicResource Brush.Status.Success}" Text="{Binding StatusText}" />
-                    <TextBlock Style="{DynamicResource Text.Caption}" Text="{x:Static res:Strings.Editor_Sql}" />
+            <Border x:Name="DdlPane" Grid.Row="2" Style="{DynamicResource Border.Pane}" Margin="16,0,16,12">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="12,8,12,6">
+                        <TextBlock DockPanel.Dock="Right" Style="{DynamicResource Text.Caption}"
+                                   Foreground="{DynamicResource Brush.Status.Success}" Text="{Binding StatusText}" />
+                        <TextBlock Style="{DynamicResource Text.Caption}" Text="{x:Static res:Strings.Editor_Sql}" />
+                    </DockPanel>
+                    <TextBox Style="{DynamicResource TextBox.CodeInPane}" Text="{Binding Script, Mode=OneWay}"
+                             AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
+                             VerticalScrollBarVisibility="Auto" />
                 </DockPanel>
-                <TextBox Style="{DynamicResource TextBox.Code}" IsReadOnly="True" Text="{Binding Script, Mode=OneWay}"
-                         AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
-                         VerticalScrollBarVisibility="Auto" />
-            </DockPanel>
+            </Border>
         </Grid>
     </DockPanel>
 </UserControl>

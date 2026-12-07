@@ -150,13 +150,13 @@
                 </ListBox>
             </DockPanel>
 
-            <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" />
+            <GridSplitter x:Name="ListSplitter" Grid.Column="1" Style="{DynamicResource GridSplitter.Pane}" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" />
 
             <Grid Grid.Column="2" Margin="0,0,12,0">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*" MinHeight="120" />
                     <RowDefinition Height="Auto" />
-                    <RowDefinition Height="220" MinHeight="80" />
+                    <RowDefinition Height="232" MinHeight="112" />
                 </Grid.RowDefinitions>
 
                 <!-- The canvas: joins drawn under the cards; tables are dropped here. -->
@@ -192,63 +192,67 @@
                     </Grid>
                 </Border>
 
-                <GridSplitter Grid.Row="1" Height="6" HorizontalAlignment="Stretch" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" />
+                <GridSplitter x:Name="BottomSplitter" Grid.Row="1" Style="{DynamicResource GridSplitter.Pane}" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" />
 
                 <!-- What the query returns, filters and sorts on; and the SQL it makes. -->
-                <TabControl x:Name="BottomTabs" Grid.Row="2">
-                    <TabItem Header="{x:Static res:Strings.QueryBuilder_ColumnsTab}">
-                        <DockPanel Margin="0,8,0,0">
-                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
-                                <CheckBox x:Name="DistinctBox" Content="{x:Static res:Strings.QueryBuilder_Distinct}"
-                                          IsChecked="{Binding Model.Distinct}" VerticalAlignment="Center" />
-                                <TextBlock Text="{x:Static res:Strings.QueryBuilder_First}" Margin="16,0,6,0" VerticalAlignment="Center" />
-                                <TextBox x:Name="FirstBox" Width="64" Text="{Binding Model.First, UpdateSourceTrigger=PropertyChanged, Delay=300}"
-                                         ToolTip="{x:Static res:Strings.QueryBuilder_FirstTooltip}"
-                                         AutomationProperties.Name="{x:Static res:Strings.QueryBuilder_First}" />
-                            </StackPanel>
-                            <Grid>
-                                <DataGrid x:Name="ColumnGrid" ItemsSource="{Binding Model.Columns}" AutoGenerateColumns="False"
-                                          CanUserAddRows="False" CanUserDeleteRows="True" CanUserSortColumns="False"
-                                          CanUserReorderColumns="False" HeadersVisibility="Column" SelectionMode="Single">
-                                    <DataGrid.Columns>
-                                        <DataGridTextColumn Header="{x:Static res:Strings.QueryBuilder_Column}" Binding="{Binding Source, Mode=OneWay}"
-                                                            IsReadOnly="True" Width="160" />
-                                        <DataGridTextColumn Header="{x:Static res:Strings.QueryBuilder_OutputName}" Binding="{Binding OutputName}" Width="120" />
-                                        <!-- A template column, so the tick box is the theme's. -->
-                                        <DataGridTemplateColumn Header="{x:Static res:Strings.QueryBuilder_Show}" Width="60">
-                                            <DataGridTemplateColumn.CellTemplate>
-                                                <DataTemplate DataType="{x:Type local:QueryOutputColumn}">
-                                                    <CheckBox IsChecked="{Binding Shown, UpdateSourceTrigger=PropertyChanged}" Focusable="False"
-                                                              HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                              AutomationProperties.Name="{x:Static res:Strings.QueryBuilder_Show}" />
-                                                </DataTemplate>
-                                            </DataGridTemplateColumn.CellTemplate>
-                                        </DataGridTemplateColumn>
-                                        <DataGridComboBoxColumn Header="{x:Static res:Strings.QueryBuilder_Aggregate}" Width="100"
-                                                                ItemsSource="{x:Static local:QueryBuilderViewModel.AggregateChoices}"
-                                                                DisplayMemberPath="Label" SelectedValuePath="Value"
-                                                                SelectedValueBinding="{Binding Aggregate, UpdateSourceTrigger=PropertyChanged}" />
-                                        <DataGridComboBoxColumn Header="{x:Static res:Strings.QueryBuilder_Sort}" Width="110"
-                                                                ItemsSource="{x:Static local:QueryBuilderViewModel.SortChoices}"
-                                                                DisplayMemberPath="Label" SelectedValuePath="Value"
-                                                                SelectedValueBinding="{Binding Sort, UpdateSourceTrigger=PropertyChanged}" />
-                                        <DataGridTextColumn Header="{x:Static res:Strings.QueryBuilder_Criteria}" Binding="{Binding Criteria}" Width="*" MinWidth="240" />
-                                    </DataGrid.Columns>
-                                </DataGrid>
-                                <TextBlock x:Name="NoColumnsHint" Text="{x:Static res:Strings.QueryBuilder_NoColumns}" Style="{DynamicResource Text.Muted}"
-                                           TextWrapping="Wrap" TextAlignment="Center" MaxWidth="420" Margin="0,40,0,0" IsHitTestVisible="False"
-                                           HorizontalAlignment="Center" VerticalAlignment="Top">
-                                    <TextBlock.Visibility>
-                                        <Binding Path="Model.Columns.Count" Converter="{x:Static local:ZeroToVisibleConverter.Instance}" />
-                                    </TextBlock.Visibility>
-                                </TextBlock>
-                            </Grid>
-                        </DockPanel>
-                    </TabItem>
-                    <TabItem Header="{x:Static res:Strings.QueryBuilder_SqlTab}">
-                        <sql:SqlTextEditor x:Name="SqlPreview" IsReadOnly="True" Margin="0,8,0,0" />
-                    </TabItem>
-                </TabControl>
+                <Border x:Name="BottomPane" Grid.Row="2" Style="{DynamicResource Border.Pane}" Margin="0,0,0,12">
+                    <Grid>
+                        <TabControl x:Name="BottomTabs" Margin="12,0,12,0">
+                            <TabItem Header="{x:Static res:Strings.QueryBuilder_ColumnsTab}">
+                                <DockPanel Margin="0,8,0,0">
+                                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                                        <CheckBox x:Name="DistinctBox" Content="{x:Static res:Strings.QueryBuilder_Distinct}"
+                                                  IsChecked="{Binding Model.Distinct}" VerticalAlignment="Center" />
+                                        <TextBlock Text="{x:Static res:Strings.QueryBuilder_First}" Margin="16,0,6,0" VerticalAlignment="Center" />
+                                        <TextBox x:Name="FirstBox" Width="64" Text="{Binding Model.First, UpdateSourceTrigger=PropertyChanged, Delay=300}"
+                                                 ToolTip="{x:Static res:Strings.QueryBuilder_FirstTooltip}"
+                                                 AutomationProperties.Name="{x:Static res:Strings.QueryBuilder_First}" />
+                                    </StackPanel>
+                                    <Grid>
+                                        <DataGrid x:Name="ColumnGrid" ItemsSource="{Binding Model.Columns}" AutoGenerateColumns="False"
+                                                  CanUserAddRows="False" CanUserDeleteRows="True" CanUserSortColumns="False"
+                                                  CanUserReorderColumns="False" HeadersVisibility="Column" SelectionMode="Single">
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn Header="{x:Static res:Strings.QueryBuilder_Column}" Binding="{Binding Source, Mode=OneWay}"
+                                                                    IsReadOnly="True" Width="160" />
+                                                <DataGridTextColumn Header="{x:Static res:Strings.QueryBuilder_OutputName}" Binding="{Binding OutputName}" Width="120" />
+                                                <!-- A template column, so the tick box is the theme's. -->
+                                                <DataGridTemplateColumn Header="{x:Static res:Strings.QueryBuilder_Show}" Width="60">
+                                                    <DataGridTemplateColumn.CellTemplate>
+                                                        <DataTemplate DataType="{x:Type local:QueryOutputColumn}">
+                                                            <CheckBox IsChecked="{Binding Shown, UpdateSourceTrigger=PropertyChanged}" Focusable="False"
+                                                                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                      AutomationProperties.Name="{x:Static res:Strings.QueryBuilder_Show}" />
+                                                        </DataTemplate>
+                                                    </DataGridTemplateColumn.CellTemplate>
+                                                </DataGridTemplateColumn>
+                                                <DataGridComboBoxColumn Header="{x:Static res:Strings.QueryBuilder_Aggregate}" Width="100"
+                                                                        ItemsSource="{x:Static local:QueryBuilderViewModel.AggregateChoices}"
+                                                                        DisplayMemberPath="Label" SelectedValuePath="Value"
+                                                                        SelectedValueBinding="{Binding Aggregate, UpdateSourceTrigger=PropertyChanged}" />
+                                                <DataGridComboBoxColumn Header="{x:Static res:Strings.QueryBuilder_Sort}" Width="110"
+                                                                        ItemsSource="{x:Static local:QueryBuilderViewModel.SortChoices}"
+                                                                        DisplayMemberPath="Label" SelectedValuePath="Value"
+                                                                        SelectedValueBinding="{Binding Sort, UpdateSourceTrigger=PropertyChanged}" />
+                                                <DataGridTextColumn Header="{x:Static res:Strings.QueryBuilder_Criteria}" Binding="{Binding Criteria}" Width="*" MinWidth="240" />
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+                                        <TextBlock x:Name="NoColumnsHint" Text="{x:Static res:Strings.QueryBuilder_NoColumns}" Style="{DynamicResource Text.Muted}"
+                                                   TextWrapping="Wrap" TextAlignment="Center" MaxWidth="420" Margin="0,40,0,0" IsHitTestVisible="False"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Top">
+                                            <TextBlock.Visibility>
+                                                <Binding Path="Model.Columns.Count" Converter="{x:Static local:ZeroToVisibleConverter.Instance}" />
+                                            </TextBlock.Visibility>
+                                        </TextBlock>
+                                    </Grid>
+                                </DockPanel>
+                            </TabItem>
+                            <TabItem Header="{x:Static res:Strings.QueryBuilder_SqlTab}">
+                                <sql:SqlTextEditor x:Name="SqlPreview" IsReadOnly="True" Margin="0,8,0,0" />
+                            </TabItem>
+                        </TabControl>
+                    </Grid>
+                </Border>
             </Grid>
         </Grid>
     </DockPanel>
