@@ -17,6 +17,15 @@ public sealed class ConnectionCoordinator(
     // Connects to a database the user enters in the Connect dialog. Returns null if cancelled.
     public ActiveConnection? ConnectNew() => ConnectThroughDialog(template: null);
 
+    // Opens a local .fdb file in the Connect dialog, pre-filled in local mode. Returns null if cancelled.
+    public ActiveConnection? ConnectLocalFile(string databasePath) =>
+        ConnectThroughDialog(new SavedConnection
+        {
+            Name = System.IO.Path.GetFileNameWithoutExtension(databasePath),
+            IsLocal = true,
+            Database = databasePath,
+        });
+
     // Reconnects to a recently used database: through its saved connection if it still exists,
     // otherwise through the Connect dialog pre-filled with its details.
     public async Task<ActiveConnection?> ConnectRecentAsync(RecentConnection recent)
