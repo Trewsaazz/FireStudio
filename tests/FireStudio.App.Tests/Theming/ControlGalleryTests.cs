@@ -19,7 +19,7 @@ public class ControlGalleryTests
 {
     private const double Scale = 1.5;
 
-    public static readonly TheoryData<AppTheme> Themes = [AppTheme.Linen, AppTheme.Merlot];
+    public static readonly TheoryData<AppTheme> Themes = [.. Enum.GetValues<AppTheme>()];
 
     public static string OutputDirectory { get; } = Path.Combine(AppContext.BaseDirectory, "gallery");
 

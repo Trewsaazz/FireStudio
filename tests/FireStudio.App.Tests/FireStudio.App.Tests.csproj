@@ -24,11 +24,19 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\FireStudio.App\FireStudio.App.csproj" />
+    <!-- The tool that generates the palettes: the tests check what it writes and every palette's contrast. -->
+    <ProjectReference Include="..\..\src\FireStudio.DesignTokens\FireStudio.DesignTokens.csproj" />
   </ItemGroup>
 
   <!-- Test databases made by older Firebird versions (eng/make-test-databases.ps1). Tests open copies. -->
   <ItemGroup>
     <None Include="..\fixtures\*.fdb" Link="fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+  <!-- The palettes and metrics as they were before design-tokens.json generated them (see DesignTokensTests). -->
+  <ItemGroup>
+    <Page Remove="Theming\Fixtures\*.xaml" />
+    <None Include="Theming\Fixtures\*.xaml" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 
 </Project>
