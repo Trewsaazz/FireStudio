@@ -6,7 +6,6 @@ using FireStudio.App.Connections;
 using FireStudio.App.Features.Dependencies;
 using FireStudio.App.Features.Explorer;
 using FireStudio.App.Features.Output;
-using FireStudio.App.Licensing;
 using FireStudio.App.Shell;
 using FireStudio.App.Tests.Support;
 using FireStudio.App.Tests.Theming;
@@ -47,7 +46,7 @@ public sealed class MainWindowTests
             temp.Builders,
             temp.Settings,
             temp.Saved,
-            new LocalLicenseService(),
+            temp.License(),
             TimeProvider.System,
             loggerFactory.CreateLogger<ShellViewModel>());
 

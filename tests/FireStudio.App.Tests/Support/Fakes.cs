@@ -5,6 +5,7 @@ using FireStudio.App.Features.History;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Shell;
+using FireStudio.App.Licensing;
 using FireStudio.Bridge;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -553,6 +554,12 @@ public sealed class TempSavedConnections : IDisposable
     public ManualTime Time { get; } = new();
 
     public RecentConnections CreateRecent(ConnectionManager connections) => new(RecentStore, connections, Saved, Time);
+
+    // The license service, on a license.json in the temporary folder.
+    public string LicenseFile => Path.Combine(_directory, "license.json");
+
+    public LocalLicenseService License(TimeProvider? clock = null) =>
+        new(LicenseFile, clock ?? TimeProvider.System, NullLogger<LocalLicenseService>.Instance);
 
     // The query history panel, on a history.jsonl in the temporary folder.
     public QueryHistoryViewModel History => _history ??= new(new QueryHistory(Path.Combine(_directory, "history.jsonl"), NullLogger<QueryHistory>.Instance));
