@@ -39,6 +39,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private int _lastSqlEditorNumber;
     private int _lastQueryBuilderNumber;
     private IRelayCommand? _watchedRun;
+    private SqlEditorViewModel? _watchedEditor;
 
     public ShellViewModel(
         CommandRegistry commands,
@@ -105,10 +106,10 @@ public sealed partial class ShellViewModel : ObservableObject
         connections.Removed += (_, connection) => CloseDocumentsOf(connection);
         connections.ConfirmDisconnect = connection => EndTransactionsAsync(
             Documents.OfType<SqlEditorViewModel>().Where(editor => editor.Connection == connection).ToList());
-        connections.Added += (_, _) => OnPropertyChanged(nameof(ActiveConnectionName));
+        connections.Added += (_, _) => NotifyConnectionPropertiesChanged();
         // Created, changed or dropped objects show in the explorer, wherever the DDL came from.
         connections.Added += (_, connection) => connection.SchemaChanged += (_, type) => _ = _explorer.ReloadFolderAsync(connection, type);
-        connections.Removed += (_, _) => OnPropertyChanged(nameof(ActiveConnectionName));
+        connections.Removed += (_, _) => NotifyConnectionPropertiesChanged();
         CoreVersion = CoreInfo.Version;
 
         Tools = [explorer, output, dependencies, history];
@@ -165,27 +166,61 @@ public sealed partial class ShellViewModel : ObservableObject
 
     // The database shown in the title bar: the active document's, or the only open one when the
     // active document has none (the welcome page). Null when it would be ambiguous or none is open.
-    public string? ActiveConnectionName
+    public string? ActiveConnectionName => ActiveDatabaseNode?.Name;
+
+    public bool HasActiveConnection => ActiveDatabaseNode is not null;
+
+    public string StatusText
+    {
+        get
+        {
+            if (ActiveDatabaseNode is not { Active: { } active } node)
+                return Strings.Status_Ready;
+
+            var details = active.Session.Details;
+            var charset = string.IsNullOrWhiteSpace(active.Session.Settings.Charset) ? "NONE" : active.Session.Settings.Charset;
+            return string.Format(CultureInfo.CurrentCulture, Strings.Status_Connection,
+                node.Name, details.ServerVersion, details.OdsMajor, details.OdsMinor, charset);
+        }
+    }
+
+    public bool IsActiveTransactionOpen => ActiveSqlEditor?.IsInTransaction == true;
+
+    private DatabaseNodeViewModel? ActiveDatabaseNode
     {
         get
         {
             var connected = _explorer.Databases.Where(database => database.IsConnected).ToList();
             if (ActiveDocument is TableDataViewModel table)
-                return connected.FirstOrDefault(database => database.Active == table.Connection)?.Name;
+                return connected.FirstOrDefault(database => database.Active == table.Connection);
             if (ActiveDocument is SqlEditorViewModel { Connection: { } editorConnection })
-                return connected.FirstOrDefault(database => database.Active == editorConnection)?.Name;
+                return connected.FirstOrDefault(database => database.Active == editorConnection);
             if (ActiveDocument is QueryBuilderViewModel { Connection: { } builderConnection })
-                return connected.FirstOrDefault(database => database.Active == builderConnection)?.Name;
+                return connected.FirstOrDefault(database => database.Active == builderConnection);
 
-            return connected.Count == 1 ? connected[0].Name : null;
+            return connected.Count == 1 ? connected[0] : null;
         }
+    }
+
+    private void NotifyConnectionPropertiesChanged()
+    {
+        OnPropertyChanged(nameof(ActiveConnectionName));
+        OnPropertyChanged(nameof(HasActiveConnection));
+        OnPropertyChanged(nameof(StatusText));
     }
 
     partial void OnActiveDocumentChanged(DocumentViewModel? value)
     {
         OnSessionChanged();
         _history.CurrentTarget = (value as SqlEditorViewModel)?.Target;
-        OnPropertyChanged(nameof(ActiveConnectionName));
+        NotifyConnectionPropertiesChanged();
+        OnPropertyChanged(nameof(IsActiveTransactionOpen));
+
+        if (_watchedEditor is not null)
+            _watchedEditor.PropertyChanged -= OnActiveEditorPropertyChanged;
+        _watchedEditor = value as SqlEditorViewModel;
+        if (_watchedEditor is not null)
+            _watchedEditor.PropertyChanged += OnActiveEditorPropertyChanged;
 
         // Run follows the active tab's (connected, not already running).
         if (_watchedRun is not null)
@@ -198,6 +233,14 @@ public sealed partial class ShellViewModel : ObservableObject
         SaveAsCommand.NotifyCanExecuteChanged();
         RunCommand.NotifyCanExecuteChanged();
         FormatCommand.NotifyCanExecuteChanged();
+    }
+
+    private void OnActiveEditorPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SqlEditorViewModel.IsInTransaction))
+            OnPropertyChanged(nameof(IsActiveTransactionOpen));
+        else if (e.PropertyName == nameof(SqlEditorViewModel.Connection))
+            NotifyConnectionPropertiesChanged();
     }
 
     private void OnEditorRunChanged(object? sender, EventArgs e) => RunCommand.NotifyCanExecuteChanged();
