@@ -51,6 +51,9 @@ See the logs in `BugLogs/` (captured from `%LOCALAPPDATA%\FireStudio\logs`, igno
 
 Theres no borders, its resizable but you cant see a ending or beginning, mistake.
 
-## 6. [ ] FireStudioLogo.png 2 parent folders up is Not showing anywhere as the app icon, not in taskbar, not in taskmanager
+## 6. [x] FireStudioLogo.png 2 parent folders up is Not showing anywhere as the app icon, not in taskbar, not in taskmanager
+
+- **Root cause:** the app had no icon: no `ApplicationIcon` in the project and no `Icon` on the windows, so Windows showed its generic one.
+- **Fixed in `fix/app-icon`:** the logo is in `src/FireStudio.App/Assets/`; `eng/generate-app-icon.ps1` turns it into `FireStudio.ico` (16 to 256 px, the black background made transparent, the outline thickened at small sizes). The exe carries it (`ApplicationIcon`), so Explorer, the taskbar and Task Manager show it, and `Window.Base` sets it on every window. Tests: `AppIconTests`.
 
 ## 7. [ ] The app asks for a license only if commercial but it should always ask for a license and remind the user that their trial expires in X days, the trial is 14 days from the moment the app is opened for the first time. We have no way yet of validating or generating licenses so this should be added to the roadmap close to the release of version 1.0, but corrected visually now, until then leave abandoned til then

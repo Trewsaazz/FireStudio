@@ -12,6 +12,8 @@
     <RootNamespace>FireStudio.App</RootNamespace>
     <AssemblyName>FireStudio</AssemblyName>
     <NeutralLanguage>en</NeutralLanguage>
+    <!-- The exe's icon (taskbar, Task Manager, Explorer); regenerate it with eng/generate-app-icon.ps1. -->
+    <ApplicationIcon>Assets\FireStudio.ico</ApplicationIcon>
   </PropertyGroup>
 
   <!--
@@ -57,6 +59,11 @@
   <!-- Bundled fonts (third_party/fonts), served at Theming/Fonts/ for Typography.xaml. -->
   <ItemGroup>
     <Resource Include="..\..\third_party\fonts\**\*.ttf" Link="Theming\Fonts\%(Filename)%(Extension)" Visible="false" />
+  </ItemGroup>
+
+  <!-- The same icon for the windows (Window.Base), served at Assets/FireStudio.ico. -->
+  <ItemGroup>
+    <Resource Include="Assets\FireStudio.ico" />
   </ItemGroup>
 
   <!-- Firebird client runtime and embedded engine, from the kit FireStudio.Core downloads (see eng/Firebird.props). -->

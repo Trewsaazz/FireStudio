@@ -19,6 +19,8 @@
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
         <Setter Property="Background" Value="{DynamicResource Brush.Surface.Window}" />
         <Setter Property="UseLayoutRounding" Value="True" />
+        <!-- The app icon (eng/generate-app-icon.ps1) for the taskbar and Alt+Tab. -->
+        <Setter Property="Icon" Value="pack://application:,,,/FireStudio;component/Assets/FireStudio.ico" />
     </Style>
 
     <!-- Dialog windows: subtle scale + fade entrance when motion is enabled. -->
