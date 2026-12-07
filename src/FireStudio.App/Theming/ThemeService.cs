@@ -24,6 +24,15 @@ public enum AppTheme
 
     // Light theme: ivory with a soft gold accent.
     Champagne,
+
+    // Dark theme: industrial grey with a muted lime accent.
+    Graphite,
+
+    // Dark theme: ocean blue with a cyan accent.
+    Abyss,
+
+    // Dark theme: blue-grey with an ice-green accent.
+    Nord,
 }
 
 public interface IThemeService
