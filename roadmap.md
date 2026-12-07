@@ -174,7 +174,11 @@ New screens get the later polish for free: the theme rule tests make them use th
   - [x] Query Builder tab: New Query Builder (Ctrl+Shift+N, File menu, the explorer's database menu), Open in Query Builder on tables and views, live SQL, Run and Open in SQL Editor through a SQL tab
   - [x] Canvas: table cards moved by their header, join lines with their kind (inner, left, right, full), joins made by dragging one column onto another, tables dragged in from the explorer or the builder's own list; themed for Merlot and Linen
   - [x] Builder tabs restored after a restart, like SQL tabs
-- [ ] Script executive — run multi-statement DDL/DML scripts as a unit
+- [ ] Script executive — run multi-statement DDL/DML scripts as a unit (design: `docs/superpowers/specs/2026-12-07-script-executive-design.md`)
+  - [x] Core: Firebird's error codes (GDS codes, SQLCODE, SQLSTATE) and statement type through every layer, DDL in its own transaction (isql's AUTODDL), creating a database with its own default character set; the engine behaviour scripts rely on measured on Engine13 and Engine12 (`feature/script-core`)
+  - [ ] Engine: isql commands carried out or noted, three transaction modes, on-error policies (pause, stop, continue, ignore harmless errors), INPUT, CREATE DATABASE / CONNECT, streaming reader (`feature/script-engine`)
+  - [ ] SQL editor: Run Script (F5), Run from Caret, Continue, script options, Results tabs and the Log, pause banner, gutter marks, progress (`feature/script-editor`)
+  - [ ] Run Script File: large files streamed from disk, encoding detection, OUTPUT, benchmark (`feature/script-files`)
 - [ ] Stored procedure & trigger editor with syntax highlighting
 - [ ] Stored procedure/trigger debugger — breakpoints, step-through, variable inspection
 - [ ] Execution plan viewer/analyzer

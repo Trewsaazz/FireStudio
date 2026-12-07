@@ -86,7 +86,20 @@ Key rules:
   queries first; a `QueryCursor` may outlive its connection and then reports that it is closed.
 - **Errors are for users.** `Error::what()` is a readable UTF-8 message (usually Firebird's own
   status text), shown to the user as is. `ErrorKind` is `Connection`, `Database`,
-  `InvalidArgument`, `Cancelled` or `Internal`.
+  `InvalidArgument`, `Cancelled` or `Internal`. An error from Firebird also keeps what Firebird said
+  in codes, for code that has to tell errors apart (the script runner's "harmless" DROP errors):
+  `codes()` (the status vector's GDS codes, in order), `sqlcode()` and `sqlstate()`, read in
+  `throw_error` (`isc_sqlcode` and `fb_sqlstate` are looked up in fbclient when it loads).
+- **Statement type.** `QueryResult::statement_type` is what Firebird prepared the statement as
+  (`StatementType`: select, insert, DDL, execute procedure, …). Firebird reports `SELECT … WITH
+  LOCK` as a plain select. `OpenStatement` prepares in one transaction and starts in another, so
+  `QueryOptions::ddl_in_own_transaction` can run a statement that prepares as DDL (or SET
+  GENERATOR) through a `Transaction` in a transaction of its own that commits at once — isql's
+  AUTODDL — leaving the explicit transaction as it was. Measured on both engines
+  (`script_engine_tests.cpp`): DML cannot use a table or column created in its own transaction
+  until that commits, while DDL may build on such DDL (indices, keys, routines).
+- **Creating databases.** `Connection::create(parameters, CreateOptions)`: dialect 3, the page
+  size, and a default character set apart from the connection's (`CreateOptions::default_charset`).
 - **Transactions.** `Connection::execute()` runs one statement in its own transaction and commits
   it. `Connection::begin_transaction(options)` returns a `Transaction` for several statements that
   must succeed or fail together; destroying it without `commit()` rolls back. `TransactionOptions`
@@ -118,8 +131,8 @@ the `FireStudio.Bridge` namespace.
 | `DependencyList`, `DependencyInfo`, `DependencyKind` | `Dependencies`, `Dependency`, `DependencyKind` |
 | `DatabaseTransaction` | `Transaction` |
 | `ConnectionSettings`, `DatabaseDetails`, `DatabaseObjectInfo` | the matching core structs |
-| `QueryResultData`, `ResultColumn`, `ResultColumnKind` | `QueryResult`, `Column`, `ColumnKind` |
-| `CoreException`, `CoreErrorKind` | `Error`, `ErrorKind` |
+| `QueryResultData`, `ResultColumn`, `ResultColumnKind`, `ResultStatementType` | `QueryResult`, `Column`, `ColumnKind`, `StatementType` |
+| `CoreException` (`Kind`, `GdsCodes`, `SqlCode`, `SqlState`), `CoreErrorKind` | `Error`, `ErrorKind` |
 
 Conventions:
 
@@ -205,7 +218,9 @@ ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDat
   (`DatabaseConnection.Cancel`) and ends the task with `OperationCanceledException`.
   `OpenAnotherAsync` opens a second connection to the same database with the same settings.
   `OpenQueryAsync` returns an `IQueryCursor` (bridge `QueryCursor`) for reading a large result in
-  batches.
+  batches. `IDatabaseConnector.CreateDatabaseAsync` creates a database (page size, default character
+  set) and connects to it. A transaction's `OpenQueryAsync(sql, maxRows, ddlInOwnTransaction, …)`
+  commits a DDL statement on its own (isql's AUTODDL); `EditorTransaction` has the same overload.
 - **`EditorConnection`** (`ActiveConnection.Editor`) is the SQL editors' own connection to a
   database, opened on their first Run and closed on disconnect. Every editor tab on the database
   shares it, one statement at a time. Because it is separate, Stop cancels only editor statements,
