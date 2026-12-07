@@ -51,6 +51,10 @@
                     <Button Content="Disabled" IsEnabled="False" Margin="0,0,8,0" />
                     <Button Content="Primary off" Style="{DynamicResource Button.Primary}" IsEnabled="False" />
                 </StackPanel>
+                <StackPanel Style="{StaticResource Row}">
+                    <Button Content="Primary pill" Style="{DynamicResource Button.PrimaryPill}" Margin="0,0,8,0" />
+                    <Button Content="Secondary pill" Style="{DynamicResource Button.SecondaryPill}" />
+                </StackPanel>
                 <Button Content="A button that looks like a link" Style="{DynamicResource Button.Link}" />
             </StackPanel>
         </Border>

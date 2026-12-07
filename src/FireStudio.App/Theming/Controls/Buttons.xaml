@@ -3,7 +3,10 @@
       - Button (implicit): secondary, tonal, no border. A default button (IsDefault, Enter) looks
         primary, so dialogs get their primary action without extra markup.
       - Button.Primary: filled with the accent. One per view.
+      - Button.PrimaryPill, Button.SecondaryPill: large, fully rounded, with an optional icon, for a
+        page's main actions (the welcome page).
       - Button.Ghost: text only, tonal on hover.
+      - Button.Card: a bordered card that is one button.
       - Button.Icon: a ghost button with only an icon (ButtonIcon.Glyph) and a tooltip.
       - Button.Danger: error-coloured text, for destructive actions. Never the accent.
       - Button.DangerFilled: filled with the error colour, for the final confirmation of one.
@@ -97,6 +100,47 @@
         </Style.Triggers>
     </Style>
 
+    <ControlTemplate x:Key="ButtonPillTemplate" TargetType="ButtonBase">
+        <Border x:Name="Surface"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{DynamicResource Radius.Pill}"
+                SnapsToDevicePixels="True">
+            <StackPanel Orientation="Horizontal" Margin="{TemplateBinding Padding}"
+                        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+                <theming:Icon x:Name="Icon" Glyph="{TemplateBinding theming:ButtonIcon.Glyph}"
+                              Margin="0,0,8,0" VerticalAlignment="Center" />
+                <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="True"
+                                  SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+            </StackPanel>
+        </Border>
+        <ControlTemplate.Triggers>
+            <Trigger Property="theming:ButtonIcon.Glyph" Value="{x:Null}">
+                <Setter TargetName="Icon" Property="Visibility" Value="Collapsed" />
+            </Trigger>
+            <Trigger Property="Content" Value="{x:Null}">
+                <Setter TargetName="Icon" Property="Margin" Value="0" />
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Surface" Property="Opacity" Value="0.45" />
+            </Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+
+    <Style x:Key="Button.PrimaryPill" TargetType="Button" BasedOn="{StaticResource Button.Primary}">
+        <Setter Property="Template" Value="{StaticResource ButtonPillTemplate}" />
+        <Setter Property="Padding" Value="18,0" />
+        <Setter Property="MinHeight" Value="{DynamicResource Height.ControlLarge}" />
+    </Style>
+
+    <Style x:Key="Button.SecondaryPill" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Template" Value="{StaticResource ButtonPillTemplate}" />
+        <Setter Property="Padding" Value="18,0" />
+        <Setter Property="MinHeight" Value="{DynamicResource Height.ControlLarge}" />
+    </Style>
+
     <Style x:Key="Button.Ghost" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="Background" Value="Transparent" />
         <Style.Triggers>
@@ -130,6 +174,42 @@
                 <Setter Property="Opacity" Value="0.8" />
             </Trigger>
         </Style.Triggers>
+    </Style>
+
+    <!-- A whole card that is one button (the welcome page's saved connections): a window-coloured
+         surface with a subtle border that turns tonal on hover. The content stretches. -->
+    <Style x:Key="Button.Card" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Padding" Value="14,10" />
+        <Setter Property="MinHeight" Value="48" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Surface"
+                            Background="{DynamicResource Brush.Surface.Window}"
+                            BorderBrush="{DynamicResource Brush.Border.Subtle}"
+                            BorderThickness="1"
+                            CornerRadius="{DynamicResource Radius.Control}"
+                            Padding="{TemplateBinding Padding}"
+                            SnapsToDevicePixels="True">
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
+                            <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Brush.Surface.Pressed}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Surface" Property="Opacity" Value="0.45" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- A button that looks like a link. -->
