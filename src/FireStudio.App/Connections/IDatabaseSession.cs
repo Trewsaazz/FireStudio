@@ -113,6 +113,12 @@ public interface IDatabaseTransaction : IDisposable
     // and RollbackAsync end it. Cancelling works as for ExecuteAsync.
     Task<IQueryCursor> OpenQueryAsync(string sql, int maxRows, CancellationToken cancellationToken = default);
 
+    // As above. With ddlInOwnTransaction, a statement Firebird prepares as DDL (or SET GENERATOR)
+    // runs in a transaction of its own that commits at once, as isql does with AUTODDL ON (its
+    // result's StatementType says Ddl or SetGenerator); this transaction is left as it was, also
+    // when that statement fails or is cancelled.
+    Task<IQueryCursor> OpenQueryAsync(string sql, int maxRows, bool ddlInOwnTransaction, CancellationToken cancellationToken = default);
+
     // Commits everything run so far. Throws CoreException on failure.
     Task CommitAsync(CancellationToken cancellationToken = default);
 
@@ -125,4 +131,10 @@ public interface IDatabaseConnector
 {
     // Connects without blocking the UI. Throws CoreException when Firebird refuses.
     Task<IDatabaseSession> ConnectAsync(ConnectionSettings settings, CancellationToken cancellationToken = default);
+
+    // Creates a database (dialect 3) and connects to it, without blocking the UI. pageSize is in
+    // bytes (4096, 8192, 16384 or 32768); defaultCharset is the database's default character set,
+    // null for the connection's. Throws CoreException when Firebird refuses (e.g. the file exists).
+    Task<IDatabaseSession> CreateDatabaseAsync(
+        ConnectionSettings settings, int pageSize, string? defaultCharset, CancellationToken cancellationToken = default);
 }

@@ -103,10 +103,19 @@ DatabaseConnection^ DatabaseConnection::Open(ConnectionSettings^ settings)
 
 DatabaseConnection^ DatabaseConnection::Create(ConnectionSettings^ settings)
 {
+    return Create(settings, 16384, nullptr);
+}
+
+DatabaseConnection^ DatabaseConnection::Create(ConnectionSettings^ settings, int pageSize, System::String^ defaultCharset)
+{
     const auto parameters = ToNative(settings);
+    firestudio::core::CreateOptions options;
+    options.page_size = pageSize;
+    if (!System::String::IsNullOrEmpty(defaultCharset))
+        options.default_charset = Interop::ToNative(defaultCharset);
     try
     {
-        return gcnew DatabaseConnection(firestudio::core::Connection::create(parameters).release());
+        return gcnew DatabaseConnection(firestudio::core::Connection::create(parameters, options).release());
     }
     catch (const std::exception& e)
     {

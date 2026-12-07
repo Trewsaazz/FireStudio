@@ -508,4 +508,111 @@ public sealed class EmbeddedDatabaseTests : IDisposable
         var rows = await session.ExecuteAsync("select count(*) from t", null, 0, TestContext.Current.CancellationToken);
         Assert.Equal(0L, rows.Rows[0][0]);
     }
+
+    [Fact]
+    public void CoreException_CarriesFirebirdsCodes()
+    {
+        using var connection = DatabaseConnection.Create(Local);
+
+        var error = Assert.Throws<CoreException>(() => connection.Execute("select * from nowhere", [], 0, TestContext.Current.CancellationToken));
+
+        Assert.Equal(CoreErrorKind.Database, error.Kind);
+        Assert.Contains(335544580L, error.GdsCodes); // isc_dsql_relation_err: table unknown
+        Assert.True(error.HasCode(335544580L));
+        Assert.Equal(-204, error.SqlCode);
+        Assert.Equal("42S02", error.SqlState);
+    }
+
+    [Fact]
+    public void CoreException_FromFireStudioItself_HasNoCodes()
+    {
+        var error = new CoreException("closed", CoreErrorKind.InvalidArgument);
+
+        Assert.Empty(error.GdsCodes);
+        Assert.Equal(0, error.SqlCode);
+        Assert.Equal("", error.SqlState);
+    }
+
+    [Fact]
+    public void Result_SaysWhatKindOfStatementRan()
+    {
+        using var connection = DatabaseConnection.Create(Local);
+
+        Assert.Equal(ResultStatementType.Ddl, connection.Execute("create table t (i integer)", [], 0, TestContext.Current.CancellationToken).StatementType);
+        Assert.Equal(ResultStatementType.Insert, connection.Execute("insert into t values (1)", [], 0, TestContext.Current.CancellationToken).StatementType);
+        Assert.Equal(ResultStatementType.Select, connection.Execute("select * from t", [], 0, TestContext.Current.CancellationToken).StatementType);
+    }
+
+    [Fact]
+    public void Transaction_DdlInOwnTransaction_CommitsTheDdlAlone()
+    {
+        using var connection = DatabaseConnection.Create(Local);
+        connection.Execute("create table t (i integer)", [], 0, TestContext.Current.CancellationToken);
+
+        using (var transaction = connection.BeginTransaction())
+        {
+            transaction.Execute("insert into t values (1)", [], 0, ddlInOwnTransaction: true, TestContext.Current.CancellationToken);
+            using var cursor = transaction.OpenQuery("create table u (i integer)", [], 0, ddlInOwnTransaction: true, TestContext.Current.CancellationToken);
+            Assert.Equal(ResultStatementType.Ddl, cursor.First.StatementType);
+            transaction.Rollback();
+        }
+
+        Assert.Empty(connection.Execute("select * from u", [], 0, TestContext.Current.CancellationToken).Rows);
+        Assert.Empty(connection.Execute("select * from t", [], 0, TestContext.Current.CancellationToken).Rows);
+    }
+
+    [Fact]
+    public async Task EditorTransaction_DdlInOwnTransaction_SurvivesRollback()
+    {
+        using (var connection = DatabaseConnection.Create(Local))
+            connection.Execute("create table t (i integer)", [], 0, TestContext.Current.CancellationToken);
+        using var session = await new FirebirdConnector().ConnectAsync(Local, TestContext.Current.CancellationToken);
+        using var editor = new EditorConnection(session);
+
+        using (var transaction = await editor.BeginTransactionAsync(TransactionIsolation.ReadCommitted, TestContext.Current.CancellationToken))
+        {
+            using (var insert = await transaction.OpenQueryAsync("insert into t values (1)", 1000, true, TestContext.Current.CancellationToken))
+                Assert.Equal(ResultStatementType.Insert, insert.First.StatementType);
+            using (var ddl = await transaction.OpenQueryAsync("create table u (i integer)", 1000, true, TestContext.Current.CancellationToken))
+                Assert.Equal(ResultStatementType.Ddl, ddl.First.StatementType);
+            await transaction.RollbackAsync(TestContext.Current.CancellationToken);
+        }
+
+        Assert.Empty((await session.ExecuteAsync("select * from u", cancellationToken: TestContext.Current.CancellationToken)).Rows);
+        Assert.Empty((await session.ExecuteAsync("select * from t", cancellationToken: TestContext.Current.CancellationToken)).Rows);
+    }
+
+    [Fact]
+    public async Task Connector_CreatesADatabase_AndConnectsToIt()
+    {
+        using var session = await new FirebirdConnector().CreateDatabaseAsync(Local, 8192, "WIN1252", TestContext.Current.CancellationToken);
+
+        Assert.True(File.Exists(_path));
+        var properties = await session.GetPropertiesAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(8192, properties.PageSize);
+        Assert.Equal("WIN1252", properties.CharacterSet);
+        Assert.Equal(3, properties.SqlDialect);
+    }
+
+    [Fact]
+    public async Task Connector_CreateDatabase_WhereOneExists_Throws()
+    {
+        DatabaseConnection.Create(Local).Dispose();
+
+        var error = await Assert.ThrowsAsync<CoreException>(
+            () => new FirebirdConnector().CreateDatabaseAsync(Local, 16384, null, TestContext.Current.CancellationToken));
+
+        Assert.Equal(CoreErrorKind.Connection, error.Kind);
+    }
+
+    [Fact]
+    public void Create_WithPageSizeAndDefaultCharacterSet()
+    {
+        using var connection = DatabaseConnection.Create(Local, 8192, "WIN1252");
+
+        var properties = connection.GetProperties();
+        Assert.Equal(8192, properties.PageSize);
+        Assert.Equal("WIN1252", properties.CharacterSet);
+        Assert.Equal(3, properties.SqlDialect);
+    }
 }

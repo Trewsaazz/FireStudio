@@ -17,6 +17,10 @@ public class ConnectDialogTests
             await Task.Delay(50, cancellationToken);
             return new FakeSession(settings.Database, settings.Host);
         }
+
+        public Task<IDatabaseSession> CreateDatabaseAsync(
+            ConnectionSettings settings, int pageSize, string? defaultCharset, CancellationToken cancellationToken = default) =>
+            ConnectAsync(settings, cancellationToken);
     }
 
     [Fact]

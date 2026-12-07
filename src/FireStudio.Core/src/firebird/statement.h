@@ -38,20 +38,28 @@ private:
     Firebird::ITransaction* transaction_ = nullptr;
 };
 
-// A statement prepared and started in a transaction the caller owns. A SELECT keeps its cursor
-// open and is read in batches with read(); any other statement has run by the time the
-// constructor returns (its one row, if any, and rows_affected are in result()). Callers convert a
-// thrown Firebird::FbException to whatever error type fits their contract.
+// A statement prepared in one transaction and started in one the caller owns (the same or
+// another on the attachment). Once started, a SELECT keeps its cursor open and is read in batches
+// with read(); any other statement has run by the time start() returns (its one row, if any, and
+// rows_affected are in result()). Callers convert a thrown Firebird::FbException to whatever error
+// type fits their contract.
 class OpenStatement
 {
 public:
+    // Prepares the statement in `prepare_in` and describes its result; nothing runs yet.
     OpenStatement(Firebird::ThrowStatusWrapper* status, Firebird::IAttachment* attachment,
-        Firebird::ITransaction* transaction, std::string_view sql, const Parameters& parameters,
-        const QueryOptions& options);
+        Firebird::ITransaction* prepare_in, std::string_view sql, const QueryOptions& options);
     ~OpenStatement();
 
     OpenStatement(const OpenStatement&) = delete;
     OpenStatement& operator=(const OpenStatement&) = delete;
+
+    // What Firebird prepared it as.
+    StatementType type() const noexcept;
+
+    // Runs it in `transaction` with the parameters: opens a SELECT's cursor, or executes anything
+    // else. Call once.
+    void start(Firebird::ThrowStatusWrapper* status, Firebird::ITransaction* transaction, const Parameters& parameters);
 
     // The columns, and for a statement that is not a SELECT, its row and rows_affected.
     QueryResult& result() noexcept;

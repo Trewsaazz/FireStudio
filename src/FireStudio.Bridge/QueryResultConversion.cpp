@@ -76,6 +76,7 @@ QueryResultData^ ToManagedQueryResult(const firestudio::core::QueryResult& resul
     data->Truncated = result.truncated;
     if (result.rows_affected)
         data->RowsAffected = *result.rows_affected;
+    data->StatementType = static_cast<ResultStatementType>(static_cast<int>(result.statement_type));
     return data;
 }
 

@@ -2,8 +2,12 @@
 
 #include <firestudio/core/log.h>
 
+#include <algorithm>
+#include <cstdint>
 #include <mutex>
+#include <optional>
 #include <string>
+#include <vector>
 
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
@@ -18,6 +22,15 @@ namespace firestudio::core::firebird {
 namespace {
 
 using GetMasterInterface = Firebird::IMaster* (*)();
+
+// What load_library found: the OO API's entry point, and the two C API functions FireStudio uses
+// for error codes (null if the library lacks them).
+struct Library
+{
+    GetMasterInterface entry = nullptr;
+    Client::SqlCodeFunction sqlcode = nullptr;
+    Client::SqlStateFunction sqlstate = nullptr;
+};
 
 std::mutex client_mutex;
 
@@ -38,7 +51,13 @@ std::wstring to_wide(const std::string& utf8)
     return wide;
 }
 
-GetMasterInterface load_entry_point(const std::string& library)
+template <typename Function>
+Function find_function(HMODULE module, const char* name)
+{
+    return reinterpret_cast<Function>(reinterpret_cast<void*>(GetProcAddress(module, name)));
+}
+
+Library load_library(const std::string& library)
 {
     const auto path = to_wide(library);
     const bool has_directory = path.find_first_of(L"\\/") != std::wstring::npos;
@@ -49,39 +68,61 @@ GetMasterInterface load_entry_point(const std::string& library)
         throw Error(ErrorKind::Internal,
             "The Firebird client library could not be loaded (" + library + ", error " + std::to_string(GetLastError()) + ").");
 
-    auto entry = reinterpret_cast<GetMasterInterface>(
-        reinterpret_cast<void*>(GetProcAddress(module, "fb_get_master_interface")));
-    if (!entry)
+    Library found;
+    found.entry = find_function<GetMasterInterface>(module, "fb_get_master_interface");
+    if (!found.entry)
         throw Error(ErrorKind::Internal, library + " is not a Firebird 3.0 or newer client library.");
 
-    return entry;
+    found.sqlcode = find_function<Client::SqlCodeFunction>(module, "isc_sqlcode");
+    found.sqlstate = find_function<Client::SqlStateFunction>(module, "fb_sqlstate");
+    return found;
 }
 
 #else
 
-GetMasterInterface load_entry_point(const std::string& library)
+template <typename Function>
+Function find_function(void* module, const char* name)
+{
+    return reinterpret_cast<Function>(dlsym(module, name));
+}
+
+Library load_library(const std::string& library)
 {
     void* module = dlopen(library.c_str(), RTLD_NOW);
     if (!module)
         throw Error(ErrorKind::Internal,
             "The Firebird client library could not be loaded (" + library + ": " + dlerror() + ").");
 
-    auto entry = reinterpret_cast<GetMasterInterface>(dlsym(module, "fb_get_master_interface"));
-    if (!entry)
+    Library found;
+    found.entry = find_function<GetMasterInterface>(module, "fb_get_master_interface");
+    if (!found.entry)
         throw Error(ErrorKind::Internal, library + " is not a Firebird 3.0 or newer client library.");
 
-    return entry;
+    found.sqlcode = find_function<Client::SqlCodeFunction>(module, "isc_sqlcode");
+    found.sqlstate = find_function<Client::SqlStateFunction>(module, "fb_sqlstate");
+    return found;
 }
 
 #endif
 
+// Walks a status vector: pairs of (argument type, value), ending with isc_arg_end; isc_arg_cstring
+// takes three.
+template <typename Visit>
+void for_each_argument(const ISC_STATUS* status, Visit&& visit)
+{
+    for (const auto* p = status; p[0] != isc_arg_end; p += p[0] == isc_arg_cstring ? 3 : 2)
+        visit(p);
+}
+
 } // namespace
 
-Client::Client(std::string library, Firebird::IMaster* master)
+Client::Client(std::string library, Firebird::IMaster* master, SqlCodeFunction sqlcode, SqlStateFunction sqlstate)
     : library_(std::move(library))
     , master_(master)
     , util_(master->getUtilInterface())
     , provider_(master->getDispatcher())
+    , sqlcode_(sqlcode)
+    , sqlstate_(sqlstate)
 {
 }
 
@@ -91,8 +132,22 @@ void Client::load(const std::string& library)
     if (loaded_client)
         return;
 
-    auto entry = load_entry_point(library);
-    loaded_client = new Client(library, entry());
+    const auto found = load_library(library);
+    loaded_client = new Client(library, found.entry(), found.sqlcode, found.sqlstate);
+}
+
+int Client::sqlcode(const ISC_STATUS* status) const noexcept
+{
+    return sqlcode_ ? static_cast<int>(sqlcode_(status)) : 0;
+}
+
+std::string Client::sqlstate(const ISC_STATUS* status) const
+{
+    if (!sqlstate_)
+        return {};
+    char buffer[FB_SQLSTATE_SIZE] = {};
+    sqlstate_(buffer, status);
+    return buffer;
 }
 
 Client& Client::get()
@@ -116,14 +171,11 @@ Status::~Status()
 
 bool has_error_code(const Firebird::FbException& error, ISC_STATUS code)
 {
-    // The status vector: pairs of (argument type, value), ending with isc_arg_end; isc_arg_cstring takes three.
-    for (const auto* p = error.getStatus()->getErrors(); p[0] != isc_arg_end;)
-    {
-        if (p[0] == isc_arg_gds && p[1] == code)
-            return true;
-        p += p[0] == isc_arg_cstring ? 3 : 2;
-    }
-    return false;
+    auto found = false;
+    for_each_argument(error.getStatus()->getErrors(), [&](const ISC_STATUS* p) {
+        found = found || (p[0] == isc_arg_gds && p[1] == code);
+    });
+    return found;
 }
 
 bool is_connection_lost(const Firebird::FbException& error)
@@ -184,11 +236,33 @@ void throw_error(const Firebird::FbException& error, ErrorKind kind, std::string
     std::string message(buffer);
     log(LogLevel::Error, "Firebird", std::string(context) + ": " + message);
 
-    // A statement stopped by Connection::cancel() fails with isc_cancelled, whatever the caller expected.
-    if (has_error_code(error, isc_cancelled))
-        throw Error(ErrorKind::Cancelled, message);
+    // The GDS codes in order; the SQLCODE from isc_sqlerr's argument (DSQL errors carry it) or else
+    // fbclient's mapping; the SQLSTATE from the status when it has one, or else fbclient's.
+    const auto* errors = error.getStatus()->getErrors();
+    std::vector<std::int64_t> codes;
+    std::optional<int> sqlcode;
+    std::string sqlstate;
+    for_each_argument(errors, [&](const ISC_STATUS* p) {
+        if (p[0] == isc_arg_gds)
+        {
+            codes.push_back(static_cast<std::int64_t>(p[1]));
+            if (p[1] == isc_sqlerr && p[2] == isc_arg_number && !sqlcode)
+                sqlcode = static_cast<int>(p[3]);
+        }
+        else if (p[0] == isc_arg_sql_state && sqlstate.empty() && p[1] != 0)
+        {
+            sqlstate = reinterpret_cast<const char*>(p[1]);
+        }
+    });
+    auto& client = Client::get();
+    if (!sqlcode)
+        sqlcode = client.sqlcode(errors);
+    if (sqlstate.empty())
+        sqlstate = client.sqlstate(errors);
 
-    throw Error(kind, message);
+    // A statement stopped by Connection::cancel() fails with isc_cancelled, whatever the caller expected.
+    const auto cancelled = std::find(codes.begin(), codes.end(), static_cast<std::int64_t>(isc_cancelled)) != codes.end();
+    throw Error(cancelled ? ErrorKind::Cancelled : kind, message, std::move(codes), *sqlcode, std::move(sqlstate));
 }
 
 } // namespace firestudio::core::firebird

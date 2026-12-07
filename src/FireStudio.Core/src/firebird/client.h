@@ -17,6 +17,11 @@ namespace firestudio::core::firebird {
 class Client
 {
 public:
+    // fbclient's isc_sqlcode and fb_sqlstate (C API), which map a status vector to its SQLCODE and
+    // SQLSTATE.
+    using SqlCodeFunction = ISC_LONG(ISC_EXPORT*)(const ISC_STATUS*);
+    using SqlStateFunction = void(ISC_EXPORT*)(char*, const ISC_STATUS*);
+
     // Loads the client library. Does nothing if a client is already loaded. Throws Error on failure.
     static void load(const std::string& library);
 
@@ -31,13 +36,20 @@ public:
     unsigned major_version() const noexcept { return util_->getClientVersion() >> 8; }
     unsigned minor_version() const noexcept { return util_->getClientVersion() & 0xFF; }
 
+    // The SQLCODE and SQLSTATE fbclient maps a status vector to; 0 and "" if the library lacks
+    // the function.
+    int sqlcode(const ISC_STATUS* status) const noexcept;
+    std::string sqlstate(const ISC_STATUS* status) const;
+
 private:
-    Client(std::string library, Firebird::IMaster* master);
+    Client(std::string library, Firebird::IMaster* master, SqlCodeFunction sqlcode, SqlStateFunction sqlstate);
 
     std::string library_;
     Firebird::IMaster* master_;
     Firebird::IUtil* util_;
     Firebird::IProvider* provider_;
+    SqlCodeFunction sqlcode_;
+    SqlStateFunction sqlstate_;
 };
 
 // Owns a Firebird status object for the duration of one or more API calls.

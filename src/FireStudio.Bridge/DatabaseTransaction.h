@@ -37,6 +37,15 @@ public:
     QueryCursor^ OpenQuery(System::String^ sql, System::Collections::Generic::IList<System::Object^>^ parameters,
         int maxRows, System::Threading::CancellationToken cancellationToken);
 
+    // As the two above. With ddlInOwnTransaction, a statement Firebird prepares as DDL (or SET
+    // GENERATOR) runs in a transaction of its own that commits at once, as isql does with AUTODDL
+    // ON; this transaction is left as it was, also when that statement fails or is cancelled.
+    QueryResultData^ Execute(System::String^ sql, System::Collections::Generic::IList<System::Object^>^ parameters, int maxRows,
+        bool ddlInOwnTransaction, System::Threading::CancellationToken cancellationToken);
+
+    QueryCursor^ OpenQuery(System::String^ sql, System::Collections::Generic::IList<System::Object^>^ parameters,
+        int maxRows, bool ddlInOwnTransaction, System::Threading::CancellationToken cancellationToken);
+
     // Ends the open queries and commits everything run so far.
     void Commit();
 

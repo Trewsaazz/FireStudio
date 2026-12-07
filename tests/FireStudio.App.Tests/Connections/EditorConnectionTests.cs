@@ -247,6 +247,21 @@ public sealed class EditorConnectionTests : IDisposable
     }
 
     [Fact]
+    public async Task Transaction_OpenQuery_PassesDdlInOwnTransactionThrough()
+    {
+        using var transaction = await _editor.BeginTransactionAsync(TransactionIsolation.ReadCommitted, CancellationToken.None);
+
+        using (await transaction.OpenQueryAsync("create table t (i integer)", 1000, ddlInOwnTransaction: true, CancellationToken.None))
+        using (await transaction.OpenQueryAsync("insert into t values (1)", 1000, CancellationToken.None))
+        {
+        }
+
+        var native = Assert.Single(_another.Transactions);
+        Assert.Equal([true, false], native.DdlInOwnTransaction);
+        Assert.True(transaction.IsOpen);
+    }
+
+    [Fact]
     public async Task Transaction_StatementWaitsForAnotherTabsStatement()
     {
         using var transaction = await _editor.BeginTransactionAsync(TransactionIsolation.ReadCommitted, CancellationToken.None);

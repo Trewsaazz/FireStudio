@@ -448,15 +448,34 @@ std::vector<Column> describe(ThrowStatusWrapper* status, IMessageMetadata* origi
     return columns;
 }
 
-// Prepares, runs and reads one statement against an already-started transaction. Does not commit
-// or roll back. Lets FbException propagate; callers convert it to Error.
+StatementType statement_type(unsigned type)
+{
+    switch (type)
+    {
+    case isc_info_sql_stmt_select: return StatementType::Select;
+    case isc_info_sql_stmt_select_for_upd: return StatementType::SelectForUpdate;
+    case isc_info_sql_stmt_insert: return StatementType::Insert;
+    case isc_info_sql_stmt_update: return StatementType::Update;
+    case isc_info_sql_stmt_delete: return StatementType::Delete;
+    case isc_info_sql_stmt_ddl: return StatementType::Ddl;
+    case isc_info_sql_stmt_exec_procedure: return StatementType::ExecuteProcedure;
+    case isc_info_sql_stmt_set_generator: return StatementType::SetGenerator;
+    case isc_info_sql_stmt_savepoint: return StatementType::Savepoint;
+    case isc_info_sql_stmt_start_trans: return StatementType::StartTransaction;
+    case isc_info_sql_stmt_commit: return StatementType::Commit;
+    case isc_info_sql_stmt_rollback: return StatementType::Rollback;
+    default: return StatementType::Other;
+    }
+}
+
 } // namespace
 
 struct OpenStatement::Impl
 {
     Firebird::IAttachment* attachment = nullptr;
-    Firebird::ITransaction* transaction = nullptr;
+    Firebird::ITransaction* transaction = nullptr; // Where it was prepared, then where it runs.
     QueryOptions options;
+    unsigned type = 0; // Firebird's isc_info_sql_stmt_* value.
 
     Ref<Firebird::IStatement> statement;
     Ref<Firebird::IResultSet> cursor;
@@ -489,18 +508,19 @@ struct OpenStatement::Impl
 };
 
 OpenStatement::OpenStatement(ThrowStatusWrapper* status, Firebird::IAttachment* attachment,
-    Firebird::ITransaction* transaction, std::string_view sql, const Parameters& parameters, const QueryOptions& options)
+    Firebird::ITransaction* prepare_in, std::string_view sql, const QueryOptions& options)
     : impl_(std::make_unique<Impl>())
 {
     auto& impl = *impl_;
     impl.attachment = attachment;
-    impl.transaction = transaction;
+    impl.transaction = prepare_in;
     impl.options = options;
 
-    impl.statement.reset(attachment->prepare(status, transaction, static_cast<unsigned>(sql.size()), sql.data(),
+    impl.statement.reset(attachment->prepare(status, prepare_in, static_cast<unsigned>(sql.size()), sql.data(),
         SQL_DIALECT_V6, Firebird::IStatement::PREPARE_PREFETCH_METADATA));
+    impl.type = impl.statement->getType(status);
+    impl.result.statement_type = statement_type(impl.type);
 
-    auto input = build_input(status, attachment, transaction, impl.statement.get(), parameters);
     Ref original(impl.statement->getOutputMetadata(status));
     impl.result.columns = describe(status, original.get());
 
@@ -512,9 +532,20 @@ OpenStatement::OpenStatement(ThrowStatusWrapper* status, Firebird::IAttachment* 
         const auto type = original->getType(status, i);
         impl.exact_as_text.push_back(type == SQL_INT128 || type == SQL_DEC16 || type == SQL_DEC34);
     }
+}
 
-    const unsigned type = impl.statement->getType(status);
-    if (type == isc_info_sql_stmt_select || type == isc_info_sql_stmt_select_for_upd)
+StatementType OpenStatement::type() const noexcept
+{
+    return impl_->result.statement_type;
+}
+
+void OpenStatement::start(ThrowStatusWrapper* status, Firebird::ITransaction* transaction, const Parameters& parameters)
+{
+    auto& impl = *impl_;
+    impl.transaction = transaction;
+
+    auto input = build_input(status, impl.attachment, transaction, impl.statement.get(), parameters);
+    if (impl.type == isc_info_sql_stmt_select || impl.type == isc_info_sql_stmt_select_for_upd)
     {
         impl.cursor.reset(impl.statement->openCursor(status, transaction, input.metadata.get(),
             input.buffer.empty() ? nullptr : input.buffer.data(), impl.reading.get(), 0));
@@ -529,7 +560,7 @@ OpenStatement::OpenStatement(ThrowStatusWrapper* status, Firebird::IAttachment* 
         impl.result.rows.push_back(impl.read_row(status));
 
     // Firebird reports MERGE and UPDATE OR INSERT as one of these three too.
-    if (type == isc_info_sql_stmt_insert || type == isc_info_sql_stmt_update || type == isc_info_sql_stmt_delete)
+    if (impl.type == isc_info_sql_stmt_insert || impl.type == isc_info_sql_stmt_update || impl.type == isc_info_sql_stmt_delete)
         impl.result.rows_affected = static_cast<std::int64_t>(impl.statement->getAffectedRecords(status));
 }
 
@@ -592,7 +623,8 @@ namespace {
 QueryResult execute_prepared(ThrowStatusWrapper* status, Firebird::IAttachment* attachment,
     Firebird::ITransaction* transaction, std::string_view sql, const Parameters& parameters, const QueryOptions& options)
 {
-    OpenStatement open(status, attachment, transaction, sql, parameters, options);
+    OpenStatement open(status, attachment, transaction, sql, options);
+    open.start(status, transaction, parameters);
     auto rows = open.read(status, options.max_rows);
     auto result = std::move(open.result());
     result.rows.insert(result.rows.end(), std::make_move_iterator(rows.begin()), std::make_move_iterator(rows.end()));

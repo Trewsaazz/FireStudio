@@ -40,6 +40,16 @@ struct DatabaseInfo
     int sql_dialect = 0;
 };
 
+// How Connection::create makes a new database.
+struct CreateOptions
+{
+    int page_size = 16384; // In bytes: 4096, 8192, 16384 or 32768.
+
+    // The database's default character set, for columns declared without one. Empty: the
+    // connection's character set (ConnectionParameters::charset).
+    std::string default_charset;
+};
+
 // The Firebird connection string for the parameters: "host/port:database", or just the
 // database for a local connection.
 [[nodiscard]] std::string connection_string(const ConnectionParameters& parameters);
@@ -103,6 +113,8 @@ public:
     // statement, Error(InvalidArgument) if the parameter count does not match or the transaction
     // has ended or its connection closed. `stop` works as for Connection::execute: set it, then call
     // the connection's cancel(); the statement throws Error(Cancelled) and the transaction stays.
+    // With options.ddl_in_own_transaction, a DDL statement commits on its own (see QueryOptions);
+    // if it fails or is stopped, its own transaction is rolled back and this one stays as it was.
     QueryResult execute(std::string_view sql, const Parameters& parameters = {}, const QueryOptions& options = {},
         const std::atomic<bool>* stop = nullptr);
 
@@ -183,8 +195,12 @@ public:
     // Attaches to an existing database. Throws Error(Connection) on failure.
     [[nodiscard]] static std::unique_ptr<Connection> open(const ConnectionParameters& parameters);
 
-    // Creates a new database and attaches to it. Throws Error(Connection) on failure.
-    [[nodiscard]] static std::unique_ptr<Connection> create(const ConnectionParameters& parameters, int page_size = 16384);
+    // Creates a new database (dialect 3) and attaches to it. Throws Error(Connection) on failure,
+    // e.g. when the file already exists.
+    [[nodiscard]] static std::unique_ptr<Connection> create(const ConnectionParameters& parameters, const CreateOptions& options = {});
+
+    // As above with only the page size given.
+    [[nodiscard]] static std::unique_ptr<Connection> create(const ConnectionParameters& parameters, int page_size);
 
     ~Connection();
 

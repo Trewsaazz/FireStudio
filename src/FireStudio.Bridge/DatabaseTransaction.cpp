@@ -18,13 +18,14 @@ DatabaseTransaction::DatabaseTransaction(firestudio::core::Transaction* transact
 
 namespace {
 
-firestudio::core::QueryOptions ToOptions(int maxRows)
+firestudio::core::QueryOptions ToOptions(int maxRows, bool ddlInOwnTransaction)
 {
     if (maxRows < 0)
         throw gcnew System::ArgumentOutOfRangeException("maxRows");
     firestudio::core::QueryOptions options;
     if (maxRows > 0)
         options.max_rows = static_cast<std::size_t>(maxRows);
+    options.ddl_in_own_transaction = ddlInOwnTransaction;
     return options;
 }
 
@@ -52,12 +53,19 @@ QueryResultData^ DatabaseTransaction::Execute(System::String^ sql,
     System::Collections::Generic::IList<System::Object^>^ parameters, int maxRows,
     System::Threading::CancellationToken cancellationToken)
 {
+    return Execute(sql, parameters, maxRows, false, cancellationToken);
+}
+
+QueryResultData^ DatabaseTransaction::Execute(System::String^ sql,
+    System::Collections::Generic::IList<System::Object^>^ parameters, int maxRows, bool ddlInOwnTransaction,
+    System::Threading::CancellationToken cancellationToken)
+{
     if (_transaction == nullptr)
         throw gcnew System::ObjectDisposedException("DatabaseTransaction");
     if (sql == nullptr)
         throw gcnew System::ArgumentNullException("sql");
 
-    const auto options = ToOptions(maxRows);
+    const auto options = ToOptions(maxRows, ddlInOwnTransaction);
     const auto native = ToNativeParameters(parameters);
     const auto text = Interop::ToNative(sql);
 
@@ -89,12 +97,19 @@ QueryCursor^ DatabaseTransaction::OpenQuery(System::String^ sql,
     System::Collections::Generic::IList<System::Object^>^ parameters, int maxRows,
     System::Threading::CancellationToken cancellationToken)
 {
+    return OpenQuery(sql, parameters, maxRows, false, cancellationToken);
+}
+
+QueryCursor^ DatabaseTransaction::OpenQuery(System::String^ sql,
+    System::Collections::Generic::IList<System::Object^>^ parameters, int maxRows, bool ddlInOwnTransaction,
+    System::Threading::CancellationToken cancellationToken)
+{
     if (_transaction == nullptr)
         throw gcnew System::ObjectDisposedException("DatabaseTransaction");
     if (sql == nullptr)
         throw gcnew System::ArgumentNullException("sql");
 
-    const auto options = ToOptions(maxRows);
+    const auto options = ToOptions(maxRows, ddlInOwnTransaction);
     const auto native = ToNativeParameters(parameters);
     const auto text = Interop::ToNative(sql);
 

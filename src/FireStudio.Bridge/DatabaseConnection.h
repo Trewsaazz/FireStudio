@@ -260,8 +260,13 @@ public:
     // Attaches to an existing database.
     static DatabaseConnection^ Open(ConnectionSettings^ settings);
 
-    // Creates a new database and attaches to it.
+    // Creates a new database (dialect 3, 16 KB pages, the connection's character set as its
+    // default) and attaches to it.
     static DatabaseConnection^ Create(ConnectionSettings^ settings);
+
+    // As above, with the page size in bytes (4096, 8192, 16384 or 32768) and the database's default
+    // character set (null or empty: the connection's).
+    static DatabaseConnection^ Create(ConnectionSettings^ settings, int pageSize, System::String^ defaultCharset);
 
     // Disconnects, ignoring errors.
     ~DatabaseConnection();

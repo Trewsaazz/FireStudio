@@ -7,19 +7,24 @@ public sealed class FirebirdConnector : IDatabaseConnector
 {
     public Task<IDatabaseSession> ConnectAsync(ConnectionSettings settings, CancellationToken cancellationToken = default) =>
         // Attaching is a blocking network call, so it runs off the UI thread.
-        Task.Run<IDatabaseSession>(() =>
+        Task.Run(() => Wrap(DatabaseConnection.Open(settings), settings), cancellationToken);
+
+    public Task<IDatabaseSession> CreateDatabaseAsync(
+        ConnectionSettings settings, int pageSize, string? defaultCharset, CancellationToken cancellationToken = default) =>
+        Task.Run(() => Wrap(DatabaseConnection.Create(settings, pageSize, defaultCharset), settings), cancellationToken);
+
+    private static IDatabaseSession Wrap(DatabaseConnection connection, ConnectionSettings settings)
+    {
+        try
         {
-            var connection = DatabaseConnection.Open(settings);
-            try
-            {
-                return new Session(connection, settings, connection.GetDetails());
-            }
-            catch
-            {
-                connection.Dispose();
-                throw;
-            }
-        }, cancellationToken);
+            return new Session(connection, settings, connection.GetDetails());
+        }
+        catch
+        {
+            connection.Dispose();
+            throw;
+        }
+    }
 
     private sealed class Session(DatabaseConnection connection, ConnectionSettings settings, DatabaseDetails details)
         : IDatabaseSession
@@ -126,8 +131,11 @@ public sealed class FirebirdConnector : IDatabaseConnector
                 cancellationToken);
 
         public Task<IQueryCursor> OpenQueryAsync(string sql, int maxRows, CancellationToken cancellationToken = default) =>
+            OpenQueryAsync(sql, maxRows, ddlInOwnTransaction: false, cancellationToken);
+
+        public Task<IQueryCursor> OpenQueryAsync(string sql, int maxRows, bool ddlInOwnTransaction, CancellationToken cancellationToken = default) =>
             Task.Run<IQueryCursor>(
-                () => new Cursor(Cancellable(() => transaction.OpenQuery(sql, [], maxRows, cancellationToken), cancellationToken)),
+                () => new Cursor(Cancellable(() => transaction.OpenQuery(sql, [], maxRows, ddlInOwnTransaction, cancellationToken), cancellationToken)),
                 cancellationToken);
 
         public Task CommitAsync(CancellationToken cancellationToken = default) =>

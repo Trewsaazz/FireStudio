@@ -199,12 +199,24 @@ struct QueryCursor::Impl
 
     bool open() const noexcept { return statement != nullptr; }
 
-    // Prepares and starts the statement in `in` and reads the first batch. Call inside the
-    // connection's cancellable window, with its mutex held.
+    // Prepares and starts the statement in `in` and reads the first batch. In an owner's
+    // transaction with options.ddl_in_own_transaction, a statement that prepares as DDL runs in a
+    // transaction of the query's own instead, which finish() commits. Call inside the connection's
+    // cancellable window, with its mutex held.
     void start(Firebird::ThrowStatusWrapper* status, Firebird::IAttachment* attachment, Firebird::ITransaction* in,
         std::string_view sql, const Parameters& parameters, const QueryOptions& options, const std::atomic<bool>* stop)
     {
-        statement = std::make_unique<firebird::OpenStatement>(status, attachment, in, sql, parameters, options);
+        statement = std::make_unique<firebird::OpenStatement>(status, attachment, in, sql, options);
+
+        auto* run_in = in;
+        const auto type = statement->type();
+        if (owner && options.ddl_in_own_transaction && (type == StatementType::Ddl || type == StatementType::SetGenerator))
+        {
+            transaction = std::make_unique<firebird::Transaction>(status, attachment);
+            owner = nullptr;
+            run_in = transaction->get();
+        }
+        statement->start(status, run_in, parameters);
 
         auto rows = statement->read(status, options.max_rows, stop);
         first = std::move(statement->result());
@@ -299,6 +311,13 @@ std::unique_ptr<Connection> Connection::open(const ConnectionParameters& paramet
 
 std::unique_ptr<Connection> Connection::create(const ConnectionParameters& parameters, int page_size)
 {
+    CreateOptions options;
+    options.page_size = page_size;
+    return create(parameters, options);
+}
+
+std::unique_ptr<Connection> Connection::create(const ConnectionParameters& parameters, const CreateOptions& options)
+{
     const auto target = connection_string(parameters);
     log(LogLevel::Info, "Connection", "Creating database " + target);
 
@@ -307,10 +326,11 @@ std::unique_ptr<Connection> Connection::create(const ConnectionParameters& param
     try
     {
         dpb = build_dpb(status, parameters);
-        dpb->insertInt(status.get(), isc_dpb_page_size, page_size);
+        dpb->insertInt(status.get(), isc_dpb_page_size, options.page_size);
         dpb->insertInt(status.get(), isc_dpb_sql_dialect, 3);
-        if (!parameters.charset.empty())
-            dpb->insertString(status.get(), isc_dpb_set_db_charset, parameters.charset.c_str());
+        const auto& charset = options.default_charset.empty() ? parameters.charset : options.default_charset;
+        if (!charset.empty())
+            dpb->insertString(status.get(), isc_dpb_set_db_charset, charset.c_str());
 
         auto impl = std::make_unique<Impl>();
         impl->parameters = parameters;
