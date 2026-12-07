@@ -7,6 +7,7 @@ FireStudio/
 ├── FireStudio.sln                      Solution: 3 products + 2 test projects, x64 only
 ├── global.json                     Pins the .NET SDK
 ├── roadmap.md                      What's done and what's next, phase by phase
+├── known-bugs.md                   Runtime bugs found while testing; fixed before new features
 ├── docs/                           You are here
 ├── eng/                            Build and test tooling
 │   ├── FireStudio.Cpp.props            Shared C++ settings (C++20, /W4, warnings as errors)

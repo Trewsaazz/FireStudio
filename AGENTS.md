@@ -7,3 +7,5 @@ How to add a feature: [docs/adding-a-feature.md](docs/adding-a-feature.md). Proj
 
 - Never add an AI as co-author: no `Co-Authored-By: Claude …` (or any other AI) trailer in commit
   messages, and no AI attribution line in pull request descriptions.
+- Always when implementing a change make sure you work on a branch.
+- Update Architecture file and project layout for documentation purposes.

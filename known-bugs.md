@@ -1,0 +1,54 @@
+# Known bugs
+
+Runtime bugs discovered while testing the app. **Every entry here must be fixed and ticked before continuing with new features or milestone 2 (`feature/script-engine`).**
+
+See the logs in `BugLogs/` (captured from `%LOCALAPPDATA%\FireStudio\logs`, ignored by `.gitignore`) for the full stack traces and error output.
+
+---
+
+## 1. [ ] New SQL Editor and Query Builder fail with `TargetInvocationException` / `NullReferenceException` in `SearchPanel`
+
+- **Severity:** Fatal for SQL editing and Query Builder (prevents opening a new SQL Editor or Query Builder tab and triggers repeated unhandled-error dialogs on layout passes).
+- **Observed when:** Opening a new SQL Editor or Query Builder after connecting to a Firebird 3.0 database (`WI-V3.0.14.33856 Firebird 3.0`).
+- **Symptom:** A cascade of error windows reading *"Exception has been thrown by the target of an invocation."*
+- **Log details (`BugLogs/firestudio-20261207.log`, lines 8–100, 1457–1681, 3079–4591, 4970+):**
+  - `System.Reflection.TargetInvocationException` → `System.NullReferenceException` at `ICSharpCode.AvalonEdit.Search.SearchPanel.MarkerCornerRadiusChangedCallback(DependencyObject d, DependencyPropertyChangedEventArgs e)`
+  - Triggered from `SqlTextEditor..ctor()` (`src/FireStudio.App/Features/SqlEditor/SqlTextEditor.cs:47`, `SearchPanel.Install(this)`) during `SqlEditorView.InitializeComponent()` and `QueryBuilderView.InitializeComponent()`, and re-thrown on subsequent `ContextLayoutManager.UpdateLayout()` passes.
+- **Where:** `src/FireStudio.App/Theming/Controls/SqlEditor.xaml:66-68` (`<Style TargetType="search:SearchPanel">` sets `<Setter Property="MarkerCornerRadius" Value="2" />`) and `src/FireStudio.App/Features/SqlEditor/SqlTextEditor.cs:47`.
+- **Root cause:** Applying `MarkerCornerRadius` via the implicit `SearchPanel` style invokes `SearchPanel.MarkerCornerRadiusChangedCallback` while `SearchPanel` is attaching to the visual tree before its internal text-marker renderer is initialized.
+
+## 2. [ ] Recent Connections menu and connection recording throw `"Specified element is already the logical child of another element"`
+
+- **Severity:** Breaks opening recent connections from the File menu and causes unhandled-error dialogs when hovering/clicking menus or opening a connection.
+- **Observed when:** Navigating the `File` / `Recent Connections` menu and when connecting to a database (which updates `RecentConnections`).
+- **Symptom:** Repeated error windows when clicking through menus; opening recent connections from the menu does not work.
+- **Log details (`BugLogs/firestudio-20261207.log`, lines 4596–4959):**
+  - `System.InvalidOperationException: Specified element is already the logical child of another element. Disconnect it first.` (followed by `System.NullReferenceException` in `System.Windows.Controls.Primitives.Popup.OnWindowResize`)
+  - Occurs in `MenuItem.OpenMenu()` / `ItemsControl.PrepareItemContainer` when opening the submenu, and in `RecentConnections.Record()` (`src/FireStudio.App/Connections/RecentConnections.cs:113`) when adding a connection to `Recent.Items`.
+- **Where:** `src/FireStudio.App/MainWindow.xaml:72-86` (`Menu_RecentConnections` `MenuItem.ItemContainerStyle`).
+- **Root cause:** `MenuItem.ItemContainerStyle` sets `Header` directly to a single `<TextBlock>` instance (`<Setter Property="Header"><Setter.Value><TextBlock>...</TextBlock></Setter.Value></Setter>`) instead of using `HeaderTemplate` (`DataTemplate`), so WPF attempts to parent the same `TextBlock` under multiple `MenuItem` containers.
+
+## 3. [x] Local Firebird 3.0 database (`ODS 12.0`) fails to connect with `"unsupported on-disk structure ... found 12.0, support 13.1"`
+
+- **Severity:** Blocked opening local Firebird 3.0 (`ODS 12.0`) `.fdb` files.
+- **Observed when:** Connecting locally to `PERSONAL_DEVEL.FDB` on 2026-12-02.
+- **Log details (`BugLogs/firestudio-20261202.log`, lines 15–16):**
+  - `[ERR] Core.Firebird: Could not connect to C:\Users\trews\Desktop\AFEX\Phi\dbs\PERSONAL_DEVEL.FDB: unsupported on-disk structure for file C:\USERS\TREWS\DESKTOP\AFEX\PHI\DBS\PERSONAL_DEVEL.FDB; found 12.0, support 13.1`
+- **Resolution:** Already fixed in `fix/ods12-engine12` (`src/FireStudio.Core/src/connection.cpp:44-45`, `"Providers=Engine13,Engine12"`, bundled `Engine12`; tracked in `roadmap.md`). Verified working for `PERSONAL_DEVEL.FDB` in `BugLogs/firestudio-20261207.log` (line 7).
+
+## 4. [ ] (Needs verification) `Core.Firebird: Statement failed: validation error for variable ID_OBRA, value "*** null ***"`
+
+- **Severity:** Statement execution error (not an unhandled app crash; FireStudio handled the error and exited cleanly with code 0).
+- **Observed when:** Connected to `PERSONAL_TEST.FDB` (`WI-V3.0.14.33856 Firebird 3.0`) on 2026-12-03.
+- **Log details (`BugLogs/firestudio-20261203.log`, lines 8–13):**
+  - `[ERR] Core.Firebird: Statement failed: validation error for variable ID_OBRA, value "*** null ***"`
+  - `-At function 'OBRA_VALIDA'` / `At trigger 'ALBARA_TERCER' line: 5, col: 3` (logged twice, at `17:02:38.325` and `17:02:57.365`).
+- **Notes:** Logged by `run_statement` (`src/FireStudio.Core/src/firebird/statement.cpp:715,730`). Because the log does not record the SQL text or caller, confirm whether this was a normal database trigger validation failure from a user-executed query / table edit (where `ID_OBRA` was `NULL`) or an issue in app-generated DML (such as `TableEdit`).
+
+## 5. [ ] Results Island in SQL Editor doesnt appear properly.
+
+Theres no borders, its resizable but you cant see a ending or beginning, mistake.
+
+## 6. [ ] FireStudioLogo.png 2 parent folders up is Not showing anywhere as the app icon, not in taskbar, not in taskmanager
+
+## 7. [ ] The app asks for a license only if commercial but it should always ask for a license and remind the user that their trial expires in X days, the trial is 14 days from the moment the app is opened for the first time. We have no way yet of validating or generating licenses so this should be added to the roadmap close to the release of version 1.0, but corrected visually now, until then leave abandoned til then

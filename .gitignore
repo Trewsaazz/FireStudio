@@ -52,9 +52,10 @@ Makefile
 install_manifest.txt
 compile_commands.json
 
-# Temporary files
+# Temporary files and local runtime logs
 *.tmp
 *.log
+firestudio-*.log
 *.bak
 *.swp
 
@@ -100,3 +101,6 @@ third_party/firebird-engine12/
 # Claude Code files (local only)
 CLAUDE.md
 .claude/
+
+# Bug Log Folder
+BugLogs/
