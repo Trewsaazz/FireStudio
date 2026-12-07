@@ -59,6 +59,10 @@ of sent to Firebird.
   add an index / foreign key to it in one transaction; (c) the GDS codes of DROP on a missing
   table, view, procedure, function, trigger, index, generator, exception, domain, package and
   role. (a) and (b) decide the one-transaction warning; (c) the harmless-error list.
+  Measured (identical on both engines, details in the milestone 1 plan): (a) fails — DML cannot
+  see a table or column created in its own transaction until commit; (b) works. So in
+  one-transaction mode the runner warns before running a script whose DML uses an object it
+  created or altered, and offers isql-compatible mode instead.
 
 **Bridge**: `QueryResultData.StatementType`; `DatabaseTransaction.OpenQuery` / `Execute` take
 `ddlInOwnTransaction`; `DatabaseConnection.Create(settings, pageSize, defaultCharset)`; the new

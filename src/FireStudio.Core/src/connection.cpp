@@ -311,6 +311,13 @@ std::unique_ptr<Connection> Connection::open(const ConnectionParameters& paramet
 
 std::unique_ptr<Connection> Connection::create(const ConnectionParameters& parameters, int page_size)
 {
+    CreateOptions options;
+    options.page_size = page_size;
+    return create(parameters, options);
+}
+
+std::unique_ptr<Connection> Connection::create(const ConnectionParameters& parameters, const CreateOptions& options)
+{
     const auto target = connection_string(parameters);
     log(LogLevel::Info, "Connection", "Creating database " + target);
 
@@ -319,10 +326,11 @@ std::unique_ptr<Connection> Connection::create(const ConnectionParameters& param
     try
     {
         dpb = build_dpb(status, parameters);
-        dpb->insertInt(status.get(), isc_dpb_page_size, page_size);
+        dpb->insertInt(status.get(), isc_dpb_page_size, options.page_size);
         dpb->insertInt(status.get(), isc_dpb_sql_dialect, 3);
-        if (!parameters.charset.empty())
-            dpb->insertString(status.get(), isc_dpb_set_db_charset, parameters.charset.c_str());
+        const auto& charset = options.default_charset.empty() ? parameters.charset : options.default_charset;
+        if (!charset.empty())
+            dpb->insertString(status.get(), isc_dpb_set_db_charset, charset.c_str());
 
         auto impl = std::make_unique<Impl>();
         impl->parameters = parameters;

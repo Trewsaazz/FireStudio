@@ -117,7 +117,24 @@ struct QueryOptions {
 - [ ] **Step 4: Build and test; passes.**
 - [ ] **Step 5: Commit** — `Core: the engine behaviour scripts rely on, measured on Engine13 and Engine12; a database's own default character set`
 
-**Measured (filled in by Step 1):** _to be recorded._
+**Measured (2026-12-07, Firebird 5.0.4 Engine13 and 3.0.14 Engine12 — identical on both):**
+- (a) A table created in a transaction cannot be used by DML in it: INSERT and SELECT fail with
+  "Table unknown" (335544580, SQLCODE -204). The same for a column added in it (335544578, -206).
+  The table exists after commit. → The one-transaction warning is needed whenever DML uses an
+  object created or altered earlier in the script.
+- (b) DDL may build on DDL in one transaction: an index and a foreign key on a new table work.
+- (c) A procedure created in the transaction can be executed in it.
+- (d) DROP of a missing object fails with isc_no_meta_update (335544351) first and a not-found code
+  last, SQLCODE -607: table 336397206, view 336397207, procedure 336068748, function 336068649,
+  trigger 336068755, index 336068656, sequence/generator 335544463, exception 336068752, domain
+  336068697, package 336068864, role 336068763, ALTER TABLE … DROP column 336068784, DROP
+  CONSTRAINT 336068738. 336397206 also ends "ALTER TABLE no_such ADD …", so "harmless" must
+  look at the statement (a DROP) as well as the code.
+- (e) A database created with default charset WIN1252 over a UTF8 connection reports WIN1252 and
+  round-trips non-ASCII text.
+- Statement types: WITH LOCK is a plain Select (FOR UPDATE is SelectForUpdate); SET GENERATOR is
+  SetGenerator; ALTER SEQUENCE, GRANT, RECREATE and CREATE OR ALTER are Ddl; EXECUTE BLOCK without
+  SUSPEND is ExecuteProcedure.
 
 ---
 
