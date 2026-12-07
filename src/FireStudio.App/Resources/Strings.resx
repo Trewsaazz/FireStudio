@@ -74,6 +74,10 @@
   <data name="Status_Ready" xml:space="preserve">
     <value>Ready</value>
   </data>
+  <data name="Status_Connection" xml:space="preserve">
+    <value>{0} · {1} · ODS {2}.{3} · {4}</value>
+    <comment>{0} = connection name, {1} = server version, {2}.{3} = ODS version, {4} = character set</comment>
+  </data>
 
   <!-- Database Explorer panel -->
   <data name="Explorer_Title" xml:space="preserve">
@@ -343,6 +347,12 @@ ODS {2}.{3} · {4} byte pages</value>
   <!-- Common -->
   <data name="Common_Cancel" xml:space="preserve">
     <value>Cancel</value>
+  </data>
+  <data name="Common_Yes" xml:space="preserve">
+    <value>_Yes</value>
+  </data>
+  <data name="Common_No" xml:space="preserve">
+    <value>_No</value>
   </data>
 
   <!-- Errors -->

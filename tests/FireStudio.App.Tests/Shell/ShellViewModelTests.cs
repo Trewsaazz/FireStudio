@@ -1197,4 +1197,34 @@ public sealed class ShellViewModelTests : IDisposable
         await connection.Checker.WhenClosed;
         Assert.Equal(1, checkerSession.DisposeCount);
     }
+
+    [Fact]
+    public async Task StatusBar_ReflectsActiveConnectionAndOpenTransaction()
+    {
+        Assert.False(_shell.HasActiveConnection);
+        Assert.Equal("Ready", _shell.StatusText);
+        Assert.False(_shell.IsActiveTransactionOpen);
+
+        var connection = _connections.Add(new FakeSession("C:/data/a.fdb"));
+
+        Assert.True(_shell.HasActiveConnection);
+        Assert.Contains("a.fdb", _shell.StatusText);
+        Assert.Contains("ODS 13.1", _shell.StatusText);
+
+        _commands["sql.new"].Execute(null);
+        var editor = (SqlEditorViewModel)_shell.ActiveDocument!;
+        editor.AutoCommit = false;
+        Assert.False(_shell.IsActiveTransactionOpen);
+
+        editor.Text = "select 1 from rdb$database";
+        await editor.RunCommand.ExecuteAsync(null);
+        Assert.True(_shell.IsActiveTransactionOpen);
+
+        await editor.CommitCommand.ExecuteAsync(null);
+        Assert.False(_shell.IsActiveTransactionOpen);
+
+        _connections.Disconnect(connection);
+        Assert.False(_shell.HasActiveConnection);
+        Assert.Equal("Ready", _shell.StatusText);
+    }
 }

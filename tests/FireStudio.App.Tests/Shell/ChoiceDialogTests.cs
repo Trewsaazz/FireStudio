@@ -54,4 +54,28 @@ public class ChoiceDialogTests
         Assert.True(ButtonFor(dialog, dialog.CancelLabel).IsCancel);
         dialog.Close();
     });
+
+    [Fact]
+    public void CustomCancelLabel_ReplacesCancelButtonText_AndReturnsNullWhenClicked() => Sta.Run(() =>
+    {
+        var dialog = new ChoiceDialog("Delete?", "Really delete?",
+            [new("Yes", DialogChoiceKind.Danger)], cancelLabel: "No")
+        {
+            ShowActivated = false,
+            Left = -10000,
+            Top = -10000,
+        };
+        dialog.Loaded += (_, _) => dialog.Dispatcher.BeginInvoke(
+            () => ButtonFor(dialog, "No").RaiseEvent(new RoutedEventArgs(Button.ClickEvent)),
+            DispatcherPriority.Background);
+
+        var timeout = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
+        timeout.Tick += (_, _) => { timeout.Stop(); dialog.Close(); };
+        timeout.Start();
+        dialog.ShowDialog();
+        timeout.Stop();
+
+        Assert.Equal("No", dialog.CancelLabel);
+        Assert.Null(dialog.Chosen);
+    });
 }

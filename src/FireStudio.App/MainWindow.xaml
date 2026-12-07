@@ -133,7 +133,31 @@
         </Grid>
 
         <StatusBar DockPanel.Dock="Bottom">
-            <StatusBarItem Content="{x:Static res:Strings.Status_Ready}" />
+            <StatusBarItem>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse Width="7" Height="7" Margin="0,1,7,0" VerticalAlignment="Center">
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Fill" Value="{DynamicResource Brush.Status.Neutral}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasActiveConnection}" Value="True">
+                                        <Setter Property="Fill" Value="{DynamicResource Brush.Status.Success}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+                    <TextBlock Text="{Binding StatusText}" />
+                </StackPanel>
+            </StatusBarItem>
+            <StatusBarItem Visibility="{Binding IsActiveTransactionOpen, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                    <Ellipse Width="7" Height="7" Margin="0,1,6,0" VerticalAlignment="Center"
+                             Fill="{DynamicResource Brush.Status.Warning}" />
+                    <TextBlock Text="{x:Static res:Strings.SqlEditor_TransactionOpen}"
+                               Foreground="{DynamicResource Brush.Status.Warning}" />
+                </StackPanel>
+            </StatusBarItem>
             <StatusBarItem HorizontalAlignment="Right"
                            Content="{Binding CoreVersion}"
                            ContentStringFormat="{x:Static res:Strings.App_CoreVersion}" />
@@ -158,6 +182,9 @@
                                         </DataTrigger>
                                         <DataTrigger Binding="{Binding ContentId}" Value="dependencies">
                                             <Setter Property="Glyph" Value="{DynamicResource Icon.Link}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding ContentId}" Value="history">
+                                            <Setter Property="Glyph" Value="{DynamicResource Icon.Clock}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
