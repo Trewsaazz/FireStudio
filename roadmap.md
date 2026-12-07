@@ -75,6 +75,7 @@ The new look, specified in [docs/theme.md](docs/theme.md): Merlot (dark, default
 > **Before continuing:** fix all open entries in [known-bugs.md](known-bugs.md) before starting new features or milestone 2 (`feature/script-engine`).
 
 - [ ] Fix known runtime bugs ([known-bugs.md](known-bugs.md)) before continuing
+- [ ] **ASAP, right after the known bugs:** Preferences as a gear button at the bottom of the activity bar (bottom left), not in the Tools menu (see Shell)
 
 New screens get the later polish for free: the theme rule tests make them use the tokens and base styles.
 
@@ -105,7 +106,7 @@ Audited `src/FireStudio.App/` (shell, `Theming/`, `Features/`, `Connections/`, `
 
 ### Theme collection
 
-Fifteen proposed themes (Obsidian, Nocturne, Nord, Evergreen, Ember, Amethyst, Abyss, Graphite, Sakura, Sovereign; light: Sandstone, Porcelain, Rosewater, Sage, Champagne) are described in `FireStudio_Theme_Collection.md` at the repository root (a local draft, not committed yet), with the token structure they share. Implement them as soon as the steps they depend on are in, in this order:
+Fifteen proposed themes (Obsidian, Nocturne, Nord, Evergreen, Ember, Amethyst, Abyss, Graphite, Sakura, Sovereign; light: Sandstone, Porcelain, Rosewater, Sage, Champagne) are described in `FireStudio_Theme_Collection.md` at the repository root (a local draft, not committed yet), with the token structure they share. **None of them is in the app yet:** Preferences > Theme offers only Merlot and Linen until step 2 lands. Implement them as soon as the steps they depend on are in, in this order:
 
 - [ ] 1. Prerequisites: `design-tokens.json` as the single source (the item below), so a theme is one set of values rather than a hand-written palette file; a test that checks text/background contrast (WCAG AA) for every palette, including selection, disabled and syntax colours; the Preferences theme picker as a list with a swatch per theme (the chosen theme is already saved in `settings.json`)
 - [ ] 2. The four themes the collection highlights, one dark and one light first so the picker shows the range: Obsidian (everyday dark), Champagne (premium light), then Evergreen and Nocturne
@@ -163,6 +164,7 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
   - [x] Docking indicators while dragging a panel in the palette's colours (drop zone in the accent at 16 %); the shapes are still VS2013's
   - [x] Activity bar (44 px) on the left to show and hide the side and bottom panels
 - [x] Activity bar: add missing `history` (`Icon.Clock`) trigger so Query History shows its icon
+- [ ] **ASAP:** Preferences gear at the bottom of the activity bar (bottom left, as in VS Code): a ghost icon button (`Icon.Settings`, tooltip "Preferences (Ctrl+,)") pinned below the panel toggles, running the `tools.preferences` command. Tools > Preferences leaves the menu; Ctrl+, stays, and the command palette will find it. Update the welcome page's shortcut list if its wording changes
 - [x] Themed confirmations: route `DialogService.Confirm` through `ChoiceDialog` instead of OS `MessageBox.Show`
 - [ ] Document tabs: an icon for the document type, and a dot instead of the close button while the document has unsaved changes (e.g. staged edits in the data grid)
 - [ ] Own shapes for the docking indicators (rounded, Lucide-style), and a check by hand while dragging a panel
@@ -191,7 +193,7 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
   - [ ] Placeholder inputs where a field needs a hint
 - [x] Merlot as the default theme — once the control templates, the data grid restyle and the island docking are done (until then the dark palette would sit on light, unstyled controls); the last step of `feature/data-grid`
 - [ ] Settings store and Preferences — theme (Merlot / Linen / Follow Windows), ligatures, zebra rows, folded menu
-  - [x] `settings.json` (`SettingsStore`) and the Preferences dialog (Tools > Preferences, Ctrl+,): theme (Merlot / Linen), SQL editor font size, check SQL as you type, keyword case for Format; every change applies at once (`feature/preferences`)
+  - [x] `settings.json` (`SettingsStore`) and the Preferences dialog (Tools > Preferences until the activity bar's gear replaces it, Ctrl+,): theme (Merlot / Linen), SQL editor font size, check SQL as you type, keyword case for Format; every change applies at once (`feature/preferences`)
   - [ ] Follow Windows, ligatures, zebra rows, folded menu
 - [ ] Connection colours and the "Production" flag (warning chip, confirmation before Commit) — the Production flag, its chip in the SQL editor and the confirmation came with SQL editor transaction control; connection colours remain
 - [x] FireStudio as the only name — solution, projects, namespaces, executable, strings and data folders (saved connections move from the old folder on first start)
