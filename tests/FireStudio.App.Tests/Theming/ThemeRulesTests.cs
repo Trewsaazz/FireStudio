@@ -94,6 +94,22 @@ public partial class ThemeRulesTests
         AssertNoViolations(violations);
     }
 
+    // Windows' standard title bar stays light in a dark theme (known-bugs #9). Window.Dialog draws the
+    // title bar in the palette, so every window but the main one, which draws its own, must use it.
+    [Fact]
+    public void Windows_ExceptTheMainOne_UseTheDialogStyle()
+    {
+        var violations =
+            from file in SourceFiles("*.xaml")
+            where Path.GetFileName(file) != "MainWindow.xaml"
+            let root = Load(file).Root!
+            where root.Name.LocalName == "Window"
+                && root.Attribute("Style")?.Value != "{DynamicResource Window.Dialog}"
+            select $"{Relative(file)}({Line(root)}): a window needs Style=\"{{DynamicResource Window.Dialog}}\" for the themed title bar";
+
+        AssertNoViolations(violations);
+    }
+
     // Setting MarkerCornerRadius in an implicit SearchPanel style crashes AvalonEdit during
     // SearchPanel.Install before its internal renderer is constructed.
     [Fact]
