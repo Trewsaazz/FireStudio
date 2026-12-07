@@ -17,6 +17,7 @@
 
     <!-- Heights -->
     <sys:Double x:Key="Height.TitleBar">40</sys:Double>
+    <sys:Double x:Key="Height.DialogTitleBar">36</sys:Double>
     <sys:Double x:Key="Height.Control">28</sys:Double>
     <sys:Double x:Key="Height.ControlLarge">32</sys:Double>
     <sys:Double x:Key="Height.MenuItem">28</sys:Double>

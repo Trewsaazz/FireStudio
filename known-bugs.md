@@ -65,3 +65,26 @@ Theres no borders, its resizable but you cant see a ending or beginning, mistake
 
 - **Root cause:** the dialog was a fixed 600 × 380 window that could not be resized, and its pages were plain stack panels. After the margins, the title bar and the Close row about 270 px were left for a page that needs about 350 px, so keyword case and part of "Suggest completions" were clipped with no way to reach them.
 - **Fixed in `fix/preferences-editor-scroll`:** the pages sit in a `ScrollViewer` (vertical scrollbar only when needed, hints still wrapping), the dialog is 480 px high by default, resizable down to 520 × 340, and a page opens at its top. Tests: `PreferencesDialogTests` (every Editor setting can be reached and changed, both pages fit at the default size, the smallest window scrolls).
+
+## 9. [x] All window title bars ignore the active dark theme
+
+Description:
+
+The Preferences window's title bar (Windows window chrome) is rendered with a white/light grey background, even when the Merlot (dark) theme is enabled.
+
+This creates a noticeable visual inconsistency: the entire window uses the dark theme except for the title bar, which remains bright white and looks disconnected from the rest of the application.
+
+Expected behaviour:
+
+The title bar should respect the currently active application theme, using matching dark colours in dark mode and appropriate light colours in light mode.
+
+The window chrome, title text, window controls and surrounding UI should feel visually integrated with the rest of FireStudio.
+
+Actual behaviour:
+
+The title bar retains the default light Windows appearance regardless of the selected application theme.
+
+Priority: Visual polish / UI consistency.
+
+- **Root cause:** the dialogs (Preferences, Connect, the blob editor, the choice and confirmation dialogs) used Windows' standard title bar, which Windows draws light whatever the app's theme. Only the main window drew its own.
+- **Fixed in `fix/dialog-title-bars`:** `Window.Dialog` now draws the title bar from the palette (36 px, the title and a close button, a 1 px frame), and `WindowChrome` removes Windows' bar, so it is dark in Merlot and light in Linen, on Windows 10 and 11, and follows a theme change while the dialog is open. Dialogs that size to their content had an extra empty strip below them (WPF measures them with the standard bar first); `DialogChrome` measures them again. A rule test makes every new window use the style. Tests: `DialogChromeTests`, `ThemeRulesTests.Windows_ExceptTheMainOne_UseTheDialogStyle`.

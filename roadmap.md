@@ -164,6 +164,7 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
   - [x] Docking indicators while dragging a panel in the palette's colours (drop zone in the accent at 16 %); the shapes are still VS2013's
   - [x] Activity bar (44 px) on the left to show and hide the side and bottom panels
 - [x] Activity bar: add missing `history` (`Icon.Clock`) trigger so Query History shows its icon
+- [x] Dialogs draw their own title bar in the palette (`Window.Dialog`), dark in Merlot instead of Windows' light one (known-bugs #9)
 - [ ] **ASAP:** Preferences gear at the bottom of the activity bar (bottom left, as in VS Code): a ghost icon button (`Icon.Settings`, tooltip "Preferences (Ctrl+,)") pinned below the panel toggles, running the `tools.preferences` command. Tools > Preferences leaves the menu; Ctrl+, stays, and the command palette will find it. Update the welcome page's shortcut list if its wording changes
 - [x] Themed confirmations: route `DialogService.Confirm` through `ChoiceDialog` instead of OS `MessageBox.Show`
 - [ ] Document tabs: an icon for the document type, and a dot instead of the close button while the document has unsaved changes (e.g. staged edits in the data grid)

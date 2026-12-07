@@ -204,6 +204,12 @@ family as the object colours (no red, no burgundy).
   chip with the active connection (its colour dot + alias). Right: window buttons with the
   standard Windows hover (close `#C42B1C` is the system convention and allowed). **Must support
   Windows 11 Snap Layouts** on maximise (answer `HTMAXBUTTON` in `WM_NCHITTEST`).
+- **Dialog title bar:** every other window draws its own too (`Window.Dialog`), because Windows'
+  standard bar stays light in a dark theme. 36 px (`Height.DialogTitleBar`) on `Surface.Window`:
+  the title in `Text.Primary` at the left (`Text.Muted` while the dialog is inactive) and only a
+  close button at the right, with the same red hover as the main window's. A 1 px `Border.Default`
+  frame (`Border.Subtle` while inactive) surrounds the dialog, which can be dragged by its bar and
+  resized by its edges when it is resizable. It follows a palette swap while open.
 - **Menu:** integrated in the title bar, plus the command palette. A Preferences option folds it
   into a single menu button (like IntelliJ's new UI).
 - **Command palette:** Ctrl+K (main), Ctrl+Shift+P (alias), double Shift optional. Centred at the
