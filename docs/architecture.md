@@ -310,7 +310,7 @@ Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model an
 | `DatabaseProperties` | A read-only document with a database's engine, ODS, size, state and transaction markers |
 | `Output` | The log panel |
 | `Dependencies` | A panel listing what the selected object uses and what uses it |
-| `Preferences` | The Preferences dialog (Tools > Preferences, Ctrl+,): Appearance and Editor pages; every change applies at once |
+| `Preferences` | The Preferences dialog (Tools > Preferences, Ctrl+,): Appearance and Editor pages (a page taller than the window scrolls, and the window can be resized); every change applies at once |
 | `History` | The Query History panel (`QueryHistoryViewModel`, Ctrl+Alt+H): search, this-database filter, insert into the active tab or open in a new one |
 | `Welcome` | The start page: a greeting by time of day, Connect and Open .fdb (`ConnectionCoordinator.ConnectLocalFile` opens the Connect dialog in local mode on the chosen file), saved connections as cards (local and production badges), recent databases, the main shortcuts read from the `CommandRegistry`, and the license: the free trial's days left, or that it ended, with a key panel until a key is active (see Licensing). It rises in once when FireStudio opens, and a faint glow drifts behind the greeting |
 
