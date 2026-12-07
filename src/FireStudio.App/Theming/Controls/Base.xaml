@@ -124,6 +124,59 @@
         </Setter>
     </Style>
 
+    <!-- A pane: a secondary area inside a document (query results, the DDL preview, the query builder's
+         lower tabs) drawn as a card, so it shows where it starts and ends (docs/theme.md, section 9).
+         Whatever it holds is clipped to its rounded inner edge. Sit it 12 px (16 in forms) from the
+         document's edges, below a GridSplitter.Pane. -->
+    <Style x:Key="Border.Pane" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource Brush.Surface.Panel}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Subtle}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Panel}" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="theming:RoundedClip.IsEnabled" Value="True" />
+    </Style>
+
+    <!-- The splitter above or beside a pane: a 12 px grip with a small handle that is always visible, one
+         step lighter when hovered and in the focus colour while dragged. Colours change at once (brushes
+         are never animated, so a palette swap stays instant). Set ResizeDirection to Rows or Columns. -->
+    <Style x:Key="GridSplitter.Pane" TargetType="GridSplitter" BasedOn="{StaticResource {x:Type GridSplitter}}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="GridSplitter">
+                    <Grid Background="Transparent">
+                        <Border x:Name="Handle" Width="32" Height="4" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                CornerRadius="{DynamicResource Radius.Small}" Background="{DynamicResource Brush.Border.Default}" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="ResizeDirection" Value="Columns">
+                            <Setter TargetName="Handle" Property="Width" Value="4" />
+                            <Setter TargetName="Handle" Property="Height" Value="32" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Handle" Property="Background" Value="{DynamicResource Brush.Text.Muted}" />
+                        </Trigger>
+                        <Trigger Property="IsDragging" Value="True">
+                            <Setter TargetName="Handle" Property="Background" Value="{DynamicResource Brush.Border.Focus}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="ResizeDirection" Value="Rows">
+                <Setter Property="Height" Value="12" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="Cursor" Value="SizeNS" />
+            </Trigger>
+            <Trigger Property="ResizeDirection" Value="Columns">
+                <Setter Property="Width" Value="12" />
+                <Setter Property="VerticalAlignment" Value="Stretch" />
+                <Setter Property="Cursor" Value="SizeWE" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
     <!-- A label in a form's left column, centred on its input. -->
     <Style x:Key="Label.Form" TargetType="Label" BasedOn="{StaticResource {x:Type Label}}">
         <Setter Property="Padding" Value="0,0,16,0" />
