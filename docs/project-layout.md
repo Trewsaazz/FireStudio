@@ -16,6 +16,7 @@ FireStudio/
 │   ├── firebird.conf               FireStudio's Firebird configuration (engine providers), shipped
 │   ├── build.cmd                   Finds Visual Studio and builds the solution from any shell
 │   ├── generate-icons.ps1          Regenerates Theming/Icons.xaml from third_party/lucide/icons
+│   ├── generate-app-icon.ps1       Regenerates Assets/FireStudio.ico from Assets/FireStudioLogo.png
 │   ├── make-test-databases.ps1     Rebuilds tests/fixtures with Firebird 3.0 and 4.0 (by hand only)
 │   ├── run-tests.ps1               Runs both test suites against an existing build
 │   └── start-test-server.ps1       Starts a Firebird server from the kit (network tests)
@@ -86,6 +87,7 @@ FireStudio.Bridge/
 FireStudio.App/
 ├── App.xaml/.cs                    Startup/shutdown, dependency injection, logging setup
 ├── MainWindow.xaml/.cs             Menu, docking manager, key bindings from the command registry
+├── Assets/                         The logo (FireStudioLogo.png) and the app icon made from it (FireStudio.ico)
 ├── Commands/                       AppCommand, CommandRegistry (menus/toolbars/shortcuts)
 ├── Connections/                    Everything about open and remembered databases
 │   ├── IDatabaseSession.cs         IDatabaseSession, IDatabaseTransaction, IDatabaseConnector
@@ -144,6 +146,7 @@ tests/
 └── FireStudio.App.Tests/
     ├── Support/Fakes.cs            FakeSession, FakeTransaction, FakeConnector, FakeDialogService, …
     ├── Support/Sta.cs              Runs a test body on an STA thread (views, resource dictionaries)
+    ├── Shell/AppIconTests.cs       The exe and every window carry the app icon, in every size Windows asks for
     ├── Theming/ThemeRulesTests.cs  No colour/font literals, no unknown resource keys, styles BasedOn the theme
     ├── Theming/TemplateMotionTests.cs  Templates show their first state at once, transition later changes, snap with reduced motion
     ├── Commands/, Connections/, Diagnostics/, Features/, Shell/   Mirrors src/FireStudio.App

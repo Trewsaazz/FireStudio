@@ -427,7 +427,8 @@ Rules:
 - **View styles extend the base style.** A view's own style for a control must say
   `BasedOn="{StaticResource {x:Type Button}}"`, or it hides the theme's style for that control.
 - **Windows set `Style="{DynamicResource Window.Base}"`**, because implicit styles do not apply to
-  `Window` subclasses. Dialogs set `Window.Dialog`, which adds the entrance.
+  `Window` subclasses; it also gives them the app icon (`Assets/FireStudio.ico`, which the exe
+  carries too, as its `ApplicationIcon`). Dialogs set `Window.Dialog`, which adds the entrance.
 - **Motion goes through visual states.** A template that animates a state change puts a
   `MotionVisualStateManager` on its root and describes the change as visual states (the control's
   own groups: `CheckStates`, `SelectionStates`, `FocusStates`, …) with a `Storyboard` on each
