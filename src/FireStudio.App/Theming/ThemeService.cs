@@ -45,6 +45,18 @@ public enum AppTheme
 
     // Dark theme: cherry black with a pastel pink accent.
     Sakura,
+
+    // Light theme: cool porcelain with a steel-blue accent.
+    Porcelain,
+
+    // Light theme: warm sandstone with a terracotta accent.
+    Sandstone,
+
+    // Light theme: natural white with a sage-green accent.
+    Sage,
+
+    // Light theme: rose-tinted white with a muted rose accent.
+    Rosewater,
 }
 
 public interface IThemeService

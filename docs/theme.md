@@ -54,7 +54,10 @@ Decided on 2026-12-02. Change it here first, then in code.
 - **Amethyst** (dark): violet black and plum with a lavender accent.
 - **Sovereign** (dark): warm black and bronze with a champagne-gold accent. Discreet luxury.
 - **Sakura** (dark): cherry black with a pastel pink accent.
-- Four more come in the last step (roadmap, "Theme collection"): Porcelain, Sandstone, Sage and Rosewater.
+- **Porcelain** (light): cool white and pearl grey with a steel-blue accent.
+- **Sandstone** (light): sand and stone with a terracotta accent.
+- **Sage** (light): natural white and botanical green with a sage accent.
+- **Rosewater** (light): blush white and warm grey with a dusty-rose accent.
 - Preferences: a picker of swatches, Dark themes above Light ones (each swatch is a miniature window
   drawn from that theme's own palette), and Follow Windows later. Default Merlot, in the app and on
   the website. Burgundy stays the **brand** colour (logo, website, Merlot); every other theme carries
@@ -152,6 +155,10 @@ failed a rule was corrected in `design-tokens.json`, and is listed here.
 | Amethyst | `#191522` | `#211B2C` | `#2C243A` | `#41344F` | `#F0EAF5` | `#B4A5C0` | `#D0A1E8` |
 | Sovereign | `#201B13` | `#2B251A` | `#383020` | `#50452E` | `#F2EBDD` | `#B8AA8E` | `#D6BD75` |
 | Sakura | `#20151A` | `#291C23` | `#36242D` | `#50333F` | `#F5E9ED` | `#BCA3AC` | `#EE91A9` |
+| Porcelain | `#F3F5F8` | `#E9EDF2` | `#DFE5ED` | `#CFD7E1` | `#242B36` | `#737F8F` | `#6486B5` |
+| Sandstone | `#F4F1EB` | `#EBE6DC` | `#E3DCCF` | `#D7CEBE` | `#332E27` | `#81796D` | `#B17A50` |
+| Sage | `#F1F4EF` | `#E7ECE4` | `#DDE5DA` | `#CBD7C9` | `#28352B` | `#718174` | `#648B70` |
+| Rosewater | `#F6F2F1` | `#EEE6E5` | `#E6DAD9` | `#D9C9C8` | `#382B2E` | `#887579` | `#BD8293` |
 
 Corrections, each because of the rule that failed:
 
@@ -175,6 +182,14 @@ Corrections, each because of the rule that failed:
 - **Sovereign:** `Status.Warning` `#F28C28` (a stronger orange; the standard amber was 0.05 from the gold accent).
 - **Amethyst and Sakura:** no corrections. Amethyst's closest syntax pair is `Keyword` / `Type` at 0.041
   (the minimum is 0.04) and Sakura's accent is 0.11 from the error colour.
+- **Porcelain:** darker muted text and syntax comments, a darker foreground on the blue accent,
+  and a slightly lighter panel improve contrast while keeping its collection seeds and accent.
+- **Sandstone:** darker muted/comment/row text, a darker accent foreground, a brighter panel, and
+  a more distinct number syntax colour address text, disabled-state and syntax checks.
+- **Sage:** darker muted text and syntax comments, darker accent foreground and deleted-row text,
+  and a brighter panel address readability checks while retaining the collection accent.
+- **Rosewater:** darker muted/comment/row text and a brighter panel improve text and disabled-state
+  contrast; the accent and seed values remain those in the collection.
 
 ### Merlot and Linen
 

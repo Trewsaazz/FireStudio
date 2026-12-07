@@ -9,7 +9,8 @@ public static class AppThemes
         AppTheme.Merlot or AppTheme.Obsidian or AppTheme.Nocturne or AppTheme.Evergreen
             or AppTheme.Graphite or AppTheme.Abyss or AppTheme.Nord or AppTheme.Ember or AppTheme.Amethyst
             or AppTheme.Sovereign or AppTheme.Sakura => true,
-        AppTheme.Linen or AppTheme.Champagne => false,
+        AppTheme.Linen or AppTheme.Champagne or AppTheme.Porcelain or AppTheme.Sandstone
+            or AppTheme.Sage or AppTheme.Rosewater => false,
         _ => throw new ArgumentOutOfRangeException(nameof(theme), theme, "Say whether the new theme is dark in AppThemes.IsDark."),
     };
 }

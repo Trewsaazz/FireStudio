@@ -120,7 +120,7 @@ FireStudio.App/
 ├── Shell/                          ShellViewModel, pane base classes, dialogs, pane templates
 └── Theming/                        Colours, fonts and base styles (see architecture.md#theming)
     ├── design-tokens.json          The single source of the look: themes (seed colours, overrides) and shared sizes
-    ├── Palettes/<Name>.xaml        One per theme (Linen, Merlot, …), GENERATED from design-tokens.json; ThemeService swaps between them
+    ├── Palettes/<Name>.xaml        One per theme (Linen, Merlot, and the collection themes), GENERATED from design-tokens.json; ThemeService swaps between them
     ├── Typography.xaml             Font families and the type scale (hand-written: pack-URI fonts)
     ├── Metrics.xaml                Sizes shared by control styles (generated)
     ├── AppThemes.cs, ThemePalettes.cs   What a theme is (dark or light), where its palette file is, which theme a palette is

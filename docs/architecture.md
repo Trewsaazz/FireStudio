@@ -468,6 +468,9 @@ entry, an `AppTheme` value, an `AppThemes.IsDark` case and a display string (`Pr
 `DesignTokensTests` ties the enum, the JSON, the files and the strings together. The app never
 tests a theme's name for its look: `DockTheme` picks AvalonDock's dark or light base from the
 palette's `Theme.IsDark`, and `ThemeService` finds the current theme from the palette file it has loaded.
+The collection now includes Porcelain, Sandstone, Sage and Rosewater. Their seven collection seed colours
+are retained; theme-specific overrides tune muted text, syntax comments, accent foregrounds and surfaces
+where needed to meet `ContrastRules`.
 
 **The picker.** Preferences > Appearance shows `ThemeChoice.All` as a `ListBox` of tiles
 (`ListBox.ThemeTiles`), grouped Dark and Light; each tile is a `ThemeSwatch`. The arrow keys move the

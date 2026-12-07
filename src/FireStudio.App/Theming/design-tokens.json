@@ -233,6 +233,26 @@
       "kind": "dark",
       "tagline": "Cherry black, pastel pink and garnet: delicate without losing seriousness.",
       "seeds": { "canvas": "#20151A", "panel": "#291C23", "elevated": "#36242D", "border": "#50333F", "text": "#F5E9ED", "muted": "#BCA3AC", "accent": "#EE91A9" }
+    },
+    {
+      "name": "Porcelain", "kind": "light", "tagline": "Cool white, pearl grey and steel blue: clean and corporate.",
+      "seeds": { "canvas": "#F3F5F8", "panel": "#E9EDF2", "elevated": "#DFE5ED", "border": "#CFD7E1", "text": "#242B36", "muted": "#737F8F", "accent": "#6486B5" },
+      "overrides": { "Brush.Text.Muted": "#59616E", "Brush.Text.OnAccent": "#10151C", "Brush.Syntax.Comment": "#555E6B", "Brush.Surface.Panel": "#EDF0F4", "Brush.Surface.Hover": "#DFE5ED" }
+    },
+    {
+      "name": "Sandstone", "kind": "light", "tagline": "Sand, stone, beige and terracotta: warm and architectural.",
+      "seeds": { "canvas": "#F4F1EB", "panel": "#EBE6DC", "elevated": "#E3DCCF", "border": "#D7CEBE", "text": "#332E27", "muted": "#81796D", "accent": "#B17A50" },
+      "overrides": { "Brush.Text.Muted": "#655F56", "Brush.Syntax.Comment": "#625C53", "Brush.Text.OnAccent": "#17130F", "Brush.Row.DeletedText": "#625C53", "Brush.Surface.Panel": "#F5F1E9", "Brush.Surface.Hover": "#E3DCCF", "Brush.Syntax.Number": "#873F0F" }
+    },
+    {
+      "name": "Sage", "kind": "light", "tagline": "Natural white, sage green and botanical grey: calm and restorative.",
+      "seeds": { "canvas": "#F1F4EF", "panel": "#E7ECE4", "elevated": "#DDE5DA", "border": "#CBD7C9", "text": "#28352B", "muted": "#58685B", "accent": "#648B70" },
+      "overrides": { "Brush.Text.Muted": "#58685B", "Brush.Syntax.Comment": "#72506A", "Brush.Text.OnAccent": "#101A13", "Brush.Row.DeletedText": "#39483A", "Brush.Surface.Panel": "#FFFFFF", "Brush.Surface.Hover": "#DDE5DA" }
+    },
+    {
+      "name": "Rosewater", "kind": "light", "tagline": "Blush white, warm grey and dusty rose: elegant and delicate.",
+      "seeds": { "canvas": "#F6F2F1", "panel": "#EEE6E5", "elevated": "#E6DAD9", "border": "#D9C9C8", "text": "#382B2E", "muted": "#69585C", "accent": "#BD8293" },
+      "overrides": { "Brush.Text.Muted": "#69585C", "Brush.Syntax.Comment": "#69585C", "Brush.Text.OnAccent": "#2A2022", "Brush.Row.DeletedText": "#69585C", "Brush.Surface.Panel": "#F4EFEE", "Brush.Surface.Hover": "#E6DAD9" }
     }
   ]
 }
