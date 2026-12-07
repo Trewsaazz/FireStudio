@@ -45,8 +45,10 @@ public sealed class SqlTextEditor : TextEditor
         view.BackgroundRenderers.Add(new Markers(this));
 
         SearchPanel = SearchPanel.Install(this);
-        // Install sets its own marker colour, which a style cannot override.
+        // Install sets its own marker colour (overriding styles), and setting MarkerCornerRadius via
+        // style runs before AttachInternal creates its renderer, so both are set here after Install.
         SearchPanel.SetResourceReference(SearchPanel.MarkerBrushProperty, "Brush.Editor.SearchMatch");
+        SearchPanel.MarkerCornerRadius = 2;
 
         TextArea.Caret.PositionChanged += (_, _) => FindBrackets();
         DocumentChanged += (_, _) => WatchDocument();

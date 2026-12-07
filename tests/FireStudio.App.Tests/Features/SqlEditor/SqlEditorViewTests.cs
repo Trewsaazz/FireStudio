@@ -444,4 +444,34 @@ public sealed class SqlEditorViewTests
         Assert.Equal("select", textEditor.Text);
         editor.Dispose();
     });
+
+    [Theory]
+    [MemberData(nameof(Theming.ControlGalleryTests.Themes), MemberType = typeof(Theming.ControlGalleryTests))]
+    public void SearchPanel_AppliesThemeAndCornerRadiusWithoutErrors(FireStudio.App.Theming.AppTheme theme) => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        var connections = new ConnectionManager(NullLogger<ConnectionManager>.Instance);
+        var active = connections.Add(new FakeSession("C:/data/shop.fdb"));
+        using var editor = new SqlEditorViewModel(connections, active, "shop.fdb", 1, new FakeDialogService());
+        var sqlView = new SqlEditorView { Width = 800, Height = 300, DataContext = editor };
+        var builder = new FireStudio.App.Features.QueryBuilder.QueryBuilderViewModel(connections, active, "shop.fdb", 1);
+        var builderView = new FireStudio.App.Features.QueryBuilder.QueryBuilderView { Width = 800, Height = 300, DataContext = builder };
+
+        var host = new StackPanel();
+        host.Children.Add(sqlView);
+        host.Children.Add(builderView);
+        Theming.ControlGalleryTests.ApplyTheme(host.Resources, theme);
+
+        host.Measure(new System.Windows.Size(800, 600));
+        host.Arrange(new System.Windows.Rect(0, 0, 800, 600));
+        host.UpdateLayout();
+
+        var sqlText = (SqlTextEditor)sqlView.FindName("Editor");
+        var previewText = (SqlTextEditor)builderView.FindName("SqlPreview");
+        Assert.Equal(2d, sqlText.SearchPanel.MarkerCornerRadius);
+        Assert.Equal(2d, previewText.SearchPanel.MarkerCornerRadius);
+        Assert.NotNull(sqlText.SearchPanel.Template);
+        Assert.NotNull(previewText.SearchPanel.Template);
+        Assert.Empty(errors.Messages);
+    });
 }

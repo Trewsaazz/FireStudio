@@ -6,7 +6,7 @@ See the logs in `BugLogs/` (captured from `%LOCALAPPDATA%\FireStudio\logs`, igno
 
 ---
 
-## 1. [ ] New SQL Editor and Query Builder fail with `TargetInvocationException` / `NullReferenceException` in `SearchPanel`
+## 1. [x] New SQL Editor and Query Builder fail with `TargetInvocationException` / `NullReferenceException` in `SearchPanel`
 
 - **Severity:** Fatal for SQL editing and Query Builder (prevents opening a new SQL Editor or Query Builder tab and triggers repeated unhandled-error dialogs on layout passes).
 - **Observed when:** Opening a new SQL Editor or Query Builder after connecting to a Firebird 3.0 database (`WI-V3.0.14.33856 Firebird 3.0`).
@@ -16,8 +16,9 @@ See the logs in `BugLogs/` (captured from `%LOCALAPPDATA%\FireStudio\logs`, igno
   - Triggered from `SqlTextEditor..ctor()` (`src/FireStudio.App/Features/SqlEditor/SqlTextEditor.cs:47`, `SearchPanel.Install(this)`) during `SqlEditorView.InitializeComponent()` and `QueryBuilderView.InitializeComponent()`, and re-thrown on subsequent `ContextLayoutManager.UpdateLayout()` passes.
 - **Where:** `src/FireStudio.App/Theming/Controls/SqlEditor.xaml:66-68` (`<Style TargetType="search:SearchPanel">` sets `<Setter Property="MarkerCornerRadius" Value="2" />`) and `src/FireStudio.App/Features/SqlEditor/SqlTextEditor.cs:47`.
 - **Root cause:** Applying `MarkerCornerRadius` via the implicit `SearchPanel` style invokes `SearchPanel.MarkerCornerRadiusChangedCallback` while `SearchPanel` is attaching to the visual tree before its internal text-marker renderer is initialized.
+- **Fixed in `fix/editor-search-panel-and-recent-menu`:** the style no longer sets `MarkerCornerRadius`; `SqlTextEditor` sets it after `SearchPanel.Install`, next to the marker brush. Tests: `SqlEditorViewTests.SearchPanel_AppliesThemeAndCornerRadiusWithoutErrors` (SQL editor and query builder, both themes) and `ThemeRulesTests.SearchPanelStyle_DoesNotSetMarkerCornerRadius`.
 
-## 2. [ ] Recent Connections menu and connection recording throw `"Specified element is already the logical child of another element"`
+## 2. [x] Recent Connections menu and connection recording throw `"Specified element is already the logical child of another element"`
 
 - **Severity:** Breaks opening recent connections from the File menu and causes unhandled-error dialogs when hovering/clicking menus or opening a connection.
 - **Observed when:** Navigating the `File` / `Recent Connections` menu and when connecting to a database (which updates `RecentConnections`).
@@ -27,6 +28,7 @@ See the logs in `BugLogs/` (captured from `%LOCALAPPDATA%\FireStudio\logs`, igno
   - Occurs in `MenuItem.OpenMenu()` / `ItemsControl.PrepareItemContainer` when opening the submenu, and in `RecentConnections.Record()` (`src/FireStudio.App/Connections/RecentConnections.cs:113`) when adding a connection to `Recent.Items`.
 - **Where:** `src/FireStudio.App/MainWindow.xaml:72-86` (`Menu_RecentConnections` `MenuItem.ItemContainerStyle`).
 - **Root cause:** `MenuItem.ItemContainerStyle` sets `Header` directly to a single `<TextBlock>` instance (`<Setter Property="Header"><Setter.Value><TextBlock>...</TextBlock></Setter.Value></Setter>`) instead of using `HeaderTemplate` (`DataTemplate`), so WPF attempts to parent the same `TextBlock` under multiple `MenuItem` containers.
+- **Fixed in `fix/editor-search-panel-and-recent-menu`:** the menu draws each entry with an `ItemTemplate` (a new `TextBlock` per item); the container style keeps the tooltip and command. Test: `MainWindowTests.RecentConnectionsMenu_HandlesMultipleAndUpdatedEntriesWithoutLogicalChildErrors` (several entries, one re-recorded, submenu opened).
 
 ## 3. [x] Local Firebird 3.0 database (`ODS 12.0`) fails to connect with `"unsupported on-disk structure ... found 12.0, support 13.1"`
 
