@@ -10,6 +10,7 @@ using FireStudio.App.Features.Output;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.QueryBuilder;
 using FireStudio.App.Features.SqlEditor;
+using FireStudio.App.Licensing;
 using FireStudio.App.Shell;
 using FireStudio.App.Theming;
 using FireStudio.Bridge;
@@ -127,6 +128,7 @@ public partial class App : Application
         services.AddSingleton(provider => new SettingsStore(SettingsStore.DefaultPath, provider.GetRequiredService<ILogger<SettingsStore>>()));
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<ConnectionCoordinator>();
+        services.AddSingleton<ILicenseService, LocalLicenseService>();
 
         // Shell
         services.AddSingleton<IThemeService>(_ => new ThemeService(Current.Resources));

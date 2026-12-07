@@ -11,6 +11,7 @@ using FireStudio.App.Features.QueryBuilder;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Features.TableData;
 using FireStudio.App.Features.Welcome;
+using FireStudio.App.Licensing;
 using FireStudio.App.Shell;
 using FireStudio.App.Tests.Support;
 using FireStudio.Bridge;
@@ -38,7 +39,8 @@ public sealed class ShellViewModelTests : IDisposable
     // shell gets its own command registry, as a new process would.
     private ShellViewModel NewShell(CommandRegistry? commands = null) =>
         new(commands ?? _commands, _coordinator, _connections, _temp.CreateRecent(_connections), _explorer, _output, _dependencies, _dialogs,
-            _temp.History, _temp.Session, _temp.Builders, _temp.Settings, _loggerFactory.CreateLogger<ShellViewModel>());
+            _temp.History, _temp.Session, _temp.Builders, _temp.Settings, _temp.Saved, new LocalLicenseService(), TimeProvider.System,
+            _loggerFactory.CreateLogger<ShellViewModel>());
 
     public ShellViewModelTests()
     {
@@ -1226,5 +1228,35 @@ public sealed class ShellViewModelTests : IDisposable
         _connections.Disconnect(connection);
         Assert.False(_shell.HasActiveConnection);
         Assert.Equal("Ready", _shell.StatusText);
+    }
+
+    [Fact]
+    public void Welcome_OpenLocalFile_PrefillsLocalDialogAndOpensConnection()
+    {
+        _dialogs.FileToOpen = @"C:\Data\sample.fdb";
+        _dialogs.ConnectResult = new ConnectResult(new FakeSession(@"C:\Data\sample.fdb"), SavedAs: null);
+        var welcome = Assert.IsType<WelcomeViewModel>(_shell.Documents.First());
+
+        welcome.OpenLocalFileCommand.Execute(null);
+
+        var prefill = Assert.Single(_dialogs.ConnectDialogPrefills);
+        Assert.True(prefill?.IsLocal);
+        Assert.Equal(@"C:\Data\sample.fdb", prefill?.Database);
+        Assert.Single(_connections.Connections);
+        Assert.True(_explorer.IsVisible);
+    }
+
+    [Fact]
+    public async Task Welcome_OpenSaved_ConnectsAndShowsExplorer()
+    {
+        var saved = TestData.Saved() with { ProtectedPassword = "protected:secret" };
+        _temp.Saved.Add(saved);
+        var welcome = Assert.IsType<WelcomeViewModel>(_shell.Documents.First());
+
+        await ((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)welcome.OpenSavedCommand).ExecuteAsync(saved);
+
+        Assert.Single(_connections.Connections);
+        Assert.Equal(saved.Id, _connections.Connections[0].SavedConnectionId);
+        Assert.True(_explorer.IsVisible);
     }
 }

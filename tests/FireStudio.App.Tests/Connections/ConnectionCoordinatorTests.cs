@@ -215,4 +215,28 @@ public sealed class ConnectionCoordinatorTests : IDisposable
         Assert.True(Assert.Single(_temp.Store.Load()).IsProduction);
         Assert.True(open.IsProduction);
     }
+
+    [Fact]
+    public void ConnectLocalFile_PrefillsLocalModeAndFileName()
+    {
+        _dialogs.ConnectResult = new ConnectResult(new FakeSession(@"C:\Data\inventory.fdb"), SavedAs: null);
+
+        var connection = _coordinator.ConnectLocalFile(@"C:\Data\inventory.fdb");
+
+        var prefill = Assert.Single(_dialogs.ConnectDialogPrefills);
+        Assert.NotNull(prefill);
+        Assert.True(prefill.IsLocal);
+        Assert.Equal("inventory", prefill.Name);
+        Assert.Equal(@"C:\Data\inventory.fdb", prefill.Database);
+        Assert.False(Assert.Single(_dialogs.ConnectDialogPrefillIsSaved));
+        Assert.NotNull(connection);
+    }
+
+    [Fact]
+    public void ConnectLocalFile_Cancelled_ReturnsNull()
+    {
+        Assert.Null(_coordinator.ConnectLocalFile(@"C:\Data\inventory.fdb"));
+
+        Assert.Empty(_connections.Connections);
+    }
 }
