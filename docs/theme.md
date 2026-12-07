@@ -168,7 +168,7 @@ family as the object colours (no red, no burgundy).
 | `Radius.Menu` | 8 | Menus, open dropdowns, toasts |
 | `Radius.Panel` | 10 | Islands |
 | `Radius.Dialog` | 12 | Dialogs |
-| `Radius.Pill` | 999 | Website buttons, welcome buttons, search pill |
+| `Radius.Pill` | 999 | Website buttons, search pill |
 | `Space.1` … `Space.8` | 4, 8, 12, 16, 24, 32 | 4 px base scale: 2, 4, 6, 8, 12, 16, 20, 24, 32, 48, 64 |
 | `Gap.Island` | 6 (4 compact) | Gap between islands |
 | `Height.Control` | 28 | Buttons, inputs (32 in dialogs: `Height.ControlLarge`) |
@@ -224,14 +224,14 @@ family as the object colours (no red, no burgundy).
   bar coloured.
 - **Welcome page:** a hero greeting in Inter Display 44/500 ("Good evening.") and a secondary
   line ("Open a database to get started."), with the faint burgundy radial glow drifting slowly
-  behind it (20–30 s cycle, off with reduced motion). Below: two pill buttons (Connect primary,
-  Open .fdb secondary), saved connections as card rows with their colour, recent databases and
-  3–4 shortcuts.
+  behind it (20–30 s cycle, off with reduced motion). Below: two large buttons with 6 px corners
+  (Connect primary, Open .fdb secondary), saved connections as card rows with their colour,
+  recent databases and 3–4 shortcuts.
 
 ## 9. Components
 
 - **Buttons:** primary filled with the accent (one per view; the burgundy is the seal of the main
-  action). 6 px corners in the app; pills on the welcome page and website. Secondary: tonal,
+  action). 6 px corners in the app, the welcome page's large buttons included; pills on the website. Secondary: tonal,
   `Surface.Hover`, no border. Ghost: text only, tonal hover. Danger: error-coloured text; filled
   with the error colour on the final confirmation. Icon only: a ghost button as wide as it is
   tall, icon in `Text.Secondary`, always with a tooltip.
