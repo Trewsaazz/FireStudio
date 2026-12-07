@@ -112,8 +112,8 @@ FireStudio.App/
 │   ├── ObjectEditor/               Object editors: ObjectEditorViewModel (base), one view model + form per type, Ddl
 │   ├── TableData/                  Table grid: TableQuery, TableRow, TableEdit, ValueFormatter, ValueParser
 │   ├── Output/                     Log panel
-│   └── Welcome/                    Start page: greeting, connect / open file, saved connections, recent, shortcuts, licence
-├── Licensing/                      ILicenseService (licence status, activation) and LocalLicenseService until the backend exists
+│   └── Welcome/                    Start page: greeting, connect / open file, saved connections, recent, shortcuts, trial and license key
+├── Licensing/                      ILicenseService (trial, license standing, activation) and LocalLicenseService (license.json) until the backend exists
 ├── Resources/Strings.resx          Every UI string
 ├── Shell/                          ShellViewModel, pane base classes, dialogs, pane templates
 └── Theming/                        Colours, fonts and base styles (see architecture.md#theming)
@@ -146,6 +146,7 @@ tests/
 └── FireStudio.App.Tests/
     ├── Support/Fakes.cs            FakeSession, FakeTransaction, FakeConnector, FakeDialogService, …
     ├── Support/Sta.cs              Runs a test body on an STA thread (views, resource dictionaries)
+    ├── Licensing/LocalLicenseServiceTests.cs  The trial starts on first launch, lasts 14 days, is remembered; keys get no fake validation
     ├── Shell/AppIconTests.cs       The exe and every window carry the app icon, in every size Windows asks for
     ├── Theming/ThemeRulesTests.cs  No colour/font literals, no unknown resource keys, styles BasedOn the theme
     ├── Theming/TemplateMotionTests.cs  Templates show their first state at once, transition later changes, snap with reduced motion

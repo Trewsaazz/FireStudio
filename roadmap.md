@@ -98,7 +98,7 @@ Audited `src/FireStudio.App/` (shell, `Theming/`, `Features/`, `Connections/`, `
   1. *[Done]* *Needed / Bug:* Activity Bar in `MainWindow.xaml` lacks a `DataTrigger` for `ContentId="history"` (`QueryHistoryViewModel`), leaving the Query History button blank despite `Icon.Clock` already existing in `Icons.xaml`.
   2. *[Done]* *Needed:* `DialogService.Confirm` still calls `System.Windows.MessageBox.Show` (unstyled light OS chrome over Merlot) instead of the themed `ChoiceDialog`.
   3. *[Done]* *Needed:* `Theming/Motion.xaml` (`Motion.*`, `Easing.*`) is missing, and `Progress.xaml`'s indeterminate shimmer loops unconditionally instead of stopping when `SystemParameters.ClientAreaAnimation` is false (reduced motion).
-  4. *[Done; trial reminder still to come, known-bugs #7]* *Needed:* `WelcomeView` is still a minimal placeholder without saved connection cards, primary/secondary pill actions, keyboard shortcuts, hero glow, or commercial/non-commercial licensing path.
+  4. *[Done; the license panel became the 14-day trial reminder, known-bugs #7]* *Needed:* `WelcomeView` is still a minimal placeholder without saved connection cards, primary/secondary pill actions, keyboard shortcuts, hero glow, or commercial/non-commercial licensing path.
   5. *[Partly done: placeholders, micro-interactions, dialog entrance, status bar connection/transaction; tab icons, dirty dot and drop indicator shapes remain]* *Polish:* Input placeholder attached property (`Placeholder.Text`), subtle micro-interactions on toggle/expander/focus/tab indicators and dialog entrance, richer status bar (active connection / transaction state), document tab icons + dirty dot, and AvalonDock drop indicator shapes.
   6. *[Deferred]* *Deferred / Separate milestones:* Command palette (`Ctrl+K`), toast notifications, overlay dialog host (scrim over main window), connection colours, folded menu, Follow Windows / ligatures / zebra rows / compact density preferences, `design-tokens.json` generator.
   7. *[Done: large buttons with the app's 6 px corners, `fix/welcome-buttons`]* *Polish:* Buttons around Connect to a database in welcome page are malformed and should be square with rounded edges
@@ -176,14 +176,16 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 
 - [x] Welcome page redesign — hero greeting, slow drifting burgundy glow (off with reduced motion), primary/secondary large buttons (Connect, Open .fdb), saved connections as cards, recent databases, keyboard shortcuts
 - [ ] Licensing integration (Welcome page + decoupled `ILicenseService`):
-  - [x] UI & `ILicenseService` contract (`LocalLicenseService` defaults to non-commercial without blocking, reports backend unavailability on commercial activation)
-  - **Model preserved:** FireStudio remains free for non-commercial use under PolyForm Noncommercial 1.0.0; commercial use requires a commercial license. Non-commercial users are never blocked or forced to activate a key.
-  - **UI & abstraction:** Introduce a minimal `ILicenseService` contract (`NonCommercial`, `Valid`, `Invalid`, `Expired`, `NetworkError`, `BackendUnavailable`; validating in progress is the view model's `IsActivatingLicense`) so the Welcome UI stays independent of the future Software Solutions backend. Support license key input, loading state, valid/invalid/expired/network-error feedback, retry action, and clear commercial purchase/contact info without inventing fake endpoints, fake key validation, or hardcoded secrets.
+  - [x] UI & `ILicenseService` contract
+  - [x] 14-day trial for everyone, shown (known-bugs #7, `fix/license-trial-reminder`): the trial starts the first time FireStudio opens (`license.json`); the welcome page shows the days left, or that the trial ended, and always asks for a key until one is active. Nothing is enforced yet
+  - [ ] Licence keys: generation, the validation backend, and enforcing the trial's end; see Release, before 1.0
+  - **Model (decided 2026-12-07):** every installation gets a 14-day free trial from its first start, then needs a license. This replaces the earlier "free for non-commercial use" model in the app; `README.md` and `LICENSE` (PolyForm Noncommercial 1.0.0) still describe the old model and need the owner's update before release.
+  - **UI & abstraction:** `ILicenseService.Current` is the standing (`Trial` / `TrialEnded` with the trial's end, `Valid`, `Expired`); `ActivateAsync` answers a key (`Invalid`, `NetworkError`, `BackendUnavailable` leave the standing as it was), so the welcome UI stays independent of the future Software Solutions backend. No fake endpoints, fake key validation or hardcoded secrets.
   - **Policy decisions requiring clarification before backend integration:**
-    1. *Non-commercial attestation:* remain implicit ("Free for non-commercial use") or ask for a one-time self-attestation checkbox in commercial environments?
-    2. *Offline & renewal grace:* how long a cached commercial license token remains valid offline (e.g., 14 or 30 days) and whether expired licenses fall back to read-only warning or non-commercial notice.
+    1. *After the trial:* what an ended trial blocks (read-only, a nag on start, or everything but the license panel), and whether the trial start must resist reinstalls (today `license.json` in %APPDATA% can simply be deleted).
+    2. *Offline & renewal grace:* how long a cached license token remains valid offline (e.g., 14 or 30 days) and what an expired license falls back to.
     3. *Seat / activation binding:* whether keys bind per user, per machine fingerprint, or floating seat count, and deactivation flow when moving machines.
-    4. *Purchase & portal URLs:* final Software Solutions checkout/licensing URL once the website backend goes live (currently points to the GitHub commercial licensing contact path in `README.md`).
+    4. *Purchase & portal URLs:* final Software Solutions checkout/licensing URL once the website backend goes live (the welcome page points to the repository's GitHub issues for now).
 - [ ] Connect and blob editor dialogs on the new components (placeholder inputs, dialog entrance motion)
   - [x] Dialog entrance (`Window.Dialog`)
   - [ ] Placeholder inputs where a field needs a hint
@@ -302,6 +304,10 @@ What it takes to ship FireStudio to other people; needed for 1.0, and the first 
 - [ ] CI workflow that builds the installer for a tagged release and publishes it on GitHub Releases
 - [ ] Code signing, so Windows does not warn on install (needs a signing certificate)
 - [ ] App icon and wordmark in the installer, the taskbar and the window (the "App icon and wordmark" item above)
+  - [x] The exe and the windows carry the icon: Explorer, the taskbar, Task Manager, Alt+Tab (`fix/app-icon`)
+  - [ ] The installer and the wordmark
+- [ ] Licence keys before 1.0: generate and validate them (the Software Solutions backend behind `ILicenseService`), and enforce the end of the 14-day trial the welcome page already shows (known-bugs #7)
+- [ ] `README.md` and `LICENSE` brought in line with the trial model (owner's decision; the app already shows the trial)
 - [ ] Check for updates (a notice when a newer release exists)
 ------------------------------------------------Version 1.0-----------------------------------------------------------------
 
