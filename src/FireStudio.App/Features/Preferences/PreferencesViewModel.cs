@@ -26,11 +26,8 @@ public sealed partial class PreferencesViewModel : ObservableObject
         KeywordCase = KeywordCases.First(choice => choice.Value == settings.KeywordCase);
     }
 
-    public IReadOnlyList<Choice<AppTheme>> Themes { get; } =
-    [
-        new(AppTheme.Merlot, Strings.Preferences_ThemeMerlot),
-        new(AppTheme.Linen, Strings.Preferences_ThemeLinen),
-    ];
+    // Every theme, grouped Dark and Light by the picker.
+    public IReadOnlyList<ThemeChoice> Themes => ThemeChoice.All;
 
     public IReadOnlyList<int> FontSizes { get; } =
         Enumerable.Range(AppSettings.MinFontSize, AppSettings.MaxFontSize - AppSettings.MinFontSize + 1).ToList();
@@ -43,7 +40,7 @@ public sealed partial class PreferencesViewModel : ObservableObject
     ];
 
     [ObservableProperty]
-    public partial Choice<AppTheme> Theme { get; set; }
+    public partial ThemeChoice Theme { get; set; }
 
     [ObservableProperty]
     public partial int EditorFontSize { get; set; }
@@ -57,7 +54,7 @@ public sealed partial class PreferencesViewModel : ObservableObject
     [ObservableProperty]
     public partial Choice<KeywordCase> KeywordCase { get; set; }
 
-    partial void OnThemeChanged(Choice<AppTheme> value) => _store.Update(settings => settings with { Theme = value.Value });
+    partial void OnThemeChanged(ThemeChoice value) => _store.Update(settings => settings with { Theme = value.Value });
 
     partial void OnEditorFontSizeChanged(int value) => _store.Update(settings => settings with { EditorFontSize = value });
 

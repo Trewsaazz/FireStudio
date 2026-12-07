@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 
 namespace FireStudio.App.Features.Preferences;
 
@@ -11,6 +12,11 @@ public partial class PreferencesDialog : Window
     {
         InitializeComponent();
         DataContext = preferences;
+
+        // The themes in a Dark group and a Light group.
+        var themes = new ListCollectionView(preferences.Themes.ToList());
+        themes.GroupDescriptions.Add(new PropertyGroupDescription(nameof(ThemeChoice.Group)));
+        ThemeTiles.ItemsSource = themes;
     }
 
     // Shows the page at this index (0 Appearance, 1 Editor).

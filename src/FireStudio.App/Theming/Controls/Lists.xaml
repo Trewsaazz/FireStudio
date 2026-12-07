@@ -63,6 +63,54 @@
         </Setter>
     </Style>
 
+    <!-- The theme picker (Preferences > Appearance): tiles in groups that wrap, each a ThemeSwatch with its name.
+         The selected tile has a frame in the accent mark colour and a tick; the page scrolls, not the list. -->
+    <Style x:Key="ListBox.ThemeTiles" TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="ScrollViewer.CanContentScroll" Value="False" />
+        <Setter Property="ItemContainerStyle" Value="{DynamicResource ListBoxItem.ThemeTile}" />
+    </Style>
+
+    <Style x:Key="ListBoxItem.ThemeTile" TargetType="ListBoxItem">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+        <Setter Property="Margin" Value="0,0,8,8" />
+        <Setter Property="Padding" Value="4" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="AutomationProperties.Name" Value="{Binding Label}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="Tile" Background="Transparent" BorderBrush="Transparent" BorderThickness="2"
+                            Padding="{TemplateBinding Padding}" CornerRadius="{DynamicResource Radius.Menu}" SnapsToDevicePixels="True">
+                        <Grid>
+                            <ContentPresenter />
+                            <Border x:Name="Check" Visibility="Collapsed" Width="18" Height="18" Margin="0,6,6,0"
+                                    HorizontalAlignment="Right" VerticalAlignment="Top" CornerRadius="{DynamicResource Radius.Pill}"
+                                    Background="{DynamicResource Brush.Accent}">
+                                <theming:Icon Glyph="{DynamicResource Icon.Check}" Size="12" HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" Foreground="{DynamicResource Brush.Text.OnAccent}" />
+                            </Border>
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Tile" Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource Brush.Accent.Indicator}" />
+                            <Setter TargetName="Check" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Tile" Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Tree -->
     <Style TargetType="TreeView">
         <Setter Property="Background" Value="Transparent" />

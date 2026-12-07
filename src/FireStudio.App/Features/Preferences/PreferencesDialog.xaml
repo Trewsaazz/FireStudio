@@ -6,10 +6,11 @@
         xmlns:local="clr-namespace:FireStudio.App.Features.Preferences"
         xmlns:res="clr-namespace:FireStudio.App.Resources"
         xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+        xmlns:theming="clr-namespace:FireStudio.App.Theming"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance local:PreferencesViewModel}"
         Title="{x:Static res:Strings.Preferences_Title}"
-        Width="600" Height="480" MinWidth="520" MinHeight="340"
+        Width="720" Height="520" MinWidth="520" MinHeight="340"
         ResizeMode="CanResize"
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
@@ -53,8 +54,40 @@
             <Grid Margin="0,0,8,0">
                 <StackPanel x:Name="AppearancePage">
                     <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="0,0,0,12" Text="{x:Static res:Strings.Preferences_Appearance}" />
-                    <Label Target="{Binding ElementName=ThemeBox}" Content="{x:Static res:Strings.Preferences_Theme}" />
-                    <ComboBox x:Name="ThemeBox" ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}" DisplayMemberPath="Label" />
+                    <Label Target="{Binding ElementName=ThemeTiles}" Content="{x:Static res:Strings.Preferences_Theme}" />
+                    <!-- Dark and Light groups of swatches; the dialog sets the grouped ItemsSource (PreferencesDialog.xaml.cs). -->
+                    <ListBox x:Name="ThemeTiles" Style="{DynamicResource ListBox.ThemeTiles}" SelectedItem="{Binding Theme}"
+                             SelectionMode="Single">
+                        <!-- The groups stack, Dark above Light (GroupStyle.Panel lays out the groups); the tiles in a
+                             group wrap (ItemsPanel lays out the items of each group). -->
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.GroupStyle>
+                            <GroupStyle>
+                                <GroupStyle.HeaderTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Style="{DynamicResource Text.Caption}" Margin="2,4,0,6" Text="{Binding Name}" />
+                                    </DataTemplate>
+                                </GroupStyle.HeaderTemplate>
+                                <GroupStyle.Panel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel />
+                                    </ItemsPanelTemplate>
+                                </GroupStyle.Panel>
+                            </GroupStyle>
+                        </ListBox.GroupStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Width="148">
+                                    <theming:ThemeSwatch Theme="{Binding Value}" Height="76" />
+                                    <TextBlock Margin="2,6,0,2" Text="{Binding Label}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
                 </StackPanel>
 
                 <StackPanel x:Name="EditorPage" Visibility="Collapsed">
