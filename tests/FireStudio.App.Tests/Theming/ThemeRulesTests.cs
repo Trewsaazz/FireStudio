@@ -110,6 +110,22 @@ public partial class ThemeRulesTests
         AssertNoViolations(violations);
     }
 
+    // Known bug #5: a splitter that cannot be seen leaves an area with no visible edge. Every splitter
+    // in a view uses GridSplitter.Pane, whose handle is always drawn, and sets which way it resizes.
+    [Fact]
+    public void GridSplitters_InViews_UseThePaneStyle()
+    {
+        var violations =
+            from file in SourceFiles("*.xaml")
+            from splitter in Load(file).Descendants().Where(e => e.Name.LocalName == "GridSplitter")
+            let style = splitter.Attribute("Style")?.Value
+            let direction = splitter.Attribute("ResizeDirection")?.Value
+            where style != "{DynamicResource GridSplitter.Pane}" || direction is not ("Rows" or "Columns")
+            select $"{Relative(file)}({Line(splitter)}): a GridSplitter needs Style=\"{{DynamicResource GridSplitter.Pane}}\" and ResizeDirection=\"Rows\" or \"Columns\"";
+
+        AssertNoViolations(violations);
+    }
+
     // Setting MarkerCornerRadius in an implicit SearchPanel style crashes AvalonEdit during
     // SearchPanel.Install before its internal renderer is constructed.
     [Fact]

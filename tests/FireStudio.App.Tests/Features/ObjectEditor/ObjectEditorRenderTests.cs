@@ -175,6 +175,11 @@ public class ObjectEditorRenderTests
 
         ControlGalleryTests.Save(panel, $"{theme}-editor-{kind}.png");
 
+        // The DDL preview is a framed card under a splitter with a visible grip (docs/theme.md, section 9).
+        PaneAssert.IsFramedCard((Border)view.FindName("DdlPane"));
+        PaneAssert.HasAVisibleGrip((System.Windows.Controls.GridSplitter)view.FindName("DdlSplitter"));
+        PaneAssert.IsInside((Border)view.FindName("DdlPane"), view, left: 16, right: 16, bottom: 12);
+
         Assert.Empty(errors.Messages);
     }
 }

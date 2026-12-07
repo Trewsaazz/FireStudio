@@ -474,4 +474,72 @@ public sealed class SqlEditorViewTests
         Assert.NotNull(previewText.SearchPanel.Template);
         Assert.Empty(errors.Messages);
     });
+    // Known bug #5: the results had no visible start or end. They now sit in a framed card, 12 px in from
+    // the document's edges, below a splitter whose handle shows without hovering.
+    [Theory]
+    [MemberData(nameof(Theming.ControlGalleryTests.Themes), MemberType = typeof(Theming.ControlGalleryTests))]
+    public void Results_SitInAFramedPane_BelowAVisibleGrip(AppTheme theme) => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        var connections = new ConnectionManager(NullLogger<ConnectionManager>.Instance);
+        var session = new FakeSession
+        {
+            Query = (_, _) => new QueryResultData
+            {
+                Columns = [new ResultColumn { Name = "ID", TypeName = "INTEGER", Kind = ResultColumnKind.Integer }],
+                Rows = [[1L], [2L]],
+            },
+        };
+        using var editor = new SqlEditorViewModel(connections, connections.Add(new FakeSession { Another = session }), "employee.fdb", 1, new FakeDialogService());
+        editor.Text = "select id from t";
+        var view = new SqlEditorView { Width = 900, Height = 520, DataContext = editor };
+        var host = new Border { Child = view };
+        host.SetResourceReference(Border.BackgroundProperty, "Brush.Surface.Panel");
+        host.SetResourceReference(TextElement.FontFamilyProperty, "Font.UI");
+        host.SetResourceReference(TextElement.FontSizeProperty, "FontSize.Body");
+        host.SetResourceReference(TextElement.ForegroundProperty, "Brush.Text.Primary");
+        Theming.ControlGalleryTests.ApplyTheme(host.Resources, theme);
+
+        void Layout()
+        {
+            host.Measure(new System.Windows.Size(view.Width, view.Height));
+            host.Arrange(new System.Windows.Rect(0, 0, view.Width, view.Height));
+            host.UpdateLayout();
+            view.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
+            host.UpdateLayout();
+        }
+
+        var pane = (Border)view.FindName("ResultsPane");
+        var splitter = (GridSplitter)view.FindName("ResultsSplitter");
+        var placeholder = (UIElement)view.FindName("ResultsPlaceholder");
+
+        // Before anything has run the card says what it is for.
+        Layout();
+        Theming.PaneAssert.IsFramedCard(pane);
+        Theming.PaneAssert.HasAVisibleGrip(splitter);
+        Theming.PaneAssert.IsInside(pane, view, left: 12, right: 12, bottom: 12);
+        Assert.Equal(Visibility.Visible, placeholder.Visibility);
+        Theming.ControlGalleryTests.Save(host, $"{theme}-sql-results-empty.png");
+
+        // After a run the rows replace it.
+        editor.RunCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+        Layout();
+        Assert.Equal(Visibility.Collapsed, placeholder.Visibility);
+        Assert.Equal(2, ((DataGrid)view.FindName("Grid")).Items.Count);
+        Theming.ControlGalleryTests.Save(host, $"{theme}-sql-results.png");
+
+        // A failed run is not "nothing yet" either.
+        session.QueryFailure = new CoreException("Table unknown", CoreErrorKind.Database);
+        editor.RunCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+        Layout();
+        Assert.Equal(Visibility.Collapsed, placeholder.Visibility);
+
+        // In the smallest window the editor still has its minimum, and the card its own: it never leaves the view.
+        view.Height = 330;
+        Layout();
+        Theming.PaneAssert.IsInside(pane, view, left: 12, right: 12, bottom: 12);
+        Assert.True(pane.ActualHeight >= 96);
+
+        Assert.Empty(errors.Messages);
+    });
 }

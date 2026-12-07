@@ -58,6 +58,13 @@ public sealed class QueryBuilderViewTests
 
         ControlGalleryTests.Save(border, $"{theme}-query-builder.png");
 
+        // The lower tabs are a framed card under a splitter with a visible grip, and the table list has a
+        // grip beside it (docs/theme.md, section 9).
+        PaneAssert.IsFramedCard((Border)view.FindName("BottomPane"));
+        PaneAssert.HasAVisibleGrip((GridSplitter)view.FindName("BottomSplitter"));
+        PaneAssert.HasAVisibleGrip((GridSplitter)view.FindName("ListSplitter"), rows: false);
+        PaneAssert.IsInside((Border)view.FindName("BottomPane"), (Grid)((Border)view.FindName("BottomPane")).Parent, left: 0, right: 0, bottom: 12);
+
         Assert.Empty(errors.Messages);
         Assert.Equal(builder.Sql, ((FireStudio.App.Features.SqlEditor.SqlTextEditor)view.FindName("SqlPreview")).Text);
         Assert.Equal(4, ((ListBox)view.FindName("TableList")).Items.Count);
