@@ -171,7 +171,7 @@ dispose the provider, which flushes the log files.
 ### The shell
 
 - **`ShellViewModel`** owns the two pane collections AvalonDock binds to: `Tools` (Explorer,
-  Output, Dependencies) and `Documents` (the welcome page, SQL editors, table data, object editors, properties). It opens
+  Output, Dependencies, Query History) and `Documents` (the welcome page, SQL editors, query builders, table data, object editors, properties). It opens
   documents, reuses a tab if the same object is already open, and closes a database's tabs when
   it disconnects; SQL editors stay open, keeping their text, and run again once that database is
   connected again. Quitting asks first when a tab has unsaved, unapplied or uncommitted work.
@@ -185,10 +185,16 @@ dispose the provider, which flushes the log files.
 - **The activity bar** (left of the docking area in `MainWindow.xaml`) lists `ShellViewModel.Tools`
   as toggle buttons bound to each tool's `IsVisible`; a new tool panel needs only its icon added to
   the `ContentId` triggers there.
+- **The status bar** follows the same database as the title bar chip: a dot (neutral, or success
+  while connected) and `ShellViewModel.StatusText` (name, server version, ODS and character set, or
+  Ready), and a warning-coloured "Transaction open" while the active SQL editor holds an open
+  transaction (`IsActiveTransactionOpen`, kept up to date by watching that editor's `IsInTransaction`).
 - **`PaneTemplates.xaml`** maps each view model type to its view with implicit `DataTemplate`s,
   so view models never reference views.
 - **`IDialogService`** is how view models open dialogs (Connect, confirmations) without touching
-  windows, which keeps them testable.
+  windows, which keeps them testable. Questions use the themed `ChoiceDialog` (a button per
+  choice, then Cancel); `Confirm` is one of those with a danger-styled Yes and No as its cancel
+  button, so no confirmation shows the unstyled Windows message box.
 
 ### Commands
 

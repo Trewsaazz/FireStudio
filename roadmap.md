@@ -95,11 +95,11 @@ Audited `src/FireStudio.App/` (shell, `Theming/`, `Features/`, `Connections/`, `
 - **Dynamic theming & tokens:** `Palettes/Merlot.xaml` and `Palettes/Linen.xaml` share identical semantic keys via `DynamicResource`, enforced by `ThemeRulesTests` and `ControlGalleryTests`. Note for WPF motion: control template animations should target `Opacity` and `RenderTransform` (`TranslateTransform` / `ScaleTransform` / `RotateTransform`) rather than `SolidColorBrush.Color` so live palette swaps remain instant and conflict-free.
 - **Shell, docking & performance:** `WindowChrome` (Windows 11 `HTMAXBUTTON` Snap Layouts, DPI-aware maximize padding) and AvalonDock (`DockTheme` + `Docking.xaml` islands) are solid. `DataGrid` and `QueryHistoryView` use UI virtualization with container recycling; keep virtualized row/cell templates free of per-row entrance animations or drop-shadow effects.
 - **Verified gaps found during inspection (prioritized below; status in brackets):**
-  1. *[Open]* *Needed / Bug:* Activity Bar in `MainWindow.xaml` lacks a `DataTrigger` for `ContentId="history"` (`QueryHistoryViewModel`), leaving the Query History button blank despite `Icon.Clock` already existing in `Icons.xaml`.
-  2. *[Open]* *Needed:* `DialogService.Confirm` still calls `System.Windows.MessageBox.Show` (unstyled light OS chrome over Merlot) instead of the themed `ChoiceDialog`.
+  1. *[Done]* *Needed / Bug:* Activity Bar in `MainWindow.xaml` lacks a `DataTrigger` for `ContentId="history"` (`QueryHistoryViewModel`), leaving the Query History button blank despite `Icon.Clock` already existing in `Icons.xaml`.
+  2. *[Done]* *Needed:* `DialogService.Confirm` still calls `System.Windows.MessageBox.Show` (unstyled light OS chrome over Merlot) instead of the themed `ChoiceDialog`.
   3. *[Done]* *Needed:* `Theming/Motion.xaml` (`Motion.*`, `Easing.*`) is missing, and `Progress.xaml`'s indeterminate shimmer loops unconditionally instead of stopping when `SystemParameters.ClientAreaAnimation` is false (reduced motion).
   4. *[Open]* *Needed:* `WelcomeView` is still a minimal placeholder without saved connection cards, primary/secondary pill actions, keyboard shortcuts, hero glow, or commercial/non-commercial licensing path.
-  5. *[Partly done: placeholders, micro-interactions, dialog entrance; status bar, tab icons, dirty dot and drop indicator shapes remain]* *Polish:* Input placeholder attached property (`Placeholder.Text`), subtle micro-interactions on toggle/expander/focus/tab indicators and dialog entrance, richer status bar (active connection / transaction state), document tab icons + dirty dot, and AvalonDock drop indicator shapes.
+  5. *[Partly done: placeholders, micro-interactions, dialog entrance, status bar connection/transaction; tab icons, dirty dot and drop indicator shapes remain]* *Polish:* Input placeholder attached property (`Placeholder.Text`), subtle micro-interactions on toggle/expander/focus/tab indicators and dialog entrance, richer status bar (active connection / transaction state), document tab icons + dirty dot, and AvalonDock drop indicator shapes.
   6. *[Deferred]* *Deferred / Separate milestones:* Command palette (`Ctrl+K`), toast notifications, overlay dialog host (scrim over main window), connection colours, folded menu, Follow Windows / ligatures / zebra rows / compact density preferences, `design-tokens.json` generator.
   7. *[Open]* *Polish:* Buttons around Connect to a database in welcome page are malformed and should be square with rounded edges
 
@@ -162,12 +162,12 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
   - [x] Island layout — a custom AvalonDock theme that draws docked panes as rounded islands on the canvas, with editor-style document tabs and quiet tool window headers; the output panel gets its own island at the bottom
   - [x] Docking indicators while dragging a panel in the palette's colours (drop zone in the accent at 16 %); the shapes are still VS2013's
   - [x] Activity bar (44 px) on the left to show and hide the side and bottom panels
-- [ ] Activity bar: add missing `history` (`Icon.Clock`) trigger so Query History shows its icon
-- [ ] Themed confirmations: route `DialogService.Confirm` through `ChoiceDialog` instead of OS `MessageBox.Show`
+- [x] Activity bar: add missing `history` (`Icon.Clock`) trigger so Query History shows its icon
+- [x] Themed confirmations: route `DialogService.Confirm` through `ChoiceDialog` instead of OS `MessageBox.Show`
 - [ ] Document tabs: an icon for the document type, and a dot instead of the close button while the document has unsaved changes (e.g. staged edits in the data grid)
 - [ ] Own shapes for the docking indicators (rounded, Lucide-style), and a check by hand while dragging a panel
 - [ ] Status bar with connection, transaction and query information (incremental: active connection + open transaction state first; cursor/query telemetry later)
-  - [ ] Active connection and open transaction state in the status bar
+  - [x] Active connection and open transaction state in the status bar
 - [ ] Command palette (Ctrl+K) over the command registry, with fuzzy search of commands, objects and connections; it brings the search pill in the centre of the title bar
 - [ ] Toast notifications (`IToastService` + bottom-right overlay stack above status bar, max 3 stacked, 5 s auto-dismiss except errors) for background events
 - [ ] Overlay dialogs for short dialogs (scrim + scale/fade in `MainWindow` overlay host)
