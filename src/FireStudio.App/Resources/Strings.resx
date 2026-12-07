@@ -344,6 +344,12 @@ ODS {2}.{3} · {4} byte pages</value>
   <data name="Common_Cancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="Common_Yes" xml:space="preserve">
+    <value>_Yes</value>
+  </data>
+  <data name="Common_No" xml:space="preserve">
+    <value>_No</value>
+  </data>
 
   <!-- Errors -->
   <data name="Error_Title" xml:space="preserve">

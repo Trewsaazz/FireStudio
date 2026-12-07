@@ -7,11 +7,12 @@ namespace FireStudio.App.Shell;
 // A themed question with a button per choice, then Cancel (see IDialogService.Choose).
 public partial class ChoiceDialog : Window
 {
-    public ChoiceDialog(string title, string message, IReadOnlyList<DialogChoice> choices)
+    public ChoiceDialog(string title, string message, IReadOnlyList<DialogChoice> choices, string? cancelLabel = null)
     {
         InitializeComponent();
         Title = title;
         Message.Text = message;
+        CancelLabel = cancelLabel ?? Strings.Dialog_Cancel;
 
         for (var i = 0; i < choices.Count; i++)
         {
@@ -33,7 +34,7 @@ public partial class ChoiceDialog : Window
         Buttons.Children.Add(cancel);
     }
 
-    public string CancelLabel => Strings.Dialog_Cancel;
+    public string CancelLabel { get; }
 
     // The index of the choice clicked; null when cancelled or closed.
     public int? Chosen { get; private set; }

@@ -44,12 +44,18 @@ public sealed class DialogService(IDatabaseConnector connector, ICredentialProte
 
     public int? Choose(string title, string message, params IReadOnlyList<DialogChoice> choices)
     {
-        var dialog = new ChoiceDialog(title, message, choices) { Owner = Application.Current.MainWindow };
+        var dialog = new ChoiceDialog(title, message, choices) { Owner = Application.Current?.MainWindow };
         dialog.ShowDialog();
         return dialog.Chosen;
     }
 
-    public bool Confirm(string title, string message) =>
-        MessageBox.Show(Application.Current.MainWindow, message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning,
-            MessageBoxResult.No) == MessageBoxResult.Yes;
+    public bool Confirm(string title, string message)
+    {
+        var dialog = new ChoiceDialog(title, message, [new DialogChoice(Strings.Common_Yes, DialogChoiceKind.Danger)], Strings.Common_No)
+        {
+            Owner = Application.Current?.MainWindow,
+        };
+        dialog.ShowDialog();
+        return dialog.Chosen == 0;
+    }
 }
