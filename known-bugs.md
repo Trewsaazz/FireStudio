@@ -61,4 +61,7 @@ Theres no borders, its resizable but you cant see a ending or beginning, mistake
 - **Fixed visually in `fix/license-trial-reminder`:** every installation now gets a 14-day free trial from its first start (kept in `%APPDATA%\FireStudio\license.json`). The welcome page always shows the days left ("Free trial · 9 days left", "last day", or "Free trial ended" with the date) and the license key panel until a key is active; the non-commercial mode is gone from the app. Tests: `LocalLicenseServiceTests`, the licensing tests in `WelcomeViewModelTests`, `WelcomeViewTests.LicensePanel_ShowsUntilAKeyIsActive`.
 - **Left for 1.0, as asked:** generating and validating keys and enforcing the trial's end (roadmap, Release). `README.md` and `LICENSE` still describe the PolyForm Noncommercial model; they need the owner's update before release.
 
-## 8. Preferences -> Editor is not scrollable, cannot edit settings
+## 8. [x] Preferences -> Editor is not scrollable, cannot edit settings
+
+- **Root cause:** the dialog was a fixed 600 × 380 window that could not be resized, and its pages were plain stack panels. After the margins, the title bar and the Close row about 270 px were left for a page that needs about 350 px, so keyword case and part of "Suggest completions" were clipped with no way to reach them.
+- **Fixed in `fix/preferences-editor-scroll`:** the pages sit in a `ScrollViewer` (vertical scrollbar only when needed, hints still wrapping), the dialog is 480 px high by default, resizable down to 520 × 340, and a page opens at its top. Tests: `PreferencesDialogTests` (every Editor setting can be reached and changed, both pages fit at the default size, the smallest window scrolls).
