@@ -4,50 +4,310 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:local="clr-namespace:FireStudio.App.Features.Welcome"
+             xmlns:licensing="clr-namespace:FireStudio.App.Licensing"
+             xmlns:connect="clr-namespace:FireStudio.App.Features.Connect"
              xmlns:res="clr-namespace:FireStudio.App.Resources"
+             xmlns:theming="clr-namespace:FireStudio.App.Theming"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance local:WelcomeViewModel}">
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="48,40" MaxWidth="560" HorizontalAlignment="Left">
-            <TextBlock Text="{x:Static res:Strings.App_Name}" Style="{DynamicResource Text.Display}" />
-            <TextBlock Text="{x:Static res:Strings.App_Tagline}" Margin="0,4,0,0" Style="{DynamicResource Text.Lead}" />
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </UserControl.Resources>
 
-            <Button Style="{DynamicResource Button.Link}" Margin="0,32,0,0" FontSize="{DynamicResource FontSize.Lead}"
-                    Command="{Binding ConnectCommand}">
-                <TextBlock Text="{x:Static res:Strings.Welcome_Connect}" />
-            </Button>
+    <Grid ClipToBounds="True">
+        <!-- Faint burgundy radial glow behind the hero (docs/theme.md, sections 8 and 12): drifts slowly
+             (WelcomeView.xaml.cs) and is off with reduced motion. -->
+        <Ellipse x:Name="HeroGlow" Width="620" Height="340" HorizontalAlignment="Left" VerticalAlignment="Top"
+                 Margin="-90,-60,0,0" IsHitTestVisible="False" Fill="{DynamicResource Brush.Welcome.Glow}">
+            <Ellipse.RenderTransform>
+                <TranslateTransform x:Name="GlowDrift" X="0" Y="0" />
+            </Ellipse.RenderTransform>
+            <Ellipse.Style>
+                <Style TargetType="Ellipse">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsEnabled, Source={x:Static theming:MotionSettings.Current}}" Value="False">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Ellipse.Style>
+        </Ellipse>
 
-            <TextBlock Text="{x:Static res:Strings.Welcome_Recent}" Margin="0,32,0,8" Style="{DynamicResource Text.Subtitle}" />
-            <ItemsControl ItemsSource="{Binding Recent.Items}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Button Style="{DynamicResource Button.Link}" Margin="0,4"
-                                ToolTip="{Binding Database}"
-                                Command="{Binding DataContext.OpenRecentCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                CommandParameter="{Binding}">
-                            <TextBlock>
-                                <Run Text="{Binding Name, Mode=OneWay}" FontSize="{DynamicResource FontSize.Lead}" />
-                                <Run Text="{Binding Location, Mode=OneWay}" Foreground="{DynamicResource Brush.Text.Muted}" />
-                            </TextBlock>
-                        </Button>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <TextBlock Text="{x:Static res:Strings.Welcome_NoRecent}" Foreground="{DynamicResource Brush.Text.Muted}">
-                <TextBlock.Style>
-                    <Style TargetType="TextBlock">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding Recent.Items.Count}" Value="0">
-                                <Setter Property="Visibility" Value="Visible" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                        <Setter Property="Visibility" Value="Collapsed" />
-                    </Style>
-                </TextBlock.Style>
-            </TextBlock>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="ContentRoot" Margin="48,40" MaxWidth="760" HorizontalAlignment="Left">
+                <!-- Hero -->
+                <TextBlock Text="{Binding Greeting}" Style="{DynamicResource Text.Display}" />
+                <TextBlock Text="{x:Static res:Strings.Welcome_Subtitle}" Margin="0,6,0,0" Style="{DynamicResource Text.Lead}" />
 
-            <TextBlock Margin="0,40,0,0" Style="{DynamicResource Text.Caption}"
-                       Text="{Binding CoreVersion, StringFormat={x:Static res:Strings.App_CoreVersion}}" />
-        </StackPanel>
-    </ScrollViewer>
+                <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
+                    <Button Style="{DynamicResource Button.PrimaryPill}"
+                            theming:ButtonIcon.Glyph="{DynamicResource Icon.Plug}"
+                            Content="{x:Static res:Strings.Welcome_Connect}"
+                            Command="{Binding ConnectCommand}" />
+                    <Button Style="{DynamicResource Button.SecondaryPill}" Margin="10,0,0,0"
+                            theming:ButtonIcon.Glyph="{DynamicResource Icon.FolderOpen}"
+                            Content="{x:Static res:Strings.Welcome_OpenFile}"
+                            Command="{Binding OpenLocalFileCommand}" />
+                </StackPanel>
+
+                <!-- Saved connections -->
+                <StackPanel Margin="0,36,0,0">
+                    <TextBlock Text="{x:Static res:Strings.Welcome_Saved}" Margin="0,0,0,10" Style="{DynamicResource Text.Subtitle}" />
+                    <ItemsControl ItemsSource="{Binding Saved.Items}"
+                                  Visibility="{Binding HasSavedConnections, Converter={StaticResource BoolToVisibility}}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{DynamicResource Button.Card}" Margin="0,0,0,6"
+                                        ToolTip="{Binding Database}"
+                                        Command="{Binding DataContext.OpenSavedCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        CommandParameter="{Binding}">
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                            <Border x:Name="LocalBadge" Style="{DynamicResource Border.Chip}" Margin="6,0,0,0" Visibility="Collapsed">
+                                                <TextBlock Text="{x:Static res:Strings.Welcome_LocalBadge}" Style="{DynamicResource Text.Caption}" />
+                                            </Border>
+                                            <Border x:Name="ProductionBadge" Style="{DynamicResource Border.Chip}" Margin="6,0,0,0" Visibility="Collapsed">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Ellipse Width="6" Height="6" Margin="0,0,5,0" VerticalAlignment="Center"
+                                                             Fill="{DynamicResource Brush.Status.Warning}" />
+                                                    <TextBlock Text="{x:Static res:Strings.Welcome_ProductionBadge}"
+                                                               FontSize="{DynamicResource FontSize.Caption}"
+                                                               Foreground="{DynamicResource Brush.Status.Warning}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </StackPanel>
+                                        <theming:Icon Glyph="{DynamicResource Icon.Database}" Margin="0,0,12,0" VerticalAlignment="Center"
+                                                      Foreground="{DynamicResource Brush.Object.Table}" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" FontWeight="{DynamicResource FontWeight.Medium}" />
+                                            <TextBlock Text="{Binding Database}" Style="{DynamicResource Text.Caption}" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Button>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsLocal}" Value="True">
+                                        <Setter TargetName="LocalBadge" Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsProduction}" Value="True">
+                                        <Setter TargetName="ProductionBadge" Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{x:Static res:Strings.Welcome_NoSaved}" Style="{DynamicResource Text.Muted}"
+                               Visibility="{Binding HasSavedConnections, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}" />
+                </StackPanel>
+
+                <!-- Recent databases & keyboard shortcuts -->
+                <Grid Margin="0,28,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="32" />
+                        <ColumnDefinition Width="260" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel>
+                        <TextBlock Text="{x:Static res:Strings.Welcome_Recent}" Margin="0,0,0,8" Style="{DynamicResource Text.Subtitle}" />
+                        <ItemsControl ItemsSource="{Binding Recent.Items}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{DynamicResource Button.Ghost}"
+                                            HorizontalContentAlignment="Stretch" Padding="10,7" Margin="-10,0,0,2"
+                                            ToolTip="{Binding Database}"
+                                            Command="{Binding DataContext.OpenRecentCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}">
+                                        <DockPanel>
+                                            <theming:Icon Glyph="{DynamicResource Icon.Clock}" Size="14" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                          Foreground="{DynamicResource Brush.Text.Muted}" />
+                                            <TextBlock TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
+                                                <Run Text="{Binding Name, Mode=OneWay}" FontWeight="{DynamicResource FontWeight.Medium}" />
+                                                <Run Text="  " />
+                                                <Run Text="{Binding Location, Mode=OneWay}" Foreground="{DynamicResource Brush.Text.Muted}" />
+                                            </TextBlock>
+                                        </DockPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{x:Static res:Strings.Welcome_NoRecent}" Foreground="{DynamicResource Brush.Text.Muted}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Recent.Items.Count}" Value="0">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="{x:Static res:Strings.Welcome_Shortcuts}" Margin="0,0,0,8" Style="{DynamicResource Text.Subtitle}" />
+                        <ItemsControl ItemsSource="{Binding Shortcuts}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type local:WelcomeShortcut}">
+                                    <DockPanel Margin="0,4">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Gesture}"
+                                                   FontFamily="{DynamicResource Font.Code}"
+                                                   FontSize="{DynamicResource FontSize.Caption}"
+                                                   Foreground="{DynamicResource Brush.Text.Muted}"
+                                                   VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Brush.Text.Secondary}"
+                                                   VerticalAlignment="Center" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Licensing status & commercial activation path -->
+                <Border Margin="0,36,0,0" Padding="0,16,0,0" BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="0,1,0,0">
+                    <StackPanel>
+                        <DockPanel LastChildFill="False">
+                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Ellipse Width="7" Height="7" Margin="0,1,8,0" VerticalAlignment="Center">
+                                    <Ellipse.Style>
+                                        <Style TargetType="Ellipse">
+                                            <Setter Property="Fill" Value="{DynamicResource Brush.Status.Neutral}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.Valid}">
+                                                    <Setter Property="Fill" Value="{DynamicResource Brush.Status.Success}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.Expired}">
+                                                    <Setter Property="Fill" Value="{DynamicResource Brush.Status.Warning}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.BackendUnavailable}">
+                                                    <Setter Property="Fill" Value="{DynamicResource Brush.Status.Warning}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.Invalid}">
+                                                    <Setter Property="Fill" Value="{DynamicResource Brush.Status.Error}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.NetworkError}">
+                                                    <Setter Property="Fill" Value="{DynamicResource Brush.Status.Error}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Ellipse.Style>
+                                </Ellipse>
+                                <TextBlock Text="{Binding LicenseSummary}" Style="{DynamicResource Text.Caption}" VerticalAlignment="Center" />
+                            </StackPanel>
+
+                            <Button DockPanel.Dock="Left" Margin="12,0,0,0" VerticalAlignment="Center"
+                                    Style="{DynamicResource Button.Link}"
+                                    FontSize="{DynamicResource FontSize.Caption}"
+                                    Content="{Binding LicenseToggleLabel}"
+                                    Command="{Binding ToggleLicensePanelCommand}" />
+                        </DockPanel>
+
+                        <Border Margin="0,12,0,0" Padding="16"
+                                Background="{DynamicResource Brush.Surface.Window}"
+                                BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="1"
+                                CornerRadius="{DynamicResource Radius.Control}"
+                                Visibility="{Binding IsLicenseExpanded, Converter={StaticResource BoolToVisibility}}">
+                            <StackPanel>
+                                <TextBlock Text="{x:Static res:Strings.License_SectionTitle}" Style="{DynamicResource Text.Subtitle}" />
+                                <TextBlock Text="{x:Static res:Strings.License_Info}" Margin="0,6,0,0"
+                                           TextWrapping="Wrap" Foreground="{DynamicResource Brush.Text.Secondary}" />
+                                <TextBlock Text="{x:Static res:Strings.License_PurchaseInfo}" Margin="0,4,0,0"
+                                           TextWrapping="Wrap" Style="{DynamicResource Text.Caption}" />
+
+                                <DockPanel Margin="0,12,0,0">
+                                    <Button DockPanel.Dock="Right" Margin="8,0,0,0"
+                                            Style="{DynamicResource Button.Primary}"
+                                            Content="{x:Static res:Strings.License_Activate}"
+                                            Command="{Binding ActivateLicenseCommand}" />
+                                    <TextBox x:Name="LicenseKeyBox" Style="{DynamicResource TextBox.Code}"
+                                             Text="{Binding LicenseKey, UpdateSourceTrigger=PropertyChanged}"
+                                             theming:Placeholder.Text="{x:Static res:Strings.License_KeyPlaceholder}"
+                                             IsEnabled="{Binding IsActivatingLicense, Converter={x:Static connect:InverseBooleanConverter.Instance}}"
+                                             AutomationProperties.Name="{x:Static res:Strings.License_KeyPlaceholder}" />
+                                </DockPanel>
+
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0"
+                                            Visibility="{Binding IsActivatingLicense, Converter={StaticResource BoolToVisibility}}">
+                                    <ProgressBar Width="120" Height="4" IsIndeterminate="True" VerticalAlignment="Center" />
+                                    <TextBlock Margin="10,0,0,0" Text="{x:Static res:Strings.License_Activating}"
+                                               Style="{DynamicResource Text.Caption}" VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <!-- Feedback: always icon + text, never colour alone. -->
+                                <DockPanel Margin="0,10,0,0"
+                                           Visibility="{Binding HasLicenseDetail, Converter={StaticResource BoolToVisibility}}">
+                                    <theming:Icon DockPanel.Dock="Left" Size="16" Margin="0,1,8,0" VerticalAlignment="Top">
+                                        <theming:Icon.Style>
+                                            <Style TargetType="theming:Icon">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.Info}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Info}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.Valid}">
+                                                        <Setter Property="Glyph" Value="{DynamicResource Icon.ShieldCheck}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Success}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.Expired}">
+                                                        <Setter Property="Glyph" Value="{DynamicResource Icon.TriangleExclamationPoint}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Warning}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.BackendUnavailable}">
+                                                        <Setter Property="Glyph" Value="{DynamicResource Icon.Info}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Warning}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.Invalid}">
+                                                        <Setter Property="Glyph" Value="{DynamicResource Icon.CircleExclamationPoint}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.NetworkError}">
+                                                        <Setter Property="Glyph" Value="{DynamicResource Icon.CircleExclamationPoint}" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </theming:Icon.Style>
+                                    </theming:Icon>
+                                    <TextBlock Text="{Binding LicenseDetail}" TextWrapping="Wrap">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.Valid}">
+                                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Success}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.Expired}">
+                                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Warning}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.Invalid}">
+                                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding LicenseState}" Value="{x:Static licensing:LicenseState.NetworkError}">
+                                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </DockPanel>
+
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                    <Button Margin="0,0,8,0"
+                                            Content="{x:Static res:Strings.License_Retry}"
+                                            Command="{Binding RetryLicenseCommand}"
+                                            Visibility="{Binding CanRetryLicense, Converter={StaticResource BoolToVisibility}}" />
+                                    <Button Style="{DynamicResource Button.Ghost}"
+                                            Content="{x:Static res:Strings.License_UseNonCommercial}"
+                                            Command="{Binding UseNonCommercialCommand}"
+                                            Visibility="{Binding ShowUseNonCommercial, Converter={StaticResource BoolToVisibility}}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Margin="0,16,0,0" Style="{DynamicResource Text.Caption}"
+                                   Text="{Binding CoreVersion, StringFormat={x:Static res:Strings.App_CoreVersion}}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
 </UserControl>

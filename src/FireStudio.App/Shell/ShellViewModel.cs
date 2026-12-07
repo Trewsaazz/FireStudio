@@ -16,6 +16,7 @@ using FireStudio.App.Features.QueryBuilder;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Features.TableData;
 using FireStudio.App.Features.Welcome;
+using FireStudio.App.Licensing;
 using FireStudio.App.Resources;
 using FireStudio.Bridge;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -54,6 +55,9 @@ public sealed partial class ShellViewModel : ObservableObject
         SqlSessionStore session,
         QueryBuilderSessionStore builderSession,
         SettingsStore settings,
+        SavedConnections saved,
+        ILicenseService license,
+        TimeProvider clock,
         ILogger<ShellViewModel> logger)
     {
         Commands = commands;
@@ -118,7 +122,17 @@ public sealed partial class ShellViewModel : ObservableObject
 
         RegisterCommands(explorer, output, dependencies, history);
 
-        _welcome = new WelcomeViewModel(CoreVersion, recent, OpenRecentCommand, Commands["file.connect"]);
+        _welcome = new WelcomeViewModel(
+            CoreVersion,
+            recent,
+            saved,
+            OpenRecentCommand,
+            OpenSavedCommand,
+            Commands["file.connect"],
+            OpenLocalFileCommand,
+            Commands,
+            license,
+            clock);
         OpenDocument(_welcome);
         RestoreSession();
         Documents.CollectionChanged += (_, _) => OnSessionChanged();
@@ -530,7 +544,7 @@ public sealed partial class ShellViewModel : ObservableObject
 
         Commands.Register("tools.preferences", Strings.Command_Preferences,
             new RelayCommand(() => _dialogs.ShowPreferences(new PreferencesViewModel(_settings))),
-            new KeyGesture(Key.OemComma, ModifierKeys.Control));
+            new KeyGesture(Key.OemComma, ModifierKeys.Control, Strings.Gesture_CtrlComma));
 
         Commands.Register("view.welcome", Strings.Command_ViewWelcome,
             new RelayCommand(() => OpenDocument(_welcome)));
@@ -555,6 +569,21 @@ public sealed partial class ShellViewModel : ObservableObject
     {
         if (_coordinator.ConnectNew() is not null)
             explorer.Show();
+    }
+
+    [RelayCommand]
+    private void OpenLocalFile()
+    {
+        if (_dialogs.PickFileToOpen(Strings.Connect_BrowseTitle, Strings.Connect_BrowseFilter) is { } path
+            && _coordinator.ConnectLocalFile(path) is not null)
+            _explorer.Show();
+    }
+
+    [RelayCommand]
+    private async Task OpenSavedAsync(SavedConnection saved)
+    {
+        if (await _coordinator.ConnectAsync(saved) is not null)
+            _explorer.Show();
     }
 
     [RelayCommand]
