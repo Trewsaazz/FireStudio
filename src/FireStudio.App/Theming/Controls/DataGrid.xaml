@@ -269,7 +269,7 @@
                 <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
             </Trigger>
             <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Indicator}" />
             </Trigger>
         </Style.Triggers>
     </Style>

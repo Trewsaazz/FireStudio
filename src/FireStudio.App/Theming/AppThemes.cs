@@ -1,0 +1,13 @@
+namespace FireStudio.App.Theming;
+
+// What the app knows about each theme without loading its palette (the picker groups by it; a test checks
+// it against the palette files and design-tokens.json).
+public static class AppThemes
+{
+    public static bool IsDark(AppTheme theme) => theme switch
+    {
+        AppTheme.Merlot => true,
+        AppTheme.Linen => false,
+        _ => throw new ArgumentOutOfRangeException(nameof(theme), theme, "Say whether the new theme is dark in AppThemes.IsDark."),
+    };
+}

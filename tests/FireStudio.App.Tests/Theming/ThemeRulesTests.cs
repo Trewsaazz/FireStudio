@@ -68,14 +68,46 @@ public partial class ThemeRulesTests
         AssertNoViolations(violations);
     }
 
+    // Every file in Palettes/ is a theme, defines the same keys as the others, and is generated from
+    // design-tokens.json (edit that, run eng/generate-tokens.ps1).
     [Fact]
-    public void Palettes_DefineTheSameKeys()
+    public void Palettes_DefineTheSameKeys_AndAreGenerated()
     {
-        var linen = KeysDefinedIn(Path.Combine(ThemeDirectory, "Palettes", "Linen.xaml")).ToHashSet();
-        var merlot = KeysDefinedIn(Path.Combine(ThemeDirectory, "Palettes", "Merlot.xaml")).ToHashSet();
+        var files = Directory.GetFiles(Path.Combine(ThemeDirectory, "Palettes"), "*.xaml");
+        Assert.True(files.Length >= 2);
 
-        Assert.Empty(linen.Except(merlot));
-        Assert.Empty(merlot.Except(linen));
+        var expected = KeysDefinedIn(files[0]).ToHashSet();
+        foreach (var file in files)
+        {
+            var keys = KeysDefinedIn(file).ToHashSet();
+            Assert.True(expected.SetEquals(keys),
+                $"{Path.GetFileName(file)} differs from {Path.GetFileName(files[0])}: missing {string.Join(", ", expected.Except(keys))}; extra {string.Join(", ", keys.Except(expected))}");
+            Assert.Contains("GENERATED from Theming/design-tokens.json", File.ReadAllText(file));
+        }
+
+        Assert.Contains("GENERATED from Theming/design-tokens.json", File.ReadAllText(Path.Combine(ThemeDirectory, "Metrics.xaml")));
+    }
+
+    // Brush.Accent is the accent as a fill. A thin mark (a tab line, a focus border, a progress bar) uses
+    // Brush.Accent.Indicator, which is the accent itself unless it is too faint on the surfaces, and text uses
+    // Brush.Accent.Text. A border or stroke may be Brush.Accent only as the edge of an accent fill: the line
+    // before or after it sets the same element's Background or Fill to Brush.Accent (a checked box, a toggle).
+    [Fact]
+    public void Accent_IsOnlyUsedAsAFill_MarksUseTheIndicator()
+    {
+        var mark = new Regex(@"(BorderBrush|Stroke|Foreground|Color)\s*=\s*""\{DynamicResource Brush\.Accent\}""|Property=""(BorderBrush|Stroke|Foreground)""\s+Value=""\{DynamicResource Brush\.Accent\}""");
+        var fill = new Regex(@"Property=""(Background|Fill)""\s+Value=""\{DynamicResource Brush\.Accent\}""");
+
+        var violations =
+            from file in SourceFiles("*.xaml", includeTheme: true)
+            where !file.Contains($"{Path.DirectorySeparatorChar}Palettes{Path.DirectorySeparatorChar}")
+            let lines = File.ReadAllLines(file)
+            from index in Enumerable.Range(0, lines.Length)
+            where mark.IsMatch(lines[index])
+            where !((index > 0 && fill.IsMatch(lines[index - 1])) || (index + 1 < lines.Length && fill.IsMatch(lines[index + 1])))
+            select $"{Relative(file)}({index + 1}): use Brush.Accent.Indicator for a mark";
+
+        AssertNoViolations(violations);
     }
 
     // A view's own implicit or keyed style for a control replaces the theme's base style unless

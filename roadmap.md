@@ -107,9 +107,9 @@ Audited `src/FireStudio.App/` (shell, `Theming/`, `Features/`, `Connections/`, `
 
 ### Theme collection
 
-Fifteen proposed themes (Obsidian, Nocturne, Nord, Evergreen, Ember, Amethyst, Abyss, Graphite, Sakura, Sovereign; light: Sandstone, Porcelain, Rosewater, Sage, Champagne) are described in `FireStudio_Theme_Collection.md` at the repository root (a local draft, not committed yet), with the token structure they share. **None of them is in the app yet:** Preferences > Theme offers only Merlot and Linen until step 2 lands. Implement them as soon as the steps they depend on are in, in this order:
+Fifteen proposed themes (Obsidian, Nocturne, Nord, Evergreen, Ember, Amethyst, Abyss, Graphite, Sakura, Sovereign; light: Sandstone, Porcelain, Rosewater, Sage, Champagne) are described in `FireStudio_Theme_Collection.md` at the repository root (a local draft, not committed yet), with the token structure they share. **None of them is in the app yet:** Preferences > Appearance offers only Merlot and Linen until step 2 lands (the picker and the token pipeline are in; a theme is now a JSON entry, see docs/theme.md section 4). Implement them as soon as the steps they depend on are in, in this order:
 
-- [ ] 1. Prerequisites: `design-tokens.json` as the single source (the item below), so a theme is one set of values rather than a hand-written palette file; a test that checks text/background contrast (WCAG AA) for every palette, including selection, disabled and syntax colours; the Preferences theme picker as a list with a swatch per theme (the chosen theme is already saved in `settings.json`)
+- [x] 1. Prerequisites *[Done: `feature/design-tokens`]*: `design-tokens.json` as the single source (the item below), so a theme is one set of values rather than a hand-written palette file; a test that checks text/background contrast (WCAG AA) for every palette, including selection, disabled and syntax colours; the Preferences theme picker as a list with a swatch per theme (the chosen theme is already saved in `settings.json`). Merlot and Linen come out of the tokens with every colour they had (only the comment colour moved a shade, to reach AA)
 - [ ] 2. The four themes the collection highlights, one dark and one light first so the picker shows the range: Obsidian (everyday dark), Champagne (premium light), then Evergreen and Nocturne
 - [ ] 3. Darks closest to the existing keys: Graphite, Abyss, Nord
 - [ ] 4. The other darks: Ember, Amethyst, Sovereign, Sakura
@@ -119,7 +119,7 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 
 ### Tokens and assets
 
-- [ ] `design-tokens.json` as the single source, generating the `Theming/` XAML (and later the website CSS)
+- [x] `design-tokens.json` as the single source, generating the `Theming/` XAML (`Palettes/*.xaml`, `Metrics.xaml`; `Typography.xaml` stays hand-written because of its pack-URI fonts) *[Done: `feature/design-tokens`]*; the website CSS writer comes with the website
 - [x] Merlot and Linen palettes, new surface/border/accent/tooltip keys, shape and size tokens
 - [x] Bundled fonts: Inter (Regular, Medium, SemiBold), Inter Display, JetBrains Mono, with their OFL licences in `third_party/`
 - [ ] Line height 1.4 for multi-line body text (a paragraph text style), when a screen first shows paragraphs; single-line text keeps the font's own line height so control heights do not change

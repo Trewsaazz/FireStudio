@@ -165,7 +165,7 @@
 
     <Style x:Key="Button.DangerFilled" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="Background" Value="{DynamicResource Brush.Status.Error}" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.OnAccent}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.OnError}" />
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Opacity" Value="0.9" />

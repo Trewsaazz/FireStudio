@@ -1,6 +1,9 @@
-using System.IO;
+﻿using System.IO;
 using System.Windows;
+using System.ComponentModel;
 using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Media;
 using System.Windows.Threading;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Tests.Support;
@@ -125,6 +128,47 @@ public sealed class PreferencesDialogTests : IDisposable
         dialog.UpdateLayout();
         Assert.Equal(0, scroller.VerticalOffset);
     }));
+
+    // The theme picker: one tile per theme, listed under Dark and Light, each a swatch drawn from its own
+    // palette; choosing a tile saves the theme (the view model applies it).
+    [Fact]
+    public void ThemePicker_ListsEveryTheme_InTwoGroups_AndChoosingOneSavesIt() => Sta.Run(() => Show(NewStore(), dialog =>
+    {
+        var tiles = (ListBox)dialog.FindName("ThemeTiles");
+        dialog.UpdateLayout();
+
+        Assert.Equal(Enum.GetValues<AppTheme>().Length, tiles.Items.Count);
+        var groups = ((ICollectionView)tiles.Items).Groups!.Cast<CollectionViewGroup>().ToList();
+        Assert.Equal(["Dark", "Light"], groups.Select(g => g.Name).ToArray());
+        Assert.All(groups[0].Items.Cast<ThemeChoice>(), choice => Assert.True(AppThemes.IsDark(choice.Value)));
+        Assert.All(groups[1].Items.Cast<ThemeChoice>(), choice => Assert.False(AppThemes.IsDark(choice.Value)));
+
+        // Every tile has drawn a swatch.
+        var swatches = Descendants<ThemeSwatch>(tiles).ToList();
+        Assert.Equal(tiles.Items.Count, swatches.Count);
+        Assert.All(swatches, swatch => Assert.True(swatch.ActualWidth > 100 && swatch.ActualHeight > 40));
+
+        // The current theme is the selected tile.
+        Assert.Equal(ThemeService.Default, ((ThemeChoice)tiles.SelectedItem).Value);
+
+        var other = tiles.Items.Cast<ThemeChoice>().First(choice => choice.Value != ThemeService.Default);
+        tiles.SelectedItem = other;
+        Assert.Equal(other.Value, ((PreferencesViewModel)dialog.DataContext).Theme.Value);
+
+        ControlGalleryTests.Save(dialog, "preferences-appearance.png");
+    }));
+
+    private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T match)
+                yield return match;
+            foreach (var nested in Descendants<T>(child))
+                yield return nested;
+        }
+    }
 
     private SettingsStore NewStore() => new(Path.Combine(_directory, "settings.json"), NullLogger<SettingsStore>.Instance);
 

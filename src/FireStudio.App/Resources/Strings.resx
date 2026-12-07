@@ -1506,11 +1506,17 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Preferences_Theme" xml:space="preserve">
     <value>_Theme</value>
   </data>
+  <data name="Preferences_ThemesDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="Preferences_ThemesLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
   <data name="Preferences_ThemeMerlot" xml:space="preserve">
-    <value>Merlot (dark)</value>
+    <value>Merlot</value>
   </data>
   <data name="Preferences_ThemeLinen" xml:space="preserve">
-    <value>Linen (light)</value>
+    <value>Linen</value>
   </data>
   <data name="Preferences_FontSize" xml:space="preserve">
     <value>_Font size</value>

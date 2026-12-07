@@ -79,7 +79,7 @@
                             <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center" />
                         </Border>
                         <Border x:Name="Line" Height="2" VerticalAlignment="Bottom" CornerRadius="1" Margin="4,0"
-                                Background="{DynamicResource Brush.Accent}" Opacity="0" IsHitTestVisible="False"
+                                Background="{DynamicResource Brush.Accent.Indicator}" Opacity="0" IsHitTestVisible="False"
                                 RenderTransformOrigin="0.5,0.5">
                             <Border.RenderTransform>
                                 <ScaleTransform x:Name="LineScale" ScaleX="0.6" />

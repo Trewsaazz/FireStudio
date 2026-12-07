@@ -43,19 +43,87 @@ Decided on 2026-12-02. Change it here first, then in code.
   step lighter, lit burgundy accent.
 - **Linen** (light): warm off-white. Never pure white as a background; white only for inputs
   and menus.
-- Preferences: Merlot / Linen / Follow Windows. Default Merlot, in the app and on the website.
+- Preferences: a picker of swatches, Dark themes above Light ones (each swatch is a miniature window
+  drawn from that theme's own palette), and Follow Windows later. Default Merlot, in the app and on
+  the website. Burgundy stays the **brand** colour (logo, website, Merlot); every other theme carries
+  its own accent.
 - Neutrals are tinted with the accent hue at very low saturation (4–8 %).
 - Solid window background (no Mica). The app ignores the Windows accent colour.
 - **Accessibility:** WCAG AA is mandatory: 4.5:1 for normal text, 3:1 for control boundaries,
   icons and focus indicators (WCAG 1.4.11). High contrast later (detect
   `SystemParameters.HighContrast`, load a palette made of system colours).
-- Future themes use the same keys, so each one is just a new palette file: **Graphite** (neutral
-  monochrome dark, off-white accent), **Abyss** (cold petrol blue, teal accent `#2BB3A3`),
-  **Paper** (maximum-contrast neutral light), **High Contrast** (Windows system colours).
+- More themes use the same keys, so each one is just an entry in `design-tokens.json` (section 4): the
+  collection of fifteen in `FireStudio_Theme_Collection.md` comes in steps (roadmap, "Theme
+  collection"). **High Contrast** (Windows system colours) stays a later item.
+- **The accent is never changed to pass a rule.** A theme's accent is used as the theme gives it, as
+  `Brush.Accent`, whether it is a pastel on a dark theme or a gold on a light one. What adapts is
+  what sits on and beside it: `Brush.Text.OnAccent` is the foreground on an accent fill (buttons,
+  checkmarks, toggles, selected controls, docking), chosen per theme as white or the theme's darkest
+  tone, whichever contrasts more (at least 4.5:1 on the accent and on its hover and pressed
+  states); `Brush.Text.OnError` does the same on the error colour. Accent as text or as a thin
+  mark keeps the pastel where it is legible on the surfaces, and otherwise uses its nearest shade
+  of the same hue (`Accent.Text`, `Link`, `Accent.Indicator`).
 
 ## 4. Palettes
 
-Keys already in `Theming/Palettes/*.xaml` keep their names; *new* keys must be added.
+### How a palette is made
+
+`Theming/design-tokens.json` is the single source. A theme there is a name, a kind (`dark` or
+`light`), a tagline, **seven seed colours** (`canvas`, `panel`, `elevated`, `border`, `text`,
+`muted`, `accent`) and optional `overrides`. `eng/generate-tokens.ps1` (the tool in
+`src/FireStudio.DesignTokens`) derives every key of the palette from the seeds and writes
+`Theming/Palettes/<Name>.xaml`; the same file's `metrics` write `Theming/Metrics.xaml`. The XAML is
+committed and carries a "GENERATED" header; a test fails if it differs from what the JSON generates.
+`Typography.xaml` stays hand-written, because its font families are pack URIs.
+
+| Seed | Dark theme | Light theme |
+| --- | --- | --- |
+| `canvas` | `Surface.Window` (darkest) | `Surface.Window` (the canvas, a step darker than the islands) |
+| `panel` | `Surface.Panel` (islands) | `Surface.Panel` (the lightest tone; the islands) |
+| `elevated` | `Surface.Overlay` | `Surface.Hover` (`Overlay` and `Sunken` stay `#FFFFFF`) |
+| `border` | `Border.Default` | `Border.Default` |
+| `text`, `muted` | `Text.Primary`, `Text.Muted` | same |
+| `accent` | `Accent` | `Accent` |
+
+The rest is derived in OKLab/OKLCH: `Sunken`, `Hover`, `Pressed`, `Selection` (the panel toward the
+accent), `Border.Subtle`, `Border.Control` (the muted tone shifted until it reaches 3:1), `Accent.Hover`
+and `Accent.Pressed` (lightness steps), the foregrounds, `Accent.Text`, `Link`, `Accent.Indicator`,
+the grid, row, editor, tooltip, scrollbar, shadow, close-button, docking and glow keys, and
+`Theme.IsDark` (which picks AvalonDock's base theme and the picker's group). Status, object and syntax
+colours come from a fixed set per kind (Merlot's for dark, Linen's for light), with
+`Syntax.Keyword` = `Accent.Text`. An `overrides` entry wins over every rule and is how a theme fixes a
+clash (a syntax colour too close to its accent, say). Merlot and Linen override **every** key, so
+their values are exactly the ones in the tables below; the tool can derive them from the seeds
+alone for comparison (`generate-tokens.ps1 -Report`).
+
+### Contrast rules
+
+`PaletteContrastTests` holds every palette to the same rules (WCAG 2.x AA), read from the
+committed XAML; a failure names the theme, the two colours and the ratio:
+
+- **4.5:1** for text: `Text.Primary`, `Secondary` and `Muted`, `Accent.Text`, `Link` and `Link.Hover` on every surface
+  (Window, Panel, Sunken, Overlay, Hover); `Text.Primary` on `Selection` and the row tints; `OnAccent` on `Accent`,
+  `Accent.Hover` and `Accent.Pressed`; `OnError` on `Status.Error`; `Window.CloseText` on the close
+  button; the tooltip text; `Status.*` on Panel and Overlay; every `Syntax.*` on Panel and on the current line.
+- **3:1** for marks: `Border.Control` on Panel and Sunken, `Border.Focus` and `Accent.Indicator` on the
+  surfaces, `Object.*` on Panel.
+- **Disabled** text (`Text.Primary` at the templates' 0.45 opacity) keeps at least **2.5:1** on a
+  panel: WCAG exempts disabled controls, so this is a legibility floor, calibrated on Merlot (4.1:1)
+  and Linen (2.9:1).
+- **Distinct**: any two `Syntax.*` roles at least 0.04 apart in OKLab, and the accent at least
+  0.08 from each `Status.*` colour, so an error, a warning and the brand are never confused.
+- The accent in the palette is the one in the JSON, unchanged.
+
+Deliberate changes to Merlot and Linen when the tokens landed (a test lists them; everything else
+is value-identical to before): `Syntax.Comment` is a little lighter (`#8C8189` → `#8E838B`,
+`#74686F` → `#72666D`) because the comment colour was just under 4.5:1 on the editor's current line
+(4.45:1 and 4.48:1); and the new keys `Text.OnError` (Merlot: dark text on the coral error fill,
+because white on it was 2.8:1), `Accent.Indicator`, `Window.CloseText` and `Theme.IsDark`.
+
+### Merlot and Linen
+
+Keys already in `Theming/Palettes/*.xaml` keep their names; *new* keys must be added to the tool's
+layout (`PaletteLayout.cs`).
 Contrast was checked with the WCAG 2.x formula: every text colour is at least 4.5:1 on the
 surfaces it is used on, and the accent, `Border.Control`, icons and focus are at least 3:1.
 
@@ -387,5 +455,5 @@ exposes them to templates, which animate state changes through visual states (se
 
 ## 16. Single source of truth
 
-A `design-tokens.json` generates the XAML palettes and metrics in `Theming/` and the website's
-CSS, so the app and the site never drift apart.
+`Theming/design-tokens.json` generates the XAML palettes and `Metrics.xaml` in `Theming/` (done,
+section 4) and later the website's CSS, so the app and the site never drift apart.

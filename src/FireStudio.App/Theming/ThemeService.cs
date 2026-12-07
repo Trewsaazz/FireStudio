@@ -2,7 +2,9 @@ using System.Windows;
 
 namespace FireStudio.App.Theming;
 
-// The colour themes the app can show (docs/theme.md, section 3).
+// The colour themes the app can show (docs/theme.md, section 3). Each is a palette file in Theming/Palettes,
+// generated from design-tokens.json, whose name is the enum value's; the values are saved by name in
+// settings.json, so they are never renamed.
 public enum AppTheme
 {
     // Warm light theme.
@@ -29,8 +31,6 @@ public interface IThemeService
 // through DynamicResource updates immediately, without reopening windows.
 public sealed class ThemeService : IThemeService
 {
-    private const string PaletteFolder = "Theming/Palettes/";
-
     private readonly ResourceDictionary _resources;
     private ResourceDictionary _palette;
 
@@ -43,17 +43,15 @@ public sealed class ThemeService : IThemeService
     {
         _resources = resources;
 
-        var existing = resources.MergedDictionaries.FirstOrDefault(IsPalette);
+        var existing = resources.MergedDictionaries.FirstOrDefault(ThemePalettes.IsPalette);
         if (existing is null)
         {
-            existing = Load(Default);
+            existing = ThemePalettes.Load(Default);
             resources.MergedDictionaries.Insert(0, existing);
         }
 
         _palette = existing;
-        Current = existing.Source.OriginalString.EndsWith($"{AppTheme.Merlot}.xaml", StringComparison.OrdinalIgnoreCase)
-            ? AppTheme.Merlot
-            : AppTheme.Linen;
+        Current = ThemePalettes.ThemeOf(existing) ?? Default;
         DockTheme = DockTheme.Create(Current, _palette);
     }
 
@@ -76,7 +74,7 @@ public sealed class ThemeService : IThemeService
         if (theme == Current)
             return;
 
-        var palette = Load(theme);
+        var palette = ThemePalettes.Load(theme);
         _resources.MergedDictionaries[_resources.MergedDictionaries.IndexOf(_palette)] = palette;
         _palette = palette;
         Current = theme;
@@ -84,9 +82,4 @@ public sealed class ThemeService : IThemeService
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    private static bool IsPalette(ResourceDictionary dictionary) =>
-        dictionary.Source?.OriginalString.Contains(PaletteFolder, StringComparison.OrdinalIgnoreCase) == true;
-
-    private static ResourceDictionary Load(AppTheme theme) =>
-        new() { Source = new Uri($"/FireStudio;component/{PaletteFolder}{theme}.xaml", UriKind.Relative) };
 }

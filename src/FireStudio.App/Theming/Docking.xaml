@@ -113,7 +113,7 @@
                                         <ContentPresenter ContentSource="Header" VerticalAlignment="Center" RecognizesAccessKey="True" />
                                     </Border>
                                     <Border x:Name="Line" Height="2" VerticalAlignment="Bottom" Margin="6,0" CornerRadius="1"
-                                            Background="{DynamicResource Brush.Accent}" Visibility="Collapsed" />
+                                            Background="{DynamicResource Brush.Accent.Indicator}" Visibility="Collapsed" />
                                 </Grid>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">

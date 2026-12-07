@@ -17,6 +17,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "FireStudio.Core.Tests", "te
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "FireStudio.App.Tests", "tests\FireStudio.App.Tests\FireStudio.App.Tests.csproj", "{DBACF6FB-940A-42E3-9B4F-4B7CB90EFDDE}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "FireStudio.DesignTokens", "src\FireStudio.DesignTokens\FireStudio.DesignTokens.csproj", "{B3FE2CE8-1712-4C8C-AAC7-EF0FBB125762}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -43,6 +45,10 @@ Global
 		{DBACF6FB-940A-42E3-9B4F-4B7CB90EFDDE}.Debug|x64.Build.0 = Debug|x64
 		{DBACF6FB-940A-42E3-9B4F-4B7CB90EFDDE}.Release|x64.ActiveCfg = Release|x64
 		{DBACF6FB-940A-42E3-9B4F-4B7CB90EFDDE}.Release|x64.Build.0 = Release|x64
+		{B3FE2CE8-1712-4C8C-AAC7-EF0FBB125762}.Debug|x64.ActiveCfg = Debug|x64
+		{B3FE2CE8-1712-4C8C-AAC7-EF0FBB125762}.Debug|x64.Build.0 = Debug|x64
+		{B3FE2CE8-1712-4C8C-AAC7-EF0FBB125762}.Release|x64.ActiveCfg = Release|x64
+		{B3FE2CE8-1712-4C8C-AAC7-EF0FBB125762}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -53,5 +59,6 @@ Global
 		{782317D8-5CFC-401C-9623-FEEFF82D30A7} = {D632B6FB-1D1F-4FCF-B421-02D7E4FA266A}
 		{493E4F7D-9751-4104-8680-B2E1A2FAF58F} = {FA7811B0-F322-4114-9A02-D0F71626694A}
 		{DBACF6FB-940A-42E3-9B4F-4B7CB90EFDDE} = {FA7811B0-F322-4114-9A02-D0F71626694A}
+		{B3FE2CE8-1712-4C8C-AAC7-EF0FBB125762} = {D632B6FB-1D1F-4FCF-B421-02D7E4FA266A}
 	EndGlobalSection
 EndGlobal
