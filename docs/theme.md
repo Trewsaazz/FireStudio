@@ -268,8 +268,20 @@ family as the object colours (no red, no burgundy).
   visible track.
 - **Keyboard focus:** 2 px ring in `Border.Focus` with a 2 px gap, keyboard only
   (`FocusVisualStyle`).
-- **Splitters** between two areas of a document: a 6 px invisible grip; on hover a 1 px line in
-  `Border.Default`, `Border.Focus` while dragging.
+- **Panes:** a secondary area inside a document (query results, the DDL preview of an object
+  editor, the query builder's lower tabs) is a card, `Border.Pane`: `Surface.Panel` with a 1 px
+  `Border.Subtle` frame and `Radius.Panel` corners, 12 px from the document's edges (16 px in
+  forms). What it holds is clipped to the rounded inner edge (`RoundedClip`), so a grid's square
+  header never pokes out. A pane that can be empty says so: a 32 px muted icon, a title, one line
+  of explanation and a secondary button (the SQL editor's results before the first run). The frame
+  and the tone are what show where the area starts and ends; without them the results blend into
+  the editor above (known bug #5).
+- **Splitters** between two areas of a document (`GridSplitter.Pane`): a 12 px grip with a small
+  handle (32 × 4 px, `Radius.Small`, 4 × 32 for a vertical one) that is always visible in
+  `Border.Default`, `Text.Muted` on hover and `Border.Focus` while dragging. The colours change
+  at once. Every splitter in a view uses this style (a rule test checks it). Where the rows can be
+  squeezed (the SQL editor's editor and results) they are proportional (3\* and 2\*) with a
+  minimum each, so the pane never runs past the bottom of a short window.
 - **Forms** (object editors, settings): labels in a left column in `Text.Secondary`, centred on
   their input, 16 px before it; inputs 4 px apart; hints under the input in 11 px caption; content
   at most 640 px wide, aligned left. Values typed as code (numbers, names, SQL) use the code font.

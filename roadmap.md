@@ -60,7 +60,8 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 
 ## Design system & redesign
 
-The new look, specified in [docs/theme.md](docs/theme.md): Merlot (dark, default) and Linen (light), burgundy accent, Inter and JetBrains Mono, Lucide icons, panels as islands. Done before the object editors so every new screen is built on it. How it is wired: [docs/architecture.md](docs/architecture.md#theming).
+
+ASAP DO NOW The new look, specified in [docs/theme.md](docs/theme.md): Merlot (dark, default) and Linen (light), burgundy accent, Inter and JetBrains Mono, Lucide icons, panels as islands. Done before the object editors so every new screen is built on it. How it is wired: [docs/architecture.md](docs/architecture.md#theming).
 
 **Order.** First the pieces that change how screens are built, then the object editors, then the polish:
 
@@ -70,11 +71,11 @@ The new look, specified in [docs/theme.md](docs/theme.md): Merlot (dark, default
 4. Object editors (Phase 1), already on the final design — done
 5. Polish, interleaved with features: command palette, toasts, welcome page, Preferences (started), motion, connection colours — **current step**
 
-**Next up:** the script executive (Phase 2), with the polish items above fitted in between.
+**Next up:** the theme collection (below), then the Preferences gear, then the script executive (Phase 2), with the polish items above fitted in between.
 
-> **Before continuing:** fix all open entries in [known-bugs.md](known-bugs.md) before starting new features or milestone 2 (`feature/script-engine`).
+> **Before continuing:** every entry in [known-bugs.md](known-bugs.md) is closed. The themes below come before new features or milestone 2 (`feature/script-engine`).
 
-- [ ] Fix known runtime bugs ([known-bugs.md](known-bugs.md)) before continuing
+- [x] Fix known runtime bugs ([known-bugs.md](known-bugs.md)) before continuing (#4 was not a bug; #5, the results pane, in `fix/sql-results-pane`)
 - [ ] **ASAP, right after the known bugs:** Preferences as a gear button at the bottom of the activity bar (bottom left), not in the Tools menu (see Shell)
 
 New screens get the later polish for free: the theme rule tests make them use the tokens and base styles.
@@ -167,6 +168,7 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 - [x] Dialogs draw their own title bar in the palette (`Window.Dialog`), dark in Merlot instead of Windows' light one (known-bugs #9)
 - [ ] **ASAP:** Preferences gear at the bottom of the activity bar (bottom left, as in VS Code): a ghost icon button (`Icon.Settings`, tooltip "Preferences (Ctrl+,)") pinned below the panel toggles, running the `tools.preferences` command. Tools > Preferences leaves the menu; Ctrl+, stays, and the command palette will find it. Update the welcome page's shortcut list if its wording changes
 - [x] Themed confirmations: route `DialogService.Confirm` through `ChoiceDialog` instead of OS `MessageBox.Show`
+- [x] Panes and splitters: a secondary area of a document (SQL results, the object editor's DDL preview, the query builder's lower tabs) is a framed card under a splitter with an always-visible handle (known-bugs #5, `fix/sql-results-pane`)
 - [ ] Document tabs: an icon for the document type, and a dot instead of the close button while the document has unsaved changes (e.g. staged edits in the data grid)
 - [ ] Own shapes for the docking indicators (rounded, Lucide-style), and a check by hand while dragging a panel
 - [ ] Status bar with connection, transaction and query information (incremental: active connection + open transaction state first; cursor/query telemetry later)
