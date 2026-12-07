@@ -178,6 +178,7 @@
                                   Margin="0,0,6,0" VerticalAlignment="Center" />
                     <TextBox x:Name="FilterBox" DockPanel.Dock="Left" Width="220" VerticalAlignment="Center"
                              Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged, Delay=200}"
+                             theming:Placeholder.Text="{x:Static res:Strings.SqlEditor_FilterPlaceholder}"
                              ToolTip="{x:Static res:Strings.SqlEditor_FilterTip}"
                              AutomationProperties.Name="{x:Static res:Strings.SqlEditor_FilterPlaceholder}" />
                     <TextBlock DockPanel.Dock="Left" Margin="8,0,0,0" VerticalAlignment="Center" Style="{DynamicResource Text.Muted}"
