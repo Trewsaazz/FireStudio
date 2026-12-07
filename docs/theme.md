@@ -50,8 +50,11 @@ Decided on 2026-12-02. Change it here first, then in code.
 - **Graphite** (dark): industrial grey and charcoal with a muted lime accent. Technical minimalism.
 - **Abyss** (dark): ocean blue and petrol with a cyan accent.
 - **Nord** (dark): blue-grey with an ice-green accent. Nordic.
-- Eight more come in steps (roadmap, "Theme collection"): Ember, Amethyst, Sovereign, Sakura,
-  Porcelain, Sandstone, Sage and Rosewater.
+- **Ember** (dark): charcoal and dark brown with a copper accent. Warm and powerful.
+- **Amethyst** (dark): violet black and plum with a lavender accent.
+- **Sovereign** (dark): warm black and bronze with a champagne-gold accent. Discreet luxury.
+- **Sakura** (dark): cherry black with a pastel pink accent.
+- Four more come in the last step (roadmap, "Theme collection"): Porcelain, Sandstone, Sage and Rosewater.
 - Preferences: a picker of swatches, Dark themes above Light ones (each swatch is a miniature window
   drawn from that theme's own palette), and Follow Windows later. Default Merlot, in the app and on
   the website. Burgundy stays the **brand** colour (logo, website, Merlot); every other theme carries
@@ -145,6 +148,10 @@ failed a rule was corrected in `design-tokens.json`, and is listed here.
 | Graphite | `#191B20` | `#202329` | `#292D34` | `#3A3F48` | `#ECEEF0` | `#A0A5AD` | `#C3D477` |
 | Abyss | `#101C29` | `#172636` | `#1E3144` | `#30475C` | `#E4EEF5` | `#9BAFBE` | `#62C6E8` |
 | Nord | `#202A2C` | `#293638` | `#334346` | `#43575A` | `#E6EFEC` | `#A3B5B1` | `#8DC9BB` |
+| Ember | `#211C19` | `#2B231F` | `#362B25` | `#4A3930` | `#F0E7DF` | `#B8A99D` | `#D9A46F` |
+| Amethyst | `#191522` | `#211B2C` | `#2C243A` | `#41344F` | `#F0EAF5` | `#B4A5C0` | `#D0A1E8` |
+| Sovereign | `#201B13` | `#2B251A` | `#383020` | `#50452E` | `#F2EBDD` | `#B8AA8E` | `#D6BD75` |
+| Sakura | `#20151A` | `#291C23` | `#36242D` | `#50333F` | `#F5E9ED` | `#BCA3AC` | `#EE91A9` |
 
 Corrections, each because of the rule that failed:
 
@@ -163,6 +170,11 @@ Corrections, each because of the rule that failed:
 - **Nord:** `Status.Error` and `Syntax.Error` `#FF8E78` (the standard coral was 3.7:1 on the elevated surface),
   `Status.Info` `#81AEFD` (4.3:1 there), and `Syntax.Parameter` `#D9D88C` (the standard teal was 0.03 from
   `Keyword`, the accent's ice green).
+
+- **Ember:** `Status.Warning` `#F0D54A` (lemon yellow; the standard amber was 0.06 from the copper accent).
+- **Sovereign:** `Status.Warning` `#F28C28` (a stronger orange; the standard amber was 0.05 from the gold accent).
+- **Amethyst and Sakura:** no corrections. Amethyst's closest syntax pair is `Keyword` / `Type` at 0.041
+  (the minimum is 0.04) and Sakura's accent is 0.11 from the error colour.
 
 ### Merlot and Linen
 
