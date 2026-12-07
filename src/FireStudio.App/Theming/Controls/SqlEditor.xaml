@@ -63,8 +63,10 @@
         </Style.Triggers>
     </Style>
 
+    <!-- MarkerCornerRadius cannot be set in the style: AvalonEdit runs its property callback before
+         SearchPanel.AttachInternal creates its renderer, throwing NullReferenceException.
+         SqlTextEditor sets MarkerCornerRadius after SearchPanel.Install instead. -->
     <Style TargetType="search:SearchPanel">
-        <Setter Property="MarkerCornerRadius" Value="2" />
         <Setter Property="Focusable" Value="False" />
         <Setter Property="Template">
             <Setter.Value>

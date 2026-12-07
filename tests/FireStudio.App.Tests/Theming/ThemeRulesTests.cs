@@ -94,6 +94,23 @@ public partial class ThemeRulesTests
         AssertNoViolations(violations);
     }
 
+    // Setting MarkerCornerRadius in an implicit SearchPanel style crashes AvalonEdit during
+    // SearchPanel.Install before its internal renderer is constructed.
+    [Fact]
+    public void SearchPanelStyle_DoesNotSetMarkerCornerRadius()
+    {
+        var sqlEditorStyle = Path.Combine(ThemeDirectory, "Controls", "SqlEditor.xaml");
+        var searchPanelStyle = Load(sqlEditorStyle)
+            .Descendants()
+            .Where(e => e.Name.LocalName == "Style" && e.Attribute("TargetType")?.Value == "search:SearchPanel");
+
+        var setters = searchPanelStyle
+            .Descendants()
+            .Where(e => e.Name.LocalName == "Setter" && e.Attribute("Property")?.Value == "MarkerCornerRadius");
+
+        Assert.Empty(setters);
+    }
+
     // Attribute and Setter values for the matching properties that are literals instead of
     // resource references.
     private static IEnumerable<string> PropertyLiterals(Func<string, bool> isProperty) =>
