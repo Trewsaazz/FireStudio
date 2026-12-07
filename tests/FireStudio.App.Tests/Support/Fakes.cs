@@ -352,10 +352,17 @@ public sealed class FakeTransaction : IDatabaseTransaction
     // Rows OpenQueryAsync's queries have after their first batch (first comes from Query).
     public IReadOnlyList<object?[]> MoreRows { get; set; } = [];
 
+    // Whether each OpenQueryAsync statement asked for its DDL to run in its own transaction.
+    public List<bool> DdlInOwnTransaction { get; } = [];
+
     // Runs like ExecuteAsync (recorded there, honouring Pending and QueryFailure); the rest of the
     // rows come from MoreRows.
-    public async Task<IQueryCursor> OpenQueryAsync(string sql, int maxRows, CancellationToken cancellationToken = default)
+    public Task<IQueryCursor> OpenQueryAsync(string sql, int maxRows, CancellationToken cancellationToken = default) =>
+        OpenQueryAsync(sql, maxRows, ddlInOwnTransaction: false, cancellationToken);
+
+    public async Task<IQueryCursor> OpenQueryAsync(string sql, int maxRows, bool ddlInOwnTransaction, CancellationToken cancellationToken = default)
     {
+        DdlInOwnTransaction.Add(ddlInOwnTransaction);
         var first = await ExecuteAsync(sql, null, maxRows, cancellationToken);
         var cursor = new FakeQueryCursor(first, MoreRows);
         Cursors.Add(cursor);
@@ -423,6 +430,17 @@ public sealed class FakeConnector : IDatabaseConnector
         return Failure is null
             ? Task.FromResult<IDatabaseSession>(new FakeSession(settings.Database, settings.Host))
             : Task.FromException<IDatabaseSession>(Failure);
+    }
+
+    // The databases CreateDatabaseAsync was asked for: settings, page size, default charset.
+    public List<(ConnectionSettings Settings, int PageSize, string? DefaultCharset)> Created { get; } = [];
+
+    // Records the call, then answers like ConnectAsync.
+    public Task<IDatabaseSession> CreateDatabaseAsync(
+        ConnectionSettings settings, int pageSize, string? defaultCharset, CancellationToken cancellationToken = default)
+    {
+        Created.Add((settings, pageSize, defaultCharset));
+        return ConnectAsync(settings, cancellationToken);
     }
 }
 

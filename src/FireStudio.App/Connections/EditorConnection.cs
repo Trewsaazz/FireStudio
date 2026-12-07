@@ -228,10 +228,16 @@ public sealed class EditorTransaction : IDisposable
 
     // Runs one statement, keeping a SELECT's cursor open past maxRows rows; its fetches take turns
     // like the statements. Commit or rollback ends it. Throws as ExecuteAsync.
-    public async Task<IQueryCursor> OpenQueryAsync(string sql, int maxRows, CancellationToken cancellationToken)
+    public Task<IQueryCursor> OpenQueryAsync(string sql, int maxRows, CancellationToken cancellationToken) =>
+        OpenQueryAsync(sql, maxRows, ddlInOwnTransaction: false, cancellationToken);
+
+    // As above; with ddlInOwnTransaction a DDL statement commits on its own, as isql's AUTODDL does
+    // (see IDatabaseTransaction.OpenQueryAsync), and does not count as part of this transaction.
+    public async Task<IQueryCursor> OpenQueryAsync(string sql, int maxRows, bool ddlInOwnTransaction, CancellationToken cancellationToken)
     {
         ThrowIfEnded();
-        var cursor = await _owner.GatedAsync(token => _transaction.OpenQueryAsync(sql, maxRows, token), cancellationToken);
+        var cursor = await _owner.GatedAsync(
+            token => _transaction.OpenQueryAsync(sql, maxRows, ddlInOwnTransaction, token), cancellationToken);
         return _owner.Gated(cursor);
     }
 

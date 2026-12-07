@@ -562,6 +562,50 @@ public sealed class EmbeddedDatabaseTests : IDisposable
     }
 
     [Fact]
+    public async Task EditorTransaction_DdlInOwnTransaction_SurvivesRollback()
+    {
+        using (var connection = DatabaseConnection.Create(Local))
+            connection.Execute("create table t (i integer)", [], 0, TestContext.Current.CancellationToken);
+        using var session = await new FirebirdConnector().ConnectAsync(Local, TestContext.Current.CancellationToken);
+        using var editor = new EditorConnection(session);
+
+        using (var transaction = await editor.BeginTransactionAsync(TransactionIsolation.ReadCommitted, TestContext.Current.CancellationToken))
+        {
+            using (var insert = await transaction.OpenQueryAsync("insert into t values (1)", 1000, true, TestContext.Current.CancellationToken))
+                Assert.Equal(ResultStatementType.Insert, insert.First.StatementType);
+            using (var ddl = await transaction.OpenQueryAsync("create table u (i integer)", 1000, true, TestContext.Current.CancellationToken))
+                Assert.Equal(ResultStatementType.Ddl, ddl.First.StatementType);
+            await transaction.RollbackAsync(TestContext.Current.CancellationToken);
+        }
+
+        Assert.Empty((await session.ExecuteAsync("select * from u", cancellationToken: TestContext.Current.CancellationToken)).Rows);
+        Assert.Empty((await session.ExecuteAsync("select * from t", cancellationToken: TestContext.Current.CancellationToken)).Rows);
+    }
+
+    [Fact]
+    public async Task Connector_CreatesADatabase_AndConnectsToIt()
+    {
+        using var session = await new FirebirdConnector().CreateDatabaseAsync(Local, 8192, "WIN1252", TestContext.Current.CancellationToken);
+
+        Assert.True(File.Exists(_path));
+        var properties = await session.GetPropertiesAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(8192, properties.PageSize);
+        Assert.Equal("WIN1252", properties.CharacterSet);
+        Assert.Equal(3, properties.SqlDialect);
+    }
+
+    [Fact]
+    public async Task Connector_CreateDatabase_WhereOneExists_Throws()
+    {
+        DatabaseConnection.Create(Local).Dispose();
+
+        var error = await Assert.ThrowsAsync<CoreException>(
+            () => new FirebirdConnector().CreateDatabaseAsync(Local, 16384, null, TestContext.Current.CancellationToken));
+
+        Assert.Equal(CoreErrorKind.Connection, error.Kind);
+    }
+
+    [Fact]
     public void Create_WithPageSizeAndDefaultCharacterSet()
     {
         using var connection = DatabaseConnection.Create(Local, 8192, "WIN1252");
