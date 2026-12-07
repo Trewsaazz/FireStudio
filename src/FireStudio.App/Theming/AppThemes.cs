@@ -7,7 +7,8 @@ public static class AppThemes
     public static bool IsDark(AppTheme theme) => theme switch
     {
         AppTheme.Merlot or AppTheme.Obsidian or AppTheme.Nocturne or AppTheme.Evergreen
-            or AppTheme.Graphite or AppTheme.Abyss or AppTheme.Nord => true,
+            or AppTheme.Graphite or AppTheme.Abyss or AppTheme.Nord or AppTheme.Ember or AppTheme.Amethyst
+            or AppTheme.Sovereign or AppTheme.Sakura => true,
         AppTheme.Linen or AppTheme.Champagne => false,
         _ => throw new ArgumentOutOfRangeException(nameof(theme), theme, "Say whether the new theme is dark in AppThemes.IsDark."),
     };

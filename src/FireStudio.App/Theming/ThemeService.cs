@@ -33,6 +33,18 @@ public enum AppTheme
 
     // Dark theme: blue-grey with an ice-green accent.
     Nord,
+
+    // Dark theme: charcoal and brown with a copper accent.
+    Ember,
+
+    // Dark theme: violet black with a lavender accent.
+    Amethyst,
+
+    // Dark theme: warm black and bronze with a champagne-gold accent.
+    Sovereign,
+
+    // Dark theme: cherry black with a pastel pink accent.
+    Sakura,
 }
 
 public interface IThemeService

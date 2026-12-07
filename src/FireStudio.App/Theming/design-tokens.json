@@ -207,6 +207,32 @@
       "tagline": "Blue-grey, ice green and arctic tones: Nordic.",
       "seeds": { "canvas": "#202A2C", "panel": "#293638", "elevated": "#334346", "border": "#43575A", "text": "#E6EFEC", "muted": "#A3B5B1", "accent": "#8DC9BB" },
       "overrides": { "Brush.Status.Error": "#FF8E78", "Brush.Syntax.Error": "#FF8E78", "Brush.Status.Info": "#81AEFD", "Brush.Syntax.Parameter": "#D9D88C" }
+    },
+    {
+      "name": "Ember",
+      "kind": "dark",
+      "tagline": "Charcoal, dark brown, copper and burnt orange: warm and powerful.",
+      "seeds": { "canvas": "#211C19", "panel": "#2B231F", "elevated": "#362B25", "border": "#4A3930", "text": "#F0E7DF", "muted": "#B8A99D", "accent": "#D9A46F" },
+      "overrides": { "Brush.Status.Warning": "#F0D54A" }
+    },
+    {
+      "name": "Amethyst",
+      "kind": "dark",
+      "tagline": "Violet black, plum and lavender: modern and sophisticated.",
+      "seeds": { "canvas": "#191522", "panel": "#211B2C", "elevated": "#2C243A", "border": "#41344F", "text": "#F0EAF5", "muted": "#B4A5C0", "accent": "#D0A1E8" }
+    },
+    {
+      "name": "Sovereign",
+      "kind": "dark",
+      "tagline": "Warm black, bronze and champagne gold: discreet luxury.",
+      "seeds": { "canvas": "#201B13", "panel": "#2B251A", "elevated": "#383020", "border": "#50452E", "text": "#F2EBDD", "muted": "#B8AA8E", "accent": "#D6BD75" },
+      "overrides": { "Brush.Status.Warning": "#F28C28" }
+    },
+    {
+      "name": "Sakura",
+      "kind": "dark",
+      "tagline": "Cherry black, pastel pink and garnet: delicate without losing seriousness.",
+      "seeds": { "canvas": "#20151A", "panel": "#291C23", "elevated": "#36242D", "border": "#50333F", "text": "#F5E9ED", "muted": "#BCA3AC", "accent": "#EE91A9" }
     }
   ]
 }

@@ -1539,6 +1539,18 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Preferences_ThemeNord" xml:space="preserve">
     <value>Nord</value>
   </data>
+  <data name="Preferences_ThemeEmber" xml:space="preserve">
+    <value>Ember</value>
+  </data>
+  <data name="Preferences_ThemeAmethyst" xml:space="preserve">
+    <value>Amethyst</value>
+  </data>
+  <data name="Preferences_ThemeSovereign" xml:space="preserve">
+    <value>Sovereign</value>
+  </data>
+  <data name="Preferences_ThemeSakura" xml:space="preserve">
+    <value>Sakura</value>
+  </data>
   <data name="Preferences_FontSize" xml:space="preserve">
     <value>_Font size</value>
   </data>
