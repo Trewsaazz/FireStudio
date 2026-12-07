@@ -3,7 +3,8 @@ using System.Windows.Controls;
 
 namespace FireStudio.App.Features.Preferences;
 
-// Tools › Preferences: Appearance and Editor pages, changes applied as they are made.
+// Tools › Preferences: Appearance and Editor pages, changes applied as they are made. A page taller
+// than the window scrolls, and each page opens at its top.
 public partial class PreferencesDialog : Window
 {
     public PreferencesDialog(PreferencesViewModel preferences)
@@ -21,6 +22,7 @@ public partial class PreferencesDialog : Window
             return;
         AppearancePage.Visibility = Pages.SelectedIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
         EditorPage.Visibility = Pages.SelectedIndex == 1 ? Visibility.Visible : Visibility.Collapsed;
+        PageScroller.ScrollToTop();
     }
 
     private void OnCloseClick(object sender, RoutedEventArgs e) => Close();

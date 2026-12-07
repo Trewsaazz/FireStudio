@@ -9,8 +9,8 @@
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance local:PreferencesViewModel}"
         Title="{x:Static res:Strings.Preferences_Title}"
-        Width="600" Height="380"
-        ResizeMode="NoResize"
+        Width="600" Height="480" MinWidth="520" MinHeight="340"
+        ResizeMode="CanResize"
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
         Style="{DynamicResource Window.Dialog}">
@@ -48,28 +48,31 @@
             <ListBoxItem Content="{x:Static res:Strings.Preferences_Editor}" />
         </ListBox>
 
-        <Grid>
-            <StackPanel x:Name="AppearancePage">
-                <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="0,0,0,12" Text="{x:Static res:Strings.Preferences_Appearance}" />
-                <Label Target="{Binding ElementName=ThemeBox}" Content="{x:Static res:Strings.Preferences_Theme}" />
-                <ComboBox x:Name="ThemeBox" ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}" DisplayMemberPath="Label" />
-            </StackPanel>
+        <!-- A page taller than the window scrolls (known-bugs #8); the hints keep wrapping. -->
+        <ScrollViewer x:Name="PageScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Grid Margin="0,0,8,0">
+                <StackPanel x:Name="AppearancePage">
+                    <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="0,0,0,12" Text="{x:Static res:Strings.Preferences_Appearance}" />
+                    <Label Target="{Binding ElementName=ThemeBox}" Content="{x:Static res:Strings.Preferences_Theme}" />
+                    <ComboBox x:Name="ThemeBox" ItemsSource="{Binding Themes}" SelectedItem="{Binding Theme}" DisplayMemberPath="Label" />
+                </StackPanel>
 
-            <StackPanel x:Name="EditorPage" Visibility="Collapsed">
-                <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="0,0,0,12" Text="{x:Static res:Strings.Preferences_Editor}" />
-                <Label Target="{Binding ElementName=FontSizeBox}" Content="{x:Static res:Strings.Preferences_FontSize}" />
-                <ComboBox x:Name="FontSizeBox" ItemsSource="{Binding FontSizes}" SelectedItem="{Binding EditorFontSize}" Width="100" />
-                <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,12" Text="{x:Static res:Strings.Preferences_FontSizeHint}" />
+                <StackPanel x:Name="EditorPage" Visibility="Collapsed">
+                    <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="0,0,0,12" Text="{x:Static res:Strings.Preferences_Editor}" />
+                    <Label Target="{Binding ElementName=FontSizeBox}" Content="{x:Static res:Strings.Preferences_FontSize}" />
+                    <ComboBox x:Name="FontSizeBox" ItemsSource="{Binding FontSizes}" SelectedItem="{Binding EditorFontSize}" Width="100" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,12" Text="{x:Static res:Strings.Preferences_FontSizeHint}" />
 
-                <CheckBox x:Name="CheckBox" Content="{x:Static res:Strings.Preferences_CheckAsYouType}" IsChecked="{Binding CheckSqlAsYouType}" />
-                <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.Preferences_CheckAsYouTypeHint}" />
+                    <CheckBox x:Name="CheckBox" Content="{x:Static res:Strings.Preferences_CheckAsYouType}" IsChecked="{Binding CheckSqlAsYouType}" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.Preferences_CheckAsYouTypeHint}" />
 
-                <CheckBox x:Name="SuggestBox" Content="{x:Static res:Strings.Preferences_SuggestCompletions}" IsChecked="{Binding SuggestCompletions}" />
-                <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.Preferences_SuggestCompletionsHint}" />
+                    <CheckBox x:Name="SuggestBox" Content="{x:Static res:Strings.Preferences_SuggestCompletions}" IsChecked="{Binding SuggestCompletions}" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.Preferences_SuggestCompletionsHint}" />
 
-                <Label Target="{Binding ElementName=KeywordCaseBox}" Margin="0,4,0,0" Content="{x:Static res:Strings.Preferences_KeywordCase}" />
-                <ComboBox x:Name="KeywordCaseBox" ItemsSource="{Binding KeywordCases}" SelectedItem="{Binding KeywordCase}" DisplayMemberPath="Label" />
-            </StackPanel>
-        </Grid>
+                    <Label Target="{Binding ElementName=KeywordCaseBox}" Margin="0,4,0,0" Content="{x:Static res:Strings.Preferences_KeywordCase}" />
+                    <ComboBox x:Name="KeywordCaseBox" ItemsSource="{Binding KeywordCases}" SelectedItem="{Binding KeywordCase}" DisplayMemberPath="Label" />
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
     </DockPanel>
 </Window>

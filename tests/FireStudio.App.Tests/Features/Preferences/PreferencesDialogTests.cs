@@ -4,6 +4,8 @@ using System.Windows.Controls;
 using System.Windows.Threading;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Tests.Support;
+using FireStudio.App.Tests.Theming;
+using FireStudio.App.Theming;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FireStudio.App.Tests.Features.Preferences;
@@ -52,5 +54,94 @@ public sealed class PreferencesDialogTests : IDisposable
         Assert.Empty(messages);
         Assert.Equal(16, store.Current.EditorFontSize);
         Assert.False(store.Current.SuggestCompletions);
+    }
+
+    // Known bug #8: the Editor page was taller than the window and could not be scrolled, so the
+    // lowest settings could not be reached.
+    private static readonly string[] EditorSettings = ["FontSizeBox", "CheckBox", "SuggestBox", "KeywordCaseBox"];
+
+    [Fact]
+    public void EditorPage_EverySettingCanBeReachedAndChanged()
+    {
+        var store = NewStore();
+
+        Sta.Run(() => Show(store, dialog =>
+        {
+            dialog.ShowPage(1);
+            var scroller = (ScrollViewer)dialog.FindName("PageScroller");
+
+            foreach (var name in EditorSettings)
+            {
+                var setting = (FrameworkElement)dialog.FindName(name);
+                setting.BringIntoView();
+                dialog.UpdateLayout();
+
+                var bounds = setting.TransformToAncestor(scroller).TransformBounds(new Rect(setting.RenderSize));
+                Assert.True(bounds.Top >= -0.5 && bounds.Bottom <= scroller.ActualHeight + 0.5,
+                    $"{name} is outside the visible page: {bounds} in a {scroller.ActualHeight} px viewport.");
+                Assert.True(setting.IsEnabled && setting.IsVisible);
+            }
+
+            ((ComboBox)dialog.FindName("KeywordCaseBox")).SelectedIndex = 1;
+            ((ComboBox)dialog.FindName("FontSizeBox")).SelectedItem = 18;
+            ((CheckBox)dialog.FindName("SuggestBox")).IsChecked = false;
+        }));
+
+        Assert.Equal(KeywordCase.Lower, store.Current.KeywordCase);
+        Assert.Equal(18, store.Current.EditorFontSize);
+        Assert.False(store.Current.SuggestCompletions);
+    }
+
+    [Fact]
+    public void BothPages_FitWithoutScrollingAtTheDefaultSize() => Sta.Run(() => Show(NewStore(), dialog =>
+    {
+        var scroller = (ScrollViewer)dialog.FindName("PageScroller");
+
+        foreach (var page in new[] { 0, 1 })
+        {
+            dialog.ShowPage(page);
+            dialog.UpdateLayout();
+            Assert.Equal(0, scroller.ScrollableHeight);
+        }
+    }));
+
+    [Fact]
+    public void SmallWindow_ScrollsEachPageFromItsTop() => Sta.Run(() => Show(NewStore(), dialog =>
+    {
+        dialog.Height = dialog.MinHeight;
+        dialog.ShowPage(1);
+        dialog.UpdateLayout();
+        var scroller = (ScrollViewer)dialog.FindName("PageScroller");
+        Assert.True(scroller.ScrollableHeight > 0, "The Editor page should scroll in the smallest window.");
+
+        var keywordCase = (FrameworkElement)dialog.FindName("KeywordCaseBox");
+        keywordCase.BringIntoView();
+        dialog.UpdateLayout();
+        Assert.True(scroller.VerticalOffset > 0);
+        var bounds = keywordCase.TransformToAncestor(scroller).TransformBounds(new Rect(keywordCase.RenderSize));
+        Assert.True(bounds.Bottom <= scroller.ActualHeight + 0.5);
+
+        dialog.ShowPage(0);
+        dialog.UpdateLayout();
+        Assert.Equal(0, scroller.VerticalOffset);
+    }));
+
+    private SettingsStore NewStore() => new(Path.Combine(_directory, "settings.json"), NullLogger<SettingsStore>.Instance);
+
+    // Shows the real window off screen, in Merlot, and runs the checks.
+    private static void Show(SettingsStore store, Action<PreferencesDialog> check)
+    {
+        var dialog = new PreferencesDialog(new PreferencesViewModel(store)) { ShowActivated = false, Left = -10000, Top = -10000 };
+        ControlGalleryTests.ApplyTheme(dialog.Resources, AppTheme.Merlot);
+        try
+        {
+            dialog.Show();
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);
+            check(dialog);
+        }
+        finally
+        {
+            dialog.Close();
+        }
     }
 }
