@@ -4,7 +4,7 @@ Where everything lives. For how the parts work together, see [architecture.md](a
 
 ```
 FireStudio/
-├── FireStudio.sln                      Solution: 3 products + 2 test projects, x64 only
+├── FireStudio.sln                      Solution: 3 products + 1 tool + 2 test projects, x64 only
 ├── global.json                     Pins the .NET SDK
 ├── roadmap.md                      What's done and what's next, phase by phase
 ├── known-bugs.md                   Runtime bugs found while testing; fixed before new features
@@ -16,6 +16,7 @@ FireStudio/
 │   ├── firebird.conf               FireStudio's Firebird configuration (engine providers), shipped
 │   ├── build.cmd                   Finds Visual Studio and builds the solution from any shell
 │   ├── generate-icons.ps1          Regenerates Theming/Icons.xaml from third_party/lucide/icons
+│   ├── generate-tokens.ps1         Regenerates Theming/Palettes/*.xaml and Metrics.xaml from Theming/design-tokens.json (-Check, -Report)
 │   ├── generate-app-icon.ps1       Regenerates Assets/FireStudio.ico from Assets/FireStudioLogo.png
 │   ├── make-test-databases.ps1     Rebuilds tests/fixtures with Firebird 3.0 and 4.0 (by hand only)
 │   ├── run-tests.ps1               Runs both test suites against an existing build
@@ -30,7 +31,8 @@ FireStudio/
 ├── src/
 │   ├── FireStudio.Core/                Native C++20 static library: all database logic
 │   ├── FireStudio.Bridge/              C++/CLI DLL: .NET wrapper around the core
-│   └── FireStudio.App/                 WPF application (FireStudio.exe)
+│   ├── FireStudio.App/                 WPF application (FireStudio.exe)
+│   └── FireStudio.DesignTokens/        Console tool: derives each theme's palette from design-tokens.json and writes the XAML (not shipped)
 │
 └── tests/
     ├── FireStudio.Core.Tests/          doctest executable for the core
@@ -117,9 +119,12 @@ FireStudio.App/
 ├── Resources/Strings.resx          Every UI string
 ├── Shell/                          ShellViewModel, pane base classes, dialogs, pane templates
 └── Theming/                        Colours, fonts and base styles (see architecture.md#theming)
-    ├── Palettes/Linen.xaml, Merlot.xaml   Brushes by role; ThemeService swaps between them
-    ├── Typography.xaml             Font families and the type scale
-    ├── Metrics.xaml                Sizes shared by control styles
+    ├── design-tokens.json          The single source of the look: themes (seed colours, overrides) and shared sizes
+    ├── Palettes/<Name>.xaml        One per theme (Linen, Merlot, …), GENERATED from design-tokens.json; ThemeService swaps between them
+    ├── Typography.xaml             Font families and the type scale (hand-written: pack-URI fonts)
+    ├── Metrics.xaml                Sizes shared by control styles (generated)
+    ├── AppThemes.cs, ThemePalettes.cs   What a theme is (dark or light), where its palette file is, which theme a palette is
+    ├── ThemeSwatch.cs              A miniature window drawn from one theme's palette (the Preferences picker's tiles)
     ├── Motion.xaml, MotionTokens.cs, CubicBezierEase.cs   Motion durations and easing curves
     ├── MotionSettings.cs           Reduced motion (Windows' animation setting), live
     ├── MotionVisualStateManager.cs Visual state transitions that snap with reduced motion
@@ -131,6 +136,23 @@ FireStudio.App/
     ├── Theme.xaml                  Merges the dictionaries above (App.xaml adds the palette)
     ├── ThemeService.cs             IThemeService, AppTheme
     └── DockTheme.cs                AvalonDock theme fed by the palette
+```
+
+## src/FireStudio.DesignTokens
+
+A console tool, not shipped; the app does not reference it and the app tests do. Run it with
+`eng/generate-tokens.ps1`.
+
+```
+FireStudio.DesignTokens/
+├── Program.cs                      CLI: writes the generated XAML; --check lists files that differ; --report shows contrast failures and derived-versus-used colours; --file tries another token file
+├── TokenFile.cs                    Loads and validates design-tokens.json (themes, seeds, overrides, metrics)
+├── PaletteLayout.cs                Every palette key in file order, with its kind and section comment
+├── PaletteDeriver.cs               Seeds → the whole palette (the rules of docs/theme.md section 4)
+├── ContrastRules.cs                The WCAG AA and distinctness rules every palette must meet
+├── ColorMath.cs, Rgba.cs           sRGB, WCAG contrast, OKLab/OKLCH, mixing, finding the nearest shade that reaches a contrast
+├── TokenValue.cs, XamlPaletteReader.cs   A palette in memory, and reading one from XAML (for the tests)
+└── Generator.cs, XamlPaletteWriter.cs, XamlMetricsWriter.cs   Writes Palettes/<Name>.xaml and Metrics.xaml
 ```
 
 ## tests
@@ -150,7 +172,9 @@ tests/
     ├── Support/Sta.cs              Runs a test body on an STA thread (views, resource dictionaries)
     ├── Licensing/LocalLicenseServiceTests.cs  The trial starts on first launch, lasts 14 days, is remembered; keys get no fake validation
     ├── Shell/AppIconTests.cs       The exe and every window carry the app icon, in every size Windows asks for
-    ├── Theming/ThemeRulesTests.cs  No colour/font literals, no unknown resource keys, styles BasedOn the theme
+    ├── Theming/ThemeRulesTests.cs  No colour/font literals, no unknown resource keys, styles BasedOn the theme, palettes generated and alike, accent marks use the indicator
+    ├── Theming/DesignTokensTests.cs  The committed XAML is what design-tokens.json generates; Merlot and Linen keep their colours (Fixtures/); enum, JSON, files and names agree
+    ├── Theming/PaletteContrastTests.cs  Every palette meets the WCAG AA text and mark rules and the distinctness rules
     ├── Theming/RoundedClipTests.cs   The clip follows the border's size, its inner radius, and turns off
     ├── Theming/PaneAssert.cs         What a pane and a pane splitter must look like, shared by the view tests
     ├── Theming/DialogChromeTests.cs  Every dialog draws a title bar in the palette, closes from it, follows a theme swap and shows all its content
