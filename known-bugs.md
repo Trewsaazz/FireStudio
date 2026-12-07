@@ -60,3 +60,5 @@ Theres no borders, its resizable but you cant see a ending or beginning, mistake
 
 - **Fixed visually in `fix/license-trial-reminder`:** every installation now gets a 14-day free trial from its first start (kept in `%APPDATA%\FireStudio\license.json`). The welcome page always shows the days left ("Free trial · 9 days left", "last day", or "Free trial ended" with the date) and the license key panel until a key is active; the non-commercial mode is gone from the app. Tests: `LocalLicenseServiceTests`, the licensing tests in `WelcomeViewModelTests`, `WelcomeViewTests.LicensePanel_ShowsUntilAKeyIsActive`.
 - **Left for 1.0, as asked:** generating and validating keys and enforcing the trial's end (roadmap, Release). `README.md` and `LICENSE` still describe the PolyForm Noncommercial model; they need the owner's update before release.
+
+## 8. Preferences -> Editor is not scrollable, cannot edit settings
