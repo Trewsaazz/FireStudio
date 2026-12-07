@@ -117,8 +117,13 @@ FireStudio.App/
     ├── Palettes/Linen.xaml, Merlot.xaml   Brushes by role; ThemeService swaps between them
     ├── Typography.xaml             Font families and the type scale
     ├── Metrics.xaml                Sizes shared by control styles
-    ├── Controls/                   Control templates: Base (windows, focus, text), Buttons, Inputs, Choices, SqlEditor, QueryBuilder, …
-    ├── Theme.xaml                  Merges the three above (App.xaml adds the palette)
+    ├── Motion.xaml, MotionTokens.cs, CubicBezierEase.cs   Motion durations and easing curves
+    ├── MotionSettings.cs           Reduced motion (Windows' animation setting), live
+    ├── MotionVisualStateManager.cs Visual state transitions that snap with reduced motion
+    ├── Motion.cs                   Dialog entrance and page rise-in from code
+    ├── Placeholder.cs              Placeholder.Text: hint text in empty inputs
+    ├── Controls/                   Control templates: Base (windows, dialogs, focus, text), Buttons, Inputs, Choices, SqlEditor, QueryBuilder, …
+    ├── Theme.xaml                  Merges the dictionaries above (App.xaml adds the palette)
     ├── ThemeService.cs             IThemeService, AppTheme
     └── DockTheme.cs                AvalonDock theme fed by the palette
 ```
@@ -139,6 +144,7 @@ tests/
     ├── Support/Fakes.cs            FakeSession, FakeTransaction, FakeConnector, FakeDialogService, …
     ├── Support/Sta.cs              Runs a test body on an STA thread (views, resource dictionaries)
     ├── Theming/ThemeRulesTests.cs  No colour/font literals, no unknown resource keys, styles BasedOn the theme
+    ├── Theming/TemplateMotionTests.cs  Templates show their first state at once, transition later changes, snap with reduced motion
     ├── Commands/, Connections/, Diagnostics/, Features/, Shell/   Mirrors src/FireStudio.App
     └── *DatabaseTests.cs           Go through the real bridge + embedded engine
 ```
