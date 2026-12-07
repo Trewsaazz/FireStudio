@@ -264,8 +264,8 @@ public:
     // default) and attaches to it.
     static DatabaseConnection^ Create(ConnectionSettings^ settings);
 
-    // As above, with the page size in bytes (4096, 8192, 16384 or 32768) and the database's default
-    // character set (null or empty: the connection's).
+    // As above, with the page size in bytes (4096, 8192, 16384 or 32768; 0: the core's default)
+    // and the database's default character set (null or empty: the connection's).
     static DatabaseConnection^ Create(ConnectionSettings^ settings, int pageSize, System::String^ defaultCharset);
 
     // Disconnects, ignoring errors.

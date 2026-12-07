@@ -606,6 +606,16 @@ public sealed class EmbeddedDatabaseTests : IDisposable
     }
 
     [Fact]
+    public void Create_WithoutOptions_UsesTheCoresDefaults()
+    {
+        using var connection = DatabaseConnection.Create(Local);
+
+        var properties = connection.GetProperties();
+        Assert.Equal(16384, properties.PageSize);
+        Assert.Equal("UTF8", properties.CharacterSet);
+    }
+
+    [Fact]
     public void Create_WithPageSizeAndDefaultCharacterSet()
     {
         using var connection = DatabaseConnection.Create(Local, 8192, "WIN1252");
