@@ -47,8 +47,11 @@ Decided on 2026-12-02. Change it here first, then in code.
 - **Nocturne** (dark): night blue and indigo with a soft violet accent.
 - **Evergreen** (dark): forest green and natural black with an emerald accent.
 - **Champagne** (light): ivory and champagne with a soft gold accent. Premium.
-- Eleven more come in steps (roadmap, "Theme collection"): Graphite, Abyss, Nord, Ember, Amethyst,
-  Sovereign, Sakura, Porcelain, Sandstone, Sage and Rosewater.
+- **Graphite** (dark): industrial grey and charcoal with a muted lime accent. Technical minimalism.
+- **Abyss** (dark): ocean blue and petrol with a cyan accent.
+- **Nord** (dark): blue-grey with an ice-green accent. Nordic.
+- Eight more come in steps (roadmap, "Theme collection"): Ember, Amethyst, Sovereign, Sakura,
+  Porcelain, Sandstone, Sage and Rosewater.
 - Preferences: a picker of swatches, Dark themes above Light ones (each swatch is a miniature window
   drawn from that theme's own palette), and Follow Windows later. Default Merlot, in the app and on
   the website. Burgundy stays the **brand** colour (logo, website, Merlot); every other theme carries
@@ -139,6 +142,9 @@ failed a rule was corrected in `design-tokens.json`, and is listed here.
 | Nocturne | `#111426` | `#1A1E33` | `#242944` | `#353B5A` | `#ECEBFA` | `#A1A1BE` | `#A99BFF` |
 | Evergreen | `#101C19` | `#182820` | `#20352A` | `#30493A` | `#E5EEE7` | `#9DAFA2` | `#91C99B` |
 | Champagne | `#EEE9DC` | `#F7F4EC` | `#E5DECE` | `#D7CCB7` | `#352F24` | `#6A604F` (draft `#827866`) | `#B39454` |
+| Graphite | `#191B20` | `#202329` | `#292D34` | `#3A3F48` | `#ECEEF0` | `#A0A5AD` | `#C3D477` |
+| Abyss | `#101C29` | `#172636` | `#1E3144` | `#30475C` | `#E4EEF5` | `#9BAFBE` | `#62C6E8` |
+| Nord | `#202A2C` | `#293638` | `#334346` | `#43575A` | `#E6EFEC` | `#A3B5B1` | `#8DC9BB` |
 
 Corrections, each because of the rule that failed:
 
@@ -151,6 +157,12 @@ Corrections, each because of the rule that failed:
   hue and chroma, darker, and reaches 4.6:1 on every surface. The gold accent takes dark text
   (`OnAccent`), and `Accent.Text` and `Accent.Indicator` are a deeper gold where the accent itself is too
   pale on ivory.
+
+- **Graphite and Abyss:** no corrections. Their closest pairs pass (Graphite's lime accent is 0.10 from
+  Warning; Abyss's cyan accent is 0.09 from Info and 0.05 from `Keyword` against `Function`).
+- **Nord:** `Status.Error` and `Syntax.Error` `#FF8E78` (the standard coral was 3.7:1 on the elevated surface),
+  `Status.Info` `#81AEFD` (4.3:1 there), and `Syntax.Parameter` `#D9D88C` (the standard teal was 0.03 from
+  `Keyword`, the accent's ice green).
 
 ### Merlot and Linen
 

@@ -188,6 +188,25 @@
       "kind": "light",
       "tagline": "Ivory, champagne and a soft gold accent: premium and timeless.",
       "seeds": { "canvas": "#EEE9DC", "panel": "#F7F4EC", "elevated": "#E5DECE", "border": "#D7CCB7", "text": "#352F24", "muted": "#6A604F", "accent": "#B39454" }
+    },
+    {
+      "name": "Graphite",
+      "kind": "dark",
+      "tagline": "Industrial grey, charcoal and a muted lime accent: technical minimalism.",
+      "seeds": { "canvas": "#191B20", "panel": "#202329", "elevated": "#292D34", "border": "#3A3F48", "text": "#ECEEF0", "muted": "#A0A5AD", "accent": "#C3D477" }
+    },
+    {
+      "name": "Abyss",
+      "kind": "dark",
+      "tagline": "Ocean blue, petrol and a cyan accent: technical and clean.",
+      "seeds": { "canvas": "#101C29", "panel": "#172636", "elevated": "#1E3144", "border": "#30475C", "text": "#E4EEF5", "muted": "#9BAFBE", "accent": "#62C6E8" }
+    },
+    {
+      "name": "Nord",
+      "kind": "dark",
+      "tagline": "Blue-grey, ice green and arctic tones: Nordic.",
+      "seeds": { "canvas": "#202A2C", "panel": "#293638", "elevated": "#334346", "border": "#43575A", "text": "#E6EFEC", "muted": "#A3B5B1", "accent": "#8DC9BB" },
+      "overrides": { "Brush.Status.Error": "#FF8E78", "Brush.Syntax.Error": "#FF8E78", "Brush.Status.Info": "#81AEFD", "Brush.Syntax.Parameter": "#D9D88C" }
     }
   ]
 }

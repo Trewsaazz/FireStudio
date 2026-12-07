@@ -111,7 +111,7 @@ Fifteen proposed themes (Obsidian, Nocturne, Nord, Evergreen, Ember, Amethyst, A
 
 - [x] 1. Prerequisites *[Done: `feature/design-tokens`]*: `design-tokens.json` as the single source (the item below), so a theme is one set of values rather than a hand-written palette file; a test that checks text/background contrast (WCAG AA) for every palette, including selection, disabled and syntax colours; the Preferences theme picker as a list with a swatch per theme (the chosen theme is already saved in `settings.json`). Merlot and Linen come out of the tokens with every colour they had (only the comment colour moved a shade, to reach AA)
 - [x] 2. The four themes the collection highlights, one dark and one light first so the picker shows the range: Obsidian (everyday dark), Champagne (premium light), then Evergreen and Nocturne *[Done: `feature/themes-highlighted`]*
-- [ ] 3. Darks closest to the existing keys: Graphite, Abyss, Nord
+- [x] 3. Darks closest to the existing keys: Graphite, Abyss, Nord *[Done: `feature/themes-cool-darks`]*
 - [ ] 4. The other darks: Ember, Amethyst, Sovereign, Sakura
 - [ ] 5. The other lights: Porcelain, Sandstone, Sage, Rosewater
 

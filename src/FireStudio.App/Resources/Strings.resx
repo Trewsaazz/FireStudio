@@ -1530,6 +1530,15 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Preferences_ThemeChampagne" xml:space="preserve">
     <value>Champagne</value>
   </data>
+  <data name="Preferences_ThemeGraphite" xml:space="preserve">
+    <value>Graphite</value>
+  </data>
+  <data name="Preferences_ThemeAbyss" xml:space="preserve">
+    <value>Abyss</value>
+  </data>
+  <data name="Preferences_ThemeNord" xml:space="preserve">
+    <value>Nord</value>
+  </data>
   <data name="Preferences_FontSize" xml:space="preserve">
     <value>_Font size</value>
   </data>
