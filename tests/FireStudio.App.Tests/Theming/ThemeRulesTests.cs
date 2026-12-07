@@ -171,7 +171,7 @@ public partial class ThemeRulesTests
         Assert.True(list.Count == 0, "Use the theme's resources instead:" + Environment.NewLine + string.Join(Environment.NewLine, list));
     }
 
-    private static string FindRepositoryRoot()
+    internal static string FindRepositoryRoot()
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
         {
