@@ -343,3 +343,106 @@ TEST_CASE("closing the connection rolls back its open transactions")
     auto again = another(db);
     CHECK(row_count(*again, "t") == 0);
 }
+
+namespace {
+
+QueryOptions autoddl()
+{
+    QueryOptions options;
+    options.ddl_in_own_transaction = true;
+    return options;
+}
+
+bool table_exists(Connection& connection, const char* name)
+{
+    const auto result = connection.execute(
+        "select count(*) from rdb$relations where rdb$relation_name = ?", {std::string(name)});
+    return std::get<std::int64_t>(result.rows[0][0]) == 1;
+}
+
+} // namespace
+
+TEST_CASE("with ddl_in_own_transaction, DDL commits at once and the transaction is left as it was")
+{
+    TestDatabase db;
+    auto& c = *db.connection;
+    c.execute("create table people (id integer not null primary key)");
+
+    auto tx = c.begin_transaction();
+    tx->execute("insert into people values (1)", {}, autoddl());
+    const auto ddl = tx->execute("create table pets (id integer)", {}, autoddl());
+    CHECK(ddl.statement_type == StatementType::Ddl);
+
+    auto other = another(db);
+    CHECK(table_exists(*other, "PETS"));     // Committed already.
+    CHECK(row_count(*other, "people") == 0); // The insert is not.
+
+    tx->rollback();
+    CHECK(table_exists(c, "PETS"));
+    CHECK(row_count(c, "people") == 0);
+}
+
+TEST_CASE("without ddl_in_own_transaction, DDL belongs to the transaction")
+{
+    TestDatabase db;
+    auto& c = *db.connection;
+
+    auto tx = c.begin_transaction();
+    tx->execute("create table pets (id integer)");
+    tx->rollback();
+
+    CHECK_FALSE(table_exists(c, "PETS"));
+}
+
+TEST_CASE("with ddl_in_own_transaction, statements that are not DDL stay in the transaction")
+{
+    TestDatabase db;
+    auto& c = *db.connection;
+    c.execute("create table people (id integer not null primary key)");
+    c.execute("create sequence seq_people");
+
+    auto tx = c.begin_transaction();
+    tx->execute("insert into people values (1)", {}, autoddl());
+    tx->execute("update people set id = 2", {}, autoddl());
+    CHECK(count_in(*tx, "people") == 1);
+    tx->rollback();
+
+    CHECK(row_count(c, "people") == 0);
+}
+
+TEST_CASE("a DDL statement that fails in its own transaction leaves the explicit transaction usable")
+{
+    TestDatabase db;
+    auto& c = *db.connection;
+    c.execute("create table people (id integer not null primary key)");
+
+    auto tx = c.begin_transaction();
+    tx->execute("insert into people values (1)", {}, autoddl());
+    CHECK_THROWS_AS(tx->execute("create table people (id integer)", {}, autoddl()), Error);
+
+    CHECK(count_in(*tx, "people") == 1);
+    tx->commit();
+    CHECK(row_count(c, "people") == 1);
+}
+
+TEST_CASE("a DDL statement stopped before it starts commits nothing")
+{
+    TestDatabase db;
+    auto& c = *db.connection;
+
+    auto tx = c.begin_transaction();
+    std::atomic<bool> stop{true};
+    try
+    {
+        tx->execute("create table pets (id integer)", {}, autoddl(), &stop);
+        FAIL("the statement ran");
+    }
+    catch (const Error& error)
+    {
+        CHECK(error.kind() == ErrorKind::Cancelled);
+    }
+
+    CHECK(tx->execute("select 1 from rdb$database").rows.size() == 1);
+    tx->rollback();
+    CHECK_FALSE(table_exists(c, "PETS"));
+}

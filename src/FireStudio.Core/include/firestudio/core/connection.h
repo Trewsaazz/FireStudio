@@ -103,6 +103,8 @@ public:
     // statement, Error(InvalidArgument) if the parameter count does not match or the transaction
     // has ended or its connection closed. `stop` works as for Connection::execute: set it, then call
     // the connection's cancel(); the statement throws Error(Cancelled) and the transaction stays.
+    // With options.ddl_in_own_transaction, a DDL statement commits on its own (see QueryOptions);
+    // if it fails or is stopped, its own transaction is rolled back and this one stays as it was.
     QueryResult execute(std::string_view sql, const Parameters& parameters = {}, const QueryOptions& options = {},
         const std::atomic<bool>* stop = nullptr);
 

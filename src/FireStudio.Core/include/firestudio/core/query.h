@@ -79,6 +79,25 @@ struct Column
     bool nullable = true;
 };
 
+// What kind of statement ran, as Firebird reports it when preparing it. The bridge mirrors these
+// values in ResultStatementType.
+enum class StatementType
+{
+    Other,            // Anything Firebird reports otherwise.
+    Select,           // SELECT, a selectable procedure, EXECUTE BLOCK that returns rows.
+    SelectForUpdate,  // SELECT ... FOR UPDATE or WITH LOCK.
+    Insert,           // INSERT; MERGE and UPDATE OR INSERT come as one of these three as well.
+    Update,
+    Delete,
+    Ddl,              // CREATE, ALTER, RECREATE, DROP, COMMENT, GRANT, REVOKE, ...
+    ExecuteProcedure, // EXECUTE PROCEDURE, and EXECUTE BLOCK that returns no rows.
+    SetGenerator,     // SET GENERATOR.
+    Savepoint,        // SAVEPOINT, RELEASE SAVEPOINT, ROLLBACK TO SAVEPOINT.
+    StartTransaction,
+    Commit,
+    Rollback,
+};
+
 struct QueryResult
 {
     std::vector<Column> columns;
@@ -90,6 +109,8 @@ struct QueryResult
     // How many rows an INSERT, UPDATE, DELETE, MERGE or UPDATE OR INSERT changed; empty for
     // every other kind of statement (SELECT, DDL, EXECUTE PROCEDURE, ...).
     std::optional<std::int64_t> rows_affected;
+
+    StatementType statement_type = StatementType::Other;
 };
 
 struct QueryOptions
@@ -99,6 +120,12 @@ struct QueryOptions
 
     // BLOBs longer than this are cut off. Protects against loading huge BLOBs by accident.
     std::size_t max_blob_bytes = 16 * 1024 * 1024;
+
+    // For statements run through a Transaction: one that Firebird prepares as DDL (or SET
+    // GENERATOR) runs in a transaction of its own that commits at once, as isql does with AUTODDL
+    // ON, and the explicit transaction is left as it was. Connection's own calls ignore it: every
+    // statement there has its own transaction anyway.
+    bool ddl_in_own_transaction = false;
 };
 
 // Parameters for "?" placeholders, as text; Firebird converts each to its parameter's real type.

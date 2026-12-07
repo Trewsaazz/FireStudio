@@ -333,3 +333,41 @@ TEST_CASE("data changes report how many rows they affected; other statements do 
     CHECK(select.rows.size() == 1);
     CHECK_FALSE(select.rows_affected.has_value());
 }
+
+TEST_CASE("results say what kind of statement ran, as Firebird reports it")
+{
+    TestDatabase db;
+    auto& c = *db.connection;
+
+    const auto type = [&](const char* sql) { return c.execute(sql).statement_type; };
+
+    CHECK(type("create table items (id integer not null primary key, qty integer)") == StatementType::Ddl);
+    CHECK(type("create sequence seq_items") == StatementType::Ddl);
+    CHECK(type("comment on table items is 'Things'") == StatementType::Ddl);
+    CHECK(type("grant select on items to public") == StatementType::Ddl);
+
+    CHECK(type("insert into items values (1, 5)") == StatementType::Insert);
+    CHECK(type("update items set qty = 6") == StatementType::Update);
+    CHECK(type("select * from items") == StatementType::Select);
+    CHECK(type("select * from items for update") == StatementType::SelectForUpdate);
+    // Measured: Firebird reports WITH LOCK as a plain SELECT.
+    CHECK(type("select * from items with lock") == StatementType::Select);
+    CHECK(type("delete from items where id = 99") == StatementType::Delete);
+
+    const auto merge = type("merge into items i using (select 1 id from rdb$database) s on i.id = s.id "
+                            "when matched then update set qty = 50");
+    CHECK((merge == StatementType::Insert || merge == StatementType::Update || merge == StatementType::Delete));
+
+    CHECK(type("set generator seq_items to 5") == StatementType::SetGenerator);
+    CHECK(type("execute block as begin end") == StatementType::ExecuteProcedure);
+    CHECK(type("execute block returns (n integer) as begin n = 1; suspend; end") == StatementType::Select);
+
+    c.execute("create procedure touch as begin end");
+    CHECK(type("execute procedure touch") == StatementType::ExecuteProcedure);
+
+    // Run through a transaction too.
+    auto tx = c.begin_transaction();
+    CHECK(tx->execute("savepoint s1").statement_type == StatementType::Savepoint);
+    CHECK(tx->execute("select 1 from rdb$database").statement_type == StatementType::Select);
+    tx->rollback();
+}

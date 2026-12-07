@@ -199,12 +199,24 @@ struct QueryCursor::Impl
 
     bool open() const noexcept { return statement != nullptr; }
 
-    // Prepares and starts the statement in `in` and reads the first batch. Call inside the
-    // connection's cancellable window, with its mutex held.
+    // Prepares and starts the statement in `in` and reads the first batch. In an owner's
+    // transaction with options.ddl_in_own_transaction, a statement that prepares as DDL runs in a
+    // transaction of the query's own instead, which finish() commits. Call inside the connection's
+    // cancellable window, with its mutex held.
     void start(Firebird::ThrowStatusWrapper* status, Firebird::IAttachment* attachment, Firebird::ITransaction* in,
         std::string_view sql, const Parameters& parameters, const QueryOptions& options, const std::atomic<bool>* stop)
     {
-        statement = std::make_unique<firebird::OpenStatement>(status, attachment, in, sql, parameters, options);
+        statement = std::make_unique<firebird::OpenStatement>(status, attachment, in, sql, options);
+
+        auto* run_in = in;
+        const auto type = statement->type();
+        if (owner && options.ddl_in_own_transaction && (type == StatementType::Ddl || type == StatementType::SetGenerator))
+        {
+            transaction = std::make_unique<firebird::Transaction>(status, attachment);
+            owner = nullptr;
+            run_in = transaction->get();
+        }
+        statement->start(status, run_in, parameters);
 
         auto rows = statement->read(status, options.max_rows, stop);
         first = std::move(statement->result());
