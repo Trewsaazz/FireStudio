@@ -68,16 +68,37 @@ public static class PaletteDeriver
 
         // The accent moved in lightness by `delta` (hover lighter, pressed darker), as far as its foreground
         // stays readable on it: the step shrinks until it does.
+        // The accent shifted in lightness by delta, or by as much of it as keeps the foreground at the text
+        // target (a pastel accent with dark text has little room to get darker). Found by bisection, so the
+        // state is as visible as the rule allows.
         private static Rgba State(Rgba accent, double delta, Rgba foreground)
         {
-            for (var scale = 1.0; scale > 0.05; scale *= 0.7)
+            var full = ColorMath.ShiftLightness(accent, delta);
+            if (ColorMath.Contrast(foreground, full) >= TextTarget)
+                return full;
+
+            double low = 0, high = 1;
+            for (var i = 0; i < 12; i++)
             {
-                var candidate = ColorMath.ShiftLightness(accent, delta * scale);
-                if (ColorMath.Contrast(foreground, candidate) >= TextTarget)
-                    return candidate;
+                var middle = (low + high) / 2;
+                if (ColorMath.Contrast(foreground, ColorMath.ShiftLightness(accent, delta * middle)) >= TextTarget)
+                    low = middle;
+                else
+                    high = middle;
             }
 
-            return accent;
+            return ColorMath.ShiftLightness(accent, delta * low);
+        }
+
+        // Pressed is darker than the accent. When the foreground leaves too little room for that to show (a gold
+        // with dark text is already near 4.5:1), it is lit instead, twice as far as hover goes, so pressing
+        // still changes the button.
+        private static Rgba Pressed(Rgba accent, Rgba foreground)
+        {
+            var darker = State(accent, -0.04, foreground);
+            return ColorMath.Distance(accent, darker) >= 0.012
+                ? darker
+                : ColorMath.ShiftLightness(accent, 0.07);
         }
 
         private TokenValue Rule(string key)
@@ -116,7 +137,7 @@ public static class PaletteDeriver
                 // Accent
                 case "Brush.Accent": return B(Seeds.Accent);
                 case "Brush.Accent.Hover": return B(State(C("Brush.Accent"), 0.035, C("Brush.Text.OnAccent")));
-                case "Brush.Accent.Pressed": return B(State(C("Brush.Accent"), -0.04, C("Brush.Text.OnAccent")));
+                case "Brush.Accent.Pressed": return B(Pressed(C("Brush.Accent"), C("Brush.Text.OnAccent")));
                 case "Brush.Accent.Text": return B(ColorMath.Reach(C("Brush.Accent"), TextSurfaces, TextTarget, lighter: Dark));
                 case "Brush.Accent.Indicator": return B(ColorMath.Reach(C("Brush.Accent"), MarkSurfaces, MarkTarget, lighter: Dark));
 

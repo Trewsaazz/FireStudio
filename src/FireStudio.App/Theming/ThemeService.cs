@@ -12,6 +12,18 @@ public enum AppTheme
 
     // Dark theme, wine-tinted.
     Merlot,
+
+    // Dark theme: charcoal and steel with an electric blue accent.
+    Obsidian,
+
+    // Dark theme: night blue and indigo with a soft violet accent.
+    Nocturne,
+
+    // Dark theme: forest green with an emerald accent.
+    Evergreen,
+
+    // Light theme: ivory with a soft gold accent.
+    Champagne,
 }
 
 public interface IThemeService

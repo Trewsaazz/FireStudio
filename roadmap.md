@@ -107,10 +107,10 @@ Audited `src/FireStudio.App/` (shell, `Theming/`, `Features/`, `Connections/`, `
 
 ### Theme collection
 
-Fifteen proposed themes (Obsidian, Nocturne, Nord, Evergreen, Ember, Amethyst, Abyss, Graphite, Sakura, Sovereign; light: Sandstone, Porcelain, Rosewater, Sage, Champagne) are described in `FireStudio_Theme_Collection.md` at the repository root (a local draft, not committed yet), with the token structure they share. **None of them is in the app yet:** Preferences > Appearance offers only Merlot and Linen until step 2 lands (the picker and the token pipeline are in; a theme is now a JSON entry, see docs/theme.md section 4). Implement them as soon as the steps they depend on are in, in this order:
+Fifteen proposed themes (Obsidian, Nocturne, Nord, Evergreen, Ember, Amethyst, Abyss, Graphite, Sakura, Sovereign; light: Sandstone, Porcelain, Rosewater, Sage, Champagne) are described in `FireStudio_Theme_Collection.md` at the repository root (a local draft, not committed yet), with the token structure they share. **Steps done so far are in the app:** Preferences > Appearance offers Merlot, Linen and the four of step 2; the rest follow (the picker and the token pipeline are in; a theme is now a JSON entry, see docs/theme.md section 4). Implement them as soon as the steps they depend on are in, in this order:
 
 - [x] 1. Prerequisites *[Done: `feature/design-tokens`]*: `design-tokens.json` as the single source (the item below), so a theme is one set of values rather than a hand-written palette file; a test that checks text/background contrast (WCAG AA) for every palette, including selection, disabled and syntax colours; the Preferences theme picker as a list with a swatch per theme (the chosen theme is already saved in `settings.json`). Merlot and Linen come out of the tokens with every colour they had (only the comment colour moved a shade, to reach AA)
-- [ ] 2. The four themes the collection highlights, one dark and one light first so the picker shows the range: Obsidian (everyday dark), Champagne (premium light), then Evergreen and Nocturne
+- [x] 2. The four themes the collection highlights, one dark and one light first so the picker shows the range: Obsidian (everyday dark), Champagne (premium light), then Evergreen and Nocturne *[Done: `feature/themes-highlighted`]*
 - [ ] 3. Darks closest to the existing keys: Graphite, Abyss, Nord
 - [ ] 4. The other darks: Ember, Amethyst, Sovereign, Sakura
 - [ ] 5. The other lights: Porcelain, Sandstone, Sage, Rosewater

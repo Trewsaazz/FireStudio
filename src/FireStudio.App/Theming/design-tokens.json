@@ -161,6 +161,33 @@
         "Brush.Dock.DropZone": "#298A1D48",
         "Brush.Welcome.Glow": ["#1C8A1D48", "#088A1D48", "#00ECE8E5"]
       }
+    },
+    {
+      "name": "Obsidian",
+      "kind": "dark",
+      "tagline": "Charcoal black, steel grey and an electric blue accent: professional and sober.",
+      "seeds": { "canvas": "#111318", "panel": "#191C23", "elevated": "#222630", "border": "#303642", "text": "#E8EAF0", "muted": "#929BAA", "accent": "#78A9FF" },
+      "overrides": { "Brush.Status.Info": "#58D1E5" }
+    },
+    {
+      "name": "Nocturne",
+      "kind": "dark",
+      "tagline": "Night blue, indigo and a soft violet accent: elegant and deep.",
+      "seeds": { "canvas": "#111426", "panel": "#1A1E33", "elevated": "#242944", "border": "#353B5A", "text": "#ECEBFA", "muted": "#A1A1BE", "accent": "#A99BFF" },
+      "overrides": { "Brush.Status.Info": "#5CD0EA", "Brush.Syntax.Type": "#EAA4D2" }
+    },
+    {
+      "name": "Evergreen",
+      "kind": "dark",
+      "tagline": "Forest green, natural black and an emerald accent: distinguished and calm.",
+      "seeds": { "canvas": "#101C19", "panel": "#182820", "elevated": "#20352A", "border": "#30493A", "text": "#E5EEE7", "muted": "#9DAFA2", "accent": "#91C99B" },
+      "overrides": { "Brush.Status.Success": "#2FBF71", "Brush.Syntax.String": "#E1CA74" }
+    },
+    {
+      "name": "Champagne",
+      "kind": "light",
+      "tagline": "Ivory, champagne and a soft gold accent: premium and timeless.",
+      "seeds": { "canvas": "#EEE9DC", "panel": "#F7F4EC", "elevated": "#E5DECE", "border": "#D7CCB7", "text": "#352F24", "muted": "#6A604F", "accent": "#B39454" }
     }
   ]
 }
