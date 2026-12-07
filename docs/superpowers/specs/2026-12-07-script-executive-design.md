@@ -38,24 +38,35 @@ of sent to Firebird.
 - Structured errors: `Error` carries the status vector's GDS codes (in order), SQLCODE
   (`isc_sqlcode`) and SQLSTATE (`fb_sqlstate`), read in `throw_error` before the status is
   dropped. Mirrored in the bridge's `CoreException` (`GdsCodes`, `SqlCode`, `SqlState`).
-- Prepared statements: `Connection::prepare(sql)` returns a `PreparedStatement` with its
-  `StatementType` (select, insert, update, delete, DDL, execute procedure, savepoint, set
-  generator, commit/rollback, start transaction, other). It runs on a given `Transaction`, or in
-  its own transaction that is committed, through the same cursor code as `open_query`. Shaped so
-  the plan viewer can add `plan()` later.
-- A lean option for statements without result columns: skip `refine_declared_types`.
-- Engine behaviour, measured with tests on the bundled engines and the FB3/FB4 fixtures, not
-  assumed: (a) create a table then insert into it in one transaction; (b) create a table then
+- Statement type: `QueryResult::statement_type`, Firebird's own type for the statement that ran
+  (select, select for update, insert, update, delete, DDL, execute procedure, set generator,
+  savepoint, start transaction, commit, rollback, other).
+- isql's AUTODDL in the core: `QueryOptions::ddl_in_own_transaction`. A statement run through a
+  `Transaction` is prepared there; when Firebird says it is DDL (or SET GENERATOR), it runs in a
+  transaction of its own that commits at once, and the explicit transaction is left as it was.
+  One call, so nothing can run between the prepare and the execute. (Changed while planning the
+  core: a separate `prepare()` returning a statement handle was the first idea; it needed handle
+  lifetimes across connection close for no gain, since a script runs each statement once.)
+- No lean execute path: `refine_declared_types` only does work for NUMERIC/DECIMAL columns, so a
+  statement without result columns already costs nothing there.
+- `Connection::create` takes the database's default character set apart from the connection's
+  (today both come from `ConnectionParameters::charset`), for CREATE DATABASE … DEFAULT
+  CHARACTER SET.
+- Engine behaviour, measured with tests on both bundled engines — Engine13 (Firebird 5, a new
+  database) and Engine12 (Firebird 3.0, a copy of the ODS 12 fixture) — not assumed (Firebird 4
+  databases open in Engine13, so there is no separate Firebird 4 engine to measure):
+  (a) create a table then insert into it in one transaction; (b) create a table then
   add an index / foreign key to it in one transaction; (c) the GDS codes of DROP on a missing
   table, view, procedure, function, trigger, index, generator, exception, domain, package and
   role. (a) and (b) decide the one-transaction warning; (c) the harmless-error list.
 
-**Bridge**: `DatabaseConnection.Prepare` → `PreparedStatement` (`Type`, `OpenQuery` on a
-connection or a `DatabaseTransaction`); the new `CoreException` properties.
+**Bridge**: `QueryResultData.StatementType`; `DatabaseTransaction.OpenQuery` / `Execute` take
+`ddlInOwnTransaction`; `DatabaseConnection.Create(settings, pageSize, defaultCharset)`; the new
+`CoreException` properties.
 
-**App — session**: `IDatabaseSession.PrepareAsync`; `IDatabaseTransaction` and the editor
-connection run a prepared statement; `IDatabaseConnector.CreateDatabaseAsync` (settings, page
-size, charset). Fakes follow.
+**App — session**: `IDatabaseTransaction.OpenQueryAsync(sql, maxRows, ddlInOwnTransaction, …)`
+and the same on `EditorTransaction`; `IDatabaseConnector.CreateDatabaseAsync` (settings, page
+size, default charset). Fakes follow.
 
 **App — engine** (`Features/Scripts/`, no WPF)
 - `ScriptCommands.Classify(statement)` → a parsed `ScriptCommand`: SET TERM, COMMIT/ROLLBACK
@@ -68,9 +79,9 @@ size, charset). Fakes follow.
   (split the buffer, keep all but the last statement, carry the rest), with file offsets and
   line numbers; memory flat in the file size.
 - `ScriptOptions` (per tab, defaults in Preferences):
-  - Mode: **isql-compatible** (default: DDL, by Firebird's statement type, runs in its own
-    transaction and commits; the rest collects in the script transaction; AUTODDL OFF puts DDL
-    there too), **one transaction**, **each statement**.
+  - Mode: **isql-compatible** (default: statements run in the script transaction with
+    `ddl_in_own_transaction`, so DDL commits at once and the rest collects; AUTODDL OFF turns
+    the option off), **one transaction**, **each statement**.
   - On error: **pause and ask** (editor default), **stop** (file default), **continue**; plus
     **ignore harmless errors** (DROP of a missing object). SET BAIL ON/OFF switches stop/continue.
   - At the end (isql and one-transaction modes): **commit if no errors, else ask** (default),
