@@ -17,6 +17,24 @@ public enum class ResultColumnKind
     Unknown,   // always null
 };
 
+// Mirrors firestudio::core::StatementType: what kind of statement ran, as Firebird reports it.
+public enum class ResultStatementType
+{
+    Other,
+    Select,           // SELECT, a selectable procedure, EXECUTE BLOCK that returns rows.
+    SelectForUpdate,  // SELECT ... FOR UPDATE (WITH LOCK comes as Select).
+    Insert,           // INSERT; MERGE and UPDATE OR INSERT come as one of these three as well.
+    Update,
+    Delete,
+    Ddl,              // CREATE, ALTER, RECREATE, DROP, COMMENT, GRANT, REVOKE, ...
+    ExecuteProcedure, // EXECUTE PROCEDURE, and EXECUTE BLOCK that returns no rows.
+    SetGenerator,
+    Savepoint,
+    StartTransaction,
+    Commit,
+    Rollback,
+};
+
 // One column of a query result. Mirrors firestudio::core::Column.
 public ref class ResultColumn sealed
 {
@@ -42,6 +60,8 @@ public:
     // How many rows an INSERT, UPDATE, DELETE, MERGE or UPDATE OR INSERT changed; null for every
     // other kind of statement.
     property System::Nullable<long long> RowsAffected;
+
+    property ResultStatementType StatementType;
 };
 
 } // namespace FireStudio::Bridge
