@@ -35,6 +35,24 @@ public sealed class WelcomeViewTests : IDisposable
         Assert.Empty(errors.Messages);
     });
 
+    // The main actions are rounded rectangles with the app's button corners, not pills.
+    [Theory]
+    [InlineData("ConnectButton")]
+    [InlineData("OpenFileButton")]
+    public void MainActions_HaveTheAppsButtonCorners(string name) => Sta.Run(() =>
+    {
+        var view = new WelcomeView { DataContext = WelcomeFixtures.Create(_temp), Width = 800, Height = 600 };
+        ControlGalleryTests.ApplyTheme(view.Resources, AppTheme.Merlot);
+        view.Measure(new Size(800, 600));
+        view.Arrange(new Rect(0, 0, 800, 600));
+        view.UpdateLayout();
+
+        var button = Assert.IsAssignableFrom<System.Windows.Controls.Button>(view.FindName(name));
+        var surface = Assert.IsAssignableFrom<System.Windows.Controls.Border>(button.Template.FindName("Surface", button));
+        Assert.Equal((CornerRadius)view.FindResource("Radius.Control"), surface.CornerRadius);
+        Assert.True(surface.CornerRadius.TopLeft < button.ActualHeight / 2, "The button is drawn as a pill.");
+    });
+
     [Fact]
     public void HeroGlow_HidesWhenReducedMotionIsActive() => Sta.Run(() =>
     {

@@ -101,7 +101,7 @@ Audited `src/FireStudio.App/` (shell, `Theming/`, `Features/`, `Connections/`, `
   4. *[Done; trial reminder still to come, known-bugs #7]* *Needed:* `WelcomeView` is still a minimal placeholder without saved connection cards, primary/secondary pill actions, keyboard shortcuts, hero glow, or commercial/non-commercial licensing path.
   5. *[Partly done: placeholders, micro-interactions, dialog entrance, status bar connection/transaction; tab icons, dirty dot and drop indicator shapes remain]* *Polish:* Input placeholder attached property (`Placeholder.Text`), subtle micro-interactions on toggle/expander/focus/tab indicators and dialog entrance, richer status bar (active connection / transaction state), document tab icons + dirty dot, and AvalonDock drop indicator shapes.
   6. *[Deferred]* *Deferred / Separate milestones:* Command palette (`Ctrl+K`), toast notifications, overlay dialog host (scrim over main window), connection colours, folded menu, Follow Windows / ligatures / zebra rows / compact density preferences, `design-tokens.json` generator.
-  7. *[Open]* *Polish:* Buttons around Connect to a database in welcome page are malformed and should be square with rounded edges
+  7. *[Done: large buttons with the app's 6 px corners, `fix/welcome-buttons`]* *Polish:* Buttons around Connect to a database in welcome page are malformed and should be square with rounded edges
 
 ### Theme collection
 
@@ -174,7 +174,7 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 
 ### Screens, welcome flow & licensing
 
-- [x] Welcome page redesign — hero greeting, slow drifting burgundy glow (off with reduced motion), primary/secondary pill buttons (Connect, Open .fdb), saved connections as cards, recent databases, keyboard shortcuts
+- [x] Welcome page redesign — hero greeting, slow drifting burgundy glow (off with reduced motion), primary/secondary large buttons (Connect, Open .fdb), saved connections as cards, recent databases, keyboard shortcuts
 - [ ] Licensing integration (Welcome page + decoupled `ILicenseService`):
   - [x] UI & `ILicenseService` contract (`LocalLicenseService` defaults to non-commercial without blocking, reports backend unavailability on commercial activation)
   - **Model preserved:** FireStudio remains free for non-commercial use under PolyForm Noncommercial 1.0.0; commercial use requires a commercial license. Non-commercial users are never blocked or forced to activate a key.

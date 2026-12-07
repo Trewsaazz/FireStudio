@@ -3,8 +3,8 @@
       - Button (implicit): secondary, tonal, no border. A default button (IsDefault, Enter) looks
         primary, so dialogs get their primary action without extra markup.
       - Button.Primary: filled with the accent. One per view.
-      - Button.PrimaryPill, Button.SecondaryPill: large, fully rounded, with an optional icon, for a
-        page's main actions (the welcome page).
+      - Button.PrimaryLarge, Button.SecondaryLarge: taller, with an optional icon, for a page's main
+        actions (the welcome page). Same 6 px corners as every button in the app.
       - Button.Ghost: text only, tonal on hover.
       - Button.Card: a bordered card that is one button.
       - Button.Icon: a ghost button with only an icon (ButtonIcon.Glyph) and a tooltip.
@@ -100,12 +100,12 @@
         </Style.Triggers>
     </Style>
 
-    <ControlTemplate x:Key="ButtonPillTemplate" TargetType="ButtonBase">
+    <ControlTemplate x:Key="ButtonLargeTemplate" TargetType="ButtonBase">
         <Border x:Name="Surface"
                 Background="{TemplateBinding Background}"
                 BorderBrush="{TemplateBinding BorderBrush}"
                 BorderThickness="{TemplateBinding BorderThickness}"
-                CornerRadius="{DynamicResource Radius.Pill}"
+                CornerRadius="{DynamicResource Radius.Control}"
                 SnapsToDevicePixels="True">
             <StackPanel Orientation="Horizontal" Margin="{TemplateBinding Padding}"
                         HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
@@ -129,14 +129,14 @@
         </ControlTemplate.Triggers>
     </ControlTemplate>
 
-    <Style x:Key="Button.PrimaryPill" TargetType="Button" BasedOn="{StaticResource Button.Primary}">
-        <Setter Property="Template" Value="{StaticResource ButtonPillTemplate}" />
+    <Style x:Key="Button.PrimaryLarge" TargetType="Button" BasedOn="{StaticResource Button.Primary}">
+        <Setter Property="Template" Value="{StaticResource ButtonLargeTemplate}" />
         <Setter Property="Padding" Value="18,0" />
         <Setter Property="MinHeight" Value="{DynamicResource Height.ControlLarge}" />
     </Style>
 
-    <Style x:Key="Button.SecondaryPill" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="Template" Value="{StaticResource ButtonPillTemplate}" />
+    <Style x:Key="Button.SecondaryLarge" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Template" Value="{StaticResource ButtonLargeTemplate}" />
         <Setter Property="Padding" Value="18,0" />
         <Setter Property="MinHeight" Value="{DynamicResource Height.ControlLarge}" />
     </Style>

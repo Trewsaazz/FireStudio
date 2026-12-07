@@ -40,11 +40,11 @@
                 <TextBlock Text="{x:Static res:Strings.Welcome_Subtitle}" Margin="0,6,0,0" Style="{DynamicResource Text.Lead}" />
 
                 <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
-                    <Button Style="{DynamicResource Button.PrimaryPill}"
+                    <Button x:Name="ConnectButton" Style="{DynamicResource Button.PrimaryLarge}"
                             theming:ButtonIcon.Glyph="{DynamicResource Icon.Plug}"
                             Content="{x:Static res:Strings.Welcome_Connect}"
                             Command="{Binding ConnectCommand}" />
-                    <Button Style="{DynamicResource Button.SecondaryPill}" Margin="10,0,0,0"
+                    <Button x:Name="OpenFileButton" Style="{DynamicResource Button.SecondaryLarge}" Margin="10,0,0,0"
                             theming:ButtonIcon.Glyph="{DynamicResource Icon.FolderOpen}"
                             Content="{x:Static res:Strings.Welcome_OpenFile}"
                             Command="{Binding OpenLocalFileCommand}" />
