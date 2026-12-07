@@ -51,11 +51,11 @@
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
                 <Setter Property="Background" Value="{DynamicResource Brush.Window.CloseHover}" />
-                <Setter Property="Foreground" Value="{DynamicResource Brush.Text.OnAccent}" />
+                <Setter Property="Foreground" Value="{DynamicResource Brush.Window.CloseText}" />
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
                 <Setter Property="Background" Value="{DynamicResource Brush.Window.ClosePressed}" />
-                <Setter Property="Foreground" Value="{DynamicResource Brush.Text.OnAccent}" />
+                <Setter Property="Foreground" Value="{DynamicResource Brush.Window.CloseText}" />
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -104,7 +104,7 @@
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <Border x:Name="Bar" Width="2" Height="16" Margin="-4,0,0,0" HorizontalAlignment="Left"
-                                CornerRadius="1" Background="{DynamicResource Brush.Accent}" Opacity="0" IsHitTestVisible="False"
+                                CornerRadius="1" Background="{DynamicResource Brush.Accent.Indicator}" Opacity="0" IsHitTestVisible="False"
                                 RenderTransformOrigin="0.5,0.5">
                             <Border.RenderTransform>
                                 <ScaleTransform x:Name="BarScale" ScaleY="0.4" />

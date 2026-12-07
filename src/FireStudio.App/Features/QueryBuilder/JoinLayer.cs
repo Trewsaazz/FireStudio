@@ -28,7 +28,7 @@ public sealed class JoinLayer : FrameworkElement
     public JoinLayer()
     {
         SetResourceReference(LineBrushProperty, "Brush.Text.Muted");
-        SetResourceReference(HighlightBrushProperty, "Brush.Accent");
+        SetResourceReference(HighlightBrushProperty, "Brush.Accent.Indicator");
         SetResourceReference(SurfaceBrushProperty, "Brush.Surface.Panel");
     }
 

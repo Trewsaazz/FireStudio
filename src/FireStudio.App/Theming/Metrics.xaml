@@ -1,5 +1,6 @@
 <!--
     Metrics (docs/theme.md, section 6): sizes and corner radii shared by the control styles.
+    GENERATED from Theming/design-tokens.json by eng/generate-tokens.ps1: edit that file, not this one.
     Layout margins inside a view stay in the view; anything that defines how a kind of control
     looks everywhere belongs here. A window can override a key in its own resources, for example
     a dialog sets Height.Control to 32 so its controls are larger.

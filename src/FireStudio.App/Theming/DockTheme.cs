@@ -45,7 +45,7 @@ public sealed class DockTheme : DictionaryTheme
         (ResourceKeys.AutoHideTabDefaultBorder, "Brush.Dock.Border"),
         (ResourceKeys.AutoHideTabDefaultText, "Brush.Dock.TextSecondary"),
         (ResourceKeys.AutoHideTabHoveredBackground, "Brush.Dock.Background"),
-        (ResourceKeys.AutoHideTabHoveredBorder, "Brush.Accent"),
+        (ResourceKeys.AutoHideTabHoveredBorder, "Brush.Accent.Indicator"),
         (ResourceKeys.AutoHideTabHoveredText, "Brush.Dock.TabSelectedText"),
 
         // Floating windows and the window switcher (Ctrl+Tab)
@@ -59,8 +59,8 @@ public sealed class DockTheme : DictionaryTheme
 
         // Drop targets while dragging a panel: the zone it would land in, and the buttons that pick it
         (ResourceKeys.PreviewBoxBackgroundBrushKey, "Brush.Dock.DropZone"),
-        (ResourceKeys.PreviewBoxBorderBrushKey, "Brush.Accent"),
-        (ResourceKeys.DockingButtonForegroundBrushKey, "Brush.Accent"),
+        (ResourceKeys.PreviewBoxBorderBrushKey, "Brush.Accent.Indicator"),
+        (ResourceKeys.DockingButtonForegroundBrushKey, "Brush.Accent.Indicator"),
         (ResourceKeys.DockingButtonForegroundArrowBrushKey, "Brush.Text.Primary"),
         (ResourceKeys.DockingButtonBackgroundBrushKey, "Brush.Surface.Overlay"),
         (ResourceKeys.DockingButtonStarBackgroundBrushKey, "Brush.Surface.Overlay"),
@@ -74,7 +74,8 @@ public sealed class DockTheme : DictionaryTheme
     public static DockTheme Create(AppTheme theme, ResourceDictionary palette)
     {
         var resources = new ResourceDictionary();
-        resources.MergedDictionaries.Add(theme == AppTheme.Merlot
+        // The base VS2013 theme follows what the palette says about itself, not the theme's name.
+        resources.MergedDictionaries.Add(ThemePalettes.IsDark(palette)
             ? new Vs2013DarkTheme().ThemeResourceDictionary
             : new Vs2013LightTheme().ThemeResourceDictionary);
         resources.MergedDictionaries.Add(new ResourceDictionary
