@@ -80,8 +80,50 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
         if (Pending is { } pending && (PendingSql is null || PendingSql == sql))
             return WaitForPending(pending.Task, cancellationToken);
 
-        return Task.FromResult(Query?.Invoke(sql, maxRows)
-            ?? new QueryResultData { Columns = [], Rows = [], Truncated = false });
+        return Task.FromResult(Query?.Invoke(sql, maxRows) ?? DefaultQueryResult(sql));
+    }
+
+    internal static QueryResultData DefaultQueryResult(string sql) => new()
+    {
+        Columns = [],
+        Rows = [],
+        Truncated = false,
+        StatementType = InferStatementType(sql),
+    };
+
+    private static ResultStatementType InferStatementType(string sql)
+    {
+        string? first = null;
+        string? second = null;
+        foreach (var token in SqlLexer.Tokenize(sql))
+        {
+            if (token.Kind == SqlTokenKind.Comment)
+                continue;
+            var word = SqlLexer.Word(sql, token);
+            if (first is null)
+            {
+                first = word;
+                if (first is not "SET")
+                    break;
+            }
+            else
+            {
+                second = word;
+                break;
+            }
+        }
+
+        return first switch
+        {
+            "SELECT" or "WITH" => ResultStatementType.Select,
+            "INSERT" or "MERGE" => ResultStatementType.Insert,
+            "UPDATE" => ResultStatementType.Update,
+            "DELETE" => ResultStatementType.Delete,
+            "CREATE" or "ALTER" or "RECREATE" or "DROP" or "DECLARE" or "COMMENT" or "GRANT" or "REVOKE" => ResultStatementType.Ddl,
+            "SET" when second == "GENERATOR" => ResultStatementType.SetGenerator,
+            "EXECUTE" => ResultStatementType.ExecuteProcedure,
+            _ => ResultStatementType.Other,
+        };
     }
 
     // The rows that follow the first batch of a query opened with OpenQueryAsync, per SQL; served
@@ -412,7 +454,7 @@ public sealed class FakeTransaction : IDatabaseTransaction
         if (QueryFailure is not null)
             throw QueryFailure;
 
-        return Query?.Invoke(sql, maxRows) ?? new QueryResultData { Columns = [], Rows = [], Truncated = false };
+        return Query?.Invoke(sql, maxRows) ?? FakeSession.DefaultQueryResult(sql);
     }
 
     public Task CommitAsync(CancellationToken cancellationToken = default)
