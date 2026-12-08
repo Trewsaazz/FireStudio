@@ -117,7 +117,9 @@ void drop();
 - [ ] **Step 3: Pin** the measurements as assertions, per engine where they differ. Write them into the repo copy of this plan under "Measured".
 - [ ] **Step 4: Implement** `drop()`.
 - [ ] **Step 5: Build and test.**
-- [ ] **Step 6: Commit** — `Core: drop a database, measured on Engine13 and Engine12`
+- [x] **Step 6: Commit** — `Core: drop a database, measured on Engine13 and Engine12`
+
+**Measured (2026-12-08, Firebird 5.0.4 Engine13 and 3.0.14 Engine12, identical):** (a) `drop()` removes the file and detaches. (b) With another attachment open it throws `Error(Database)` with codes 335544510 then `isc_obj_in_use` (335544453); this connection stays open and usable and the file stays. (c) This connection's own open transaction does not block the drop: `drop()` rolls it back first, then drops. (d) After a drop (or close) `drop()` throws `Error(InvalidArgument)`. `close()`'s cleanup of cursors and transactions is shared as `Connection::Impl::end_open_work`.
 
 ---
 
