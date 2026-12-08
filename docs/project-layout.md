@@ -172,9 +172,10 @@ tests/
     ├── Support/Sta.cs              Runs a test body on an STA thread (views, resource dictionaries)
     ├── Licensing/LocalLicenseServiceTests.cs  The trial starts on first launch, lasts 14 days, is remembered; keys get no fake validation
     ├── Shell/AppIconTests.cs       The exe and every window carry the app icon, in every size Windows asks for
-    ├── Theming/ThemeRulesTests.cs  No colour/font literals, no unknown resource keys, styles BasedOn the theme, palettes generated and alike, accent marks use the indicator
+    ├── Theming/ThemeRulesTests.cs  No colour/font literals, no unknown resource keys, no Radius.Pill, styles BasedOn the theme, palettes generated and alike, accent marks use the indicator
     ├── Theming/DesignTokensTests.cs  The committed XAML is what design-tokens.json generates; Merlot and Linen keep their colours (Fixtures/); enum, JSON, files and names agree
-    ├── Theming/PaletteContrastTests.cs  Every palette meets the WCAG AA text and mark rules and the distinctness rules
+    ├── Theming/PaletteContrastTests.cs  Every palette meets the WCAG AA text and mark rules, the distinctness rules and the tone separation rules (each proven to catch its case)
+    ├── Theming/WheelPassThroughTests.cs  A text box or list with nothing to scroll lets the mouse wheel through to the page around it
     ├── Theming/RoundedClipTests.cs   The clip follows the border's size, its inner radius, and turns off
     ├── Theming/PaneAssert.cs         What a pane and a pane splitter must look like, shared by the view tests
     ├── Theming/DialogChromeTests.cs  Every dialog draws a title bar in the palette, closes from it, follows a theme swap and shows all its content

@@ -474,7 +474,10 @@ where needed to meet `ContrastRules`.
 
 **The picker.** Preferences > Appearance shows `ThemeChoice.All` as a `ListBox` of tiles
 (`ListBox.ThemeTiles`), grouped Dark and Light; each tile is a `ThemeSwatch`. The arrow keys move the
-selection, and a choice is saved and applied at once.
+selection, and a choice is saved and applied at once. The list has no ScrollViewer of its own (its
+template is a border around the items): the page scrolls, and a ScrollViewer inside a scrolling page
+swallows the mouse wheel over it (known-bugs #11). Keep that in mind for any list or editor placed inside
+a page that scrolls.
 
 The theme is chosen in Preferences. To see another one for a single session without saving it, set
 `FIRESTUDIO_THEME=Merlot` (or `Linen`, or any `AppTheme` name) in the environment that starts it.
@@ -488,8 +491,10 @@ every theme; a template that throws or has a broken binding fails the test.
 unknown resource key, a view style without `BasedOn`, a window without `Window.Dialog`, a
 `GridSplitter` without `GridSplitter.Pane`, a palette that is not generated or defines other keys
 than the rest, or a thin mark drawn in `Brush.Accent` instead of `Brush.Accent.Indicator` fails the
-build's tests with its file and line. `PaletteContrastTests` check every palette's contrast and
-distinctness, and `DesignTokensTests` check that the committed XAML is what the JSON generates.
+build's tests with its file and line (so does a `Radius.Pill`, which WPF draws as an ellipse on a wide,
+short element; the app has no pills). `PaletteContrastTests` check every palette's contrast, distinctness and
+tone separation (the islands a step lighter than the canvas; hover, separators, inputs and menus visible), and
+`DesignTokensTests` check that the committed XAML is what the JSON generates.
 
 ### Strings and localization
 
