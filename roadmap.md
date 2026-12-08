@@ -156,6 +156,7 @@ The fifteen collection themes (Obsidian, Nocturne, Nord, Evergreen, Ember, Ameth
 - [x] 3. Darks closest to the existing keys: Graphite, Abyss, Nord *[Done: `feature/themes-cool-darks`]*
 - [x] 4. The other darks: Ember, Amethyst, Sovereign, Sakura *[Done: `feature/themes-warm-darks`]*
 - [x] 5. The other lights: Porcelain, Sandstone, Sage, Rosewater *[Done: `feature/themes-light-rest`]*
+- [ ] 6. The second part of themes outlined in ThemesPart2.md in the root, not done yet should be implemented soon.
 
 Each step maps the collection's values onto the real keys (docs/theme.md section 4; the draft's token names differ), renders the control gallery, SQL editor and data grid in every new theme, and passes the contrast test.
 
