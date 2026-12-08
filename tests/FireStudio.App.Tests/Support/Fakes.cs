@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.BlobEditor;
 using FireStudio.App.Features.History;
@@ -315,6 +315,20 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
         return OpenAnotherFailure is not null
             ? Task.FromException<IDatabaseSession>(OpenAnotherFailure)
             : Task.FromResult<IDatabaseSession>(Another ?? new FakeSession(Settings.Database, Settings.Host));
+    }
+
+    // When set, DropDatabaseAsync fails with this (the session stays open).
+    public Exception? DropFailure { get; set; }
+
+    // Whether DropDatabaseAsync succeeded; the fake session counts as closed after that.
+    public bool Dropped { get; private set; }
+
+    public Task DropDatabaseAsync(CancellationToken cancellationToken = default)
+    {
+        if (DropFailure is not null)
+            return Task.FromException(DropFailure);
+        Dropped = true;
+        return Task.CompletedTask;
     }
 
     public void Dispose()

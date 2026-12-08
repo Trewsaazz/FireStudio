@@ -595,6 +595,30 @@ public sealed class EmbeddedDatabaseTests : IDisposable
     }
 
     [Fact]
+    public async Task Session_DropDatabase_RemovesTheFile()
+    {
+        using var session = await new FirebirdConnector().CreateDatabaseAsync(Local, 16384, null, TestContext.Current.CancellationToken);
+        Assert.True(File.Exists(_path));
+
+        await session.DropDatabaseAsync(TestContext.Current.CancellationToken);
+
+        Assert.False(File.Exists(_path));
+    }
+
+    [Fact]
+    public async Task Session_DropDatabase_WhileAnotherSessionIsOpen_ThrowsAndStaysOpen()
+    {
+        using var session = await new FirebirdConnector().CreateDatabaseAsync(Local, 16384, null, TestContext.Current.CancellationToken);
+        using var other = await session.OpenAnotherAsync(TestContext.Current.CancellationToken);
+
+        await Assert.ThrowsAsync<CoreException>(() => session.DropDatabaseAsync(TestContext.Current.CancellationToken));
+
+        Assert.True(File.Exists(_path));
+        var result = await session.ExecuteAsync("select 1 from rdb$database", cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Single(result.Rows);
+    }
+
+    [Fact]
     public async Task Connector_CreateDatabase_WhereOneExists_Throws()
     {
         DatabaseConnection.Create(Local).Dispose();

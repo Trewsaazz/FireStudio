@@ -1,4 +1,4 @@
-﻿using FireStudio.Bridge;
+using FireStudio.Bridge;
 
 namespace FireStudio.App.Connections;
 
@@ -92,6 +92,9 @@ public sealed class FirebirdConnector : IDatabaseConnector
 
         public Task<IDatabaseTransaction> BeginTransactionAsync(TransactionIsolation isolation, CancellationToken cancellationToken = default) =>
             Task.Run<IDatabaseTransaction>(() => new Transaction(connection.BeginTransaction(isolation, readOnly: false)), cancellationToken);
+
+        public Task DropDatabaseAsync(CancellationToken cancellationToken = default) =>
+            Task.Run(connection.Drop, cancellationToken);
 
         public void Dispose() => connection.Dispose();
     }
