@@ -10,19 +10,19 @@
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
 
     <!-- Surfaces: the canvas is the darker tone, islands lighter; pure white only for inputs and floating surfaces -->
-    <SolidColorBrush x:Key="Brush.Surface.Window" Color="#F3F5F8" />
+    <SolidColorBrush x:Key="Brush.Surface.Window" Color="#E9EDF2" />
     <SolidColorBrush x:Key="Brush.Surface.Sunken" Color="#FFFFFF" />
-    <SolidColorBrush x:Key="Brush.Surface.Panel" Color="#EDF0F4" />
+    <SolidColorBrush x:Key="Brush.Surface.Panel" Color="#F7F9FB" />
     <SolidColorBrush x:Key="Brush.Surface.Overlay" Color="#FFFFFF" />
     <SolidColorBrush x:Key="Brush.Surface.Hover" Color="#DFE5ED" />
     <SolidColorBrush x:Key="Brush.Surface.Pressed" Color="#CED4DD" />
-    <SolidColorBrush x:Key="Brush.Surface.Selection" Color="#D1DAE8" />
+    <SolidColorBrush x:Key="Brush.Surface.Selection" Color="#D8E1ED" />
     <SolidColorBrush x:Key="Brush.Overlay.Scrim" Color="#4D242B36" />
 
     <!-- Borders -->
-    <SolidColorBrush x:Key="Brush.Border.Subtle" Color="#DCE2EA" />
-    <SolidColorBrush x:Key="Brush.Border.Default" Color="#CFD7E1" />
-    <SolidColorBrush x:Key="Brush.Border.Control" Color="#7F8B9B" />
+    <SolidColorBrush x:Key="Brush.Border.Subtle" Color="#DAE1E8" />
+    <SolidColorBrush x:Key="Brush.Border.Default" Color="#C3CDD9" />
+    <SolidColorBrush x:Key="Brush.Border.Control" Color="#8591A1" />
     <SolidColorBrush x:Key="Brush.Border.Focus" Color="#6486B5" />
 
     <!-- The outer ring around a focused input: the accent at 35 %. -->
@@ -55,14 +55,14 @@
     <SolidColorBrush x:Key="Brush.Status.Neutral" Color="#737F8F" />
 
     <!-- Data grid -->
-    <SolidColorBrush x:Key="Brush.Grid.Line" Color="#DCE2EA" />
-    <SolidColorBrush x:Key="Brush.Grid.RowAlternate" Color="#E6E9EE" />
+    <SolidColorBrush x:Key="Brush.Grid.Line" Color="#DAE1E8" />
+    <SolidColorBrush x:Key="Brush.Grid.RowAlternate" Color="#F0F2F4" />
 
     <!-- Staged row edits in the data grid -->
-    <SolidColorBrush x:Key="Brush.Row.Modified" Color="#ECE3D3" />
-    <SolidColorBrush x:Key="Brush.Row.Added" Color="#D1E8DE" />
-    <SolidColorBrush x:Key="Brush.Row.Deleted" Color="#F5D8D5" />
-    <SolidColorBrush x:Key="Brush.Row.DeletedText" Color="#5A606A" />
+    <SolidColorBrush x:Key="Brush.Row.Modified" Color="#F4EBD9" />
+    <SolidColorBrush x:Key="Brush.Row.Added" Color="#D9EFE4" />
+    <SolidColorBrush x:Key="Brush.Row.Deleted" Color="#FDDFDA" />
+    <SolidColorBrush x:Key="Brush.Row.DeletedText" Color="#5C626C" />
 
     <!-- Object types in the explorer: muted tints, never red or burgundy (reserved for errors and
          the brand). Other types use Text.Secondary. -->
@@ -85,14 +85,14 @@
 
     <!-- SQL editor chrome (docs/theme.md, section 11): the caret's line, the bracket pair at the
          caret, indent guides, search matches (amber, apart from the selection). -->
-    <SolidColorBrush x:Key="Brush.Editor.CurrentLine" Color="#E6E9EE" />
+    <SolidColorBrush x:Key="Brush.Editor.CurrentLine" Color="#F0F2F4" />
     <SolidColorBrush x:Key="Brush.Editor.BracketMatch" Color="#4D737F8F" />
-    <SolidColorBrush x:Key="Brush.Editor.IndentGuide" Color="#DCE2EA" />
+    <SolidColorBrush x:Key="Brush.Editor.IndentGuide" Color="#DAE1E8" />
     <SolidColorBrush x:Key="Brush.Editor.SearchMatch" Color="#66E3AE3B" />
 
     <!-- Tooltips are inverted against the theme. -->
-    <SolidColorBrush x:Key="Brush.Tooltip.Background" Color="#2C333E" />
-    <SolidColorBrush x:Key="Brush.Tooltip.Text" Color="#EDF0F4" />
+    <SolidColorBrush x:Key="Brush.Tooltip.Background" Color="#2D343F" />
+    <SolidColorBrush x:Key="Brush.Tooltip.Text" Color="#F7F9FB" />
 
     <!-- Scrollbar thumb: muted text at 40 %, 70 % on hover. -->
     <SolidColorBrush x:Key="Brush.Scrollbar.Thumb" Color="#66737F8F" />
@@ -108,12 +108,12 @@
     <SolidColorBrush x:Key="Brush.Window.CloseText" Color="#FFFFFF" />
 
     <!-- Docking (panels, tabs, captions), applied to AvalonDock by DockTheme -->
-    <SolidColorBrush x:Key="Brush.Dock.Background" Color="#F3F5F8" />
+    <SolidColorBrush x:Key="Brush.Dock.Background" Color="#E9EDF2" />
     <SolidColorBrush x:Key="Brush.Dock.Border" Color="#00000000" />
     <SolidColorBrush x:Key="Brush.Dock.Text" Color="#242B36" />
     <SolidColorBrush x:Key="Brush.Dock.TextSecondary" Color="#3B424E" />
     <SolidColorBrush x:Key="Brush.Dock.TextMuted" Color="#59616E" />
-    <SolidColorBrush x:Key="Brush.Dock.TabSelected" Color="#EDF0F4" />
+    <SolidColorBrush x:Key="Brush.Dock.TabSelected" Color="#F7F9FB" />
     <SolidColorBrush x:Key="Brush.Dock.TabSelectedText" Color="#242B36" />
     <SolidColorBrush x:Key="Brush.Dock.TabInactive" Color="#00000000" />
 
@@ -124,7 +124,7 @@
     <RadialGradientBrush x:Key="Brush.Welcome.Glow" Center="0.5,0.5" GradientOrigin="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
         <GradientStop Color="#1C6486B5" Offset="0" />
         <GradientStop Color="#086486B5" Offset="0.55" />
-        <GradientStop Color="#00F3F5F8" Offset="1" />
+        <GradientStop Color="#00E9EDF2" Offset="1" />
     </RadialGradientBrush>
 
     <!-- Whether the theme is dark: picks the base AvalonDock theme and groups the Preferences picker. -->
