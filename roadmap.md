@@ -1,10 +1,19 @@
 # FireStudio Roadmap
 
-The long-term goal: match and eventually beat  what other clients can do, with a modern UI and none of the 2004-era baggage. This list is essentially what a firebird client should do, broken into phases so the project has a sane build order instead of trying to do everything at once.
+The long-term goal: match and eventually beat what other clients can do, with a modern UI and none of the 2004-era baggage. This list is essentially what a Firebird client should do, broken into phases so the project has a sane build order instead of trying to do everything at once.
 
 Nothing here is set in stone — phases can reorder, and some items may get cut if they turn out to be dead weight nobody actually uses.
 
-**Release 1.0 = every item in this roadmap done**, including the release items at the end. Until then releases are previews (0.x).
+**Release 1.0 = every item above [After 1.0](#after-10) done**, including the [Release](#release) items. Until then releases are previews (0.x).
+
+**Contents:** [Where things stand](#where-things-stand) · [Technical decisions](#technical-decisions) · [Phase 0 — Foundation](#phase-0--foundation) · [Phase 1 — Core Browsing & Data Editing](#phase-1--core-browsing--data-editing) · [Phase 2 — SQL & Development Tools](#phase-2--sql--development-tools) · [Design system & UI](#design-system--ui) · [Phase 3 — Schema & Metadata Tools](#phase-3--schema--metadata-tools) · [Phase 4 — Administration](#phase-4--administration) · [Phase 5 — Monitoring & Performance](#phase-5--monitoring--performance) · [Phase 6 — Import / Export / Reporting](#phase-6--import--export--reporting) · [Phase 7 — Quality of Life](#phase-7--quality-of-life) · [Release](#release) · [After 1.0](#after-10) · [Out of scope](#explicitly-out-of-scope-for-now) · [Architecture readiness audit](#appendix-architecture-readiness-audit-2026-12-07)
+
+## Where things stand
+
+- **Next up:** the script executive's engine ([Phase 2](#phase-2--sql--development-tools): `feature/script-engine`), with the design system's polish items fitted in between features.
+- **Design system:** step 5 of the [redesign order](#design-system--ui), polish, is the current step. The theme collection and the Preferences gear are done.
+- **Known bugs:** every entry in [known-bugs.md](known-bugs.md) is closed (#10 and #11 included). New bugs are fixed before new features.
+  - [x] Fix known runtime bugs ([known-bugs.md](known-bugs.md)) before continuing (#4 was not a bug; #5, the results pane, in `fix/sql-results-pane`)
 
 ## Technical decisions
 
@@ -20,6 +29,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 - [x] Build setup and CI (build + tests on every push)
 - [x] Logging and centralized error handling (core → bridge → UI)
 - [x] Unit test projects for the core and the app
+- [x] FireStudio as the only name — solution, projects, namespaces, executable, strings and data folders (saved connections move from the old folder on first start)
 
 ### Application shell
 
@@ -41,6 +51,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 - [x] Database Explorer — object tree for tables, views, stored procedures, functions, packages, triggers, generators/sequences, domains, exceptions, roles, indices
 - [x] Table data grid — browse, sort, filter rows
 - [x] Inline data editing (insert/update/delete rows) with commit/rollback
+- [ ] Empty strings in the data grid: an emptied cell means NULL when editing, so entering and leaving a cell that holds '' without typing may turn it into NULL; check, and give NULL its own gesture (e.g. Ctrl+0) so an empty cell can mean ''
 - [x] Blob viewer/editor (text, image, binary preview)
 - [x] Visual editors for creating/altering objects without hand-writing DDL (`feature/object-editors`)
   - [x] Editor framework: one document per object with its form, a live preview of the DDL it will run, Apply (one transaction, then the explorer folder reloads) and Revert; opened from the explorer (double-click on objects without data, "Edit" on tables and views, "New" on folders); asks before closing with unapplied changes, closes with its connection
@@ -57,150 +68,6 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 - [x] Database properties viewer — a read-only document per open database (explorer menu "Properties", File > Database Properties, Alt+Enter): engine (and whether it is the bundled Firebird 3.0 one), server version, ODS, dialect, default character set, owner, creation date, description, GUID and default SQL security (Firebird 4+); file, size and pages, page size and buffers, forced writes, reserve space, read-only, secondary files; access (shutdown mode), nbackup state, replica mode (Firebird 4+), linger; transaction markers and the automatic sweep; Refresh reads them again (`feature/database-properties`)
 - [x] Fix: connecting through the Connect dialog never returns the connection — `Connected` is raised while `IsBusy` is still true, so the dialog cancels its own close and the session is left open (reproduced in a test; `fix/connect-dialog`)
 - [x] Fix: local Firebird 3.0 databases (ODS 12.0) failed to open with "unsupported on-disk structure … found 12.0, support 13.1" — Firebird 3.0.14's Engine12 now ships next to Firebird 5's Engine13 (with ICU 52 and the VC++ 2010 runtime it needs) and is tried only when Engine13 turns a file down; files are opened as they are, never upgraded; tested with real Firebird 3.0 and 4.0 databases in `tests/fixtures` (`fix/ods12-engine12`)
-
-## Design system & redesign
-
-
-ASAP DO NOW The new look, specified in [docs/theme.md](docs/theme.md): Merlot (dark, default) and Linen (light), burgundy accent, Inter and JetBrains Mono, Lucide icons, panels as islands. Done before the object editors so every new screen is built on it. How it is wired: [docs/architecture.md](docs/architecture.md#theming).
-
-**Order.** First the pieces that change how screens are built, then the object editors, then the polish:
-
-1. Bundled fonts and the icon system — done
-2. Island docking and the custom title bar (the riskiest part, so it goes early) — done
-3. Data grid restyle — after it, Merlot becomes the default theme — done
-4. Object editors (Phase 1), already on the final design — done
-5. Polish, interleaved with features: command palette, toasts, welcome page, Preferences (started), motion, connection colours — **current step**
-
-**Next up:** the script executive (Phase 2: `feature/script-engine`), with the polish items above fitted in between. The theme collection and the Preferences gear are done.
-
-> **Before continuing:** every entry in [known-bugs.md](known-bugs.md) is closed (#10 and #11 included). The themes and the Preferences gear are done, so milestone 2 (`feature/script-engine`) is next.
-
-- [x] Fix known runtime bugs ([known-bugs.md](known-bugs.md)) before continuing (#4 was not a bug; #5, the results pane, in `fix/sql-results-pane`)
-- [x] **ASAP, right after the known bugs:** Preferences as a gear button at the bottom of the activity bar (bottom left), not in the Tools menu (see Shell) *[Done: `feature/preferences-gear`]*
-
-New screens get the later polish for free: the theme rule tests make them use the tokens and base styles.
-
-### Foundation
-
-- [x] Design tokens — palette, type scale and metrics in `Theming/`, used through `DynamicResource`
-- [x] Every hard-coded colour, font and size in views and code replaced with tokens
-- [x] Theme service — swaps the palette at runtime
-- [x] AvalonDock colours driven by the same palette
-- [x] Rule tests — fail on colour or font literals, unknown resource keys, or view styles that skip the theme's base style
-- [x] Design direction — decided in [docs/theme.md](docs/theme.md)
-
-### Architecture readiness audit (2026-12-07)
-
-Audited `src/FireStudio.App/` (shell, `Theming/`, `Features/`, `Connections/`, `Commands/`), `docs/architecture.md`, and `docs/theme.md`. **Conclusion: the architecture is already well prepared and requires no structural modification.**
-
-- **Three-layer & MVVM boundaries:** `FireStudio.Core` (C++20) → `FireStudio.Bridge` (C++/CLI) → `FireStudio.App` (WPF, CommunityToolkit.Mvvm, DI with `ValidateOnBuild`) are clean and respected. Async `IDatabaseSession` calls run on `Task.Run`; UI motion does not block database operations.
-- **Dynamic theming & tokens:** `Palettes/Merlot.xaml` and `Palettes/Linen.xaml` share identical semantic keys via `DynamicResource`, enforced by `ThemeRulesTests` and `ControlGalleryTests`. Note for WPF motion: control template animations should target `Opacity` and `RenderTransform` (`TranslateTransform` / `ScaleTransform` / `RotateTransform`) rather than `SolidColorBrush.Color` so live palette swaps remain instant and conflict-free.
-- **Shell, docking & performance:** `WindowChrome` (Windows 11 `HTMAXBUTTON` Snap Layouts, DPI-aware maximize padding) and AvalonDock (`DockTheme` + `Docking.xaml` islands) are solid. `DataGrid` and `QueryHistoryView` use UI virtualization with container recycling; keep virtualized row/cell templates free of per-row entrance animations or drop-shadow effects.
-- **Verified gaps found during inspection (prioritized below; status in brackets):**
-  1. *[Done]* *Needed / Bug:* Activity Bar in `MainWindow.xaml` lacks a `DataTrigger` for `ContentId="history"` (`QueryHistoryViewModel`), leaving the Query History button blank despite `Icon.Clock` already existing in `Icons.xaml`.
-  2. *[Done]* *Needed:* `DialogService.Confirm` still calls `System.Windows.MessageBox.Show` (unstyled light OS chrome over Merlot) instead of the themed `ChoiceDialog`.
-  3. *[Done]* *Needed:* `Theming/Motion.xaml` (`Motion.*`, `Easing.*`) is missing, and `Progress.xaml`'s indeterminate shimmer loops unconditionally instead of stopping when `SystemParameters.ClientAreaAnimation` is false (reduced motion).
-  4. *[Done; the license panel became the 14-day trial reminder, known-bugs #7]* *Needed:* `WelcomeView` is still a minimal placeholder without saved connection cards, primary/secondary pill actions, keyboard shortcuts, hero glow, or commercial/non-commercial licensing path.
-  5. *[Partly done: placeholders, micro-interactions, dialog entrance, status bar connection/transaction; tab icons, dirty dot and drop indicator shapes remain]* *Polish:* Input placeholder attached property (`Placeholder.Text`), subtle micro-interactions on toggle/expander/focus/tab indicators and dialog entrance, richer status bar (active connection / transaction state), document tab icons + dirty dot, and AvalonDock drop indicator shapes.
-  6. *[Deferred]* *Deferred / Separate milestones:* Command palette (`Ctrl+K`), toast notifications, overlay dialog host (scrim over main window), connection colours, folded menu, Follow Windows / ligatures / zebra rows / compact density preferences, `design-tokens.json` generator.
-  7. *[Done: large buttons with the app's 6 px corners, `fix/welcome-buttons`]* *Polish:* Buttons around Connect to a database in welcome page are malformed and should be square with rounded edges
-
-### Theme collection
-
-The fifteen collection themes (Obsidian, Nocturne, Nord, Evergreen, Ember, Amethyst, Abyss, Graphite, Sakura, Sovereign; light: Sandstone, Porcelain, Rosewater, Sage, Champagne) are described in `FireStudio_Theme_Collection.md` at the repository root, with the token structure they share. **All collection steps are now implemented:** Preferences > Appearance offers the collection themes alongside Merlot and Linen; the picker and token pipeline are in, and each theme is a JSON entry (see docs/theme.md section 4).
-
-- [x] 1. Prerequisites *[Done: `feature/design-tokens`]*: `design-tokens.json` as the single source (the item below), so a theme is one set of values rather than a hand-written palette file; a test that checks text/background contrast (WCAG AA) for every palette, including selection, disabled and syntax colours; the Preferences theme picker as a list with a swatch per theme (the chosen theme is already saved in `settings.json`). Merlot and Linen come out of the tokens with every colour they had (only the comment colour moved a shade, to reach AA)
-- [x] 2. The four themes the collection highlights, one dark and one light first so the picker shows the range: Obsidian (everyday dark), Champagne (premium light), then Evergreen and Nocturne *[Done: `feature/themes-highlighted`]*
-- [x] 3. Darks closest to the existing keys: Graphite, Abyss, Nord *[Done: `feature/themes-cool-darks`]*
-- [x] 4. The other darks: Ember, Amethyst, Sovereign, Sakura *[Done: `feature/themes-warm-darks`]*
-- [x] 5. The other lights: Porcelain, Sandstone, Sage, Rosewater *[Done: `feature/themes-light-rest`]*
-
-Each step maps the collection's values onto the real keys (docs/theme.md section 4; the draft's token names differ), renders the control gallery, SQL editor and data grid in every new theme, and passes the contrast test.
-
-### Tokens and assets
-
-- [x] `design-tokens.json` as the single source, generating the `Theming/` XAML (`Palettes/*.xaml`, `Metrics.xaml`; `Typography.xaml` stays hand-written because of its pack-URI fonts) *[Done: `feature/design-tokens`]*; the website CSS writer comes with the website
-- [x] Merlot and Linen palettes, new surface/border/accent/tooltip keys, shape and size tokens
-- [x] Bundled fonts: Inter (Regular, Medium, SemiBold), Inter Display, JetBrains Mono, with their OFL licences in `third_party/`
-- [ ] Line height 1.4 for multi-line body text (a paragraph text style), when a screen first shows paragraphs; single-line text keeps the font's own line height so control heights do not change
-- [x] Icon system (`feature/fonts-icons`)
-  - [x] Lucide SVGs converted to `Icons.xaml` geometries by `eng/generate-icons.ps1`, an `Icon` control, an icon sheet in the gallery
-  - [x] Icons in use: explorer tree with object-type tints and folders, explorer context menus, buttons in the data grid bar and the dialogs (`ButtonIcon.Glyph`)
-- [x] Motion tokens and transitions (`feature/motion-and-placeholders`)
-  - [x] Tokens in `Theming/MotionTokens.cs`, exposed by `Theming/Motion.xaml`: `Motion.Fast`/`Normal`/`Slow`/`Dialog`/`Shimmer`/`Glow`, and `Easing.Standard`/`Exit` as docs/theme.md's cubic-bezier curves (`CubicBezierEase`)
-  - [x] State changes animated through visual states (`MotionVisualStateManager`): toggle knob, tree chevron, tab line, activity bar indicator, input focus ring. The first state shows without a transition; `TemplateMotionTests` check both
-  - [x] Dialog entrance (`Window.Dialog`: scale 0.97 → 1 + fade, 160 ms) on the Connect, blob editor, Preferences and choice dialogs
-  - [x] Reduced motion (`SystemParameters.ClientAreaAnimation` off, followed live by `MotionSettings`) snaps every state, skips the entrances and stops the progress bar shimmer
-  - Hover and colour changes stay instant on purpose: animating brushes would fight the live palette swap
-
-### Controls
-
-- [x] Control templates from the tokens (`feature/control-templates`)
-  - [x] Merlot and Linen palettes and shape/size tokens they need (the "Merlot and Linen palettes" item above)
-  - [x] Control gallery — renders every control in both themes, to review them and to catch template errors in tests
-  - [x] Buttons — secondary (default), primary, ghost, danger; default buttons in dialogs look primary
-  - [x] Text inputs, password box and dropdown
-  - [x] Checkbox, radio button and toggle
-  - [x] Menus, context menus and tooltips
-  - [x] Scrollbars
-  - [x] Tabs, tree, list, progress bar and status bar
-  - [x] Keyboard focus ring
-- [ ] Empty strings in the data grid: an emptied cell means NULL when editing, so entering and leaving a cell that holds '' without typing may turn it into NULL; check, and give NULL its own gesture (e.g. Ctrl+0) so an empty cell can mean ''
-- [x] Placeholder text in empty inputs (`Theming/Placeholder.cs` attached property; WPF has none), for filter and search inputs
-- [ ] Editable dropdown (only the non-editable one is styled), when a screen first needs one
-- [x] Data grid restyle (`feature/data-grid`, docs/theme.md section 10)
-  - [x] Grid templates in the theme: 28 px rows with a subtle bottom line and no zebra, quiet header with resize lines only in it, thin scrollbars, selection on Surface.Selection, current cell with a 2 px accent border
-  - [x] Row numbers (44 px column, tabular figures) and staged edits: a very subtle background, a 3 px side mark and an icon in the row number column (pencil, plus, minus); deleted rows struck through
-  - [x] Values: "NULL" as small muted text (an empty string stays empty), BLOBs as a "BLOB · 12 KB" chip, tabular figures, the theme's cell editor
-  - [x] Column headers: data type icon, key icon on primary key columns, full type in the tooltip
-  - [x] Foreign key columns through the layers (core → bridge → session), shown with a link icon in the header
-  - [x] A render test of the real grid in both themes, with NULLs, BLOBs and every staged-edit state
-
-### Shell
-
-- [x] Island docking and the custom title bar (`feature/islands-titlebar`)
-  - [x] Theme preview for development: `FIRESTUDIO_THEME=Merlot` (or `Linen`) picks the palette at startup; since Preferences exist it shows a theme for that session only, without saving it
-  - [x] Custom title bar (`WindowChrome`, 40 px): logo, integrated menu, active connection chip, window buttons with Windows 11 Snap Layouts; resizing, maximising and DPI as with the standard frame
-  - [x] Island layout — a custom AvalonDock theme that draws docked panes as rounded islands on the canvas, with editor-style document tabs and quiet tool window headers; the output panel gets its own island at the bottom
-  - [x] Docking indicators while dragging a panel in the palette's colours (drop zone in the accent at 16 %); the shapes are still VS2013's
-  - [x] Activity bar (44 px) on the left to show and hide the side and bottom panels
-- [x] Activity bar: add missing `history` (`Icon.Clock`) trigger so Query History shows its icon
-- [x] Dialogs draw their own title bar in the palette (`Window.Dialog`), dark in Merlot instead of Windows' light one (known-bugs #9)
-- [x] **ASAP:** Preferences gear at the bottom of the activity bar (bottom left, as in VS Code): a ghost icon button (`Icon.Settings`, tooltip "Preferences (Ctrl+,)") pinned below the panel toggles, running the `tools.preferences` command. Tools > Preferences leaves the menu (the Tools menu is gone, it had no other item); Ctrl+, stays, and the command palette will find it. The welcome page's shortcut list keeps its wording *[Done: `feature/preferences-gear`]*
-- [x] Themed confirmations: route `DialogService.Confirm` through `ChoiceDialog` instead of OS `MessageBox.Show`
-- [x] Panes and splitters: a secondary area of a document (SQL results, the object editor's DDL preview, the query builder's lower tabs) is a framed card under a splitter with an always-visible handle (known-bugs #5, `fix/sql-results-pane`)
-- [ ] Document tabs: an icon for the document type, and a dot instead of the close button while the document has unsaved changes (e.g. staged edits in the data grid)
-- [ ] Own shapes for the docking indicators (rounded, Lucide-style), and a check by hand while dragging a panel
-- [ ] Status bar with connection, transaction and query information (incremental: active connection + open transaction state first; cursor/query telemetry later)
-  - [x] Active connection and open transaction state in the status bar
-- [ ] Command palette (Ctrl+K) over the command registry, with fuzzy search of commands, objects and connections; it brings the search pill in the centre of the title bar
-- [ ] Toast notifications (`IToastService` + bottom-right overlay stack above status bar, max 3 stacked, 5 s auto-dismiss except errors) for background events
-- [ ] Overlay dialogs for short dialogs (scrim + scale/fade in `MainWindow` overlay host)
-
-### Screens, welcome flow & licensing
-
-- [x] Welcome page redesign — hero greeting, slow drifting burgundy glow (off with reduced motion), primary/secondary large buttons (Connect, Open .fdb), saved connections as cards, recent databases, keyboard shortcuts
-- [ ] Licensing integration (Welcome page + decoupled `ILicenseService`):
-  - [x] UI & `ILicenseService` contract
-  - [x] 14-day trial for everyone, shown (known-bugs #7, `fix/license-trial-reminder`): the trial starts the first time FireStudio opens (`license.json`); the welcome page shows the days left, or that the trial ended, and always asks for a key until one is active. Nothing is enforced yet
-  - [ ] Licence keys: generation, the validation backend, and enforcing the trial's end; see Release, before 1.0
-  - **Model (decided 2026-12-07):** every installation gets a 14-day free trial from its first start, then needs a license. This replaces the earlier "free for non-commercial use" model in the app; `README.md` and `LICENSE` (PolyForm Noncommercial 1.0.0) still describe the old model and need the owner's update before release.
-  - **UI & abstraction:** `ILicenseService.Current` is the standing (`Trial` / `TrialEnded` with the trial's end, `Valid`, `Expired`); `ActivateAsync` answers a key (`Invalid`, `NetworkError`, `BackendUnavailable` leave the standing as it was), so the welcome UI stays independent of the future Software Solutions backend. No fake endpoints, fake key validation or hardcoded secrets.
-  - **Policy decisions requiring clarification before backend integration:**
-    1. *After the trial:* what an ended trial blocks (read-only, a nag on start, or everything but the license panel), and whether the trial start must resist reinstalls (today `license.json` in %APPDATA% can simply be deleted).
-    2. *Offline & renewal grace:* how long a cached license token remains valid offline (e.g., 14 or 30 days) and what an expired license falls back to.
-    3. *Seat / activation binding:* whether keys bind per user, per machine fingerprint, or floating seat count, and deactivation flow when moving machines.
-    4. *Purchase & portal URLs:* final Software Solutions checkout/licensing URL once the website backend goes live (the welcome page points to the repository's GitHub issues for now).
-- [ ] Connect and blob editor dialogs on the new components (placeholder inputs, dialog entrance motion)
-  - [x] Dialog entrance (`Window.Dialog`)
-  - [ ] Placeholder inputs where a field needs a hint
-- [x] Merlot as the default theme — once the control templates, the data grid restyle and the island docking are done (until then the dark palette would sit on light, unstyled controls); the last step of `feature/data-grid`
-- [ ] Settings store and Preferences — theme (Merlot / Linen / Follow Windows), ligatures, zebra rows, folded menu
-  - [x] `settings.json` (`SettingsStore`) and the Preferences dialog (opened from the activity bar's gear, or Ctrl+,): theme (Merlot / Linen), SQL editor font size, check SQL as you type, keyword case for Format; every change applies at once (`feature/preferences`)
-  - [ ] Follow Windows, ligatures, zebra rows, folded menu
-- [ ] Connection colours and the "Production" flag (warning chip, confirmation before Commit) — the Production flag, its chip in the SQL editor and the confirmation came with SQL editor transaction control; connection colours remain
-- [x] FireStudio as the only name — solution, projects, namespaces, executable, strings and data folders (saved connections move from the old folder on first start)
-- [ ] App icon and wordmark
 
 ## Phase 2 — SQL & Development Tools
 
@@ -234,12 +101,127 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
   - [x] Builder tabs restored after a restart, like SQL tabs
 - [ ] Script executive — run multi-statement DDL/DML scripts as a unit (design: `docs/superpowers/specs/2026-12-07-script-executive-design.md`)
   - [x] Core: Firebird's error codes (GDS codes, SQLCODE, SQLSTATE) and statement type through every layer, DDL in its own transaction (isql's AUTODDL), creating a database with its own default character set; the engine behaviour scripts rely on measured on Engine13 and Engine12 (`feature/script-core`)
-  - [ ] Engine: isql commands carried out or noted, three transaction modes, on-error policies (pause, stop, continue, ignore harmless errors), INPUT, CREATE DATABASE / CONNECT, streaming reader (`feature/script-engine`)
+  - [ ] **Next:** Engine: isql commands carried out or noted, three transaction modes, on-error policies (pause, stop, continue, ignore harmless errors), INPUT, CREATE DATABASE / CONNECT, streaming reader (`feature/script-engine`)
   - [ ] SQL editor: Run Script (F5), Run from Caret, Continue, script options, Results tabs and the Log, pause banner, gutter marks, progress (`feature/script-editor`)
   - [ ] Run Script File: large files streamed from disk, encoding detection, OUTPUT, benchmark (`feature/script-files`)
 - [ ] Stored procedure & trigger editor with syntax highlighting
 - [ ] Stored procedure/trigger debugger — breakpoints, step-through, variable inspection
 - [ ] Execution plan viewer/analyzer
+
+## Design system & UI
+
+The new look, specified in [docs/theme.md](docs/theme.md): Merlot (dark, default) and Linen (light), burgundy accent, Inter and JetBrains Mono, Lucide icons, panels as islands. Done before the object editors so every new screen is built on it. How it is wired: [docs/architecture.md](docs/architecture.md#theming).
+
+**Order.** First the pieces that change how screens are built, then the object editors, then the polish:
+
+1. Bundled fonts and the icon system — done
+2. Island docking and the custom title bar (the riskiest part, so it goes early) — done
+3. Data grid restyle — after it, Merlot becomes the default theme — done
+4. Object editors (Phase 1), already on the final design — done
+5. Polish, interleaved with features: command palette, toasts, welcome page, Preferences (started), motion, connection colours — **current step**
+
+New screens get the later polish for free: the theme rule tests make them use the tokens and base styles.
+
+### Foundation
+
+- [x] Design tokens — palette, type scale and metrics in `Theming/`, used through `DynamicResource`
+- [x] Every hard-coded colour, font and size in views and code replaced with tokens
+- [x] Theme service — swaps the palette at runtime
+- [x] AvalonDock colours driven by the same palette
+- [x] Rule tests — fail on colour or font literals, unknown resource keys, or view styles that skip the theme's base style
+- [x] Design direction — decided in [docs/theme.md](docs/theme.md)
+
+### Tokens and assets
+
+- [x] `design-tokens.json` as the single source, generating the `Theming/` XAML (`Palettes/*.xaml`, `Metrics.xaml`; `Typography.xaml` stays hand-written because of its pack-URI fonts) *[Done: `feature/design-tokens`]*; the website CSS writer comes with the website
+- [x] Merlot and Linen palettes, new surface/border/accent/tooltip keys, shape and size tokens
+- [x] Bundled fonts: Inter (Regular, Medium, SemiBold), Inter Display, JetBrains Mono, with their OFL licences in `third_party/`
+- [ ] Line height 1.4 for multi-line body text (a paragraph text style), when a screen first shows paragraphs; single-line text keeps the font's own line height so control heights do not change
+- [x] Icon system (`feature/fonts-icons`)
+  - [x] Lucide SVGs converted to `Icons.xaml` geometries by `eng/generate-icons.ps1`, an `Icon` control, an icon sheet in the gallery
+  - [x] Icons in use: explorer tree with object-type tints and folders, explorer context menus, buttons in the data grid bar and the dialogs (`ButtonIcon.Glyph`)
+- [x] Motion tokens and transitions (`feature/motion-and-placeholders`)
+  - [x] Tokens in `Theming/MotionTokens.cs`, exposed by `Theming/Motion.xaml`: `Motion.Fast`/`Normal`/`Slow`/`Dialog`/`Shimmer`/`Glow`, and `Easing.Standard`/`Exit` as docs/theme.md's cubic-bezier curves (`CubicBezierEase`)
+  - [x] State changes animated through visual states (`MotionVisualStateManager`): toggle knob, tree chevron, tab line, activity bar indicator, input focus ring. The first state shows without a transition; `TemplateMotionTests` check both
+  - [x] Dialog entrance (`Window.Dialog`: scale 0.97 → 1 + fade, 160 ms) on the Connect, blob editor, Preferences and choice dialogs
+  - [x] Reduced motion (`SystemParameters.ClientAreaAnimation` off, followed live by `MotionSettings`) snaps every state, skips the entrances and stops the progress bar shimmer
+  - Hover and colour changes stay instant on purpose: animating brushes would fight the live palette swap
+
+### Theme collection
+
+The fifteen collection themes (Obsidian, Nocturne, Nord, Evergreen, Ember, Amethyst, Abyss, Graphite, Sakura, Sovereign; light: Sandstone, Porcelain, Rosewater, Sage, Champagne) are described in `FireStudio_Theme_Collection.md` at the repository root, with the token structure they share. **All collection steps are now implemented:** Preferences > Appearance offers the collection themes alongside Merlot and Linen; the picker and token pipeline are in, and each theme is a JSON entry (see docs/theme.md section 4).
+
+- [x] 1. Prerequisites *[Done: `feature/design-tokens`]*: `design-tokens.json` as the single source (the item in Tokens and assets), so a theme is one set of values rather than a hand-written palette file; a test that checks text/background contrast (WCAG AA) for every palette, including selection, disabled and syntax colours; the Preferences theme picker as a list with a swatch per theme (the chosen theme is already saved in `settings.json`). Merlot and Linen come out of the tokens with every colour they had (only the comment colour moved a shade, to reach AA)
+- [x] 2. The four themes the collection highlights, one dark and one light first so the picker shows the range: Obsidian (everyday dark), Champagne (premium light), then Evergreen and Nocturne *[Done: `feature/themes-highlighted`]*
+- [x] 3. Darks closest to the existing keys: Graphite, Abyss, Nord *[Done: `feature/themes-cool-darks`]*
+- [x] 4. The other darks: Ember, Amethyst, Sovereign, Sakura *[Done: `feature/themes-warm-darks`]*
+- [x] 5. The other lights: Porcelain, Sandstone, Sage, Rosewater *[Done: `feature/themes-light-rest`]*
+
+Each step maps the collection's values onto the real keys (docs/theme.md section 4; the draft's token names differ), renders the control gallery, SQL editor and data grid in every new theme, and passes the contrast test.
+
+### Controls
+
+- [x] Control templates from the tokens (`feature/control-templates`)
+  - [x] Merlot and Linen palettes and shape/size tokens they need (the "Merlot and Linen palettes" item in Tokens and assets)
+  - [x] Control gallery — renders every control in both themes, to review them and to catch template errors in tests
+  - [x] Buttons — secondary (default), primary, ghost, danger; default buttons in dialogs look primary
+  - [x] Text inputs, password box and dropdown
+  - [x] Checkbox, radio button and toggle
+  - [x] Menus, context menus and tooltips
+  - [x] Scrollbars
+  - [x] Tabs, tree, list, progress bar and status bar
+  - [x] Keyboard focus ring
+- [x] Placeholder text in empty inputs (`Theming/Placeholder.cs` attached property; WPF has none), for filter and search inputs
+- [ ] Editable dropdown (only the non-editable one is styled), when a screen first needs one
+
+### Data grid
+
+- [x] Data grid restyle (`feature/data-grid`, docs/theme.md section 10)
+  - [x] Grid templates in the theme: 28 px rows with a subtle bottom line and no zebra, quiet header with resize lines only in it, thin scrollbars, selection on Surface.Selection, current cell with a 2 px accent border
+  - [x] Row numbers (44 px column, tabular figures) and staged edits: a very subtle background, a 3 px side mark and an icon in the row number column (pencil, plus, minus); deleted rows struck through
+  - [x] Values: "NULL" as small muted text (an empty string stays empty), BLOBs as a "BLOB · 12 KB" chip, tabular figures, the theme's cell editor
+  - [x] Column headers: data type icon, key icon on primary key columns, full type in the tooltip
+  - [x] Foreign key columns through the layers (core → bridge → session), shown with a link icon in the header
+  - [x] A render test of the real grid in both themes, with NULLs, BLOBs and every staged-edit state
+- [x] Merlot as the default theme — once the control templates, the data grid restyle and the island docking are done (until then the dark palette would sit on light, unstyled controls); the last step of `feature/data-grid`
+- How the grid edits empty strings and NULL is an open item in [Phase 1](#phase-1--core-browsing--data-editing)
+
+### Shell
+
+- [x] Island docking and the custom title bar (`feature/islands-titlebar`)
+  - [x] Theme preview for development: `FIRESTUDIO_THEME=Merlot` (or `Linen`) picks the palette at startup; since Preferences exist it shows a theme for that session only, without saving it
+  - [x] Custom title bar (`WindowChrome`, 40 px): logo, integrated menu, active connection chip, window buttons with Windows 11 Snap Layouts; resizing, maximising and DPI as with the standard frame
+  - [x] Island layout — a custom AvalonDock theme that draws docked panes as rounded islands on the canvas, with editor-style document tabs and quiet tool window headers; the output panel gets its own island at the bottom
+  - [x] Docking indicators while dragging a panel in the palette's colours (drop zone in the accent at 16 %); the shapes are still VS2013's
+  - [x] Activity bar (44 px) on the left to show and hide the side and bottom panels
+- [x] Activity bar: add missing `history` (`Icon.Clock`) trigger so Query History shows its icon
+- [x] Preferences gear at the bottom of the activity bar (bottom left, as in VS Code): a ghost icon button (`Icon.Settings`, tooltip "Preferences (Ctrl+,)") pinned below the panel toggles, running the `tools.preferences` command. Tools > Preferences leaves the menu (the Tools menu is gone, it had no other item); Ctrl+, stays, and the command palette will find it. The welcome page's shortcut list keeps its wording *[Done: `feature/preferences-gear`]*
+- [x] Dialogs draw their own title bar in the palette (`Window.Dialog`), dark in Merlot instead of Windows' light one (known-bugs #9)
+- [x] Themed confirmations: route `DialogService.Confirm` through `ChoiceDialog` instead of OS `MessageBox.Show`
+- [x] Panes and splitters: a secondary area of a document (SQL results, the object editor's DDL preview, the query builder's lower tabs) is a framed card under a splitter with an always-visible handle (known-bugs #5, `fix/sql-results-pane`)
+- [ ] Document tabs: an icon for the document type, and a dot instead of the close button while the document has unsaved changes (e.g. staged edits in the data grid)
+- [ ] Own shapes for the docking indicators (rounded, Lucide-style), and a check by hand while dragging a panel
+- [ ] Status bar with connection, transaction and query information (incremental: active connection + open transaction state first; cursor/query telemetry later)
+  - [x] Active connection and open transaction state in the status bar
+  - [ ] Cursor and query telemetry
+- [ ] Command palette (Ctrl+K) over the command registry, with fuzzy search of commands, objects and connections; it brings the search pill in the centre of the title bar
+- [ ] Toast notifications (`IToastService` + bottom-right overlay stack above status bar, max 3 stacked, 5 s auto-dismiss except errors) for background events
+- [ ] Overlay dialogs for short dialogs (scrim + scale/fade in `MainWindow` overlay host)
+
+### Screens and dialogs
+
+- [x] Welcome page redesign — hero greeting, slow drifting burgundy glow (off with reduced motion), primary/secondary large buttons (Connect, Open .fdb), saved connections as cards, recent databases, keyboard shortcuts
+- [ ] Connect and blob editor dialogs on the new components (placeholder inputs, dialog entrance motion)
+  - [x] Dialog entrance (`Window.Dialog`)
+  - [ ] Placeholder inputs where a field needs a hint
+- [ ] Connection colours and the "Production" flag (warning chip, confirmation before Commit) — the Production flag, its chip in the SQL editor and the confirmation came with SQL editor transaction control; connection colours remain
+- The license panel and the free trial on the welcome page: see [Licensing](#licensing) under Release
+
+### Preferences
+
+- [ ] Settings store and Preferences — theme (Merlot / Linen / Follow Windows), ligatures, zebra rows, folded menu
+  - [x] `settings.json` (`SettingsStore`) and the Preferences dialog (opened from the activity bar's gear, or Ctrl+,): theme (Merlot / Linen), SQL editor font size, check SQL as you type, keyword case for Format; every change applies at once (`feature/preferences`)
+  - [ ] Follow Windows, ligatures, zebra rows, folded menu
 
 ## Phase 3 — Schema & Metadata Tools
 
@@ -275,7 +257,7 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 
 ## Phase 6 — Import / Export / Reporting
 
-- [ ] CSV export (per table or per query result)
+- [ ] CSV export (per table or per query result) — copying query results as CSV, TSV or INSERTs is already in (Phase 2, `feature/query-results`)
 - [ ] CSV/ODBC data import
 - [ ] Report builder / custom report designer
 - [ ] Test data generator — populate tables with realistic dummy data
@@ -289,48 +271,76 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 - [ ] Code snippets/templates for SQL & PSQL
 - [ ] Command-line companion tool — headless script execution (IBExpert's `IBEScript.exe` equivalent)
 
-## Phase 8 - Installer
-* [ ] Windows x64 MSI installer (WiX Toolset or equivalent)
-  * Package the complete Release build, including the WPF application, native C++/CLI components, bundled Firebird embedded engines (Engine12 and Engine13), ICU libraries and all required runtime dependencies
-  * Install into `Program Files` with a Start Menu shortcut, application icon, publisher information and proper Windows Apps & Features integration
-  * Support clean installation, upgrades between versions, repair and complete uninstallation
-  * Preserve user data, saved connections and settings when upgrading or uninstalling
-  * Handle required .NET and Visual C++ runtime prerequisites, either by bundling or installing them when needed
-  * Test installation and execution on clean Windows 10/11 x64 machines without Visual Studio or development tools installed
-  * Produce a versioned, release-ready `.msi` package for distribution through GitHub Releases
-
-
 ## Release
 
 What it takes to ship FireStudio to other people; needed for 1.0, and the first items already for a 0.x preview.
 
 - [ ] Version numbering (0.x previews, 1.0) shown in the app, and a changelog
-- [ ] Installer for Windows x64 that ships the Firebird runtime (MSIX or Inno Setup), with uninstall and a Start menu entry
+- [ ] Windows x64 installer that ships the Firebird runtime, with uninstall and a Start menu entry. Format still to choose: MSI (WiX Toolset or equivalent), MSIX or Inno Setup
+  - Package the complete Release build, including the WPF application, native C++/CLI components, bundled Firebird embedded engines (Engine12 and Engine13), ICU libraries and all required runtime dependencies
+  - Install into `Program Files` with a Start Menu shortcut, application icon, publisher information and proper Windows Apps & Features integration
+  - Support clean installation, upgrades between versions, repair and complete uninstallation
+  - Preserve user data, saved connections and settings when upgrading or uninstalling
+  - Handle required .NET and Visual C++ runtime prerequisites, either by bundling or installing them when needed
+  - Test installation and execution on clean Windows 10/11 x64 machines without Visual Studio or development tools installed
+  - Produce a versioned, release-ready package for distribution through GitHub Releases
 - [ ] CI workflow that builds the installer for a tagged release and publishes it on GitHub Releases
-- [ ] Code signing, so Windows does not warn on install (needs a signing certificate)
-- [ ] App icon and wordmark in the installer, the taskbar and the window (the "App icon and wordmark" item above)
+- [ ] Code signing: sign all code so Windows does not warn on install and security software does not block the app (needs a signing certificate)
+- [ ] App icon and wordmark in the installer, the taskbar and the window
   - [x] The exe and the windows carry the icon: Explorer, the taskbar, Task Manager, Alt+Tab (`fix/app-icon`)
   - [ ] The installer and the wordmark
-- [ ] Licence keys before 1.0: generate and validate them (the Software Solutions backend behind `ILicenseService`), and enforce the end of the 14-day trial the welcome page already shows (known-bugs #7)
-- [ ] `README.md` and `LICENSE` brought in line with the trial model (owner's decision; the app already shows the trial)
 - [ ] Check for updates (a notice when a newer release exists)
-------------------------------------------------Version 1.0-----------------------------------------------------------------
 
-## Phase 9 - Code signing 
+### Licensing
 
-* [] Sign all code make sure the app doesnt get blocked by security
+- **Model (decided 2026-12-07):** every installation gets a 14-day free trial from its first start, then needs a license. This replaces the earlier "free for non-commercial use" model in the app.
+- **UI & abstraction:** `ILicenseService.Current` is the standing (`Trial` / `TrialEnded` with the trial's end, `Valid`, `Expired`); `ActivateAsync` answers a key (`Invalid`, `NetworkError`, `BackendUnavailable` leave the standing as it was), so the welcome UI stays independent of the future Software Solutions backend. No fake endpoints, fake key validation or hardcoded secrets.
 
-### Visual design & polish (Need to add more ideas to this, main selling point)
+- [ ] Licensing integration (Welcome page + decoupled `ILicenseService`):
+  - [x] UI & `ILicenseService` contract
+  - [x] 14-day trial for everyone, shown (known-bugs #7, `fix/license-trial-reminder`): the trial starts the first time FireStudio opens (`license.json`); the welcome page shows the days left, or that the trial ended, and always asks for a key until one is active. Nothing is enforced yet
+  - [ ] Licence keys before 1.0: generation and validation (the Software Solutions backend behind `ILicenseService`), and enforcing the end of the 14-day trial the welcome page already shows (known-bugs #7)
+- [ ] `README.md` and `LICENSE` brought in line with the trial model (owner's decision; the app already shows the trial). Both still describe the old model (PolyForm Noncommercial 1.0.0)
 
-Follow-ups after the redesign above.
+**Policy decisions requiring clarification before backend integration:**
+
+1. *After the trial:* what an ended trial blocks (read-only, a nag on start, or everything but the license panel), and whether the trial start must resist reinstalls (today `license.json` in %APPDATA% can simply be deleted).
+2. *Offline & renewal grace:* how long a cached license token remains valid offline (e.g., 14 or 30 days) and what an expired license falls back to.
+3. *Seat / activation binding:* whether keys bind per user, per machine fingerprint, or floating seat count, and deactivation flow when moving machines.
+4. *Purchase & portal URLs:* final Software Solutions checkout/licensing URL once the website backend goes live (the welcome page points to the repository's GitHub issues for now).
+
+---
+
+## After 1.0
+
+### Visual design & polish
+
+Follow-ups after the redesign above; the main selling point, so more ideas belong here.
 
 - [ ] Compact density setting (Compact / Normal)
-- [ ] More themes from the same keys: Graphite, Abyss, Paper (now part of the theme collection above)
+- [ ] Paper theme from the same keys (Graphite and Abyss, planned here first, shipped with the theme collection)
 - [ ] High contrast palette from Windows system colours
 - [ ] Optional Mica background for Linen
 
-
 ## Explicitly out of scope for now
 
-- OLAP / cross-classified table tools
-- (Look into when we get into the more advanced stages and see how much effort this will take.)Legacy InterBase-only quirks IBExpert still carries for backward compatibility but that don't apply to modern Firebird versions
+- OLAP / cross-classified table tools (look into when we get into the more advanced stages and see how much effort this will take)
+- Legacy InterBase-only quirks IBExpert still carries for backward compatibility but that don't apply to modern Firebird versions
+
+## Appendix: Architecture readiness audit (2026-12-07)
+
+A record of the audit; every gap it found that is still open is tracked in the lists above.
+
+Audited `src/FireStudio.App/` (shell, `Theming/`, `Features/`, `Connections/`, `Commands/`), `docs/architecture.md`, and `docs/theme.md`. **Conclusion: the architecture is already well prepared and requires no structural modification.**
+
+- **Three-layer & MVVM boundaries:** `FireStudio.Core` (C++20) → `FireStudio.Bridge` (C++/CLI) → `FireStudio.App` (WPF, CommunityToolkit.Mvvm, DI with `ValidateOnBuild`) are clean and respected. Async `IDatabaseSession` calls run on `Task.Run`; UI motion does not block database operations.
+- **Dynamic theming & tokens:** `Palettes/Merlot.xaml` and `Palettes/Linen.xaml` share identical semantic keys via `DynamicResource`, enforced by `ThemeRulesTests` and `ControlGalleryTests`. Note for WPF motion: control template animations should target `Opacity` and `RenderTransform` (`TranslateTransform` / `ScaleTransform` / `RotateTransform`) rather than `SolidColorBrush.Color` so live palette swaps remain instant and conflict-free.
+- **Shell, docking & performance:** `WindowChrome` (Windows 11 `HTMAXBUTTON` Snap Layouts, DPI-aware maximize padding) and AvalonDock (`DockTheme` + `Docking.xaml` islands) are solid. `DataGrid` and `QueryHistoryView` use UI virtualization with container recycling; keep virtualized row/cell templates free of per-row entrance animations or drop-shadow effects.
+- **Verified gaps found during inspection (prioritized below; status in brackets):**
+  1. *[Done]* *Needed / Bug:* Activity Bar in `MainWindow.xaml` lacks a `DataTrigger` for `ContentId="history"` (`QueryHistoryViewModel`), leaving the Query History button blank despite `Icon.Clock` already existing in `Icons.xaml`.
+  2. *[Done]* *Needed:* `DialogService.Confirm` still calls `System.Windows.MessageBox.Show` (unstyled light OS chrome over Merlot) instead of the themed `ChoiceDialog`.
+  3. *[Done]* *Needed:* `Theming/Motion.xaml` (`Motion.*`, `Easing.*`) is missing, and `Progress.xaml`'s indeterminate shimmer loops unconditionally instead of stopping when `SystemParameters.ClientAreaAnimation` is false (reduced motion).
+  4. *[Done; the license panel became the 14-day trial reminder, known-bugs #7]* *Needed:* `WelcomeView` is still a minimal placeholder without saved connection cards, primary/secondary pill actions, keyboard shortcuts, hero glow, or commercial/non-commercial licensing path.
+  5. *[Partly done: placeholders, micro-interactions, dialog entrance, status bar connection/transaction; tab icons, dirty dot and drop indicator shapes remain — Shell]* *Polish:* Input placeholder attached property (`Placeholder.Text`), subtle micro-interactions on toggle/expander/focus/tab indicators and dialog entrance, richer status bar (active connection / transaction state), document tab icons + dirty dot, and AvalonDock drop indicator shapes.
+  6. *[Deferred; tracked in Shell, Screens and dialogs, Preferences and After 1.0. The `design-tokens.json` generator is done since (`feature/design-tokens`)]* *Deferred / Separate milestones:* Command palette (`Ctrl+K`), toast notifications, overlay dialog host (scrim over main window), connection colours, folded menu, Follow Windows / ligatures / zebra rows / compact density preferences, `design-tokens.json` generator.
+  7. *[Done: large buttons with the app's 6 px corners, `fix/welcome-buttons`]* *Polish:* Buttons around Connect to a database in welcome page are malformed and should be square with rounded edges
