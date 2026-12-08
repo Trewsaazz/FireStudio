@@ -170,6 +170,55 @@ public sealed class PreferencesDialogTests : IDisposable
         ControlGalleryTests.Save(dialog, "preferences-appearance.png");
     }));
 
+    // Known bug #11: the page scrolled with its scrollbar but not with the mouse wheel over the theme tiles,
+    // because the list's own ScrollViewer marked the wheel event as handled. The wheel over a tile, a swatch or
+    // the gap between groups now reaches the page.
+    [Fact]
+    public void MouseWheel_OverTheThemeTiles_ScrollsThePage() => Sta.Run(() => Show(NewStore(), dialog =>
+    {
+        dialog.Height = dialog.MinHeight;
+        dialog.ShowPage(0);
+        dialog.UpdateLayout();
+        var scroller = (ScrollViewer)dialog.FindName("PageScroller");
+        Assert.True(scroller.ScrollableHeight > 0, "The Appearance page should scroll in the smallest window.");
+        Assert.Equal(0, scroller.VerticalOffset);
+
+        var tiles = (ListBox)dialog.FindName("ThemeTiles");
+        var tile = (FrameworkElement)tiles.ItemContainerGenerator.ContainerFromIndex(0);
+        var swatch = Descendants<ThemeSwatch>(tile).First();
+
+        foreach (var origin in new FrameworkElement[] { tile, swatch, tiles })
+        {
+            var before = scroller.VerticalOffset;
+            origin.RaiseEvent(new System.Windows.Input.MouseWheelEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount, -120)
+            {
+                RoutedEvent = UIElement.MouseWheelEvent,
+                Source = origin,
+            });
+            dialog.UpdateLayout(); // the offset is read back from the layout pass
+            Assert.True(scroller.VerticalOffset > before, $"The wheel over {origin.GetType().Name} did not scroll the page.");
+        }
+
+        // And back up.
+        var down = scroller.VerticalOffset;
+        tile.RaiseEvent(new System.Windows.Input.MouseWheelEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount, 120)
+        {
+            RoutedEvent = UIElement.MouseWheelEvent,
+            Source = tile,
+        });
+        dialog.UpdateLayout();
+        Assert.True(scroller.VerticalOffset < down);
+    }));
+
+    // The page scrolls, not the list: the tile list has no ScrollViewer of its own to swallow the wheel.
+    [Fact]
+    public void ThemeTiles_HaveNoScrollViewerOfTheirOwn() => Sta.Run(() => Show(NewStore(), dialog =>
+    {
+        dialog.UpdateLayout();
+        var tiles = (ListBox)dialog.FindName("ThemeTiles");
+        Assert.Empty(Descendants<ScrollViewer>(tiles));
+    }));
+
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
     {
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
