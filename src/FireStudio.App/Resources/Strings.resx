@@ -480,6 +480,10 @@ This is probably a bug in FireStudio. Details were written to the log files in:
 {1}</value>
     <comment>{0} = error message, {1} = log folder path</comment>
   </data>
+  <data name="ActivityBar_Preferences" xml:space="preserve">
+    <value>Preferences ({0})</value>
+    <comment>Tooltip and accessible name of the gear at the bottom of the activity bar. {0} is the shortcut, e.g. Ctrl+,.</comment>
+  </data>
   <data name="TitleBar_ActiveConnection" xml:space="preserve">
     <value>Active connection</value>
     <comment>Tooltip of the connection chip in the title bar.</comment>
@@ -1587,9 +1591,6 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   </data>
   <data name="Dialog_Close" xml:space="preserve">
     <value>Close</value>
-  </data>
-  <data name="Menu_Tools" xml:space="preserve">
-    <value>_Tools</value>
   </data>
   <data name="Command_Preferences" xml:space="preserve">
     <value>_Preferences…</value>

@@ -71,12 +71,12 @@ ASAP DO NOW The new look, specified in [docs/theme.md](docs/theme.md): Merlot (d
 4. Object editors (Phase 1), already on the final design — done
 5. Polish, interleaved with features: command palette, toasts, welcome page, Preferences (started), motion, connection colours — **current step**
 
-**Next up:** the theme collection (below), then the Preferences gear, then the script executive (Phase 2), with the polish items above fitted in between.
+**Next up:** the script executive (Phase 2: `feature/script-engine`), with the polish items above fitted in between. The theme collection and the Preferences gear are done.
 
-> **Before continuing:** every entry in [known-bugs.md](known-bugs.md) is closed. The themes below come before new features or milestone 2 (`feature/script-engine`).
+> **Before continuing:** every entry in [known-bugs.md](known-bugs.md) is closed (#10 and #11 included). The themes and the Preferences gear are done, so milestone 2 (`feature/script-engine`) is next.
 
 - [x] Fix known runtime bugs ([known-bugs.md](known-bugs.md)) before continuing (#4 was not a bug; #5, the results pane, in `fix/sql-results-pane`)
-- [ ] **ASAP, right after the known bugs:** Preferences as a gear button at the bottom of the activity bar (bottom left), not in the Tools menu (see Shell)
+- [x] **ASAP, right after the known bugs:** Preferences as a gear button at the bottom of the activity bar (bottom left), not in the Tools menu (see Shell) *[Done: `feature/preferences-gear`]*
 
 New screens get the later polish for free: the theme rule tests make them use the tokens and base styles.
 
@@ -166,7 +166,7 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
   - [x] Activity bar (44 px) on the left to show and hide the side and bottom panels
 - [x] Activity bar: add missing `history` (`Icon.Clock`) trigger so Query History shows its icon
 - [x] Dialogs draw their own title bar in the palette (`Window.Dialog`), dark in Merlot instead of Windows' light one (known-bugs #9)
-- [ ] **ASAP:** Preferences gear at the bottom of the activity bar (bottom left, as in VS Code): a ghost icon button (`Icon.Settings`, tooltip "Preferences (Ctrl+,)") pinned below the panel toggles, running the `tools.preferences` command. Tools > Preferences leaves the menu; Ctrl+, stays, and the command palette will find it. Update the welcome page's shortcut list if its wording changes
+- [x] **ASAP:** Preferences gear at the bottom of the activity bar (bottom left, as in VS Code): a ghost icon button (`Icon.Settings`, tooltip "Preferences (Ctrl+,)") pinned below the panel toggles, running the `tools.preferences` command. Tools > Preferences leaves the menu (the Tools menu is gone, it had no other item); Ctrl+, stays, and the command palette will find it. The welcome page's shortcut list keeps its wording *[Done: `feature/preferences-gear`]*
 - [x] Themed confirmations: route `DialogService.Confirm` through `ChoiceDialog` instead of OS `MessageBox.Show`
 - [x] Panes and splitters: a secondary area of a document (SQL results, the object editor's DDL preview, the query builder's lower tabs) is a framed card under a splitter with an always-visible handle (known-bugs #5, `fix/sql-results-pane`)
 - [ ] Document tabs: an icon for the document type, and a dot instead of the close button while the document has unsaved changes (e.g. staged edits in the data grid)
@@ -196,7 +196,7 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
   - [ ] Placeholder inputs where a field needs a hint
 - [x] Merlot as the default theme — once the control templates, the data grid restyle and the island docking are done (until then the dark palette would sit on light, unstyled controls); the last step of `feature/data-grid`
 - [ ] Settings store and Preferences — theme (Merlot / Linen / Follow Windows), ligatures, zebra rows, folded menu
-  - [x] `settings.json` (`SettingsStore`) and the Preferences dialog (Tools > Preferences until the activity bar's gear replaces it, Ctrl+,): theme (Merlot / Linen), SQL editor font size, check SQL as you type, keyword case for Format; every change applies at once (`feature/preferences`)
+  - [x] `settings.json` (`SettingsStore`) and the Preferences dialog (opened from the activity bar's gear, or Ctrl+,): theme (Merlot / Linen), SQL editor font size, check SQL as you type, keyword case for Format; every change applies at once (`feature/preferences`)
   - [ ] Follow Windows, ligatures, zebra rows, folded menu
 - [ ] Connection colours and the "Production" flag (warning chip, confirmation before Commit) — the Production flag, its chip in the SQL editor and the confirmation came with SQL editor transaction control; connection colours remain
 - [x] FireStudio as the only name — solution, projects, namespaces, executable, strings and data folders (saved connections move from the old folder on first start)

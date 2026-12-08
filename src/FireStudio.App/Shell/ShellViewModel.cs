@@ -178,6 +178,11 @@ public sealed partial class ShellViewModel : ObservableObject
     // Query > Format (Ctrl+Shift+F) in the active SQL editor.
     public RelayCommand FormatCommand { get; }
 
+    // The tooltip and accessible name of the Preferences gear at the bottom of the activity bar, with the
+    // command's shortcut: "Preferences (Ctrl+,)".
+    public string PreferencesTooltip =>
+        string.Format(CultureInfo.CurrentCulture, Strings.ActivityBar_Preferences, Commands["tools.preferences"].GestureText);
+
     // The database shown in the title bar: the active document's, or the only open one when the
     // active document has none (the welcome page). Null when it would be ambiguous or none is open.
     public string? ActiveConnectionName => ActiveDatabaseNode?.Name;

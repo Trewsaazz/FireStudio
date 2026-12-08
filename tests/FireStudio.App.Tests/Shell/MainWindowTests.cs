@@ -141,4 +141,65 @@ public sealed class MainWindowTests
         Assert.Equal((CornerRadius)harness.Window.FindResource("Radius.Control"), chip.CornerRadius);
         Assert.True(chip.CornerRadius.TopLeft < chip.ActualHeight / 2, "The chip is drawn as a pill.");
     });
+
+    // Preferences is a gear at the foot of the activity bar, like VS Code's, not a menu entry: below the panel
+    // toggles, a ghost-style icon button that runs the same command as Ctrl+, and says so in its tooltip.
+    [Fact]
+    public void PreferencesGear_SitsAtTheBottomOfTheActivityBar_AndOpensPreferences() => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        using var harness = new Harness();
+        var window = harness.Window;
+        window.UpdateLayout();
+
+        var bar = Assert.IsType<DockPanel>(window.FindName("ActivityBar"));
+        var gear = Assert.IsType<Button>(window.FindName("PreferencesButton"));
+        var toggles = Assert.IsType<ItemsControl>(window.FindName("PanelToggles"));
+        Assert.True(gear.IsVisible && gear.ActualWidth > 0, "The gear was not laid out.");
+
+        // At the bottom of the bar, in the same column as the panel toggles, below the last of them.
+        var gearBounds = gear.TransformToAncestor(bar).TransformBounds(new Rect(gear.RenderSize));
+        Assert.True(bar.ActualHeight - gearBounds.Bottom <= 12, $"The gear is not at the bottom of the activity bar: {gearBounds} in {bar.ActualHeight} px.");
+        var lastToggle = Enumerable.Range(0, toggles.Items.Count)
+            .Select(i => (FrameworkElement)toggles.ItemContainerGenerator.ContainerFromIndex(i))
+            .Select(container => container.TransformToAncestor(bar).TransformBounds(new Rect(container.RenderSize)))
+            .MaxBy(bounds => bounds.Bottom);
+        Assert.True(toggles.Items.Count > 0);
+        Assert.True(gearBounds.Top >= lastToggle.Bottom, "The gear overlaps the panel toggles.");
+        Assert.Equal(36, gear.ActualWidth);
+        Assert.Equal(36, gear.ActualHeight);
+
+        // Its icon is the settings gear, and it says what it does and how to do it from the keyboard.
+        var icon = Assert.IsType<Icon>(gear.Content);
+        Assert.Same(window.FindResource("Icon.Settings"), icon.Glyph);
+        Assert.Equal("Preferences (Ctrl+,)", gear.ToolTip);
+        Assert.Equal("Preferences (Ctrl+,)", System.Windows.Automation.AutomationProperties.GetName(gear));
+
+        // It runs the Preferences command.
+        Assert.Same(harness.Shell.Commands["tools.preferences"], gear.Command);
+        Assert.Empty(harness.Dialogs.PreferencesShown);
+        var invoke = (System.Windows.Automation.Provider.IInvokeProvider)
+            new System.Windows.Automation.Peers.ButtonAutomationPeer(gear).GetPattern(System.Windows.Automation.Peers.PatternInterface.Invoke)!;
+        invoke.Invoke(); // automation clicks are queued on the dispatcher
+        Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);
+        Assert.Single(harness.Dialogs.PreferencesShown);
+
+        ControlGalleryTests.Save(window, "main-window-preferences-gear.png");
+        Assert.Empty(errors.Messages);
+    });
+
+    // Preferences left the Tools menu, and Tools with it (it had no other item).
+    [Fact]
+    public void MainMenu_HasNoToolsMenu_AndNoPreferencesEntry() => Sta.Run(() =>
+    {
+        using var harness = new Harness();
+        var menu = (Menu)harness.Window.FindName("MainMenu");
+
+        IEnumerable<MenuItem> All(ItemsControl parent) =>
+            parent.Items.OfType<MenuItem>().SelectMany(item => new[] { item }.Concat(All(item)));
+        var items = All(menu).ToList();
+
+        Assert.DoesNotContain(menu.Items.OfType<MenuItem>(), item => item.Header is string header && header.Replace("_", "") == "Tools");
+        Assert.DoesNotContain(items, item => ReferenceEquals(item.Command, harness.Shell.Commands["tools.preferences"]));
+    });
 }

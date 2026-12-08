@@ -374,7 +374,10 @@ family as the object colours (no red, no burgundy).
   top, 640 px wide, over the content. Groups: Commands, Objects, Connections, Recent. Fuzzy
   search, shortcuts right-aligned. Built on the existing `CommandRegistry`.
 - **Layout:** a thin activity bar (44 px) on the left, on the canvas, then the side panel, the
-  documents and the output at the bottom, each in its own island. Docking stays.
+  documents and the output at the bottom, each in its own island. Docking stays. The panel toggles
+  stack from the top; the **Preferences gear** (`Icon.Settings`, `Button.Activity`: 36 px, muted icon that
+  brightens on hover, 6 px hover surface, no indicator bar) is pinned at the bottom, like VS Code's, with
+  the tooltip "Preferences (Ctrl+,)". Preferences is not in the menu.
 - **Docking:** docked panels are drawn as islands. Own docking indicators (drop zone with the
   accent at 16 % and an accent border), shown only while dragging.
 - **Document tabs:** editor style inside the documents island. Inactive: no background,

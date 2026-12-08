@@ -101,9 +101,6 @@
                         <Separator />
                         <MenuItem Command="{Binding Commands[view.welcome]}" />
                     </MenuItem>
-                    <MenuItem Header="{x:Static res:Strings.Menu_Tools}">
-                        <MenuItem Command="{Binding Commands[tools.preferences]}" />
-                    </MenuItem>
                 </Menu>
             </StackPanel>
 
@@ -164,36 +161,44 @@
         </StatusBar>
 
         <!-- The theme is set from code (see MainWindow.xaml.cs) so it follows the palette. -->
-        <!-- Activity bar: one button per tool panel, to show or hide it. -->
-        <ItemsControl DockPanel.Dock="Left" Width="44" ItemsSource="{Binding Tools}" Focusable="False">
-            <ItemsControl.ItemTemplate>
-                <DataTemplate DataType="{x:Type shell:ToolViewModel}">
-                    <ToggleButton Style="{DynamicResource ToggleButton.Activity}" IsChecked="{Binding IsVisible, Mode=TwoWay}"
-                                  ToolTip="{Binding Title}" AutomationProperties.Name="{Binding Title}">
-                        <theming:Icon Size="20">
-                            <theming:Icon.Style>
-                                <Style TargetType="theming:Icon">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ContentId}" Value="explorer">
-                                            <Setter Property="Glyph" Value="{DynamicResource Icon.Database}" />
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding ContentId}" Value="output">
-                                            <Setter Property="Glyph" Value="{DynamicResource Icon.Terminal}" />
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding ContentId}" Value="dependencies">
-                                            <Setter Property="Glyph" Value="{DynamicResource Icon.Link}" />
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding ContentId}" Value="history">
-                                            <Setter Property="Glyph" Value="{DynamicResource Icon.Clock}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </theming:Icon.Style>
-                        </theming:Icon>
-                    </ToggleButton>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <!-- Activity bar: one button per tool panel, to show or hide it, and the Preferences gear pinned at the
+             bottom (like VS Code's): a command, so it opens the dialog instead of toggling a panel. -->
+        <DockPanel x:Name="ActivityBar" DockPanel.Dock="Left" Width="44">
+            <Button x:Name="PreferencesButton" DockPanel.Dock="Bottom" Style="{DynamicResource Button.Activity}"
+                    Command="{Binding Commands[tools.preferences]}"
+                    ToolTip="{Binding PreferencesTooltip}" AutomationProperties.Name="{Binding PreferencesTooltip}">
+                <theming:Icon Glyph="{DynamicResource Icon.Settings}" Size="20" />
+            </Button>
+            <ItemsControl x:Name="PanelToggles" ItemsSource="{Binding Tools}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type shell:ToolViewModel}">
+                        <ToggleButton Style="{DynamicResource ToggleButton.Activity}" IsChecked="{Binding IsVisible, Mode=TwoWay}"
+                                      ToolTip="{Binding Title}" AutomationProperties.Name="{Binding Title}">
+                            <theming:Icon Size="20">
+                                <theming:Icon.Style>
+                                    <Style TargetType="theming:Icon">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding ContentId}" Value="explorer">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.Database}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding ContentId}" Value="output">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.Terminal}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding ContentId}" Value="dependencies">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.Link}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding ContentId}" Value="history">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.Clock}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </theming:Icon.Style>
+                            </theming:Icon>
+                        </ToggleButton>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </DockPanel>
 
         <!-- Docked panes are islands (Theming/Docking.xaml) on the canvas, 6 px from the window's edge. -->
         <avalonDock:DockingManager x:Name="Dock" Margin="0,0,6,0"
