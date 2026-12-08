@@ -1716,4 +1716,82 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="QueryBuilder_RemoveTable" xml:space="preserve">
     <value>Remove from the query</value>
   </data>
+  <data name="Script_SetTransactionUnsupported" xml:space="preserve">
+    <value>SET TRANSACTION here takes only an isolation level (and READ WRITE, NO WAIT): {0} cannot be honoured.</value>
+  </data>
+  <data name="Script_TransactionAlreadyOpen" xml:space="preserve">
+    <value>A transaction is already open. Commit or roll it back first.</value>
+  </data>
+  <data name="Script_Committed" xml:space="preserve">
+    <value>Committed</value>
+  </data>
+  <data name="Script_RolledBack" xml:space="preserve">
+    <value>Rolled back</value>
+  </data>
+  <data name="Script_TransactionStarted" xml:space="preserve">
+    <value>Transaction started</value>
+  </data>
+  <data name="Script_AutoCommitNothingToEnd" xml:space="preserve">
+    <value>Auto-commit is on: each statement was committed when it ran.</value>
+  </data>
+  <data name="Script_NothingToEnd" xml:space="preserve">
+    <value>No transaction is open.</value>
+  </data>
+  <data name="Script_CommittedAfter" xml:space="preserve">
+    <value>Committed after {0} statements</value>
+  </data>
+  <data name="Script_ProductionCommitDeclined" xml:space="preserve">
+    <value>Commit declined on a production database.</value>
+  </data>
+  <data name="Script_AutoDdlNoEffect" xml:space="preserve">
+    <value>AUTODDL has no effect when each statement runs in its own transaction.</value>
+  </data>
+  <data name="Script_DialectNotSupported" xml:space="preserve">
+    <value>SQL dialect {0} is not supported; FireStudio uses dialect 3.</value>
+  </data>
+  <data name="Script_Dialect3" xml:space="preserve">
+    <value>SQL dialect 3 is active.</value>
+  </data>
+  <data name="Script_DisplayCommandSkipped" xml:space="preserve">
+    <value>{0}: an isql display command; skipped</value>
+  </data>
+  <data name="Script_OutputNotYet" xml:space="preserve">
+    <value>OUTPUT comes with Run Script File; skipped</value>
+  </data>
+  <data name="Script_CommandRefused" xml:space="preserve">
+    <value>{0}: this isql command cannot run in FireStudio.</value>
+  </data>
+  <data name="Script_InputNeedsFullPath" xml:space="preserve">
+    <value>INPUT needs a full path when the script has no folder.</value>
+  </data>
+  <data name="Script_InputLoop" xml:space="preserve">
+    <value>Circular INPUT: {0}</value>
+  </data>
+  <data name="Script_InputTooDeep" xml:space="preserve">
+    <value>INPUT nested more than {0} levels deep.</value>
+  </data>
+  <data name="Script_CreateDatabaseUnsupported" xml:space="preserve">
+    <value>CREATE DATABASE options not supported: {0}</value>
+  </data>
+  <data name="Script_ConnectNeedsFullPath" xml:space="preserve">
+    <value>Relative database path needs a script folder.</value>
+  </data>
+  <data name="Script_NoDatabase" xml:space="preserve">
+    <value>No database: CONNECT or CREATE DATABASE first</value>
+  </data>
+  <data name="Script_DropRefusedOnProduction" xml:space="preserve">
+    <value>DROP DATABASE is refused on a production database.</value>
+  </data>
+  <data name="Script_ConnectDeclined" xml:space="preserve">
+    <value>CONNECT declined.</value>
+  </data>
+  <data name="Script_CreateDeclined" xml:space="preserve">
+    <value>CREATE DATABASE declined.</value>
+  </data>
+  <data name="Script_DropDeclined" xml:space="preserve">
+    <value>DROP DATABASE declined.</value>
+  </data>
+  <data name="Script_ExitDeclined" xml:space="preserve">
+    <value>EXIT commit declined on a production database.</value>
+  </data>
 </root>

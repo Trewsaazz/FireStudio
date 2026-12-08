@@ -18,7 +18,7 @@ public sealed class ScriptReader : IDisposable
     private readonly TextReader _reader;
     private readonly string? _file;
     private readonly int _chunkSize;
-    private readonly Queue<(ScriptStatement Statement, string Terminator)> _ready = new();
+    private readonly Queue<(ScriptStatement Statement, string Terminator, int StopLine, int StopColumn)> _ready = new();
 
     private string _buffer = string.Empty; // The text read and not yet taken as statements.
     private long _bufferOffset;            // Where _buffer starts in the source.
@@ -47,6 +47,8 @@ public sealed class ScriptReader : IDisposable
         _bufferTerminator = terminator;
         Terminator = terminator;
         Position = baseOffset;
+        LineAtPosition = baseLine;
+        ColumnAtPosition = baseColumn;
     }
 
     // The terminator the statement last returned was read with (the one in force while it was read;
@@ -55,6 +57,10 @@ public sealed class ScriptReader : IDisposable
 
     // Where the statement last returned ends (just past its terminator), in the source.
     public long Position { get; private set; }
+
+    internal int LineAtPosition { get; private set; }
+
+    internal int ColumnAtPosition { get; private set; }
 
     // The most characters the buffer ever held: a chunk, the unread rest of the one before and the
     // statement in progress. For checking that memory stays flat.
@@ -70,9 +76,11 @@ public sealed class ScriptReader : IDisposable
             await ReadMoreAsync(cancellationToken);
         }
 
-        var (statement, terminator) = _ready.Dequeue();
+        var (statement, terminator, stopLine, stopColumn) = _ready.Dequeue();
         Terminator = terminator;
         Position = statement.Stop;
+        LineAtPosition = stopLine;
+        ColumnAtPosition = stopColumn;
         return statement;
     }
 
@@ -100,7 +108,8 @@ public sealed class ScriptReader : IDisposable
             Advance(_buffer, ref at, statements[i].Start, ref line, ref column);
             var statement = new ScriptStatement(
                 statements[i].Text, _bufferOffset + statements[i].Start, _bufferOffset + statements[i].Stop, line, column, _file);
-            _ready.Enqueue((statement, terminators[i]));
+            Advance(_buffer, ref at, statements[i].Stop, ref line, ref column);
+            _ready.Enqueue((statement, terminators[i], line, column));
         }
         Advance(_buffer, ref at, consumed, ref line, ref column);
 

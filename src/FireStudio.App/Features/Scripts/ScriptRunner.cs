@@ -1,0 +1,819 @@
+using System.Diagnostics;
+using System.Globalization;
+using FireStudio.App.Connections;
+using FireStudio.App.Features.SqlEditor;
+using FireStudio.App.Resources;
+using FireStudio.Bridge;
+
+namespace FireStudio.App.Features.Scripts;
+
+// Runs one script once against an IScriptConnection through an IScriptHost, with isql commands,
+// transaction modes, error policies, INPUT files and progress reporting. Not thread-safe: one caller.
+public sealed class ScriptRunner
+{
+    private readonly IScriptHost _host;
+    private readonly ScriptOptions _options;
+    private readonly TimeProvider _time;
+    private readonly List<ScriptLogEntry> _log = [];
+    private readonly List<ScriptResultSet> _results = [];
+
+    private bool _started;
+    private ScriptRunState _state = ScriptRunState.Idle;
+    private ScriptMode _mode;
+    private bool _autoDdl;
+    private ScriptOnError _onError;
+    private bool _skipAll;
+    private int _maxRows;
+
+    private IScriptConnection? _connection;
+    private bool _txWasOpenAtStart;
+    private bool _txOpenedByRunner;
+    private bool _txHasWork;
+    private int _changesSinceCommit;
+    private bool _commitEveryProductionConfirmed;
+    private bool _commitEveryProductionDeclined;
+
+    private int _ordinal;
+    private int _completed;
+    private int _failed;
+    private int _keptSuccesses;
+    private int _successesNotKept;
+    private ScriptLogEntry? _firstFailure;
+    private ScriptLogEntry? _lastEntry;
+    private QueryResultData? _lastRows;
+    private IQueryCursor? _openCursor;
+    private bool _openCursorInTransaction;
+    private bool _openCursorCanStay;
+    private bool _ddlCommittedOnItsOwn;
+    private ScriptRunEnd _end = ScriptRunEnd.Completed;
+    private ScriptPosition? _continueAt;
+    private bool _stopLoop;
+
+    private Stopwatch _runClock = null!;
+    private DateTimeOffset _lastProgressAt;
+    private int? _progressTotal;
+    private string? _lastFile;
+    private int _lastLine;
+
+    public ScriptRunner(IScriptHost host, ScriptOptions options, TimeProvider? time = null)
+    {
+        _host = host;
+        _options = options;
+        _time = time ?? TimeProvider.System;
+    }
+
+    public ScriptRunState State => _state;
+
+    public event EventHandler? StateChanged;
+
+    public IReadOnlyList<ScriptLogEntry> Log => _log;
+
+    public IReadOnlyList<ScriptResultSet> Results => _results;
+
+    // Runs source from startAt (or the beginning). Throws InvalidOperationException if called twice.
+    // Never throws CoreException: Firebird errors become log entries and follow OnError.
+    public async Task<ScriptRunOutcome> RunAsync(
+        IScriptConnection? connection, ScriptSource source, ScriptPosition? startAt, CancellationToken cancellationToken)
+    {
+        if (_started)
+            throw new InvalidOperationException("ScriptRunner.RunAsync cannot be called more than once.");
+        _started = true;
+
+        _connection = connection;
+        _mode = _options.Mode;
+        _autoDdl = _mode == ScriptMode.IsqlCompatible;
+        _onError = _options.OnError;
+        _maxRows = _options.RowsPerResult;
+        _txWasOpenAtStart = connection?.InTransaction == true;
+
+        _runClock = Stopwatch.StartNew();
+        _lastProgressAt = _time.GetUtcNow();
+        SetState(ScriptRunState.Running);
+
+        Stack<StatementFeed> feeds = new();
+        try
+        {
+            if (await PrepareAsync(source, cancellationToken) is { } declined)
+                return declined;
+
+            await OpenFeedsAsync(feeds, source, startAt, cancellationToken);
+
+            while (!_stopLoop && await NextStatementAsync(feeds, cancellationToken) is var (statement, feed))
+            {
+                _lastFile = statement.File;
+                _lastLine = statement.Line;
+
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    RecordCancellation(statement, feeds, feed.Terminator, TimeSpan.Zero);
+                    break;
+                }
+
+                DisposeOpenCursor();
+                await ExecuteStatementAsync(statement, feed, feeds, cancellationToken);
+                MaybeReportProgress(force: false);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            if (_end == ScriptRunEnd.Completed)
+                _end = ScriptRunEnd.Cancelled;
+        }
+        finally
+        {
+            foreach (var feed in feeds)
+                feed.Dispose();
+        }
+
+        var endAction = await EndAsync();
+        _runClock.Stop();
+        MaybeReportProgress(force: true);
+
+        if (_openCursor is not null && (_openCursor.IsFinished || !_openCursorCanStay))
+            DisposeOpenCursor();
+
+        SetState(ScriptRunState.Finished);
+        return new ScriptRunOutcome(
+            _end,
+            _completed,
+            _failed,
+            _ordinal,
+            _firstFailure,
+            _lastEntry,
+            _lastRows,
+            _openCursor,
+            _continueAt,
+            _connection,
+            endAction,
+            _ddlCommittedOnItsOwn,
+            _successesNotKept,
+            _runClock.Elapsed);
+    }
+
+    private void SetState(ScriptRunState next)
+    {
+        if (_state == next)
+            return;
+        _state = next;
+        StateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private async Task<ScriptRunOutcome?> PrepareAsync(ScriptSource source, CancellationToken cancellationToken)
+    {
+        var checkOneTx = _mode == ScriptMode.OneTransaction && _options.WarnDmlOnNewObjects;
+        var shouldAnalyze = source is ScriptSource.Text or ScriptSource.Statements
+            || _connection?.IsProduction == true
+            || checkOneTx;
+
+        ScriptAnalysis? analysis = null;
+        if (shouldAnalyze)
+        {
+            analysis = await ScriptAnalyzer.AnalyzeAsync(source, _host.OpenInputAsync, checkOneTx, cancellationToken);
+            _progressTotal = analysis.Counts.Statements;
+        }
+
+        if (_connection is { IsProduction: true } prod)
+        {
+            if (!await _host.ConfirmProductionRunAsync(prod, analysis!, cancellationToken))
+                return DeclinedOutcome();
+        }
+
+        if (checkOneTx && analysis!.DmlOnNewObjects.Count > 0)
+        {
+            switch (await _host.ConfirmOneTransactionAsync(analysis.DmlOnNewObjects, cancellationToken))
+            {
+                case OneTransactionChoice.UseIsqlCompatible:
+                    _mode = ScriptMode.IsqlCompatible;
+                    _autoDdl = true;
+                    break;
+                case OneTransactionChoice.Cancel:
+                    return DeclinedOutcome();
+            }
+        }
+
+        return null;
+    }
+
+    private ScriptRunOutcome DeclinedOutcome()
+    {
+        _runClock.Stop();
+        SetState(ScriptRunState.Finished);
+        return new ScriptRunOutcome(
+            ScriptRunEnd.Declined,
+            0, 0, 0,
+            null, null, null, null, null,
+            _connection,
+            ScriptEndAction.None,
+            false,
+            0,
+            _runClock.Elapsed);
+    }
+
+    private async Task OpenFeedsAsync(
+        Stack<StatementFeed> feeds, ScriptSource source, ScriptPosition? startAt, CancellationToken cancellationToken)
+    {
+        if (startAt is { Frames.Count: > 0 } pos)
+        {
+            feeds.Push(await StatementFeed.OpenAsync(source, _host.OpenInputAsync, cancellationToken, pos.Frames[0]));
+            for (var i = 1; i < pos.Frames.Count; i++)
+                feeds.Push(await StatementFeed.OpenFrameAsync(pos.Frames[i], _host.OpenInputAsync, cancellationToken));
+        }
+        else
+        {
+            feeds.Push(await StatementFeed.OpenAsync(source, _host.OpenInputAsync, cancellationToken));
+        }
+    }
+
+    private static async Task<(ScriptStatement Statement, StatementFeed Feed)?> NextStatementAsync(
+        Stack<StatementFeed> feeds, CancellationToken cancellationToken)
+    {
+        while (feeds.Count > 0)
+        {
+            var feed = feeds.Peek();
+            if (await feed.ReadAsync(cancellationToken) is { } statement)
+                return (statement, feed);
+            feeds.Pop().Dispose();
+        }
+        return null;
+    }
+
+    private async Task ExecuteStatementAsync(
+        ScriptStatement statement, StatementFeed feed, Stack<StatementFeed> feeds, CancellationToken cancellationToken)
+    {
+        var currentStatement = statement;
+        var terminator = feed.Terminator;
+
+        while (true)
+        {
+            var command = ScriptCommands.Classify(currentStatement.Text);
+            var clock = Stopwatch.StartNew();
+            FailureInfo? failure = null;
+
+            try
+            {
+                if (command is ScriptCommand.Sql)
+                    failure = await ExecuteSqlAsync(currentStatement, clock, cancellationToken);
+                else
+                    failure = await ExecuteCommandAsync(currentStatement, command, feed, feeds, clock, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                clock.Stop();
+                RecordCancellation(currentStatement, feeds, terminator, clock.Elapsed);
+                _stopLoop = true;
+                return;
+            }
+
+            if (failure is null)
+                return;
+
+            clock.Stop();
+            if (_options.IgnoreHarmlessErrors && failure.Error is { } coreError && HarmlessErrors.IsHarmless(currentStatement.Text, coreError))
+            {
+                LogEntry(new ScriptLogEntry(
+                    _ordinal + 1, currentStatement, command,
+                    ScriptEntryStatus.Ignored, ScriptEntryOutcome.None,
+                    null, null, clock.Elapsed, coreError.Message, coreError, failure.ErrorOffset));
+                return;
+            }
+
+            var retryText = await HandleFailureAsync(currentStatement, command, failure, feeds, terminator, clock.Elapsed, cancellationToken);
+            if (retryText is null)
+                return;
+
+            currentStatement = currentStatement with { Text = retryText };
+        }
+    }
+
+    private sealed record FailureInfo(string Message, CoreException? Error, long? ErrorOffset);
+
+    private async Task<FailureInfo?> ExecuteSqlAsync(
+        ScriptStatement statement, Stopwatch clock, CancellationToken cancellationToken)
+    {
+        if (_connection is null)
+            return new FailureInfo(Strings.Script_NoDatabase, null, null);
+
+        var sql = statement.Text;
+        IQueryCursor cursor;
+        bool inTransaction;
+        bool ddlInOwnTx = false;
+
+        try
+        {
+            if (_connection.InTransaction)
+            {
+                inTransaction = true;
+                ddlInOwnTx = _autoDdl;
+                cursor = await _connection.RunInTransactionAsync(sql, _maxRows, ddlInOwnTx, cancellationToken);
+            }
+            else if (_mode == ScriptMode.EachStatement)
+            {
+                inTransaction = false;
+                cursor = await _connection.RunAsync(sql, _maxRows, cancellationToken);
+            }
+            else
+            {
+                inTransaction = true;
+                await _connection.BeginAsync(_options.Isolation, cancellationToken);
+                _txOpenedByRunner = true;
+                _txHasWork = false;
+                ddlInOwnTx = _autoDdl;
+                cursor = await _connection.RunInTransactionAsync(sql, _maxRows, ddlInOwnTx, cancellationToken);
+            }
+        }
+        catch (CoreException ex)
+        {
+            return FromCoreException(statement, ex);
+        }
+
+        clock.Stop();
+        var data = cursor.First;
+        var isDdl = data.StatementType == ResultStatementType.Ddl;
+        var ranInScriptTx = inTransaction && !(ddlInOwnTx && isDdl);
+        if (ranInScriptTx)
+            _txHasWork = true;
+        if (isDdl && (!inTransaction || ddlInOwnTx))
+            _ddlCommittedOnItsOwn = true;
+
+        ScriptEntryOutcome outcome;
+        long? count = null;
+        if (data.Columns.Count > 0)
+        {
+            outcome = ScriptEntryOutcome.Rows;
+            count = data.Rows.Count;
+        }
+        else if (data.RowsAffected is { } affected)
+        {
+            outcome = ScriptEntryOutcome.Affected;
+            count = affected;
+        }
+        else
+        {
+            outcome = ScriptEntryOutcome.Executed;
+        }
+
+        var entry = new ScriptLogEntry(
+            _ordinal + 1, statement, new ScriptCommand.Sql(),
+            ScriptEntryStatus.Succeeded, outcome, count, data.StatementType, clock.Elapsed,
+            null, null, null);
+
+        if (data.Columns.Count > 0)
+        {
+            _lastRows = data;
+            _openCursor = cursor;
+            _openCursorInTransaction = ranInScriptTx;
+            _openCursorCanStay = inTransaction || !ScriptCommands.TakesRowLocks(sql);
+            RecordResult(new ScriptResultSet(entry.Ordinal, statement, data));
+        }
+        else
+        {
+            cursor.Dispose();
+        }
+
+        LogEntry(entry);
+
+        if (ranInScriptTx && _options.CommitEvery > 0 && ScriptCommands.ChangesData(sql))
+        {
+            _changesSinceCommit++;
+            if (_changesSinceCommit >= _options.CommitEvery && !_commitEveryProductionDeclined)
+                await CommitEveryAsync(cancellationToken);
+        }
+
+        return null;
+    }
+
+    private async Task CommitEveryAsync(CancellationToken cancellationToken)
+    {
+        if (_connection is null || !_connection.InTransaction)
+            return;
+
+        if (_connection.IsProduction && !_commitEveryProductionConfirmed)
+        {
+            if (!await _host.ConfirmProductionCommitAsync(_connection, cancellationToken))
+            {
+                _commitEveryProductionDeclined = true;
+                return;
+            }
+            _commitEveryProductionConfirmed = true;
+        }
+
+        // If the last statement left an open cursor in this transaction, close it before committing.
+        if (_openCursorInTransaction)
+            DisposeOpenCursor();
+
+        var clock = Stopwatch.StartNew();
+        try
+        {
+            await _connection.CommitAsync(retain: false, cancellationToken);
+        }
+        catch (CoreException ex)
+        {
+            clock.Stop();
+            var entry = new ScriptLogEntry(
+                _ordinal + 1, null, null,
+                ScriptEntryStatus.Failed, ScriptEntryOutcome.None,
+                null, null, clock.Elapsed, ex.Message, ex, null);
+            LogEntry(entry);
+            _firstFailure ??= entry;
+            if (_onError == ScriptOnError.Stop)
+            {
+                _end = ScriptRunEnd.Stopped;
+                _stopLoop = true;
+            }
+            return;
+        }
+
+        clock.Stop();
+        ResetTransactionTracking();
+        LogEntry(new ScriptLogEntry(
+            _ordinal + 1, null, null,
+            ScriptEntryStatus.Succeeded, ScriptEntryOutcome.Committed,
+            null, null, clock.Elapsed,
+            string.Format(CultureInfo.CurrentCulture, Strings.Script_CommittedAfter, _options.CommitEvery),
+            null, null));
+    }
+
+    private async Task<FailureInfo?> ExecuteCommandAsync(
+        ScriptStatement statement, ScriptCommand command, StatementFeed feed, Stack<StatementFeed> feeds,
+        Stopwatch clock, CancellationToken cancellationToken)
+    {
+        switch (command)
+        {
+            case ScriptCommand.Commit commit:
+                return await ExecuteEndTransactionAsync(statement, command, commit: true, commit.Retain, feeds, feed.Terminator, clock, cancellationToken);
+
+            case ScriptCommand.Rollback rollback:
+                return await ExecuteEndTransactionAsync(statement, command, commit: false, rollback.Retain, feeds, feed.Terminator, clock, cancellationToken);
+
+            case ScriptCommand.SetTransaction set:
+                if (set.Unsupported.Count > 0)
+                    return new FailureInfo(string.Format(CultureInfo.CurrentCulture, Strings.Script_SetTransactionUnsupported, string.Join(", ", set.Unsupported)), null, null);
+                if (_connection is null)
+                    return new FailureInfo(Strings.Script_NoDatabase, null, null);
+                if (_connection.InTransaction)
+                    return new FailureInfo(Strings.Script_TransactionAlreadyOpen, null, null);
+
+                try
+                {
+                    await _connection.BeginAsync(set.Isolation, cancellationToken);
+                }
+                catch (CoreException ex)
+                {
+                    return FromCoreException(statement, ex);
+                }
+
+                clock.Stop();
+                _txWasOpenAtStart = false;
+                _txOpenedByRunner = false;
+                _txHasWork = true;
+                _changesSinceCommit = 0;
+                LogEntry(new ScriptLogEntry(
+                    _ordinal + 1, statement, command,
+                    ScriptEntryStatus.Succeeded, ScriptEntryOutcome.TransactionStarted,
+                    null, null, clock.Elapsed, Strings.Script_TransactionStarted, null, null));
+                return null;
+
+            default:
+                // Task 9 handles the remaining isql commands (SET *, INPUT, CONNECT, CREATE/DROP DATABASE, EXIT, QUIT, etc.).
+                clock.Stop();
+                LogEntry(new ScriptLogEntry(
+                    _ordinal + 1, statement, command,
+                    ScriptEntryStatus.Noted, ScriptEntryOutcome.Command,
+                    null, null, clock.Elapsed, null, null, null));
+                return null;
+        }
+    }
+
+    private async Task<FailureInfo?> ExecuteEndTransactionAsync(
+        ScriptStatement statement, ScriptCommand command, bool commit, bool retain,
+        Stack<StatementFeed> feeds, string terminator, Stopwatch clock, CancellationToken cancellationToken)
+    {
+        if (_connection is null)
+            return new FailureInfo(Strings.Script_NoDatabase, null, null);
+
+        if (!_connection.InTransaction)
+        {
+            var note = _mode == ScriptMode.EachStatement
+                ? Strings.Script_AutoCommitNothingToEnd
+                : Strings.Script_NothingToEnd;
+            LogEntry(new ScriptLogEntry(
+                _ordinal + 1, statement, command,
+                ScriptEntryStatus.Noted, ScriptEntryOutcome.NothingToEnd,
+                null, null, TimeSpan.Zero, note, null, null));
+            return null;
+        }
+
+        if (commit && _connection.IsProduction && !await _host.ConfirmProductionCommitAsync(_connection, cancellationToken))
+        {
+            clock.Stop();
+            LogEntry(new ScriptLogEntry(
+                _ordinal + 1, statement, command,
+                ScriptEntryStatus.Declined, ScriptEntryOutcome.None,
+                null, null, clock.Elapsed, Strings.Script_ProductionCommitDeclined, null, null));
+            _end = ScriptRunEnd.Cancelled;
+            _continueAt = BuildContinueAt(feeds, statement, terminator);
+            _stopLoop = true;
+            return null;
+        }
+
+        try
+        {
+            if (commit)
+                await _connection.CommitAsync(retain, cancellationToken);
+            else
+                await _connection.RollbackAsync(retain, cancellationToken);
+        }
+        catch (CoreException ex)
+        {
+            return FromCoreException(statement, ex);
+        }
+
+        clock.Stop();
+        ResetTransactionTracking(retain);
+        LogEntry(new ScriptLogEntry(
+            _ordinal + 1, statement, command,
+            ScriptEntryStatus.Succeeded,
+            commit ? ScriptEntryOutcome.Committed : ScriptEntryOutcome.RolledBack,
+            null, null, clock.Elapsed,
+            commit ? Strings.Script_Committed : Strings.Script_RolledBack,
+            null, null));
+        return null;
+    }
+
+    private async Task<string?> HandleFailureAsync(
+        ScriptStatement statement, ScriptCommand command, FailureInfo failure,
+        Stack<StatementFeed> feeds, string terminator, TimeSpan elapsed, CancellationToken cancellationToken)
+    {
+        var baseEntry = new ScriptLogEntry(
+            _ordinal + 1, statement, command,
+            ScriptEntryStatus.Failed, ScriptEntryOutcome.None,
+            null, null, elapsed, failure.Message, failure.Error, failure.ErrorOffset);
+
+        if (_onError == ScriptOnError.Stop)
+        {
+            LogFailure(baseEntry);
+            _end = ScriptRunEnd.Stopped;
+            _continueAt = BuildContinueAt(feeds, statement, terminator);
+            _stopLoop = true;
+            return null;
+        }
+
+        if (_onError == ScriptOnError.Continue)
+        {
+            LogFailure(baseEntry);
+            return null;
+        }
+
+        if (_skipAll)
+        {
+            LogFailure(baseEntry with { Status = ScriptEntryStatus.Skipped });
+            return null;
+        }
+
+        SetState(ScriptRunState.Paused);
+        ErrorDecision decision;
+        try
+        {
+            decision = await _host.DecideOnErrorAsync(baseEntry, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            SetState(ScriptRunState.Running);
+            RecordCancellation(statement, feeds, terminator, elapsed);
+            _stopLoop = true;
+            return null;
+        }
+        SetState(ScriptRunState.Running);
+
+        switch (decision)
+        {
+            case ErrorDecision.Retry retry:
+                return retry.Text;
+            case ErrorDecision.Skip:
+                LogFailure(baseEntry with { Status = ScriptEntryStatus.Skipped });
+                return null;
+            case ErrorDecision.SkipAll:
+                _skipAll = true;
+                LogFailure(baseEntry with { Status = ScriptEntryStatus.Skipped });
+                return null;
+            case ErrorDecision.Stop:
+            default:
+                LogFailure(baseEntry);
+                _end = ScriptRunEnd.Stopped;
+                _continueAt = BuildContinueAt(feeds, statement, terminator);
+                _stopLoop = true;
+                return null;
+        }
+    }
+
+    private async Task<ScriptEndAction> EndAsync()
+    {
+        if (_connection is null || !_connection.InTransaction)
+            return ScriptEndAction.None;
+
+        if (_txWasOpenAtStart && !_txHasWork)
+            return ScriptEndAction.LeftOpen;
+
+        if (_txOpenedByRunner && !_txHasWork)
+        {
+            if (_openCursorInTransaction)
+                DisposeOpenCursor();
+            try
+            {
+                await _connection.RollbackAsync(retain: false, CancellationToken.None);
+            }
+            catch (CoreException)
+            {
+                return ScriptEndAction.None;
+            }
+            ResetTransactionTracking();
+            return ScriptEndAction.RolledBack;
+        }
+
+        if (_options.AtEnd == ScriptAtEnd.LeaveOpen)
+            return ScriptEndAction.LeftOpen;
+
+        if (_options.AtEnd == ScriptAtEnd.CommitIfNoErrors && _failed == 0 && _end == ScriptRunEnd.Completed)
+        {
+            var commit = !_connection.IsProduction
+                || await _host.ConfirmProductionCommitAsync(_connection, CancellationToken.None);
+            if (commit)
+            {
+                if (_openCursorInTransaction)
+                    DisposeOpenCursor();
+                var clock = Stopwatch.StartNew();
+                try
+                {
+                    await _connection.CommitAsync(retain: false, CancellationToken.None);
+                    ResetTransactionTracking();
+                    return ScriptEndAction.Committed;
+                }
+                catch (CoreException ex)
+                {
+                    clock.Stop();
+                    LogFailure(new ScriptLogEntry(
+                        _ordinal + 1, null, null,
+                        ScriptEntryStatus.Failed, ScriptEntryOutcome.None,
+                        null, null, clock.Elapsed, ex.Message, ex, null));
+                    _end = ScriptRunEnd.Stopped;
+                }
+            }
+        }
+
+        var choice = await _host.ChooseAtEndAsync(_connection, _failed, allowLeaveOpen: true, CancellationToken.None);
+        switch (choice)
+        {
+            case EndChoice.Commit:
+                if (_openCursorInTransaction)
+                    DisposeOpenCursor();
+                var clock = Stopwatch.StartNew();
+                try
+                {
+                    await _connection.CommitAsync(retain: false, CancellationToken.None);
+                    ResetTransactionTracking();
+                    return ScriptEndAction.Committed;
+                }
+                catch (CoreException ex)
+                {
+                    clock.Stop();
+                    LogFailure(new ScriptLogEntry(
+                        _ordinal + 1, null, null,
+                        ScriptEntryStatus.Failed, ScriptEntryOutcome.None,
+                        null, null, clock.Elapsed, ex.Message, ex, null));
+                    _end = ScriptRunEnd.Stopped;
+                    return ScriptEndAction.LeftOpen;
+                }
+
+            case EndChoice.Rollback:
+                if (_openCursorInTransaction)
+                    DisposeOpenCursor();
+                try
+                {
+                    await _connection.RollbackAsync(retain: false, CancellationToken.None);
+                }
+                catch (CoreException)
+                {
+                    return ScriptEndAction.None;
+                }
+                ResetTransactionTracking();
+                return ScriptEndAction.RolledBack;
+
+            case EndChoice.LeaveOpen:
+            case null:
+            default:
+                return ScriptEndAction.LeftOpen;
+        }
+    }
+
+    private static FailureInfo FromCoreException(ScriptStatement statement, CoreException ex)
+    {
+        long? errorOffset = SqlScript.ErrorPosition(ex.Message) is var (line, column)
+            ? statement.Start + SqlScript.OffsetOf(statement.Text, line, column)
+            : null;
+        return new FailureInfo(ex.Message, ex, errorOffset);
+    }
+
+    private void RecordCancellation(
+        ScriptStatement statement, Stack<StatementFeed> feeds, string terminator, TimeSpan elapsed)
+    {
+        LogEntry(new ScriptLogEntry(
+            _ordinal + 1, statement, ScriptCommands.Classify(statement.Text),
+            ScriptEntryStatus.Cancelled, ScriptEntryOutcome.None,
+            null, null, elapsed, null, null, null));
+        _end = ScriptRunEnd.Cancelled;
+        _continueAt = BuildContinueAt(feeds, statement, terminator);
+    }
+
+    private static ScriptPosition BuildContinueAt(
+        Stack<StatementFeed> feeds, ScriptStatement currentStatement, string currentTerminator)
+    {
+        // Stack enumerates innermost-first; ScriptPosition wants outermost-first.
+        var list = feeds.ToList();
+        var frames = new ScriptFrame[list.Count];
+        frames[^1] = new ScriptFrame(
+            currentStatement.File, currentStatement.Start, currentStatement.Line, currentStatement.Column, currentTerminator);
+        for (var i = 1; i < list.Count; i++)
+        {
+            var outer = list[i];
+            frames[list.Count - 1 - i] = new ScriptFrame(
+                outer.File, outer.Position, outer.LineAtPosition, outer.ColumnAtPosition, outer.Terminator);
+        }
+        return new ScriptPosition(frames);
+    }
+
+    private void ResetTransactionTracking(bool retain = false)
+    {
+        _txWasOpenAtStart = false;
+        _txOpenedByRunner = false;
+        _txHasWork = retain;
+        _changesSinceCommit = 0;
+    }
+
+    private void LogFailure(ScriptLogEntry entry)
+    {
+        _firstFailure ??= entry;
+        LogEntry(entry);
+    }
+
+    private void LogEntry(ScriptLogEntry entry)
+    {
+        _ordinal++;
+        _lastEntry = entry;
+        switch (entry.Status)
+        {
+            case ScriptEntryStatus.Succeeded:
+                _completed++;
+                if (_keptSuccesses < _options.LogSuccessLimit)
+                {
+                    _log.Add(entry);
+                    _keptSuccesses++;
+                }
+                else
+                {
+                    _successesNotKept++;
+                }
+                break;
+            case ScriptEntryStatus.Noted or ScriptEntryStatus.Ignored:
+                _completed++;
+                _log.Add(entry);
+                break;
+            case ScriptEntryStatus.Failed or ScriptEntryStatus.Skipped:
+                _failed++;
+                _log.Add(entry);
+                break;
+            default:
+                _log.Add(entry);
+                break;
+        }
+
+        _host.OnStatement(entry);
+    }
+
+    private void RecordResult(ScriptResultSet result)
+    {
+        if (_options.MaxResults > 0)
+        {
+            if (_results.Count >= _options.MaxResults)
+                _results.RemoveAt(0);
+            _results.Add(result);
+        }
+        _host.OnResult(result);
+    }
+
+    private void MaybeReportProgress(bool force)
+    {
+        var now = _time.GetUtcNow();
+        if (!force && now - _lastProgressAt < _options.ProgressInterval)
+            return;
+        _lastProgressAt = now;
+        _host.OnProgress(new ScriptProgress(_completed, _failed, _progressTotal, _runClock.Elapsed, _lastFile, _lastLine));
+    }
+
+    private void DisposeOpenCursor()
+    {
+        _openCursor?.Dispose();
+        _openCursor = null;
+        _openCursorInTransaction = false;
+        _openCursorCanStay = false;
+    }
+}
