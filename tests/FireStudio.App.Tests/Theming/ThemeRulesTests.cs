@@ -158,6 +158,23 @@ public partial class ThemeRulesTests
         AssertNoViolations(violations);
     }
 
+    // Known bug #10: WPF scales a corner radius larger than the element down to an ellipse's arc, so a
+    // wide, short border with Radius.Pill is drawn as a lens, not a pill. The app has no pills (docs/theme.md,
+    // section 6): chips, toggles and buttons use Radius.Control. Radius.Pill stays a token for the website.
+    [Fact]
+    public void Xaml_UsesNoPillRadius()
+    {
+        var violations =
+            from file in SourceFiles("*.xaml", includeTheme: true)
+            from line in File.ReadLines(file).Select((text, index) => (text, number: index + 1))
+            from Match match in ResourceReference().Matches(line.text)
+            where match.Groups["key"].Value == "Radius.Pill"
+            select $"{Relative(file)}({line.number}): Radius.Pill draws a wide, short border as an ellipse; use Radius.Control (or Radius.Small)";
+
+        var list = violations.ToList();
+        Assert.True(list.Count == 0, string.Join(Environment.NewLine, list));
+    }
+
     // Setting MarkerCornerRadius in an implicit SearchPanel style crashes AvalonEdit during
     // SearchPanel.Install before its internal renderer is constructed.
     [Fact]

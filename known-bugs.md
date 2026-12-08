@@ -93,7 +93,10 @@ Priority: Visual polish / UI consistency.
 - **Root cause:** the dialogs (Preferences, Connect, the blob editor, the choice and confirmation dialogs) used Windows' standard title bar, which Windows draws light whatever the app's theme. Only the main window drew its own.
 - **Fixed in `fix/dialog-title-bars`:** `Window.Dialog` now draws the title bar from the palette (36 px, the title and a close button, a 1 px frame), and `WindowChrome` removes Windows' bar, so it is dark in Merlot and light in Linen, on Windows 10 and 11, and follows a theme change while the dialog is open. Dialogs that size to their content had an extra empty strip below them (WPF measures them with the standard bar first); `DialogChrome` measures them again. A rule test makes every new window use the style. Tests: `DialogChromeTests`, `ThemeRulesTests.Windows_ExceptTheMainOne_UseTheDialogStyle`.
 
-## 10. Database connection text at the top has malformed highlighting around it similar to the old "connect to database" malformed buttons, highlighting should be square with round borders
+## 10. [x] Database connection text at the top has malformed highlighting around it similar to the old "connect to database" malformed buttons, highlighting should be square with round borders
+
+- **Root cause:** `Border.Chip` used `Radius.Pill` (999). WPF scales a corner radius larger than the element down to an ellipse's arc (half the width by half the height), so a wide, short chip came out as a lens, not a pill. The welcome buttons had the same problem (`fix/welcome-buttons`).
+- **Fixed in `fix/no-pills`:** `Border.Chip` has the app's 6 px control corners (`Radius.Control`) and snaps to device pixels, which fixes every chip at once: the title bar's connection chip, the SQL editor's Production and Transaction chips, and the welcome page's Local and Production badges. The Preferences toggle's track is a rounded rectangle too, with a rounded-square knob; the theme tile's tick badge is an 18 px circle with a literal radius. `Radius.Pill` stays a token for the website but nothing in the app uses it. Tests: `MainWindowTests.ActiveConnectionChip_IsARoundedRectangle_NotAPill`, `ThemeRulesTests.Xaml_UsesNoPillRadius`.
 
 ## 11. Some light themes are so similar in color islands are invisible, plus the menu is scrollable through the bar but not with the scrollwheel of the mouse
 

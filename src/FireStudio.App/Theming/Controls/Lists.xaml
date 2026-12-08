@@ -87,7 +87,7 @@
                         <Grid>
                             <ContentPresenter />
                             <Border x:Name="Check" Visibility="Collapsed" Width="18" Height="18" Margin="0,6,6,0"
-                                    HorizontalAlignment="Right" VerticalAlignment="Top" CornerRadius="{DynamicResource Radius.Pill}"
+                                    HorizontalAlignment="Right" VerticalAlignment="Top" CornerRadius="9"
                                     Background="{DynamicResource Brush.Accent}">
                                 <theming:Icon Glyph="{DynamicResource Icon.Check}" Size="12" HorizontalAlignment="Center"
                                               VerticalAlignment="Center" Foreground="{DynamicResource Brush.Text.OnAccent}" />
