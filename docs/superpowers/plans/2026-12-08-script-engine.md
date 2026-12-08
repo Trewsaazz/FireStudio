@@ -1,6 +1,6 @@
 # Script Executive, Milestone 2 (Engine) Implementation Plan
 
-> **For agentic workers:** execute task by task, in order. Each task: failing tests first, build (fails), implement, build and test (passes), commit. Steps use `- [ ]` checkboxes. When a step says "measure", run it, write down what happened in this plan file (in the repo copy, see Task 0), and pin it in a test, as Milestone 1 did.
+> **For agentic workers:** execute task by task, in order. Each task: failing tests first, build (fails), implement, build and test (passes), commit. Steps use `- [x]` checkboxes. When a step says "measure", run it, write down what happened in this plan file (in the repo copy, see Task 0), and pin it in a test, as Milestone 1 did.
 
 ## Context
 
@@ -77,18 +77,18 @@ Also in this branch, at the user's request: **the fix for the intermittent app t
 
 **Fix:** set tracing up once per test process, before any test runs, and never refresh again.
 
-- [ ] **Step 1: Branch and plan copy.** Run `git switch -c feature/script-engine` and copy this plan to the repo path above.
-- [ ] **Step 2: Failing test** in `BindingErrorsTests.cs`:
+- [x] **Step 1: Branch and plan copy.** Run `git switch -c feature/script-engine` and copy this plan to the repo path above.
+- [x] **Step 2: Failing test** in `BindingErrorsTests.cs`:
   - (a) `CatchesABrokenBinding_OnItsOwnThread`: inside `Sta.Run`, create `new BindingErrors()`. Make a `TextBlock` with `DataContext = new object()` and `SetBinding(TextBlock.TextProperty, new Binding("NoSuchProperty"))`, then call `Measure`/`UpdateLayout` (or `GetBindingExpression(...).UpdateTarget()`). Assert that `Messages` has one entry containing `NoSuchProperty`.
   - (b) `ManyThreadsAtOnce_DoNotBreakTracing`: start 8 STA threads that each loop 50 times over (a). Assert no thread threw.
 
   (b) fails intermittently before the fix; run it a few times to see it.
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
   - `WpfTracing.cs`: `internal static class WpfTracing` with `[ModuleInitializer] internal static void Initialize()` calling `PresentationTraceSources.Refresh()` once and setting `PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error`. Comment why: Refresh is not thread-safe against WPF reading the flag on other threads, so it runs once, before any test.
   - If CA2255 fires (`TreatWarningsAsErrors`), suppress it on that method with a justification comment. The test project is an Exe, so it is the module's entry assembly.
   - `BindingErrors` constructor: keep only `PresentationTraceSources.DataBindingSource.Listeners.Add(this)`. Update the class comment to say tracing is enabled once by `WpfTracing`.
-- [ ] **Step 4: Build and run the app suite 5 times** (`tests/FireStudio.App.Tests/bin/x64/Debug/net10.0-windows/FireStudio.App.Tests.exe`). It must be all green each time.
-- [ ] **Step 5: Commit** — `Tests: WPF tracing set up once per run, so parallel view tests no longer race in AvTrace`
+- [x] **Step 4: Build and run the app suite 5 times** (`tests/FireStudio.App.Tests/bin/x64/Debug/net10.0-windows/FireStudio.App.Tests.exe`). It must be all green each time.
+- [x] **Step 5: Commit** — `Tests: WPF tracing set up once per run, so parallel view tests no longer race in AvTrace`
 
 ---
 
@@ -108,15 +108,15 @@ Also in this branch, at the user's request: **the fix for the intermittent app t
 void drop();
 ```
 
-- [ ] **Step 1: Read** how `Connection::close()` detaches in `connection.cpp`, i.e. which generation of the OO API call it uses (`detach` or `deprecatedDetach`) and how it releases the attachment and handles the stop flag and mutex. `drop()` must use the matching call (`dropDatabase` or `deprecatedDropDatabase`), so the attachment's lifetime is handled the same way.
-- [ ] **Step 2: Measure** (print with `MESSAGE` first, on both engines):
+- [x] **Step 1: Read** how `Connection::close()` detaches in `connection.cpp`, i.e. which generation of the OO API call it uses (`detach` or `deprecatedDetach`) and how it releases the attachment and handles the stop flag and mutex. `drop()` must use the matching call (`dropDatabase` or `deprecatedDropDatabase`), so the attachment's lifetime is handled the same way.
+- [x] **Step 2: Measure** (print with `MESSAGE` first, on both engines):
   - (a) `drop()` on a fresh database: the file no longer exists and `is_open()` is false.
   - (b) `drop()` while a second `Connection` to the same file is open: record the GDS codes (expected: an "object in use" / lock code), whether this connection is still usable (`execute("select 1 from rdb$database")`), and that the file still exists.
   - (c) `drop()` while this connection has an open `Transaction` (uncommitted insert): record whether Firebird refuses or drops.
   - (d) `drop()` after `close()`: throws `Error(InvalidArgument)`.
-- [ ] **Step 3: Pin** the measurements as assertions, per engine where they differ. Write them into the repo copy of this plan under "Measured".
-- [ ] **Step 4: Implement** `drop()`.
-- [ ] **Step 5: Build and test.**
+- [x] **Step 3: Pin** the measurements as assertions, per engine where they differ. Write them into the repo copy of this plan under "Measured".
+- [x] **Step 4: Implement** `drop()`.
+- [x] **Step 5: Build and test.**
 - [x] **Step 6: Commit** — `Core: drop a database, measured on Engine13 and Engine12`
 
 **Measured (2026-12-08, Firebird 5.0.4 Engine13 and 3.0.14 Engine12, identical):** (a) `drop()` removes the file and detaches. (b) With another attachment open it throws `Error(Database)` with codes 335544510 then `isc_obj_in_use` (335544453); this connection stays open and usable and the file stays. (c) This connection's own open transaction does not block the drop: `drop()` rolls it back first, then drops. (d) After a drop (or close) `drop()` throws `Error(InvalidArgument)`. `close()`'s cleanup of cursors and transactions is shared as `Connection::Impl::end_open_work`.
@@ -131,13 +131,13 @@ void drop();
 
 **Interface — produces:** `void DatabaseConnection::Drop()`, which converts only and throws `CoreException` as the core does.
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - `Create` a temp database, then `Drop()`: the file is gone.
   - A second `DatabaseConnection` open, then `Drop()`: throws `CoreException` with the codes measured in Task 1, and the file still exists.
-- [ ] **Step 2: Build; fails.**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Build and test.**
-- [ ] **Step 5: Commit** — `Bridge: drop a database`
+- [x] **Step 2: Build; fails.**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Build and test.**
+- [x] **Step 5: Commit** — `Bridge: drop a database`
 
 ---
 
@@ -156,13 +156,13 @@ void drop();
 Task DropDatabaseAsync(CancellationToken cancellationToken = default);
 ```
 
-- [ ] **Step 1: Failing tests** (real engine):
+- [x] **Step 1: Failing tests** (real engine):
   - `CreateDatabaseAsync` on a temp path, then `DropDatabaseAsync`: the file is gone.
   - With a second session open from `OpenAnotherAsync`: throws `CoreException`, the file exists, and the first session still runs `select 1 from rdb$database`.
-- [ ] **Step 2: Build; fails** (the interface member is missing in `FakeSession` too).
-- [ ] **Step 3: Implement** `FirebirdConnector`'s session through the existing `Task.Run` + `Cancellable` pattern. In `FakeSession`, `DropFailure` (an exception to throw) and `Dropped` (bool).
-- [ ] **Step 4: Build and test.**
-- [ ] **Step 5: Commit** — `App: drop a database through the session`
+- [x] **Step 2: Build; fails** (the interface member is missing in `FakeSession` too).
+- [x] **Step 3: Implement** `FirebirdConnector`'s session through the existing `Task.Run` + `Cancellable` pattern. In `FakeSession`, `DropFailure` (an exception to throw) and `Dropped` (bool).
+- [x] **Step 4: Build and test.**
+- [x] **Step 5: Commit** — `App: drop a database through the session`
 
 ---
 
@@ -268,14 +268,14 @@ public sealed record DatabaseLocation(string Host, int Port, string Database)
 - `[ipv6]:path` / `[ipv6]/port:path`.
 - Anything else (no colon) → local path or alias.
 
-- [ ] **Step 1: Failing tests:** one `[Theory]` row per rule above, both for `Classify` and for `Parse`.
+- [x] **Step 1: Failing tests:** one `[Theory]` row per rule above, both for `Classify` and for `Parse`.
   - Plus `IsClientStatement` over the same inputs the existing `SqlCheckerTests` use, unchanged.
   - Plus `Resolve`: relative + base dir → absolute; relative + null → null; remote unchanged.
   - Plus `SameAs`: case and `..` segments in local paths.
-- [ ] **Step 2: Build; fails.**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Build and test** (`SqlCheckerTests` unchanged and green).
-- [ ] **Step 5: Commit** — `Engine: isql commands classified, and database locations as CONNECT names them`
+- [x] **Step 2: Build; fails.**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Build and test** (`SqlCheckerTests` unchanged and green).
+- [x] **Step 5: Commit** — `Engine: isql commands classified, and database locations as CONNECT names them`
 
 ---
 
@@ -325,7 +325,7 @@ public sealed class ScriptReader : IDisposable
   - It tracks line and column by counting `\n` (and `\r\n` as one line) in the dropped text and from the buffer start to each statement's `Start`.
 - Why `final: false` only takes statements with at least one more character after their terminator in the buffer: the lexer's one-character lookahead (doubled quotes, `--`, `/*`) can only change the token that touches the chunk end.
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - **Equivalence:** for every text in a corpus, and for chunk sizes 1, 2, 3, 7, 64 and 4096, the reader's `(Start, Text)` sequence equals `SqlScript.Split(text)`'s `(Start, Text)`. The corpus is every input string used in `SqlScriptTests` (copy them into a `TheoryData`), plus:
     - SET TERM ^ … ^ SET TERM ;^ around procedures and triggers;
     - EXECUTE BLOCK with nested BEGIN/END and CASE;
@@ -341,10 +341,10 @@ public sealed class ScriptReader : IDisposable
   - **Line and column:** statement 3 of a CRLF text starts at its true line and column, with and without `baseLine`/`baseColumn`.
   - **`Terminator` and `Position`** after each statement.
   - **Memory:** a `TextReader` that generates 200,000 statements of `insert into t values (n);\n` lazily (a custom `TextReader`, never a big string) is read to the end. The test asserts the count and that the reader's internal buffer never exceeded `chunkSize + longest statement`. Expose an `internal int MaxBufferLength` for the test (`InternalsVisibleTo` already exists if `internal` members are tested elsewhere; check the csproj, otherwise add it).
-- [ ] **Step 2: Build; fails.**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Build and test** (SqlScriptTests unchanged and green).
-- [ ] **Step 5: Commit** — `Engine: a streaming statement reader with SqlScript.Split's rules`
+- [x] **Step 2: Build; fails.**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Build and test** (SqlScriptTests unchanged and green).
+- [x] **Step 5: Commit** — `Engine: a streaming statement reader with SqlScript.Split's rules`
 
 ---
 
@@ -395,7 +395,7 @@ public static class ScriptAnalyzer
 - A later statement whose first word is INSERT/UPDATE/DELETE/MERGE/SELECT/WITH, and which has an Identifier/QuotedIdentifier token equal to a recorded name, adds one `DmlOnNewObject` per name (first use only).
 - Measured in Milestone 1 (b, c): DDL on DDL and EXECUTE PROCEDURE of a new procedure work, so they are not flagged.
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - counts for a mixed script;
   - INPUT followed, with nested counts;
   - an INPUT loop and a missing file skipped;
@@ -405,10 +405,10 @@ public static class ScriptAnalyzer
   - SET AUTODDL ON in between → not flagged;
   - `create table a; create index … on a` → not flagged;
   - `trackNewObjects: false` → empty.
-- [ ] **Step 2: Build; fails.**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Build and test.**
-- [ ] **Step 5: Commit** — `Engine: script sources, statement counts and the one-transaction check`
+- [x] **Step 2: Build; fails.**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Build and test.**
+- [x] **Step 5: Commit** — `Engine: script sources, statement counts and the one-transaction check`
 
 ---
 
@@ -549,14 +549,14 @@ public static class HarmlessErrors
 
 **`ScriptsRulesTests.Engine_DoesNotUseWpf`:** read every `.cs` under `src/FireStudio.App/Features/Scripts/`, locating the source tree the way `ThemeRulesTests` locates XAML (read it and reuse its helper). Assert that none contains `System.Windows` or `FireStudio.App.Theming`.
 
-- [ ] **Step 1: Failing tests:**
+- [x] **Step 1: Failing tests:**
   - `HarmlessErrors`: each code with `drop table x`; `alter table x drop c`; `alter table no_such add c int` with 336397206 → not harmless; a DROP with an unrelated code → not harmless; a `CoreException` without codes → not harmless. Build exceptions with the bridge's `CoreException(message, kind, long[] gdsCodes, sqlCode, sqlState)`.
   - `SessionScriptConnection` over `FakeSession` / `FakeTransaction`: the flag passes through, retain begins again with the same isolation, commit failure keeps it open, Dispose rolls back.
   - The WPF rule test.
-- [ ] **Step 2: Build; fails.**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Build and test.**
-- [ ] **Step 5: Commit** — `Engine: options, log entries, the connection and host contracts, harmless errors`
+- [x] **Step 2: Build; fails.**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Build and test.**
+- [x] **Step 5: Commit** — `Engine: options, log entries, the connection and host contracts, harmless errors`
 
 ---
 
@@ -664,11 +664,11 @@ public sealed class ScriptRunner
 11. **Progress:** `OnProgress` at most once per `ProgressInterval` (from `TimeProvider`), plus once at the end.
 12. **State:** `Running` → `Paused` while waiting for a decision → `Finished`, with `StateChanged` on each change.
 
-- [ ] **Step 1: Failing tests** for every numbered rule above against fakes. Name them after the rule, e.g. `IsqlCompatible_RunsDdlWithItsOwnCommit_AndTheRestInOneTransaction`, `EachStatement_CommitsEveryStatement`, `Pause_RetryWithNewText_RunsItInPlace`, `SkipAll_DoesNotAskAgain`, `HarmlessDrop_IsIgnored_AndCountsAsDone`, `OneTransaction_WarnsAboutDmlOnNewTables_AndCanSwitchMode`, `Production_AsksOnceBeforeTheRun`, `Production_DeclinedCommit_CancelsTheRun`, `CommitEvery_CommitsAfterN_ChangingStatements`, `AtEnd_CommitIfNoErrors_AsksAfterAFailure`, `OnlyTheLastStatementsCursor_StaysOpen`, `WithLock_InItsOwnTransaction_IsNotKeptOpen`, `LogCap_KeepsFailures_AndCountsExtraSuccesses`, `Progress_IsThrottled`, `ContinueAt_PointsAtTheFailedStatement`, `StartAt_ResumesThere_WithItsTerminator`.
-- [ ] **Step 2: Build; fails.**
-- [ ] **Step 3: Implement.** Keep `RunAsync` readable: a loop over `NextStatementAsync()`, with `ExecuteSqlAsync`, `ExecuteCommandAsync` (Task 9 fills most of its cases), `HandleFailureAsync` and `EndAsync` as private methods.
-- [ ] **Step 4: Build and test.**
-- [ ] **Step 5: Commit** — `Engine: the script runner — modes, transactions, error policies, results and progress`
+- [x] **Step 1: Failing tests** for every numbered rule above against fakes. Name them after the rule, e.g. `IsqlCompatible_RunsDdlWithItsOwnCommit_AndTheRestInOneTransaction`, `EachStatement_CommitsEveryStatement`, `Pause_RetryWithNewText_RunsItInPlace`, `SkipAll_DoesNotAskAgain`, `HarmlessDrop_IsIgnored_AndCountsAsDone`, `OneTransaction_WarnsAboutDmlOnNewTables_AndCanSwitchMode`, `Production_AsksOnceBeforeTheRun`, `Production_DeclinedCommit_CancelsTheRun`, `CommitEvery_CommitsAfterN_ChangingStatements`, `AtEnd_CommitIfNoErrors_AsksAfterAFailure`, `OnlyTheLastStatementsCursor_StaysOpen`, `WithLock_InItsOwnTransaction_IsNotKeptOpen`, `LogCap_KeepsFailures_AndCountsExtraSuccesses`, `Progress_IsThrottled`, `ContinueAt_PointsAtTheFailedStatement`, `StartAt_ResumesThere_WithItsTerminator`.
+- [x] **Step 2: Build; fails.**
+- [x] **Step 3: Implement.** Keep `RunAsync` readable: a loop over `NextStatementAsync()`, with `ExecuteSqlAsync`, `ExecuteCommandAsync` (Task 9 fills most of its cases), `HandleFailureAsync` and `EndAsync` as private methods.
+- [x] **Step 4: Build and test.**
+- [x] **Step 5: Commit** — `Engine: the script runner — modes, transactions, error policies, results and progress`
 
 ---
 
@@ -712,11 +712,11 @@ public sealed class ScriptRunner
 - **No connection:** any SQL statement → `Failed`, `Script_NoDatabase` ("No database: CONNECT or CREATE DATABASE first"), then policy.
 - **`Exit`:** commit an open transaction (production: ask; declined → `Declined` / `Cancelled`), then `End = Exited`, nothing more read. **`Quit`:** roll back, then `Exited`.
 
-- [ ] **Step 1: Failing tests** for each rule. INPUT uses `FakeScriptHost.Files` (a dictionary path → text). CONNECT, CREATE and DROP use `FakeScriptHost` returning a second `SessionScriptConnection` over another `FakeSession`.
-- [ ] **Step 2: Build; fails.**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Build and test.**
-- [ ] **Step 5: Commit** — `Engine: isql commands, INPUT, CONNECT, CREATE DATABASE and DROP DATABASE in the runner`
+- [x] **Step 1: Failing tests** for each rule. INPUT uses `FakeScriptHost.Files` (a dictionary path → text). CONNECT, CREATE and DROP use `FakeScriptHost` returning a second `SessionScriptConnection` over another `FakeSession`.
+- [x] **Step 2: Build; fails.**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Build and test.**
+- [x] **Step 5: Commit** — `Engine: isql commands, INPUT, CONNECT, CREATE DATABASE and DROP DATABASE in the runner`
 
 ---
 
@@ -862,29 +862,31 @@ public interface IScriptDatabases
   - INPUT relative to the tab's file runs the file's statements (temp files); with no file → `Script_InputNeedsFullPath`.
   - SHELL is refused.
 
-- [ ] **Step 1:** Run the SqlEditor tests before touching anything; all green.
-- [ ] **Step 2: Failing new tests** (`SqlEditorRunScriptCommandsTests.cs`).
-- [ ] **Step 3: Implement the port.**
-- [ ] **Step 4: Build and run the full suite.** Every pre-existing test passes, changing only the moved string names. Investigate any other difference as a port bug, never by changing the test's expectation.
-- [ ] **Step 5: Commit** — `Editor: Run goes through the script engine; isql commands, CONNECT, CREATE/DROP DATABASE and INPUT work in Run`
+- [x] **Step 1:** Run the SqlEditor tests before touching anything; all green (321 tests).
+- [x] **Step 2: Failing new tests** (`SqlEditorRunScriptCommandsTests.cs`).
+- [x] **Step 3: Implement the port.**
+- [x] **Step 4: Build and run the full suite.** Every pre-existing test passes, changing only the moved string names. Investigate any other difference as a port bug, never by changing the test's expectation.
+- [x] **Step 5: Commit** — `Editor: Run goes through the script engine; isql commands, CONNECT, CREATE/DROP DATABASE and INPUT work in Run`
+
+**Implementation note:** the editor adapter tracks auto-committed DDL on every database visited during a run and notifies those databases after the run. `ScriptRunOutcome.Total` uses the analyzer's known total when available, so cancellation and failure summaries retain the full script count.
 
 ---
 
 ## Task 13: Docs, finish and ship
 
-- [ ] **`docs/architecture.md`:**
+- [x] **`docs/architecture.md`:**
   - A new **Scripts** section: the engine in `Features/Scripts/`; `ScriptReader` (split rules shared with `SqlScript`); `ScriptAnalyzer`; `ScriptRunner` with its modes, policies, end-of-run rules, log cap and progress; `IScriptConnection` / `IScriptHost`, and why the runner owns no Firebird objects; `HarmlessErrors` with the measured codes; the editor's Run on the engine (the options it uses); `IScriptDatabases`; `ConfirmTyped`.
   - The Connections section: `DropDatabaseAsync`.
   - The core section: `Connection::drop`.
   - The tests section: `WpfTracing`.
-- [ ] **`docs/project-layout.md`:** `Features/Scripts/` and its files, `Connections/ScriptDatabases.cs`, `SqlEditorViewModel.Run.cs`, the new test folders, `Support/WpfTracing.cs`.
-- [ ] **`roadmap.md`:**
+- [x] **`docs/project-layout.md`:** `Features/Scripts/` and its files, `Connections/ScriptDatabases.cs`, `SqlEditorViewModel.Run.cs`, the new test folders, `Support/WpfTracing.cs`.
+- [x] **`roadmap.md`:**
   - Tick the Engine sub-item under Script executive and add what it covers: "the SQL editor's Run goes through the engine; DROP DATABASE".
   - Move the "**Next:**" marker to the `feature/script-editor` sub-item.
   - Update "Where things stand" → Next up: the script editor.
-- [ ] **The repo copy of this plan:** boxes ticked; "Measured" filled in.
-- [ ] **Build and test Debug and Release** (`eng\build.cmd Release x64`, `./eng/run-tests.ps1 -Configuration Release`).
-- [ ] **Commit:** `Docs: the script engine in the architecture notes, project layout and roadmap`.
+- [x] **The repo copy of this plan:** boxes ticked; "Measured" filled in.
+- [x] **Build and test Debug and Release** (`eng\build.cmd Release x64`, `./eng/run-tests.ps1 -Configuration Release`).
+- [x] **Commit:** `Docs: the script engine in the architecture notes, project layout and roadmap`.
 - [ ] **Ship** (the user asked for the engine and the flaky-test fix to ship together):
   - `git switch main`;
   - `git merge --no-ff feature/script-engine -m "Merge feature/script-engine: the script engine; the SQL editor's Run goes through it"`;

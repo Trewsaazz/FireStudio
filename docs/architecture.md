@@ -42,7 +42,7 @@ Static library in `src/FireStudio.Core`. Public API in `include/firestudio/core/
 | Header | Provides |
 | ------ | -------- |
 | `runtime.h` | `initialize()`: loads `fbclient.dll` once at startup |
-| `connection.h` | `Connection` (attach, create, `info()`, `execute()`), `Transaction` (multi-statement) |
+| `connection.h` | `Connection` (attach, create, drop, `info()`, `execute()`), `Transaction` (multi-statement) |
 | `query.h` | `Value` (a `std::variant` of every value kind), `Column`, `QueryResult`, `Parameters` |
 | `metadata.h` | `list_objects()` for the explorer, `get_primary_key_columns()`, `get_foreign_key_columns()` |
 | `schema.h` | `describe_table()` and the other `describe_*()` for the object editors; `get_schema_outline()` for SQL completion and the query builder: every relation with its columns and primary key, every callable routine (package members included) with its parameters, the packages and every foreign key, in six queries |
@@ -100,6 +100,10 @@ Key rules:
   until that commits, while DDL may build on such DDL (indices, keys, routines).
 - **Creating databases.** `Connection::create(parameters, CreateOptions)`: dialect 3, the page
   size, and a default character set apart from the connection's (`CreateOptions::default_charset`).
+- **Dropping databases.** `Connection::drop()` rolls back its own open work, drops the attached
+  database and detaches. If another attachment prevents the drop, Firebird reports GDS codes
+  `335544510` and `335544453`; this connection remains open and usable. A drop after close fails
+  with `InvalidArgument`. These outcomes were measured on Engine13 and Engine12.
 - **Transactions.** `Connection::execute()` runs one statement in its own transaction and commits
   it. `Connection::begin_transaction(options)` returns a `Transaction` for several statements that
   must succeed or fail together; destroying it without `commit()` rolls back. `TransactionOptions`
@@ -230,7 +234,9 @@ ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDat
   `OpenAnotherAsync` opens a second connection to the same database with the same settings.
   `OpenQueryAsync` returns an `IQueryCursor` (bridge `QueryCursor`) for reading a large result in
   batches. `IDatabaseConnector.CreateDatabaseAsync` creates a database (page size, default character
-  set) and connects to it. A transaction's `OpenQueryAsync(sql, maxRows, ddlInOwnTransaction, …)`
+  set) and connects to it. `DropDatabaseAsync` drops the attached database and closes that session;
+  when Firebird refuses, the session stays usable and the `CoreException` propagates. A transaction's
+  `OpenQueryAsync(sql, maxRows, ddlInOwnTransaction, …)`
   commits a DDL statement on its own (isql's AUTODDL); `EditorTransaction` has the same overload.
 - **`EditorConnection`** (`ActiveConnection.Editor`) is the SQL editors' own connection to a
   database, opened on their first Run and closed on disconnect. Every editor tab on the database
@@ -272,6 +278,10 @@ ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDat
   document content ids.
 - **`ConnectionCoordinator`** holds the connect workflows shared by the menu, the explorer and
   the welcome page: ask for details, connect, remember the connection and (encrypted) password.
+- **`IScriptDatabases`** backs the script engine's CONNECT, CREATE DATABASE and DROP DATABASE
+  commands. It reuses open or saved connections, asks before creating or moving, and for a drop
+  requires the database name to be typed, disconnects matching sessions, and restores the connection
+  if Firebird refuses the drop.
 - **Persistence:** saved connections in `%APPDATA%\FireStudio\connections.json`, recent connections in
   `%APPDATA%\FireStudio\recent.json` (both via `JsonListFile`). Passwords are encrypted with Windows
   DPAPI (`DpapiCredentialProtector`, current-user scope) and never stored in plain text.
@@ -298,6 +308,31 @@ ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDat
   lexer), database, time, duration and outcome. Lines are only appended while working; at startup
   the file is cut back to the newest 5,000 entries and damaged lines are dropped.
 
+### Scripts
+
+The UI-free script engine lives in `Features/Scripts/`. `ScriptReader` streams statements while
+applying the same terminator, string, comment and PSQL-block rules as `SqlScript`; equivalence tests
+keep the reader and editor splitter aligned. `ScriptAnalyzer` counts statements and can identify
+DML that cannot see objects created earlier in a single transaction. It follows INPUT files without
+executing SQL.
+
+`ScriptRunner` executes SQL and isql commands through `IScriptConnection`, and asks the host for
+questions, files and database changes through `IScriptHost`. It owns no Firebird connection or WPF
+objects: `SessionScriptConnection` adapts a database session, while the SQL editor supplies an
+adapter around its shared editor connection and its tab's transaction. The runner supports
+`IsqlCompatible` (AUTODDL), `OneTransaction` and `EachStatement` modes; Pause, Stop and Continue
+error policies; commit/rollback/leave-open end behavior; bounded success logs; and throttled
+progress. The editor's existing Run uses already-split caret or selection statements, `Stop` on the
+first failure, no harmless-error suppression, its selected isolation and row limit, and leaves an
+open transaction in the tab.
+
+`HarmlessErrors` only ignores a DROP (or `ALTER TABLE ... DROP`) whose status starts with
+`isc_no_meta_update` (`335544351`) and ends with a measured not-found code:
+`336397206`, `336397207`, `336068748`, `336068649`, `336068755`, `336068656`, `335544463`,
+`336068752`, `336068697`, `336068864`, `336068763`, `336068784` or `336068738`. CONNECT and
+CREATE DATABASE use `IScriptDatabases`; DROP DATABASE is refused for production connections and
+otherwise uses `IDialogService.ConfirmTyped`, which requires the database name to match exactly.
+
 ### Features
 
 Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model and helpers:
@@ -309,7 +344,8 @@ Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model an
 | `TableData` | A document showing a table's rows: paging, server-side sort and filter, inline editing |
 | `ObjectEditor` | A document per database object: a form, the DDL it will run, Apply and Revert |
 | `BlobEditor` | The value viewer/editor dialog: text, image preview, hex dump, load/save files |
-| `SqlEditor` | SQL editor tabs: `SqlLexer` (Firebird SQL tokens), `SqlScript` (statements, as isql splits them, SET TERM included), `SqlTextEditor` (AvalonEdit with highlighting, bracket matching, indent guides, Ctrl+/), `SqlFormatter` (Format, Ctrl+Shift+F: lays out a statement from its tokens, keeps the text between statements, and refuses if the result would not lex to the same tokens), zoom per tab from the Preferences font size (Ctrl+wheel, Ctrl+Plus / Minus / 0), Run and Stop (Ctrl+Break) on the editor connection, the result grid, `.sql` files, the database picker (`MoveToCommand`: a tab can move to another database unless a run or a transaction is in progress), completion (`SqlCompletion` works out from the caret's statement what fits: relations after FROM / JOIN / UPDATE / INTO, columns after `alias.`, package routines after `package.`, procedures after EXECUTE PROCEDURE, otherwise the statement's columns, functions and keywords; `SqlTextEditor` shows it in AvalonEdit's `CompletionWindow` on Ctrl+Space, after "." and at a name's second letter, from the tab's `SchemaCache`) |
+| `SqlEditor` | SQL editor tabs: `SqlLexer` (Firebird SQL tokens), `SqlScript` (statements, as isql splits them, SET TERM included), `SqlTextEditor` (AvalonEdit with highlighting, bracket matching, indent guides, Ctrl+/), `SqlFormatter` (Format, Ctrl+Shift+F: lays out a statement from its tokens, keeps the text between statements, and refuses if the result would not lex to the same tokens), zoom per tab from the Preferences font size (Ctrl+wheel, Ctrl+Plus / Minus / 0), Run and Stop (Ctrl+Break) through `ScriptRunner` on the editor connection, the result grid, `.sql` files, CONNECT/CREATE/DROP DATABASE and INPUT, the database picker (`MoveToCommand`: a tab can move to another database unless a run or a transaction is in progress), completion (`SqlCompletion` works out from the caret's statement what fits: relations after FROM / JOIN / UPDATE / INTO, columns after `alias.`, package routines after `package.`, procedures after EXECUTE PROCEDURE, otherwise the statement's columns, functions and keywords; `SqlTextEditor` shows it in AvalonEdit's `CompletionWindow` on Ctrl+Space, after "." and at a name's second letter, from the tab's `SchemaCache`) |
+| `Scripts` | UI-free `ScriptReader`, `ScriptAnalyzer`, `ScriptRunner`, isql command parsing and database location handling; adapters `IScriptConnection` / `IScriptHost`; session-backed runs for files and editor-backed runs for the SQL editor |
 | `QueryBuilder` | Query builder tabs (New Query Builder, Ctrl+Shift+N; Open in Query Builder on a table or view): `QueryModel` (tables on the canvas with unique aliases, joins added along foreign keys when a table comes in, output rows with aggregates, sort and criteria), `QuerySql` (the SELECT it makes: FROM follows the joins from the first table, CROSS JOIN for a table joined to none, GROUP BY and HAVING from the aggregates, laid out by `SqlFormatter`), `QueryCanvas` (fixed card geometry, so join ends and hit tests follow from positions alone), `JoinLayer` (draws the joins), and the view: cards moved by their header, a column dragged onto another joins them, tables dropped from the builder's list or the explorer (`DatabaseObjectDrag`, in-process). Run and Open in SQL Editor hand the SQL to a new SQL tab (`SqlRequested`), which runs it with its own grid |
 | `DatabaseProperties` | A read-only document with a database's engine, ODS, size, state and transaction markers |
 | `Output` | The log panel |
@@ -583,7 +619,7 @@ machine is never tried. Firebird tries the providers in order:
 | Suite | Tests | How |
 | ----- | ----- | --- |
 | `tests/FireStudio.Core.Tests` (doctest) | the core on its own | Real databases created in the temp folder through the embedded engines, and copies of the Firebird 3.0 and 4.0 databases in `tests/fixtures`; network tests when `FIRESTUDIO_TEST_SERVER` is set |
-| `tests/FireStudio.App.Tests` (xUnit v3) | view models, commands, stores, the bridge end to end, and WPF views | `Support/Fakes.cs` provides `FakeSession`, `FakeTransaction`, `FakeConnector`, `FakeDialogService`, …; `*DatabaseTests` go through the real bridge and embedded engine; view tests build the real XAML on an STA thread |
+| `tests/FireStudio.App.Tests` (xUnit v3) | view models, commands, stores, the bridge end to end, script engine, and WPF views | `Support/Fakes.cs` provides `FakeSession`, `FakeTransaction`, `FakeConnector`, `FakeDialogService`, …; script-runner tests use fakes and real embedded Engine13/Engine12 databases; `Support/WpfTracing` enables binding traces once at module initialization so parallel STA view tests do not race in WPF's tracing setup |
 
 Tests that use the native runtime share the `CoreRuntimeTests` xUnit collection so they never run
 in parallel with each other. Tests that switch reduced motion on or off
