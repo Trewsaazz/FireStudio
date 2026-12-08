@@ -1839,4 +1839,10 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Script_DropChoice" xml:space="preserve">
     <value>Drop Database</value>
   </data>
+  <data name="Script_EndBeforeMovePrompt" xml:space="preserve">
+    <value>Commit or roll back the open transaction before moving this tab to another database.</value>
+  </data>
+  <data name="Script_NotAvailableHere" xml:space="preserve">
+    <value>This script command is not available in this SQL editor tab.</value>
+  </data>
 </root>

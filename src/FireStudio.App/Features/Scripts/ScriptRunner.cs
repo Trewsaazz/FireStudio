@@ -141,7 +141,7 @@ public sealed class ScriptRunner
             _end,
             _completed,
             _failed,
-            _ordinal,
+            _progressTotal ?? _ordinal,
             _firstFailure,
             _lastEntry,
             _lastRows,
