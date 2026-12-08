@@ -484,12 +484,16 @@ public sealed class FakeConnector : IDatabaseConnector
 
     public ConnectionSettings? LastSettings { get; private set; }
 
+    // Optional sessions returned by ConnectAsync in order; falls back to a new FakeSession.
+    public Queue<IDatabaseSession> Sessions { get; } = new();
+
     public Task<IDatabaseSession> ConnectAsync(ConnectionSettings settings, CancellationToken cancellationToken = default)
     {
         LastSettings = settings;
-        return Failure is null
-            ? Task.FromResult<IDatabaseSession>(new FakeSession(settings.Database, settings.Host))
-            : Task.FromException<IDatabaseSession>(Failure);
+        if (Failure is not null)
+            return Task.FromException<IDatabaseSession>(Failure);
+        var session = Sessions.Count > 0 ? Sessions.Dequeue() : new FakeSession(settings.Database, settings.Host);
+        return Task.FromResult(session);
     }
 
     // The databases CreateDatabaseAsync was asked for: settings, page size, default charset.
@@ -532,6 +536,18 @@ public sealed class FakeDialogService : IDialogService
     {
         ConfirmMessages.Add(message);
         return ConfirmAnswer;
+    }
+
+    // What ConfirmTyped "types" (null plays Cancel). Matched against expected, as the real dialog does.
+    public Queue<string?> ConfirmTypedInputs { get; } = new();
+
+    public List<(string Message, string Expected, string ConfirmLabel)> ConfirmedTyped { get; } = [];
+
+    public bool ConfirmTyped(string title, string message, string expected, string confirmLabel)
+    {
+        ConfirmedTyped.Add((message, expected, confirmLabel));
+        var typed = ConfirmTypedInputs.Count > 0 ? ConfirmTypedInputs.Dequeue() : null;
+        return typed == expected;
     }
 
     // What Choose answers, in order (the label of the choice, or null for Cancel); Cancel once empty.

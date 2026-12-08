@@ -786,7 +786,7 @@ public interface IScriptDatabases
 - **Missing user:** `request.Current?.Settings.User ?? "SYSDBA"`.
 - **Display name:** the saved connection's name, else the file name without extension.
 
-- [ ] **Step 1: Failing tests** with fakes (`FakeConnector`, `FakeDialogService`, real `ConnectionManager` / `SavedConnections` over a temp store, as the existing coordinator tests do; find them with `Grep "new ConnectionCoordinator"`):
+- [x] **Step 1: Failing tests** with fakes (`FakeConnector`, `FakeDialogService`, real `ConnectionManager` / `SavedConnections` over a temp store, as the existing coordinator tests do; find them with `Grep "new ConnectionCoordinator"`):
   - Connect:
     - declined → null;
     - an already open match → it is reused, no new session;
@@ -801,10 +801,10 @@ public interface IScriptDatabases
     - success → the session's `DropDatabaseAsync` is called and the connection is gone from the manager;
     - a drop failure → reconnected with the same saved id and production flag, and rethrown.
   - The typed dialog: the button is disabled until the text matches; Enter does nothing while it's disabled.
-- [ ] **Step 2: Build; fails.**
-- [ ] **Step 3: Implement.** The `ChoiceDialog` field takes colours and sizes from the theme (`ThemeRulesTests` will check) and has a `Placeholder.Text` hint.
-- [ ] **Step 4: Build and test.**
-- [ ] **Step 5: Commit** — `App: CONNECT, CREATE DATABASE and DROP DATABASE for scripts, and the type-to-confirm dialog`
+- [x] **Step 2: Build; fails.**
+- [x] **Step 3: Implement.** The `ChoiceDialog` field takes colours and sizes from the theme (`ThemeRulesTests` will check) and has a `Placeholder.Text` hint.
+- [x] **Step 4: Build and test.**
+- [x] **Step 5: Commit** — `App: CONNECT, CREATE DATABASE and DROP DATABASE for scripts, and the type-to-confirm dialog`
 
 ---
 

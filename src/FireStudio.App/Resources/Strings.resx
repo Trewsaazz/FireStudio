@@ -1794,4 +1794,49 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Script_ExitDeclined" xml:space="preserve">
     <value>EXIT commit declined on a production database.</value>
   </data>
+  <data name="Dialog_TypeToConfirmPlaceholder" xml:space="preserve">
+    <value>Type {0} to confirm</value>
+  </data>
+  <data name="Script_ConnectTitle" xml:space="preserve">
+    <value>Connect to Database</value>
+  </data>
+  <data name="Script_ConnectPrompt" xml:space="preserve">
+    <value>Connect to {0} as {1}?</value>
+  </data>
+  <data name="Script_ConnectChoice" xml:space="preserve">
+    <value>Connect</value>
+  </data>
+  <data name="Script_CreateTitle" xml:space="preserve">
+    <value>Create Database</value>
+  </data>
+  <data name="Script_CreatePrompt" xml:space="preserve">
+    <value>Create {0} (user {1}) and connect to it?</value>
+  </data>
+  <data name="Script_CreateChoice" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="Script_SaveConnectionTitle" xml:space="preserve">
+    <value>Save Connection</value>
+  </data>
+  <data name="Script_SaveConnectionPrompt" xml:space="preserve">
+    <value>Save {0} to your connections?</value>
+  </data>
+  <data name="Script_SaveConnection" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Script_SaveConnectionWithPassword" xml:space="preserve">
+    <value>Save with password</value>
+  </data>
+  <data name="Script_DontSaveConnection" xml:space="preserve">
+    <value>Don't save</value>
+  </data>
+  <data name="Script_DropTitle" xml:space="preserve">
+    <value>Drop Database</value>
+  </data>
+  <data name="Script_DropPrompt" xml:space="preserve">
+    <value>This will disconnect {0} and delete the database file. Type {0} to confirm.</value>
+  </data>
+  <data name="Script_DropChoice" xml:space="preserve">
+    <value>Drop Database</value>
+  </data>
 </root>

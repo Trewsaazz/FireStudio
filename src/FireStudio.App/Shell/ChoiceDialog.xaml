@@ -20,6 +20,9 @@
     <DockPanel Margin="16">
         <StackPanel x:Name="Buttons" x:FieldModifier="public" DockPanel.Dock="Bottom" Margin="0,16,0,0"
                     Orientation="Horizontal" HorizontalAlignment="Right" />
-        <TextBlock x:Name="Message" TextWrapping="Wrap" />
+        <StackPanel>
+            <TextBlock x:Name="Message" TextWrapping="Wrap" />
+            <TextBox x:Name="TypedInput" x:FieldModifier="public" Margin="0,12,0,0" Visibility="Collapsed" />
+        </StackPanel>
     </DockPanel>
 </Window>

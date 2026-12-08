@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Threading;
 using FireStudio.App.Shell;
 using FireStudio.App.Tests.Support;
@@ -77,5 +78,51 @@ public class ChoiceDialogTests
 
         Assert.Equal("No", dialog.CancelLabel);
         Assert.Null(dialog.Chosen);
+    });
+
+    [Fact]
+    public void TypedConfirmation_ButtonIsDisabledUntilTextMatches_AndEnterDoesNothingWhileDisabled() => Sta.Run(() =>
+    {
+        var dialog = new ChoiceDialog(
+            "Drop Database",
+            "Type employee to confirm.",
+            [new("Drop Database", DialogChoiceKind.Danger)],
+            expectedToType: "employee")
+        {
+            ShowActivated = false,
+            Left = -10000,
+            Top = -10000,
+        };
+
+        var dropButton = ButtonFor(dialog, "Drop Database");
+        Assert.Equal(Visibility.Visible, dialog.TypedInput.Visibility);
+        Assert.False(dropButton.IsEnabled);
+        Assert.False(dropButton.IsDefault);
+
+        dialog.Loaded += (_, _) => dialog.Dispatcher.BeginInvoke(() =>
+        {
+            dialog.TypedInput.Text = "empl";
+            Assert.False(dropButton.IsEnabled);
+
+            dialog.TypedInput.RaiseEvent(new KeyEventArgs(
+                Keyboard.PrimaryDevice,
+                PresentationSource.FromVisual(dialog.TypedInput)!,
+                0,
+                Key.Enter) { RoutedEvent = Keyboard.KeyDownEvent });
+            Assert.True(dialog.IsLoaded);
+            Assert.Null(dialog.Chosen);
+
+            dialog.TypedInput.Text = "employee";
+            Assert.True(dropButton.IsEnabled);
+            dropButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }, DispatcherPriority.Background);
+
+        var timeout = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
+        timeout.Tick += (_, _) => { timeout.Stop(); dialog.Close(); };
+        timeout.Start();
+        dialog.ShowDialog();
+        timeout.Stop();
+
+        Assert.Equal(0, dialog.Chosen);
     });
 }

@@ -34,7 +34,7 @@ public sealed class DialogChromeTests : IDisposable
         get
         {
             var data = new TheoryData<string, AppTheme>();
-            foreach (var name in new[] { "Choice", "Preferences", "Connect", "BlobEditor" })
+            foreach (var name in new[] { "Choice", "ChoiceTyped", "Preferences", "Connect", "BlobEditor" })
                 foreach (var theme in Enum.GetValues<AppTheme>())
                     data.Add(name, theme);
             return data;
@@ -155,6 +155,7 @@ public sealed class DialogChromeTests : IDisposable
     private Window Create(string name) => name switch
     {
         "Choice" => new ChoiceDialog("Open transaction", "Commit it, or roll it back?", [new("Commit", DialogChoiceKind.Primary), new("Roll back", DialogChoiceKind.Danger)]),
+        "ChoiceTyped" => new ChoiceDialog("Drop database", "Type employee to confirm.", [new("Drop Database", DialogChoiceKind.Danger)], expectedToType: "employee"),
         "Preferences" => new PreferencesDialog(new PreferencesViewModel(
             new SettingsStore(Path.Combine(_directory, "settings.json"), NullLogger<SettingsStore>.Instance))),
         "Connect" => new ConnectDialog(new ConnectDialogViewModel(new FakeConnector(), new FakeProtector())),
