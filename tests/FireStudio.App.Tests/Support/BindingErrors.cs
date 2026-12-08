@@ -9,10 +9,10 @@ public sealed class BindingErrors : TraceListener
     private readonly int _threadId = Environment.CurrentManagedThreadId;
     private readonly List<string> _messages = [];
 
+    // Tracing itself is switched on once for the whole run by WpfTracing; refreshing it here, from
+    // several threads at once, is what used to fail now and then.
     public BindingErrors()
     {
-        PresentationTraceSources.Refresh();
-        PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Error;
         PresentationTraceSources.DataBindingSource.Listeners.Add(this);
     }
 

@@ -12,6 +12,7 @@
 #include <doctest.h>
 
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <string>
@@ -49,6 +50,27 @@ void on_each_engine(const std::function<void(Connection&)>& check)
     }
 }
 
+// As on_each_engine, but also gives the database's path (for opening a second attachment, or
+// checking the file).
+void on_each_engine_at(const std::function<void(Connection&, const std::string&)>& check)
+{
+    test_support::initialize_core();
+
+    SUBCASE("Engine13 (Firebird 5)")
+    {
+        test_support::TempDatabase database;
+        auto connection = Connection::create(embedded(database.path()));
+        check(*connection, database.path());
+    }
+
+    SUBCASE("Engine12 (Firebird 3.0)")
+    {
+        test_support::FixtureCopy database("fb3-ods12.fdb");
+        auto connection = Connection::open(embedded(database.path()));
+        REQUIRE(connection->info().ods_major == 12);
+        check(*connection, database.path());
+    }
+}
 // What `work` throws; fails the test if it does not.
 Error error_from(const std::function<void()>& work)
 {
@@ -67,6 +89,8 @@ Error error_from(const std::function<void()>& work)
 // isc_dsql_relation_err: "Table unknown"; isc_dsql_field_err: "Column unknown".
 constexpr std::int64_t table_unknown = 335544580;
 constexpr std::int64_t column_unknown = 335544578;
+// isc_obj_in_use: what DROP DATABASE meets while another attachment is open.
+constexpr std::int64_t object_in_use = 335544453;
 
 } // namespace
 
@@ -198,4 +222,53 @@ TEST_CASE("a new database can have a default character set other than the connec
     c->execute("create table words (word varchar(20))");
     c->execute("insert into words values (?)", {std::string("Crème brûlée")});
     CHECK(std::get<std::string>(c->execute("select word from words").rows[0][0]) == "Crème brûlée");
+}
+
+TEST_CASE("drop removes the database file and detaches")
+{
+    on_each_engine_at([](Connection& c, const std::string& path) {
+        REQUIRE(std::filesystem::exists(path));
+
+        c.drop();
+
+        CHECK_FALSE(c.is_open());
+        CHECK_FALSE(std::filesystem::exists(path));
+        // Closed now: dropping again, or using it, is a programming error.
+        CHECK(error_from([&] { c.drop(); }).kind() == ErrorKind::InvalidArgument);
+    });
+}
+
+TEST_CASE("drop is refused while another attachment is open, and leaves the connection usable")
+{
+    on_each_engine_at([](Connection& c, const std::string& path) {
+        auto other = Connection::open(embedded(path));
+
+        const auto refused = error_from([&] { c.drop(); });
+        // Measured (2026-12-08, identical on both engines): the status is 335544510 then
+        // isc_obj_in_use (335544453), "object ... is in use".
+        CHECK(refused.kind() == ErrorKind::Database);
+        CHECK(refused.has_code(object_in_use));
+        CHECK(c.is_open());
+        CHECK(std::filesystem::exists(path));
+        CHECK(c.execute("select 1 from rdb$database").rows.size() == 1);
+
+        // Once the other attachment is gone, the drop works.
+        other->close();
+        c.drop();
+        CHECK_FALSE(std::filesystem::exists(path));
+    });
+}
+
+TEST_CASE("drop ends this connection's open transaction first")
+{
+    on_each_engine_at([](Connection& c, const std::string& path) {
+        c.execute("create table drop_probe (id int)");
+        auto tx = c.begin_transaction();
+        tx->execute("insert into drop_probe values (1)");
+
+        c.drop();
+
+        CHECK_FALSE(c.is_open());
+        CHECK_FALSE(std::filesystem::exists(path));
+    });
 }

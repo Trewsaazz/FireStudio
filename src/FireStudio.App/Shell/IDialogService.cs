@@ -34,6 +34,10 @@ public interface IDialogService
     // and closing the dialog mean). Returns the index of the choice, or null for Cancel.
     int? Choose(string title, string message, params IReadOnlyList<DialogChoice> choices);
 
+    // Asks for something that cannot be undone by having the user type expected (e.g. a database's
+    // name); the Danger button is enabled only when the text matches exactly.
+    bool ConfirmTyped(string title, string message, string expected, string confirmLabel);
+
     // Shows the Preferences window (its changes apply as they are made).
     void ShowPreferences(PreferencesViewModel preferences);
 

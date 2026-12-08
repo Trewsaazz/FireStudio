@@ -10,7 +10,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 
 ## Where things stand
 
-- **Next up:** the script executive's engine ([Phase 2](#phase-2--sql--development-tools): `feature/script-engine`), with the design system's polish items fitted in between features.
+- **Next up:** the script editor ([Phase 2](#phase-2--sql--development-tools): `feature/script-editor`), with the design system's polish items fitted in between features.
 - **Design system:** step 5 of the [redesign order](#design-system--ui), polish, is the current step. The theme collection and the Preferences gear are done.
 - **Known bugs:** every entry in [known-bugs.md](known-bugs.md) is closed (#10 and #11 included). New bugs are fixed before new features.
   - [x] Fix known runtime bugs ([known-bugs.md](known-bugs.md)) before continuing (#4 was not a bug; #5, the results pane, in `fix/sql-results-pane`)
@@ -101,8 +101,8 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
   - [x] Builder tabs restored after a restart, like SQL tabs
 - [ ] Script executive — run multi-statement DDL/DML scripts as a unit (design: `docs/superpowers/specs/2026-12-07-script-executive-design.md`)
   - [x] Core: Firebird's error codes (GDS codes, SQLCODE, SQLSTATE) and statement type through every layer, DDL in its own transaction (isql's AUTODDL), creating a database with its own default character set; the engine behaviour scripts rely on measured on Engine13 and Engine12 (`feature/script-core`)
-  - [ ] **Next:** Engine: isql commands carried out or noted, three transaction modes, on-error policies (pause, stop, continue, ignore harmless errors), INPUT, CREATE DATABASE / CONNECT, streaming reader (`feature/script-engine`)
-  - [ ] SQL editor: Run Script (F5), Run from Caret, Continue, script options, Results tabs and the Log, pause banner, gutter marks, progress (`feature/script-editor`)
+  - [x] Engine: isql commands carried out or noted, three transaction modes, on-error policies (pause, stop, continue, ignore harmless errors), INPUT, CREATE DATABASE / CONNECT / DROP DATABASE, streaming reader; the SQL editor's Run goes through the engine (`feature/script-engine`)
+  - [ ] **Next:** SQL editor: Run Script (F5), Run from Caret, Continue, script options, Results tabs and the Log, pause banner, gutter marks, progress (`feature/script-editor`)
   - [ ] Run Script File: large files streamed from disk, encoding detection, OUTPUT, benchmark (`feature/script-files`)
 - [ ] Stored procedure & trigger editor with syntax highlighting
 - [ ] Stored procedure/trigger debugger — breakpoints, step-through, variable inspection
@@ -156,6 +156,7 @@ The fifteen collection themes (Obsidian, Nocturne, Nord, Evergreen, Ember, Ameth
 - [x] 3. Darks closest to the existing keys: Graphite, Abyss, Nord *[Done: `feature/themes-cool-darks`]*
 - [x] 4. The other darks: Ember, Amethyst, Sovereign, Sakura *[Done: `feature/themes-warm-darks`]*
 - [x] 5. The other lights: Porcelain, Sandstone, Sage, Rosewater *[Done: `feature/themes-light-rest`]*
+- [ ] 6. The second part of themes outlined in ThemesPart2.md in the root, not done yet should be implemented soon.
 
 Each step maps the collection's values onto the real keys (docs/theme.md section 4; the draft's token names differ), renders the control gallery, SQL editor and data grid in every new theme, and passes the contrast test.
 

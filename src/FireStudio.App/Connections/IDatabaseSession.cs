@@ -1,4 +1,4 @@
-﻿using FireStudio.Bridge;
+using FireStudio.Bridge;
 
 namespace FireStudio.App.Connections;
 
@@ -77,6 +77,12 @@ public interface IDatabaseSession : IDisposable
     // Opens another connection to the same database with the same settings, without blocking the
     // UI. The caller owns it. Throws CoreException if it cannot.
     Task<IDatabaseSession> OpenAnotherAsync(CancellationToken cancellationToken = default);
+
+    // Drops the database this session is attached to and closes the session (like DROP DATABASE in
+    // isql), without blocking the UI. Throws CoreException when Firebird refuses, e.g. while another
+    // connection to the database is open (the session then stays open), and
+    // OperationCanceledException when cancelled before it started.
+    Task DropDatabaseAsync(CancellationToken cancellationToken = default);
 }
 
 // A query from IDatabaseSession.OpenQueryAsync. While IsFinished is false its cursor and its own

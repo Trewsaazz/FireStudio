@@ -341,6 +341,11 @@ public:
     // Disconnects, reporting errors as CoreException.
     void Close();
 
+    // Drops the database this connection is attached to, and disconnects: the file is gone. Throws
+    // CoreException (Database) when Firebird refuses, e.g. while another attachment is open (the
+    // connection then stays open and usable), and ObjectDisposedException once disposed.
+    void Drop();
+
 private:
     explicit DatabaseConnection(firestudio::core::Connection* connection);
 

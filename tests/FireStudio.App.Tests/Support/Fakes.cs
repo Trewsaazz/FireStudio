@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.BlobEditor;
 using FireStudio.App.Features.History;
@@ -80,8 +80,50 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
         if (Pending is { } pending && (PendingSql is null || PendingSql == sql))
             return WaitForPending(pending.Task, cancellationToken);
 
-        return Task.FromResult(Query?.Invoke(sql, maxRows)
-            ?? new QueryResultData { Columns = [], Rows = [], Truncated = false });
+        return Task.FromResult(Query?.Invoke(sql, maxRows) ?? DefaultQueryResult(sql));
+    }
+
+    internal static QueryResultData DefaultQueryResult(string sql) => new()
+    {
+        Columns = [],
+        Rows = [],
+        Truncated = false,
+        StatementType = InferStatementType(sql),
+    };
+
+    private static ResultStatementType InferStatementType(string sql)
+    {
+        string? first = null;
+        string? second = null;
+        foreach (var token in SqlLexer.Tokenize(sql))
+        {
+            if (token.Kind == SqlTokenKind.Comment)
+                continue;
+            var word = SqlLexer.Word(sql, token);
+            if (first is null)
+            {
+                first = word;
+                if (first is not "SET")
+                    break;
+            }
+            else
+            {
+                second = word;
+                break;
+            }
+        }
+
+        return first switch
+        {
+            "SELECT" or "WITH" => ResultStatementType.Select,
+            "INSERT" or "MERGE" => ResultStatementType.Insert,
+            "UPDATE" => ResultStatementType.Update,
+            "DELETE" => ResultStatementType.Delete,
+            "CREATE" or "ALTER" or "RECREATE" or "DROP" or "DECLARE" or "COMMENT" or "GRANT" or "REVOKE" => ResultStatementType.Ddl,
+            "SET" when second == "GENERATOR" => ResultStatementType.SetGenerator,
+            "EXECUTE" => ResultStatementType.ExecuteProcedure,
+            _ => ResultStatementType.Other,
+        };
     }
 
     // The rows that follow the first batch of a query opened with OpenQueryAsync, per SQL; served
@@ -256,6 +298,9 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
     // When set, statements run in the transactions BeginTransactionAsync hands out fail with this.
     public Exception? TransactionFailure { get; set; }
 
+    // What statements run in transactions BeginTransactionAsync hands out return.
+    public Func<string, int, QueryResultData>? TransactionQuery { get; set; }
+
     // When set, BeginTransactionAsync fails with this instead of returning a transaction.
     public Exception? BeginTransactionFailure { get; set; }
 
@@ -270,7 +315,7 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
         if (BeginTransactionFailure is not null)
             return Task.FromException<IDatabaseTransaction>(BeginTransactionFailure);
 
-        LastTransaction = new FakeTransaction { QueryFailure = TransactionFailure, Isolation = isolation };
+        LastTransaction = new FakeTransaction { Query = TransactionQuery, QueryFailure = TransactionFailure, Isolation = isolation };
         Transactions.Add(LastTransaction);
         return Task.FromResult<IDatabaseTransaction>(LastTransaction);
     }
@@ -315,6 +360,20 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
         return OpenAnotherFailure is not null
             ? Task.FromException<IDatabaseSession>(OpenAnotherFailure)
             : Task.FromResult<IDatabaseSession>(Another ?? new FakeSession(Settings.Database, Settings.Host));
+    }
+
+    // When set, DropDatabaseAsync fails with this (the session stays open).
+    public Exception? DropFailure { get; set; }
+
+    // Whether DropDatabaseAsync succeeded; the fake session counts as closed after that.
+    public bool Dropped { get; private set; }
+
+    public Task DropDatabaseAsync(CancellationToken cancellationToken = default)
+    {
+        if (DropFailure is not null)
+            return Task.FromException(DropFailure);
+        Dropped = true;
+        return Task.CompletedTask;
     }
 
     public void Dispose()
@@ -398,7 +457,7 @@ public sealed class FakeTransaction : IDatabaseTransaction
         if (QueryFailure is not null)
             throw QueryFailure;
 
-        return Query?.Invoke(sql, maxRows) ?? new QueryResultData { Columns = [], Rows = [], Truncated = false };
+        return Query?.Invoke(sql, maxRows) ?? FakeSession.DefaultQueryResult(sql);
     }
 
     public Task CommitAsync(CancellationToken cancellationToken = default)
@@ -425,12 +484,16 @@ public sealed class FakeConnector : IDatabaseConnector
 
     public ConnectionSettings? LastSettings { get; private set; }
 
+    // Optional sessions returned by ConnectAsync in order; falls back to a new FakeSession.
+    public Queue<IDatabaseSession> Sessions { get; } = new();
+
     public Task<IDatabaseSession> ConnectAsync(ConnectionSettings settings, CancellationToken cancellationToken = default)
     {
         LastSettings = settings;
-        return Failure is null
-            ? Task.FromResult<IDatabaseSession>(new FakeSession(settings.Database, settings.Host))
-            : Task.FromException<IDatabaseSession>(Failure);
+        if (Failure is not null)
+            return Task.FromException<IDatabaseSession>(Failure);
+        var session = Sessions.Count > 0 ? Sessions.Dequeue() : new FakeSession(settings.Database, settings.Host);
+        return Task.FromResult(session);
     }
 
     // The databases CreateDatabaseAsync was asked for: settings, page size, default charset.
@@ -473,6 +536,18 @@ public sealed class FakeDialogService : IDialogService
     {
         ConfirmMessages.Add(message);
         return ConfirmAnswer;
+    }
+
+    // What ConfirmTyped "types" (null plays Cancel). Matched against expected, as the real dialog does.
+    public Queue<string?> ConfirmTypedInputs { get; } = new();
+
+    public List<(string Message, string Expected, string ConfirmLabel)> ConfirmedTyped { get; } = [];
+
+    public bool ConfirmTyped(string title, string message, string expected, string confirmLabel)
+    {
+        ConfirmedTyped.Add((message, expected, confirmLabel));
+        var typed = ConfirmTypedInputs.Count > 0 ? ConfirmTypedInputs.Dequeue() : null;
+        return typed == expected;
     }
 
     // What Choose answers, in order (the label of the choice, or null for Cancel); Cancel once empty.

@@ -94,6 +94,7 @@ FireStudio.App/
 ├── Connections/                    Everything about open and remembered databases
 │   ├── IDatabaseSession.cs         IDatabaseSession, IDatabaseTransaction, IDatabaseConnector
 │   ├── FirebirdConnector.cs        The real implementation over the bridge (Task.Run per call)
+│   ├── ScriptDatabases.cs          CONNECT, CREATE DATABASE and typed-confirmation DROP for scripts
 │   ├── ConnectionManager.cs        ActiveConnection, ConnectionManager (all open sessions)
 │   ├── SchemaCache.cs              A database's schema outline for SQL completion, kept until DDL
 │   ├── ConnectionCoordinator.cs    Connect workflows (new, saved, recent, a local .fdb file)
@@ -107,7 +108,8 @@ FireStudio.App/
 │   ├── BlobEditor/                 Value viewer/editor dialog: BlobContent (image detection, hex dump)
 │   ├── Connect/                    Connect dialog (+ shared converters)
 │   ├── DatabaseProperties/         Read-only properties document of an open database (Alt+Enter)
-│   ├── SqlEditor/                  SQL editor tabs: lexer, statement splitter, AvalonEdit control, completion, Run, results
+│   ├── SqlEditor/                  SQL editor tabs: lexer, statement splitter, AvalonEdit control, completion, SqlEditorViewModel.Run.cs adapter, results
+│   ├── Scripts/                    UI-free engine: DatabaseLocation, HarmlessErrors, ScriptAnalyzer, ScriptCommand(s), ScriptLogEntry, ScriptOptions, ScriptReader, ScriptRunOutcome, ScriptRunner, ScriptSource, ScriptStatement, SessionScriptConnection, StatementFeed and IScriptHost/IScriptConnection
 │   ├── QueryBuilder/               Query builder tabs: QueryModel, QuerySql, the canvas (QueryCanvas, JoinLayer), session store
 │   ├── Dependencies/               Bottom panel: what the selected object uses and what uses it
 │   ├── Explorer/                   Database tree: DatabaseNode, ObjectFolderNode, ObjectNode
@@ -170,6 +172,7 @@ tests/
 └── FireStudio.App.Tests/
     ├── Support/Fakes.cs            FakeSession, FakeTransaction, FakeConnector, FakeDialogService, …
     ├── Support/Sta.cs              Runs a test body on an STA thread (views, resource dictionaries)
+    ├── Support/WpfTracing.cs       Enables binding traces once at test-module initialization
     ├── Licensing/LocalLicenseServiceTests.cs  The trial starts on first launch, lasts 14 days, is remembered; keys get no fake validation
     ├── Shell/AppIconTests.cs       The exe and every window carry the app icon, in every size Windows asks for
     ├── Theming/ThemeRulesTests.cs  No colour/font literals, no unknown resource keys, no Radius.Pill, styles BasedOn the theme, palettes generated and alike, accent marks use the indicator
@@ -180,6 +183,8 @@ tests/
     ├── Theming/PaneAssert.cs         What a pane and a pane splitter must look like, shared by the view tests
     ├── Theming/DialogChromeTests.cs  Every dialog draws a title bar in the palette, closes from it, follows a theme swap and shows all its content
     ├── Theming/TemplateMotionTests.cs  Templates show their first state at once, transition later changes, snap with reduced motion
+    ├── Features/Scripts/            Reader, analyzer, command, runner and real-engine tests
+    ├── Features/SqlEditor/          Includes SqlEditorRunScriptCommandsTests.cs
     ├── Commands/, Connections/, Diagnostics/, Features/, Shell/   Mirrors src/FireStudio.App
     └── *DatabaseTests.cs           Go through the real bridge + embedded engine
 ```

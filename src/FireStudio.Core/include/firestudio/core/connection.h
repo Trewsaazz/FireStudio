@@ -251,6 +251,13 @@ public:
     // Does nothing if already closed.
     void close();
 
+    // Drops the database this connection is attached to, and detaches: afterwards is_open() is
+    // false and the file is gone. Open queries and transactions of this connection end first (as
+    // for close()). Throws Error(Database) when Firebird refuses, e.g. while another attachment to
+    // the database is open: the connection then stays open and usable. Throws
+    // Error(InvalidArgument) if the connection is closed.
+    void drop();
+
 private:
     friend class QueryCursor;
     friend class Transaction;

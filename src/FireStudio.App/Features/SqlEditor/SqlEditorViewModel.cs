@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.Input;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.History;
 using FireStudio.App.Features.Preferences;
+using FireStudio.App.Features.Scripts;
 using FireStudio.App.Features.TableData;
 using FireStudio.App.Resources;
 using FireStudio.App.Shell;
@@ -39,6 +40,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     private readonly ConnectionManager _connections;
     private readonly IDialogService _dialogs;
+    private readonly IScriptDatabases? _scriptDatabases;
     private string _savedText = string.Empty;
     private CancellationTokenSource? _stop;
     private bool _writeBom;
@@ -59,18 +61,22 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     private int _transactionStatements;
     private bool _autoCommit = true;
 
-    public SqlEditorViewModel(ConnectionManager connections, ActiveConnection connection, string databaseName, int number, IDialogService dialogs)
-        : this(connections, SqlEditorTarget.Of(connection, databaseName), number, dialogs)
+    public SqlEditorViewModel(
+        ConnectionManager connections, ActiveConnection connection, string databaseName, int number, IDialogService dialogs,
+        IScriptDatabases? scriptDatabases = null)
+        : this(connections, SqlEditorTarget.Of(connection, databaseName), number, dialogs, scriptDatabases)
     {
         Connection = connection;
     }
 
     // A tab for a database that may not be connected: it attaches when it is.
-    public SqlEditorViewModel(ConnectionManager connections, SqlEditorTarget target, int number, IDialogService dialogs)
+    public SqlEditorViewModel(
+        ConnectionManager connections, SqlEditorTarget target, int number, IDialogService dialogs, IScriptDatabases? scriptDatabases = null)
         : base(ContentIdFor(number), string.Empty)
     {
         _connections = connections;
         _dialogs = dialogs;
+        _scriptDatabases = scriptDatabases;
         Target = target;
         Number = number;
         Connection = connections.Connections.FirstOrDefault(target.Matches);
@@ -232,11 +238,12 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     // error line). Closes the shown result's query first: it runs in the transaction. A failed commit
     // keeps the transaction; a failed rollback drops it all the same (Firebird rolls back a
     // transaction whose connection has failed).
-    private async Task<bool?> EndTransactionAsync(bool commit, bool retain)
+    private async Task<bool?> EndTransactionAsync(bool commit, bool retain, bool confirm = true)
     {
         if (_transaction is not { IsOpen: true } transaction)
             return true;
-        if (commit && IsProduction && !ConfirmProduction(Strings.SqlEditor_ProductionCommitPrompt, Strings.SqlEditor_CommitChoice))
+        if (confirm && commit && IsProduction
+            && !ConfirmProduction(Strings.SqlEditor_ProductionCommitPrompt, Strings.SqlEditor_CommitChoice))
             return null;
 
         CloseQuery();
@@ -247,8 +254,24 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
             else
                 await transaction.RollbackAsync(CancellationToken.None);
         }
-        catch (Exception ex) when (ex is CoreException or OperationCanceledException)
+        catch (OperationCanceledException)
         {
+            throw;
+        }
+        catch (CoreException ex)
+        {
+            if (!confirm)
+            {
+                if (!commit)
+                {
+                    transaction.Dispose();
+                    _transaction = null;
+                    _transactionStatements = 0;
+                    TransactionChanged();
+                }
+                throw;
+            }
+
             ErrorMessage = ex is CoreException ? ex.Message : Strings.SqlEditor_TransactionLost;
             if (commit && transaction.IsOpen)
             {
@@ -393,243 +416,6 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     private void UpdateTitle() =>
         Title = string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_Title, Name + (HasChanges ? "*" : string.Empty), DatabaseName);
-
-    // ---- Running ----
-
-    private bool CanRun() => IsConnected && !IsRunning;
-
-    [RelayCommand(CanExecute = nameof(CanRun))]
-    private async Task RunAsync()
-    {
-        if (Connection is not { } connection)
-            return;
-
-        var text = Text;
-        IReadOnlyList<SqlStatement> statements;
-        if (SelectionLength > 0 && SelectionStart + SelectionLength <= text.Length)
-        {
-            statements = SqlScript.Split(text.Substring(SelectionStart, SelectionLength), SelectionStart);
-        }
-        else
-        {
-            var all = SqlScript.Split(text);
-            statements = SqlScript.StatementAt(all, Math.Clamp(CaretOffset, 0, text.Length)) is { } statement ? [statement] : [];
-        }
-
-        ErrorMessage = null;
-        if (statements.Count == 0)
-        {
-            Summary = Strings.SqlEditor_NothingToRun;
-            return;
-        }
-
-        var kinds = statements.Select(statement => TransactionStatement.Classify(statement.Text)).ToList();
-        if (AutoCommit && IsProduction && kinds.Any(kind => kind is TransactionStatement.Other { ChangesData: true })
-            && !ConfirmProduction(Strings.SqlEditor_ProductionRunPrompt, Strings.SqlEditor_RunAndCommitChoice))
-        {
-            Summary = Strings.SqlEditor_NotRun;
-            return;
-        }
-
-        CloseQuery();
-        _stop = new CancellationTokenSource();
-        IsRunning = true;
-        var clock = Stopwatch.StartNew();
-        QueryResultData? last = null;
-        QueryResultData? shown = null; // The last result with rows.
-        IQueryCursor? open = null;     // Its query, while it can still be read further.
-        var openCanStay = false;       // Whether that query may stay open after the run.
-        string? note = null;           // What a lone COMMIT, ROLLBACK or SET TRANSACTION did.
-        var noteHasTime = true;
-        var done = 0;
-        var cancelled = false;
-        var committedDdl = false;      // Whether DDL ran and was committed, so the schema changed.
-        try
-        {
-            for (var index = 0; index < statements.Count; index++)
-            {
-                var statement = statements[index];
-                var statementClock = Stopwatch.StartNew();
-
-                // An open query keeps the tables it reads in use, so a later DROP or ALTER in the
-                // script would fail: only the last statement's result can stay open.
-                open?.Dispose();
-                open = null;
-
-                switch (kinds[index])
-                {
-                    case TransactionStatement.Commit or TransactionStatement.Rollback when AutoCommit:
-                        done++;
-                        note = Strings.SqlEditor_AutoCommitNothingToEnd;
-                        noteHasTime = false;
-                        continue;
-
-                    case TransactionStatement.Commit { Retain: var retain }:
-                        if (await EndTransactionAsync(commit: true, retain) is not true and var ended)
-                        {
-                            cancelled = ended is null;
-                            if (ended is false)
-                                Record(statement.Text, statementClock, QueryOutcome.Failed, error: ErrorMessage);
-                            goto Stopped;
-                        }
-                        Record(statement.Text, statementClock, QueryOutcome.Executed);
-                        done++;
-                        note = Strings.SqlEditor_Committed;
-                        continue;
-
-                    case TransactionStatement.Rollback { Retain: var retain }:
-                        if (await EndTransactionAsync(commit: false, retain) is not true)
-                        {
-                            Record(statement.Text, statementClock, QueryOutcome.Failed, error: ErrorMessage);
-                            goto Stopped;
-                        }
-                        Record(statement.Text, statementClock, QueryOutcome.Executed);
-                        done++;
-                        note = Strings.SqlEditor_RolledBack;
-                        continue;
-
-                    case TransactionStatement.SetTransaction setTransaction:
-                        if (setTransaction.Unsupported.Count > 0)
-                        {
-                            ErrorMessage = string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_SetTransactionUnsupported,
-                                string.Join(", ", setTransaction.Unsupported));
-                            goto Stopped;
-                        }
-                        if (IsInTransaction)
-                        {
-                            ErrorMessage = Strings.SqlEditor_TransactionAlreadyOpen;
-                            goto Stopped;
-                        }
-                        SetAutoCommit(false);
-                        Isolation = setTransaction.Isolation;
-                        break;
-                }
-
-                IQueryCursor cursor;
-                try
-                {
-                    if (AutoCommit)
-                    {
-                        cursor = await connection.Editor.OpenQueryAsync(statement.Text, MaxRows, _stop.Token);
-                        committedDdl |= SqlChecker.IsDdl(statement.Text);
-                    }
-                    else
-                    {
-                        if (!IsInTransaction)
-                            await BeginTransactionAsync(Isolation, _stop.Token);
-                        if (kinds[index] is TransactionStatement.SetTransaction)
-                        {
-                            Record(statement.Text, statementClock, QueryOutcome.Executed);
-                            done++;
-                            note = Strings.SqlEditor_TransactionStarted;
-                            continue;
-                        }
-                        cursor = await _transaction!.OpenQueryAsync(statement.Text, MaxRows, _stop.Token);
-                        _transactionStatements++;
-                        // The checker connection cannot see objects this transaction made or changed.
-                        _transactionHadDdl |= SqlChecker.IsDdl(statement.Text);
-                        TransactionChanged();
-                    }
-                }
-                catch (OperationCanceledException)
-                {
-                    Record(statement.Text, statementClock, QueryOutcome.Cancelled);
-                    cancelled = true;
-                    break;
-                }
-                catch (CoreException ex)
-                {
-                    Record(statement.Text, statementClock, QueryOutcome.Failed, error: ex.Message);
-                    ErrorMessage = statements.Count == 1
-                        ? ex.Message
-                        : string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_StatementFailed, done + 1, statements.Count, ex.Message);
-                    if (SqlScript.ErrorPosition(ex.Message) is var (line, column))
-                        ErrorPositionFound?.Invoke(this, statement.Start + SqlScript.OffsetOf(statement.Text, line, column));
-                    break;
-                }
-
-                done++;
-                note = null;
-                last = cursor.First;
-                if (last.Columns.Count > 0)
-                    Record(statement.Text, statementClock, QueryOutcome.Rows, last.Rows.Count);
-                else if (last.RowsAffected is { } affected)
-                    Record(statement.Text, statementClock, QueryOutcome.Affected, affected);
-                else
-                    Record(statement.Text, statementClock, QueryOutcome.Executed);
-                if (last.Columns.Count > 0)
-                {
-                    shown = last;
-                    open = cursor;
-                    // A SELECT ... WITH LOCK in its own transaction would keep its row locks for as
-                    // long as the result is open; in the tab's transaction they last until it ends anyway.
-                    openCanStay = !AutoCommit || !TakesRowLocks(statement.Text);
-                }
-                else
-                {
-                    cursor.Dispose();
-                }
-            }
-
-        Stopped:;
-        }
-        finally
-        {
-            IsRunning = false;
-            _stop.Dispose();
-            _stop = null;
-            // What ran may have created, changed or dropped objects the text uses.
-            _checker.Forget();
-            ScheduleCheck();
-            if (committedDdl)
-                connection.NotifySchemaChanged();
-        }
-
-        clock.Stop();
-        if (shown is not null)
-        {
-            ShowResult(shown);
-            if (open is null || open.IsFinished || !openCanStay || _isDisposed || Connection is null)
-                open?.Dispose();
-            else
-                _cursor = open;
-            HasMoreRows = _cursor is not null;
-        }
-        else if (done > 0 && note is null)
-        {
-            ShowResult(null);
-        }
-
-        if (statements.Count == 1 && note is not null && !cancelled && ErrorMessage is null)
-        {
-            Summary = noteHasTime
-                ? string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_SummaryWithTime, note, FormatElapsed(clock.Elapsed))
-                : note;
-            return;
-        }
-
-        var what = cancelled
-            ? statements.Count == 1
-                ? Strings.SqlEditor_Cancelled
-                : string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_CancelledAfter, done, statements.Count)
-            : done == 0 ? Strings.SqlEditor_Failed : Describe(done, statements.Count == 1 ? last : null);
-        Summary = string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_SummaryWithTime, what, FormatElapsed(clock.Elapsed));
-    }
-
-    // Whether a statement has WITH LOCK (outside comments and strings).
-    private static bool TakesRowLocks(string sql)
-    {
-        var words = SqlLexer.Tokenize(sql)
-            .Where(token => token.Kind is SqlTokenKind.Keyword or SqlTokenKind.Identifier)
-            .Select(token => SqlLexer.Word(sql, token))
-            .ToList();
-        for (var i = 1; i < words.Count; i++)
-        {
-            if (words[i] == "LOCK" && words[i - 1] == "WITH")
-                return true;
-        }
-        return false;
-    }
 
     // Cancels the running statement, or the loading of more rows; a run ends there, and later
     // statements do not run.
@@ -1160,14 +946,14 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     // TRANSACTION the editor carried out), with its outcome: the shell keeps them in the history.
     public event EventHandler<QueryHistoryEntry>? StatementRan;
 
-    private void Record(string sql, Stopwatch clock, QueryOutcome outcome, long? count = null, string? error = null) =>
+    private void Record(string sql, TimeSpan elapsed, QueryOutcome outcome, long? count = null, string? error = null) =>
         StatementRan?.Invoke(this, new QueryHistoryEntry
         {
-            At = DateTimeOffset.Now - clock.Elapsed,
+            At = DateTimeOffset.Now - elapsed,
             Sql = sql.Trim(),
             DatabaseName = DatabaseName,
             Target = Target,
-            DurationMs = (long)clock.Elapsed.TotalMilliseconds,
+            DurationMs = (long)elapsed.TotalMilliseconds,
             Outcome = outcome,
             Count = count,
             Error = error,
@@ -1192,9 +978,10 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     // A tab as it was saved: disconnected until its database is connected. A file that cannot be
     // read any more keeps its path (Save writes it again) and says why in the error line.
-    public static SqlEditorViewModel Restore(ConnectionManager connections, SqlTabState state, IDialogService dialogs)
+    public static SqlEditorViewModel Restore(
+        ConnectionManager connections, SqlTabState state, IDialogService dialogs, IScriptDatabases? scriptDatabases = null)
     {
-        var editor = new SqlEditorViewModel(connections, state.Target, state.Number, dialogs);
+        var editor = new SqlEditorViewModel(connections, state.Target, state.Number, dialogs, scriptDatabases);
         string? error = null;
         if (state.FilePath is { } path)
         {

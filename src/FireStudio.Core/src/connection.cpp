@@ -135,6 +135,10 @@ struct Connection::Impl
     template <typename Work>
     auto cancellable(const std::atomic<bool>* stop, Work&& work) -> decltype(work());
 
+    // Ends every open query and explicit transaction (before a detach or a drop). Call with
+    // `mutex` held.
+    void end_open_work();
+
     // Ends a running window; see cancellable.
     struct NotRunning
     {
@@ -764,15 +768,12 @@ std::unique_ptr<Transaction> Connection::begin_transaction(const TransactionOpti
     }
 }
 
-void Connection::close()
+// Ends open queries and transactions first: Firebird will not detach (or drop) while transactions
+// are active. A query's own transaction commits (it only read); an explicit one rolls back.
+// Call with `mutex` held.
+void Connection::Impl::end_open_work()
 {
-    std::lock_guard lock(impl_->mutex);
-    if (!impl_->attachment)
-        return;
-
-    // End open queries and transactions first: Firebird will not detach while transactions are
-    // active. A query's own transaction commits (it only read); an explicit one rolls back.
-    for (auto* query : impl_->cursors)
+    for (auto* query : cursors)
     {
         Status status;
         try
@@ -787,9 +788,9 @@ void Connection::close()
         query->connection = nullptr;
         query->connection_closed = true;
     }
-    impl_->cursors.clear();
+    cursors.clear();
 
-    for (auto* transaction : impl_->transactions)
+    for (auto* transaction : transactions)
     {
         try
         {
@@ -803,9 +804,18 @@ void Connection::close()
         transaction->native.reset();
         transaction->connection = nullptr;
     }
-    if (!impl_->transactions.empty())
+    if (!transactions.empty())
         log(LogLevel::Info, "Connection", "Rolled back open transactions before disconnecting");
-    impl_->transactions.clear();
+    transactions.clear();
+}
+
+void Connection::close()
+{
+    std::lock_guard lock(impl_->mutex);
+    if (!impl_->attachment)
+        return;
+
+    impl_->end_open_work();
 
     auto* attachment = impl_->attachment;
     impl_->attachment = nullptr;
@@ -821,6 +831,30 @@ void Connection::close()
         attachment->release();
         firebird::throw_error(e, ErrorKind::Database, "Error while disconnecting");
     }
+}
+
+void Connection::drop()
+{
+    std::lock_guard lock(impl_->mutex);
+    if (!impl_->attachment)
+        throw Error(ErrorKind::InvalidArgument, "The connection is closed");
+
+    // Open queries and transactions end first, as for close(). If Firebird then refuses (another
+    // attachment is open), the connection stays attached and usable, only without them.
+    impl_->end_open_work();
+
+    Status status;
+    try
+    {
+        impl_->attachment->dropDatabase(status.get()); // Releases the interface on success.
+    }
+    catch (const Firebird::FbException& e)
+    {
+        firebird::throw_error(e, ErrorKind::Database, "Could not drop the database");
+    }
+
+    impl_->attachment = nullptr;
+    log(LogLevel::Info, "Connection", "Dropped " + connection_string(impl_->parameters));
 }
 
 } // namespace firestudio::core

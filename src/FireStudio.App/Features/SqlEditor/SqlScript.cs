@@ -21,13 +21,32 @@ public static partial class SqlScript
         Split(text, SqlLexer.Tokenize(text), offset);
 
     // offset is added to every position, for a script that is part of a larger text (a selection).
-    public static IReadOnlyList<SqlStatement> Split(string text, IReadOnlyList<SqlToken> tokens, int offset = 0)
+    public static IReadOnlyList<SqlStatement> Split(string text, IReadOnlyList<SqlToken> tokens, int offset = 0) =>
+        SplitCore(text, tokens, offset, DefaultTerminator, final: true, terminators: null, out _, out _);
+
+    // Splits the start of a script read a chunk at a time (see ScriptReader): `text` is the unread
+    // rest, which may end in the middle of a statement or even a token. Starts with `terminator` and
+    // follows SET TERM. Gives the statements whose end is certain: when `final` is false, only those
+    // ended by a terminator found a few characters before the end of `text` (the lexer looks ahead,
+    // so tokens right at the end may still change when more text arrives); when it is true, `text` is
+    // the whole rest, and a last statement without a terminator counts too. `terminators` receives,
+    // for each statement returned, the terminator it was read with. `consumed` is where the next call
+    // should start (just past the last terminator, or SET TERM, taken; the end of `text` when
+    // `final`), and `terminatorAfter` the terminator in force there. Statements are placed in `text`.
+    public static IReadOnlyList<SqlStatement> SplitChunk(
+        string text, string terminator, bool final, List<string> terminators, out int consumed, out string terminatorAfter) =>
+        SplitCore(text, SqlLexer.Tokenize(text), 0, terminator, final, terminators, out consumed, out terminatorAfter);
+
+    private static List<SqlStatement> SplitCore(
+        string text, IReadOnlyList<SqlToken> tokens, int offset, string startTerminator, bool final,
+        List<string>? terminators, out int consumed, out string terminatorAfter)
     {
         var statements = new List<SqlStatement>();
-        var terminator = DefaultTerminator;
+        var terminator = startTerminator;
         var state = new StatementState();
         var first = -1; // Index of the statement's first token.
         var end = 0;    // End of its last token so far.
+        var taken = 0;  // Just past the last terminator (or SET TERM) taken.
 
         void Finish(int stop)
         {
@@ -36,9 +55,14 @@ public static partial class SqlScript
             var start = tokens[first].Start;
             var statement = text[start..end];
             if (SetTermPattern().Match(statement) is { Success: true } setTerm)
+            {
                 terminator = setTerm.Groups[1].Value;
+            }
             else
+            {
                 statements.Add(new SqlStatement(start + offset, statement, stop + offset));
+                terminators?.Add(terminator);
+            }
             first = -1;
             state = new StatementState();
         }
@@ -46,6 +70,10 @@ public static partial class SqlScript
         for (var t = 0; t < tokens.Count; t++)
         {
             var token = tokens[t];
+            // Not the whole rest of the script: a token that close to the end of the text may be cut
+            // short, or be read differently once the next characters are known.
+            if (!final && token.End + Math.Max(LookAhead, terminator.Length + 2) > text.Length)
+                break;
             if (token.Kind == SqlTokenKind.Comment)
                 continue;
 
@@ -55,6 +83,7 @@ public static partial class SqlScript
             {
                 var stop = token.Start + terminator.Length;
                 Finish(stop);
+                taken = stop;
                 // A terminator of several characters ("!!") spans several tokens.
                 while (t + 1 < tokens.Count && tokens[t + 1].Start < stop)
                     t++;
@@ -67,9 +96,19 @@ public static partial class SqlScript
             state.Read(text, token);
         }
 
-        Finish(end);
+        if (final)
+        {
+            Finish(end);
+            taken = text.Length;
+        }
+        consumed = taken;
+        terminatorAfter = terminator;
         return statements;
     }
+
+    // How many characters past a token's end the lexer may look to decide where it ends (an exponent
+    // such as 2e+5, a q'{...}' string's opening), with a little to spare.
+    private const int LookAhead = 4;
 
     // The statement to run for a caret at offset: the one it is in (or right after), else the
     // closest one before it, else the first one after it. Null when there is none.

@@ -58,4 +58,14 @@ public sealed class DialogService(IDatabaseConnector connector, ICredentialProte
         dialog.ShowDialog();
         return dialog.Chosen == 0;
     }
+
+    public bool ConfirmTyped(string title, string message, string expected, string confirmLabel)
+    {
+        var dialog = new ChoiceDialog(title, message, [new DialogChoice(confirmLabel, DialogChoiceKind.Danger)], expectedToType: expected)
+        {
+            Owner = Application.Current?.MainWindow,
+        };
+        dialog.ShowDialog();
+        return dialog.Chosen == 0;
+    }
 }

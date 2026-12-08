@@ -554,4 +554,19 @@ void DatabaseConnection::Close()
     }
 }
 
+void DatabaseConnection::Drop()
+{
+    if (_connection == nullptr)
+        throw gcnew System::ObjectDisposedException("DatabaseConnection");
+
+    try
+    {
+        _connection->drop();
+    }
+    catch (const std::exception& e)
+    {
+        throw ToManagedException(e);
+    }
+}
+
 } // namespace FireStudio::Bridge

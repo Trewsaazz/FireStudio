@@ -13,6 +13,7 @@ using FireStudio.App.Features.ObjectEditor;
 using FireStudio.App.Features.Output;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.QueryBuilder;
+using FireStudio.App.Features.Scripts;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Features.TableData;
 using FireStudio.App.Features.Welcome;
@@ -31,6 +32,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private readonly ConnectionCoordinator _coordinator;
     private readonly ExplorerViewModel _explorer;
     private readonly IDialogService _dialogs;
+    private readonly IScriptDatabases? _scriptDatabases;
     private readonly ConnectionManager _connections;
     private readonly SqlSessionStore _session;
     private readonly QueryBuilderSessionStore _builderSession;
@@ -58,7 +60,8 @@ public sealed partial class ShellViewModel : ObservableObject
         SavedConnections saved,
         ILicenseService license,
         TimeProvider clock,
-        ILogger<ShellViewModel> logger)
+        ILogger<ShellViewModel> logger,
+        IScriptDatabases? scriptDatabases = null)
     {
         Commands = commands;
         _session = session;
@@ -76,6 +79,7 @@ public sealed partial class ShellViewModel : ObservableObject
         _coordinator = coordinator;
         _explorer = explorer;
         _dialogs = dialogs;
+        _scriptDatabases = scriptDatabases;
         _connections = connections;
         Recent = recent;
 
@@ -360,7 +364,7 @@ public sealed partial class ShellViewModel : ObservableObject
         {
             if (state.Number <= 0 || Documents.OfType<SqlEditorViewModel>().Any(editor => editor.Number == state.Number))
                 continue;
-            var editor = SqlEditorViewModel.Restore(_connections, state, _dialogs);
+            var editor = SqlEditorViewModel.Restore(_connections, state, _dialogs, _scriptDatabases);
             OpenDocument(editor);
             _lastSqlEditorNumber = Math.Max(_lastSqlEditorNumber, state.Number);
             if (state.IsActive)
@@ -448,7 +452,7 @@ public sealed partial class ShellViewModel : ObservableObject
     // A new SQL tab with a query builder's SELECT, run at once when asked.
     private void OpenSql(QuerySqlRequest request)
     {
-        var editor = new SqlEditorViewModel(_connections, request.Target, ++_lastSqlEditorNumber, _dialogs) { Text = request.Sql };
+        var editor = new SqlEditorViewModel(_connections, request.Target, ++_lastSqlEditorNumber, _dialogs, _scriptDatabases) { Text = request.Sql };
         OpenDocument(editor);
         if (request.Run && editor.RunCommand.CanExecute(null))
             editor.RunCommand.Execute(null);
@@ -479,7 +483,7 @@ public sealed partial class ShellViewModel : ObservableObject
     {
         if ((entry.Target ?? ActiveSqlEditor?.Target) is not { } target)
             return;
-        var editor = new SqlEditorViewModel(_connections, target, ++_lastSqlEditorNumber, _dialogs) { Text = entry.Sql };
+        var editor = new SqlEditorViewModel(_connections, target, ++_lastSqlEditorNumber, _dialogs, _scriptDatabases) { Text = entry.Sql };
         OpenDocument(editor);
     }
 
@@ -604,7 +608,7 @@ public sealed partial class ShellViewModel : ObservableObject
         if (database.Active is not { } connection)
             return null;
 
-        var editor = new SqlEditorViewModel(_connections, connection, database.Name, ++_lastSqlEditorNumber, _dialogs);
+        var editor = new SqlEditorViewModel(_connections, connection, database.Name, ++_lastSqlEditorNumber, _dialogs, _scriptDatabases);
         OpenDocument(editor);
         return editor;
     }

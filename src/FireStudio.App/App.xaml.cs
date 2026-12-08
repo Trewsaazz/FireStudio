@@ -128,6 +128,7 @@ public partial class App : Application
         services.AddSingleton(provider => new SettingsStore(SettingsStore.DefaultPath, provider.GetRequiredService<ILogger<SettingsStore>>()));
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<ConnectionCoordinator>();
+        services.AddSingleton<IScriptDatabases, ScriptDatabases>();
         services.AddSingleton<ILicenseService>(provider => new LocalLicenseService(
             LocalLicenseService.DefaultPath, provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<LocalLicenseService>>()));
 

@@ -1,3 +1,4 @@
+using System.IO;
 using FireStudio.App.Tests.Diagnostics;
 using FireStudio.Bridge;
 
@@ -50,5 +51,69 @@ public sealed class DatabaseConnectionTests : IDisposable
 
         Assert.Equal(3050, settings.Port);
         Assert.Equal("UTF8", settings.Charset);
+    }
+
+    private static string TempPath() => Path.Combine(Path.GetTempPath(), $"firestudio-bridge-drop-{Guid.NewGuid():N}.fdb");
+
+    private static ConnectionSettings At(string path) => new() { Database = path, User = "SYSDBA" };
+
+    [Fact]
+    public void Drop_RemovesTheDatabaseFile()
+    {
+        var path = TempPath();
+        try
+        {
+            using var connection = DatabaseConnection.Create(At(path));
+            Assert.True(File.Exists(path));
+
+            connection.Drop();
+
+            Assert.False(connection.IsOpen);
+            Assert.False(File.Exists(path));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void Drop_WhileAnotherConnectionIsOpen_ThrowsAndLeavesTheDatabase()
+    {
+        var path = TempPath();
+        try
+        {
+            using var connection = DatabaseConnection.Create(At(path));
+            using var other = DatabaseConnection.Open(At(path));
+
+            var error = Assert.Throws<CoreException>(connection.Drop);
+
+            // isc_obj_in_use, measured in the core's script_engine_tests.
+            Assert.Contains(335544453L, error.GdsCodes);
+            Assert.Equal(CoreErrorKind.Database, error.Kind);
+            Assert.True(connection.IsOpen);
+            Assert.True(File.Exists(path));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void Drop_AfterDispose_Throws()
+    {
+        var path = TempPath();
+        try
+        {
+            var connection = DatabaseConnection.Create(At(path));
+            connection.Dispose();
+
+            Assert.Throws<ObjectDisposedException>(connection.Drop);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 }
