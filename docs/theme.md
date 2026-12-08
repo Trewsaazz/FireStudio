@@ -307,7 +307,7 @@ family as the object colours (no red, no burgundy).
 | `Radius.Menu` | 8 | Menus, open dropdowns, toasts |
 | `Radius.Panel` | 10 | Islands |
 | `Radius.Dialog` | 12 | Dialogs |
-| `Radius.Pill` | 999 | Website buttons, search pill |
+| `Radius.Pill` | 999 | Website only. Never in the app: WPF scales a radius larger than the element to an ellipse, so a wide, short chip or button is drawn as a lens (known-bugs #10; `ThemeRulesTests.Xaml_UsesNoPillRadius`) |
 | `Space.1` … `Space.8` | 4, 8, 12, 16, 24, 32 | 4 px base scale: 2, 4, 6, 8, 12, 16, 20, 24, 32, 48, 64 |
 | `Gap.Island` | 6 (4 compact) | Gap between islands |
 | `Height.Control` | 28 | Buttons, inputs (32 in dialogs: `Height.ControlLarge`) |
@@ -339,8 +339,8 @@ family as the object colours (no red, no burgundy).
 ## 8. Window and layout
 
 - **Title bar:** custom (`WindowChrome`), 40 px, on the canvas. Left: logo + integrated menu.
-  Centre: a search pill that opens the command palette ("Search or run a command  Ctrl K") and a
-  chip with the active connection (its colour dot + alias). Right: window buttons with the
+  Centre: a search box (6 px corners) that opens the command palette ("Search or run a command  Ctrl K") and a
+  chip with the active connection (its colour dot + alias; `Border.Chip`, a rectangle with 6 px corners like every chip in the app). Right: window buttons with the
   standard Windows hover (close `#C42B1C` is the system convention and allowed). **Must support
   Windows 11 Snap Layouts** on maximise (answer `HTMAXBUTTON` in `WM_NCHITTEST`).
 - **Dialog title bar:** every other window draws its own too (`Window.Dialog`), because Windows'
@@ -384,7 +384,7 @@ family as the object colours (no red, no burgundy).
   border one step lighter. Focus: `Border.Focus` + 2 px outer ring (accent at 35 %). Error: error
   border + message with an icon below. Placeholder in `Text.Muted`.
 - **Checkbox** 16 px, 4 px corners, filled with the accent when checked. **Toggle** 32 × 18 px
-  pill; toggles in Preferences, checkboxes in forms.
+  rounded rectangle (6 px corners, a rounded-square knob); toggles in Preferences, checkboxes in forms.
 - **Menus and context menus:** `Surface.Overlay`, 8 px corners, 1 px `Border.Default`, soft
   shadow, 4 px inner padding, 28 px items with a 6 px rounded hover inset (like Gemini or macOS),
   shortcuts in `Text.Muted` with tabular figures, separators with 4 px margin, submenus open after
