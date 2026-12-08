@@ -64,13 +64,23 @@
     </Style>
 
     <!-- The theme picker (Preferences > Appearance): tiles in groups that wrap, each a ThemeSwatch with its name.
-         The selected tile has a frame in the accent mark colour and a tick; the page scrolls, not the list. -->
+         The selected tile has a frame in the accent mark colour and a tick; the page scrolls, not the list.
+         The template has no ScrollViewer on purpose: a ScrollViewer marks every mouse wheel event over it as
+         handled, even with its bars disabled, so the page around the list never scrolled with the wheel
+         (known-bugs #11). -->
     <Style x:Key="ListBox.ThemeTiles" TargetType="ListBox" BasedOn="{StaticResource {x:Type ListBox}}">
         <Setter Property="Padding" Value="0" />
-        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
-        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled" />
         <Setter Property="ScrollViewer.CanContentScroll" Value="False" />
         <Setter Property="ItemContainerStyle" Value="{DynamicResource ListBoxItem.ThemeTile}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBox">
+                    <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                        <ItemsPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <Style x:Key="ListBoxItem.ThemeTile" TargetType="ListBoxItem">
