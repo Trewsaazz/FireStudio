@@ -130,6 +130,18 @@ committed XAML; a failure names the theme, the two colours and the ratio:
   0.08 from each `Status.*` colour, so an error, a warning and the brand are never confused.
 - The accent in the palette is the one in the JSON, unchanged.
 
+**Tone separation** (OKLab lightness, known-bugs #11). Contrast rules say nothing about whether a surface
+can be told from the one it sits on, so a palette could pass them all and still draw its islands, hover rows,
+separators, inputs and menus invisibly. Each of these is measured against `Surface.Panel` and calibrated on
+the palettes that look right (the lowest value among them is in brackets):
+
+- **Islands apart:** `Surface.Panel` is at least **0.03** lighter than `Surface.Window` (Amethyst 0.030; Merlot 0.033).
+  Signed: the islands are the lighter step in every theme, dark or light.
+- **Hover visible:** `Surface.Hover` at least **0.04** from the panel (Nord 0.043).
+- **Separators visible:** `Border.Subtle` at least **0.05** from the panel (Ember 0.054).
+- **Inputs and menus visible:** `Surface.Sunken` and `Surface.Overlay` each at least **0.015** from the panel
+  (Amethyst and Ember 0.019). In a light theme both are white, so the panel must stay a step under white.
+
 Deliberate changes to Merlot and Linen when the tokens landed (a test lists them; everything else
 is value-identical to before): `Syntax.Comment` is a little lighter (`#8C8189` → `#8E838B`,
 `#74686F` → `#72666D`) because the comment colour was just under 4.5:1 on the editor's current line
@@ -138,9 +150,12 @@ because white on it was 2.8:1), `Accent.Indicator`, `Window.CloseText` and `Them
 
 ### The collection themes
 
-Seeds are the collection's values (`FireStudio_Theme_Collection.md`; a light theme's Background is its
-`panel` and its Surface its `canvas`). **Accents are exactly the collection's.** Anything else that
-failed a rule was corrected in `design-tokens.json`, and is listed here.
+Seeds are the collection's values (`FireStudio_Theme_Collection.md`). A dark theme's Background is its
+`canvas` and its Surface its `panel`. A **light** theme is the other way round: the collection's Surface
+(the darker tone) is the `canvas` and the islands are the lightest tone, as in Linen. The four light
+themes first had these two swapped, which drew their islands as dark as the canvas or darker (known-bugs
+#11); the tone separation rules below now keep them apart. **Accents are exactly the collection's.**
+Anything else that failed a rule was corrected in `design-tokens.json`, and is listed here.
 
 | Theme | canvas | panel | elevated | border | text | muted | accent |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -155,10 +170,10 @@ failed a rule was corrected in `design-tokens.json`, and is listed here.
 | Amethyst | `#191522` | `#211B2C` | `#2C243A` | `#41344F` | `#F0EAF5` | `#B4A5C0` | `#D0A1E8` |
 | Sovereign | `#201B13` | `#2B251A` | `#383020` | `#50452E` | `#F2EBDD` | `#B8AA8E` | `#D6BD75` |
 | Sakura | `#20151A` | `#291C23` | `#36242D` | `#50333F` | `#F5E9ED` | `#BCA3AC` | `#EE91A9` |
-| Porcelain | `#F3F5F8` | `#E9EDF2` | `#DFE5ED` | `#CFD7E1` | `#242B36` | `#737F8F` | `#6486B5` |
-| Sandstone | `#F4F1EB` | `#EBE6DC` | `#E3DCCF` | `#D7CEBE` | `#332E27` | `#81796D` | `#B17A50` |
-| Sage | `#F1F4EF` | `#E7ECE4` | `#DDE5DA` | `#CBD7C9` | `#28352B` | `#718174` | `#648B70` |
-| Rosewater | `#F6F2F1` | `#EEE6E5` | `#E6DAD9` | `#D9C9C8` | `#382B2E` | `#887579` | `#BD8293` |
+| Porcelain | `#E9EDF2` | `#F7F9FB` | `#DFE5ED` | `#C3CDD9` | `#242B36` | `#737F8F` | `#6486B5` |
+| Sandstone | `#EBE6DC` | `#F8F5EF` | `#E3DCCF` | `#D7CEBE` | `#332E27` | `#81796D` | `#B17A50` |
+| Sage | `#E7ECE4` | `#F8FAF6` | `#DDE5DA` | `#CBD7C9` | `#28352B` | `#718174` | `#648B70` |
+| Rosewater | `#EEE6E5` | `#F9F6F5` | `#E6DAD9` | `#D9C9C8` | `#382B2E` | `#887579` | `#BD8293` |
 
 Corrections, each because of the rule that failed:
 
@@ -182,14 +197,18 @@ Corrections, each because of the rule that failed:
 - **Sovereign:** `Status.Warning` `#F28C28` (a stronger orange; the standard amber was 0.05 from the gold accent).
 - **Amethyst and Sakura:** no corrections. Amethyst's closest syntax pair is `Keyword` / `Type` at 0.041
   (the minimum is 0.04) and Sakura's accent is 0.11 from the error colour.
-- **Porcelain:** darker muted text and syntax comments, a darker foreground on the blue accent,
-  and a slightly lighter panel improve contrast while keeping its collection seeds and accent.
-- **Sandstone:** darker muted/comment/row text, a darker accent foreground, a brighter panel, and
-  a more distinct number syntax colour address text, disabled-state and syntax checks.
-- **Sage:** darker muted text and syntax comments, darker accent foreground and deleted-row text,
-  and a brighter panel address readability checks while retaining the collection accent.
-- **Rosewater:** darker muted/comment/row text and a brighter panel improve text and disabled-state
-  contrast; the accent and seed values remain those in the collection.
+- **Porcelain, Sandstone, Sage and Rosewater** (the collection's light themes): the `canvas` is the
+  collection's darker Surface and the `panel` a near-white of the same hue (a touch lighter than the
+  collection's Background, so the step reads: 0.037 to 0.045 in OKLab lightness), with `Surface.Hover` and
+  `Surface.Overlay` as the elevated tone and white. Porcelain's `border` is `#C3CDD9` (the collection's
+  `#CFD7E1` left the separators 0.043 from the panel). The `Surface.Panel` and `Surface.Hover` overrides are
+  gone, because the seeds give those values now. Sage's panel is no longer pure white, which is what inputs
+  and menus use (it was identical to them).
+- **Porcelain:** darker muted text and syntax comments, and a darker foreground on the blue accent.
+- **Sandstone:** darker muted/comment/row text, a darker accent foreground and a more distinct number syntax
+  colour.
+- **Sage:** darker muted text and syntax comments, and darker accent foreground and deleted-row text.
+- **Rosewater:** darker muted/comment/row text and a darker accent foreground.
 
 ### Merlot and Linen
 

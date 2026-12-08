@@ -2,7 +2,10 @@ namespace FireStudio.DesignTokens;
 
 public sealed record ContrastFailure(string Theme, string Rule, string Foreground, string Background, double Ratio, double Required)
 {
-    public override string ToString() => $"{Theme}: {Foreground} on {Background} is {Ratio:0.00}:1, {Rule} needs {Required:0.0}";
+    // A contrast ratio reads "4.1:1"; a distance (below 1) reads "0.034" with its minimum.
+    public override string ToString() => Required < 1
+        ? $"{Theme}: {Foreground} and {Background} are {Ratio:0.000} apart, {Rule} needs {Required:0.000}"
+        : $"{Theme}: {Foreground} on {Background} is {Ratio:0.00}:1, {Rule} needs {Required:0.0}";
 }
 
 // What every palette must satisfy (WCAG 2.x AA), so a new theme is checked by the same rules as Merlot and
@@ -21,6 +24,16 @@ public static class ContrastRules
     // syntax roles, and the accent against each status colour.
     public const double SyntaxDistance = 0.04;
     public const double AccentStatusDistance = 0.08;
+
+    // Tone separation: a surface has to read as a different surface from the one it sits on, in OKLab lightness.
+    // Without it a palette can pass every contrast rule and still draw its islands, hover rows, separators,
+    // inputs and menus invisibly (known-bugs #11). Calibrated on the palettes that look right: the lowest
+    // values among them are Merlot's and Amethyst's islands (0.030), Nord's hover (0.043), Ember's separator
+    // (0.054) and Amethyst's and Ember's input surface (0.019).
+    public const double IslandsApart = 0.03;
+    public const double HoverApart = 0.04;
+    public const double SeparatorApart = 0.05;
+    public const double SurfaceApart = 0.015;
 
     private static readonly string[] TextSurfaces =
         ["Brush.Surface.Window", "Brush.Surface.Panel", "Brush.Surface.Sunken", "Brush.Surface.Overlay", "Brush.Surface.Hover"];
@@ -71,6 +84,24 @@ public static class ContrastRules
             Pair("a mark", $"Brush.Object.{kind}", "Brush.Surface.Panel", Mark);
 
         var panel = palette.Colour("Brush.Surface.Panel");
+
+        // The islands are the lighter step over the canvas (docs/theme.md, section 4).
+        var islands = ColorMath.Lightness(panel) - ColorMath.Lightness(palette.Colour("Brush.Surface.Window"));
+        if (islands < IslandsApart)
+            failures.Add(new ContrastFailure(theme, "islands lighter than the canvas (OKLab lightness)", "Brush.Surface.Panel", "Brush.Surface.Window", islands, IslandsApart));
+
+        void Apart(string rule, string surface, double required)
+        {
+            var distance = Math.Abs(ColorMath.Lightness(palette.Colour(surface)) - ColorMath.Lightness(panel));
+            if (distance < required)
+                failures.Add(new ContrastFailure(theme, rule, surface, "Brush.Surface.Panel", distance, required));
+        }
+
+        Apart("hover visible on a panel (OKLab lightness)", "Brush.Surface.Hover", HoverApart);
+        Apart("separators visible on a panel (OKLab lightness)", "Brush.Border.Subtle", SeparatorApart);
+        Apart("inputs visible on a panel (OKLab lightness)", "Brush.Surface.Sunken", SurfaceApart);
+        Apart("menus visible on a panel (OKLab lightness)", "Brush.Surface.Overlay", SurfaceApart);
+
         var disabled = ColorMath.Contrast(ColorMath.WithAlpha(palette.Colour("Brush.Text.Primary"), 0.45), panel);
         if (disabled < Disabled)
             failures.Add(new ContrastFailure(theme, "a disabled control", "Brush.Text.Primary at 45 %", "Brush.Surface.Panel", disabled, Disabled));
