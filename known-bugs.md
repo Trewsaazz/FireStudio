@@ -100,3 +100,10 @@ Priority: Visual polish / UI consistency.
 
 ## 11. Some light themes are so similar in color islands are invisible, plus the menu is scrollable through the bar but not with the scrollwheel of the mouse
 
+**Part 1, the light themes: fixed in `fix/light-theme-islands`.**
+
+- **Root cause:** the collection's light themes list a Background (the lightest tone) and a Surface (a step darker); FireStudio's `canvas` seed is the darker one and `panel` (the islands) the lighter. The four themes were entered the other way round, and then the corrections "brightened the panel" up to the canvas. Measured in OKLab lightness, the islands were 0.015 *darker* than the canvas in Porcelain, 0.008 darker in Rosewater and identical in Sandstone (every other theme is 0.030 to 0.046 lighter, Linen 0.038). Sage's panel was `#FFFFFF`, the same as inputs and menus, so those had no tone against it, and Porcelain's hover and separators were the faintest of any theme. Nothing caught it: the contrast rules only measure text and marks.
+- **Fixed:** Porcelain, Sandstone, Sage and Rosewater take the collection's darker tone as the canvas and a near-white of the same hue as the islands (a step of 0.037 to 0.045), the same shape as Linen; Porcelain's border is a little deeper. New tone separation rules in `ContrastRules` hold every palette to a visible step for the islands, hover, separators, inputs and menus (docs/theme.md, section 4); they flag exactly these four themes before the change and none after. Tests: `PaletteContrastTests` (every palette, and one case per rule that proves it catches its failure), `DesignTokensTests`.
+
+**Part 2, the wheel: not fixed yet** (`fix/preferences-wheel-scroll`).
+
