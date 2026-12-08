@@ -1,3 +1,4 @@
+using FireStudio.App.Features.Scripts;
 using FireStudio.Bridge;
 
 namespace FireStudio.App.Features.SqlEditor;
@@ -25,19 +26,6 @@ public sealed class SqlChecker
     public const int MaxPreparesPerPass = 100;
     public const int MaxStatementLength = 64 * 1024;
     public const int MaxTextLength = 1_000_000;
-
-    private static readonly HashSet<string> ClientCommands = new(StringComparer.Ordinal)
-    {
-        "COMMIT", "ROLLBACK", "SHOW", "INPUT", "OUTPUT", "CONNECT", "QUIT", "EXIT", "HELP", "EDIT", "SHELL",
-    };
-
-    // isql's own SET commands, and SET TRANSACTION (which the editor carries out itself).
-    private static readonly HashSet<string> ClientSetCommands = new(StringComparer.Ordinal)
-    {
-        "TRANSACTION", "SQL", "NAMES", "AUTODDL", "AUTO", "TERM", "STATS", "LIST", "COUNT", "ECHO", "HEADING", "PLAN",
-        "PLANONLY", "WIDTH", "BLOB", "BLOBDISPLAY", "ROWCOUNT", "WARNINGS", "WNG", "MAXROWS", "EXEC", "PER_TABLE_STATS",
-        "KEEP_TRAN_PARAMS", "BAIL", "EXPLAIN",
-    };
 
     private static readonly HashSet<string> DdlCommands = new(StringComparer.Ordinal)
     {
@@ -162,18 +150,15 @@ public sealed class SqlChecker
         return words;
     }
 
+    // Whether the statement is empty or one of isql's own commands (see ScriptCommands), which
+    // Firebird cannot prepare: the editor or the script runner carries them out. Anything that starts
+    // with COMMIT or ROLLBACK counts, ROLLBACK TO SAVEPOINT included.
     public static bool IsClientStatement(string sql)
     {
-        var words = FirstWords(sql, 3);
-        if (words.Count == 0)
+        var words = FirstWords(sql, 1);
+        if (words.Count == 0 || words[0] is "COMMIT" or "ROLLBACK")
             return true;
-        if (ClientCommands.Contains(words[0]))
-            return true;
-        if (words is ["CREATE" or "DROP", "DATABASE" or "SCHEMA", ..])
-            return true;
-        if (words is ["SET", var second, ..])
-            return ClientSetCommands.Contains(second) || second == "TIME" && (words.Count < 3 || words[2] != "ZONE");
-        return false;
+        return ScriptCommands.Classify(sql) is not ScriptCommand.Sql;
     }
 
     public static bool IsDdl(string sql) => FirstWords(sql, 1) is [var first] && DdlCommands.Contains(first);
