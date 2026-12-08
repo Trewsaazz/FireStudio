@@ -92,3 +92,8 @@ Priority: Visual polish / UI consistency.
 
 - **Root cause:** the dialogs (Preferences, Connect, the blob editor, the choice and confirmation dialogs) used Windows' standard title bar, which Windows draws light whatever the app's theme. Only the main window drew its own.
 - **Fixed in `fix/dialog-title-bars`:** `Window.Dialog` now draws the title bar from the palette (36 px, the title and a close button, a 1 px frame), and `WindowChrome` removes Windows' bar, so it is dark in Merlot and light in Linen, on Windows 10 and 11, and follows a theme change while the dialog is open. Dialogs that size to their content had an extra empty strip below them (WPF measures them with the standard bar first); `DialogChrome` measures them again. A rule test makes every new window use the style. Tests: `DialogChromeTests`, `ThemeRulesTests.Windows_ExceptTheMainOne_UseTheDialogStyle`.
+
+## 10. Database connection text at the top has malformed highlighting around it similar to the old "connect to database" malformed buttons, highlighting should be square with round borders
+
+## 11. Some light themes are so similar in color islands are invisible, plus the menu is scrollable through the bar but not with the scrollwheel of the mouse
+
