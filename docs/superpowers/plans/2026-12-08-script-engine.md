@@ -887,7 +887,7 @@ public interface IScriptDatabases
 - [x] **The repo copy of this plan:** boxes ticked; "Measured" filled in.
 - [x] **Build and test Debug and Release** (`eng\build.cmd Release x64`, `./eng/run-tests.ps1 -Configuration Release`).
 - [x] **Commit:** `Docs: the script engine in the architecture notes, project layout and roadmap`.
-- [ ] **Ship** (the user asked for the engine and the flaky-test fix to ship together):
+- [x] **Ship** (the user asked for the engine and the flaky-test fix to ship together):
   - `git switch main`;
   - `git merge --no-ff feature/script-engine -m "Merge feature/script-engine: the script engine; the SQL editor's Run goes through it"`;
   - `git push origin main`;
