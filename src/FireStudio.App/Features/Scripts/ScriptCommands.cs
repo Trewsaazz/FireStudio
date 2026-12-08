@@ -79,6 +79,33 @@ public static class ScriptCommands
     public static bool ChangesData(string statement) =>
         Classify(statement) is ScriptCommand.Sql && TransactionStatement.Classify(statement) is TransactionStatement.Other { ChangesData: true };
 
+    // Statements that Core runs in their own transaction under AUTODDL (StatementType::Ddl and SetGenerator).
+    internal static bool IsAutoDdlStatement(string sql)
+    {
+        string? first = null;
+        string? second = null;
+        foreach (var token in SqlLexer.Tokenize(sql))
+        {
+            if (token.Kind == SqlTokenKind.Comment)
+                continue;
+            var word = SqlLexer.Word(sql, token);
+            if (first is null)
+            {
+                first = word;
+                if (first is not "SET")
+                    break;
+            }
+            else
+            {
+                second = word;
+                break;
+            }
+        }
+
+        return first is "CREATE" or "ALTER" or "RECREATE" or "DROP" or "DECLARE" or "COMMENT" or "GRANT" or "REVOKE"
+            || (first == "SET" && second == "GENERATOR");
+    }
+
     private static ScriptCommand FromTransaction(string statement) => TransactionStatement.Classify(statement) switch
     {
         TransactionStatement.Commit commit => new ScriptCommand.Commit(commit.Retain),

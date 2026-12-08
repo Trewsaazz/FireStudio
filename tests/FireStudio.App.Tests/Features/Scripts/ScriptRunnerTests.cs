@@ -78,7 +78,8 @@ public sealed class ScriptRunnerTests
 
         var tx = Assert.Single(session.Transactions);
         Assert.Equal(TransactionIsolation.Snapshot, tx.Isolation);
-        Assert.Equal([true, true, true], tx.DdlInOwnTransaction);
+        Assert.Equal(["create table t (id int)"], session.ExecutedSql);
+        Assert.Equal([true, true], tx.DdlInOwnTransaction);
         Assert.True(tx.Committed);
     }
 
@@ -135,7 +136,8 @@ public sealed class ScriptRunnerTests
         Assert.Single(host.OneTransactionCalls);
         Assert.Equal(ScriptRunEnd.Completed, outcome.End);
         Assert.True(outcome.DdlCommittedOnItsOwn);
-        Assert.Equal([true, true], session.LastTransaction!.DdlInOwnTransaction);
+        Assert.Equal(["create table t (id int)"], session.ExecutedSql);
+        Assert.Equal([true], session.LastTransaction!.DdlInOwnTransaction);
     }
 
     [Fact]
@@ -387,15 +389,17 @@ public sealed class ScriptRunnerTests
     public async Task AtEnd_RunnerStartedTxWithNothingRunInIt_RollsBackSilently()
     {
         var (session, connection) = MakeConnection();
+        session.TransactionFailure = FirebirdError("bad");
         var host = new FakeScriptHost();
         var runner = new ScriptRunner(host, new ScriptOptions
         {
-            Mode = ScriptMode.IsqlCompatible,
+            Mode = ScriptMode.OneTransaction,
+            OnError = ScriptOnError.Continue,
             AtEnd = ScriptAtEnd.Ask,
         });
 
         var outcome = await runner.RunAsync(connection,
-            new ScriptSource.Text("create table t (id int);"),
+            new ScriptSource.Text("insert into missing values (1);"),
             null, Token);
 
         Assert.Empty(host.EndQuestions);

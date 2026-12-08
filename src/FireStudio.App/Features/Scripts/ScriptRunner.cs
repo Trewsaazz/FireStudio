@@ -309,8 +309,10 @@ public sealed class ScriptRunner
                 ddlInOwnTx = _autoDdl;
                 cursor = await _connection.RunInTransactionAsync(sql, _maxRows, ddlInOwnTx, cancellationToken);
             }
-            else if (_mode == ScriptMode.EachStatement)
+            else if (_mode == ScriptMode.EachStatement || (_autoDdl && ScriptCommands.IsAutoDdlStatement(sql)))
             {
+                // Run AUTODDL statements in their own transaction before opening the script's Snapshot
+                // transaction, so the Snapshot transaction opened by later DML can see the new objects.
                 inTransaction = false;
                 cursor = await _connection.RunAsync(sql, _maxRows, cancellationToken);
             }

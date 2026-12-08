@@ -725,7 +725,7 @@ public sealed class ScriptRunner
 **Files:**
 - Test: `tests/FireStudio.App.Tests/Features/Scripts/ScriptRunnerDatabaseTests.cs` (`[Collection(nameof(CoreRuntimeTests))]`; temp databases as `EmbeddedDatabaseTests` does; a real `FirebirdConnector`, `SessionScriptConnection`, and a host that answers from fields and opens real files from a temp folder)
 
-- [ ] **Step 1: Tests** (Engine13 on a new database; the cases marked ✱ also on a copy of `fixtures/fb3-ods12.fdb` for Engine12):
+- [x] **Step 1: Tests** (Engine13 on a new database; the cases marked ✱ also on a copy of `fixtures/fb3-ods12.fdb` for Engine12):
   - ✱ IsqlCompatible: `create table t; insert into t values (1); select * from t;` all succeed; after the run (CommitIfNoErrors) a second session sees the row.
   - ✱ OneTransaction with the warning answered `RunAnyway`: the insert fails with GDS 335544580 (measured in Milestone 1). Answered `UseIsqlCompatible`: everything succeeds.
   - ✱ `drop table no_such; drop view no_such; drop procedure no_such; drop generator no_such;` with IgnoreHarmlessErrors → all `Ignored`, `Failed == 0`. Without it → 4 failures with OnError Continue.
@@ -736,8 +736,10 @@ public sealed class ScriptRunner
   - INPUT: a main script INPUTs `sub/one.sql`, which INPUTs `two.sql` relative to `sub/`. All statements run, and the log entries carry each file and line.
   - SET TERM inside an INPUT file around a procedure; the procedure works.
   - COMMIT RETAIN and ROLLBACK typed in the script behave as in isql.
-- [ ] **Step 2: Build and run;** fix the engine where reality differs from the fakes (note anything surprising in the plan's "Measured").
-- [ ] **Step 3: Commit** — `Engine: end-to-end script runs on Engine13 and Engine12`
+- [x] **Step 2: Build and run;** fix the engine where reality differs from the fakes (note anything surprising in the plan's "Measured").
+- [x] **Step 3: Commit** — `Engine: end-to-end script runs on Engine13 and Engine12`
+
+**Measured (2026-12-08, Firebird 5.0.4 Engine13 and 3.0.14 Engine12):** In `IsqlCompatible` mode (AUTODDL ON, Snapshot isolation), starting the script's Snapshot transaction before running an auto-committed DDL statement makes that Snapshot transaction unable to see the newly committed object when later DML runs in it. `ScriptRunner` now runs `ScriptCommands.IsAutoDdlStatement` statements via `RunAsync` (their own transaction) whenever no script transaction is open yet.
 
 ---
 

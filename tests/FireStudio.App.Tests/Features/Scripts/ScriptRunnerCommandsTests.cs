@@ -38,7 +38,8 @@ public sealed class ScriptRunnerCommandsTests
 
         Assert.Equal(ScriptRunEnd.Completed, outcome1.End);
         Assert.True(outcome1.DdlCommittedOnItsOwn);
-        Assert.Equal([true, false], session1.LastTransaction!.DdlInOwnTransaction);
+        Assert.Equal(["create table a (id int)"], session1.ExecutedSql);
+        Assert.Equal([false], session1.LastTransaction!.DdlInOwnTransaction);
         Assert.Equal(ScriptEntryStatus.Succeeded, runner1.Log[0].Status);
         Assert.Equal(ScriptEntryOutcome.Command, runner1.Log[0].Outcome);
 
@@ -231,7 +232,8 @@ public sealed class ScriptRunnerCommandsTests
         Assert.True(s1.LastTransaction!.Committed);
         // AUTODDL reset to IsqlCompatible default (ON) on the new connection.
         Assert.True(outcome.DdlCommittedOnItsOwn);
-        Assert.Equal([true], s2.LastTransaction!.DdlInOwnTransaction);
+        Assert.Equal(["create table b (id int)"], s2.ExecutedSql);
+        Assert.Null(s2.LastTransaction);
     }
 
     [Fact]
