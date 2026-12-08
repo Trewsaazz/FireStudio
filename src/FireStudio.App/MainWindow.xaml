@@ -108,7 +108,7 @@
             </StackPanel>
 
             <!-- The database the active document works on. -->
-            <Border Grid.Column="1" Style="{DynamicResource Border.Chip}"
+            <Border x:Name="ActiveConnectionChip" Grid.Column="1" Style="{DynamicResource Border.Chip}"
                     ToolTip="{x:Static res:Strings.TitleBar_ActiveConnection}"
                     Visibility="{Binding ActiveConnectionName, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}">
                 <StackPanel Orientation="Horizontal">

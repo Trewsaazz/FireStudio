@@ -1,6 +1,6 @@
 <!--
     Checkbox, radio button and toggle (docs/theme.md, section 9). Checkbox: 16 px, 4 px corners,
-    filled with the accent when checked. Toggle (CheckBox.Toggle): a 32 x 18 px pill, for settings
+    filled with the accent when checked. Toggle (CheckBox.Toggle): a 32 x 18 px rounded rectangle, for settings
     that apply at once; forms use checkboxes.
 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -103,7 +103,7 @@
         </Setter>
     </Style>
 
-    <!-- Toggle switch: a CheckBox drawn as a pill with a sliding knob. -->
+    <!-- Toggle switch: a CheckBox drawn as a rounded rectangle (6 px corners) with a sliding rounded-square knob. -->
     <Style x:Key="CheckBox.Toggle" TargetType="CheckBox" BasedOn="{StaticResource ChoiceBase}">
         <Setter Property="Template">
             <Setter.Value>
@@ -142,15 +142,16 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Border x:Name="Track" Width="32" Height="18" CornerRadius="9" VerticalAlignment="Center"
+                        <Border x:Name="Track" Width="32" Height="18" CornerRadius="{DynamicResource Radius.Control}" VerticalAlignment="Center"
                                 Background="{DynamicResource Brush.Surface.Pressed}"
                                 BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
-                            <Ellipse x:Name="Knob" Width="12" Height="12" Margin="2,0" HorizontalAlignment="Left"
-                                     Fill="{DynamicResource Brush.Text.Secondary}">
-                                <Ellipse.RenderTransform>
+                            <Border x:Name="Knob" Width="12" Height="12" Margin="2,0" HorizontalAlignment="Left"
+                                    CornerRadius="{DynamicResource Radius.Small}"
+                                    Background="{DynamicResource Brush.Text.Secondary}">
+                                <Border.RenderTransform>
                                     <TranslateTransform x:Name="KnobSlide" X="0" />
-                                </Ellipse.RenderTransform>
-                            </Ellipse>
+                                </Border.RenderTransform>
+                            </Border>
                         </Border>
                         <ContentPresenter Grid.Column="1" Margin="{TemplateBinding Padding}"
                                           VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
@@ -163,7 +164,7 @@
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Track" Property="Background" Value="{DynamicResource Brush.Accent}" />
                             <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
-                            <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource Brush.Text.OnAccent}" />
+                            <Setter TargetName="Knob" Property="Background" Value="{DynamicResource Brush.Text.OnAccent}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Root" Property="Opacity" Value="0.45" />

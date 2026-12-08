@@ -127,10 +127,13 @@
         </Setter>
     </Style>
 
-    <!-- A small pill with a status dot and a label, on the canvas. -->
+    <!-- A small rounded rectangle with a status dot and a label, on the canvas. Never a pill: a corner
+         radius larger than half the height makes WPF draw a wide, short border as an ellipse (known-bugs #10). -->
     <Style x:Key="Border.Chip" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
-        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Pill}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="UseLayoutRounding" Value="True" />
         <Setter Property="Padding" Value="10,3,12,3" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="HorizontalAlignment" Value="Center" />
