@@ -119,6 +119,9 @@ public static class ColorMath
         return FromOklch(c with { L = Math.Clamp(c.L + delta, 0, 1) }, colour.A);
     }
 
+    // The perceptual lightness of a colour, 0 (black) to 1 (white): OKLab's L.
+    public static double Lightness(Rgba colour) => ToOklab(colour).L;
+
     // The distance between two colours in OKLab.
     public static double Distance(Rgba a, Rgba b)
     {
