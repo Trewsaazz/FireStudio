@@ -156,7 +156,7 @@ The fifteen collection themes (Obsidian, Nocturne, Nord, Evergreen, Ember, Ameth
 - [x] 3. Darks closest to the existing keys: Graphite, Abyss, Nord *[Done: `feature/themes-cool-darks`]*
 - [x] 4. The other darks: Ember, Amethyst, Sovereign, Sakura *[Done: `feature/themes-warm-darks`]*
 - [x] 5. The other lights: Porcelain, Sandstone, Sage, Rosewater *[Done: `feature/themes-light-rest`]*
-- [ ] 6. The second part of the collection, fifteen accessible themes (Carbon, Crimson, Cobalt, Jade, Orchid, Copper, Lagoon, Solar; light: Glacier, Lilac, Mint, Coral, Butter, Cloud, Aqua), outlined in [theme-collection-accessible.md](theme-collection-accessible.md). Not done yet; should be implemented soon.
+- [x] 6. The second part of the collection, ten distinct accessible themes (dark: Carbon, Onyx, Crimson, Espresso, Solstice; light: Paper, Lilac, Aqua, Glacier, Olive), outlined in [theme-collection-accessible.md](theme-collection-accessible.md) *[Done: `feature/themes-accessible`]*
 
 Each step maps the collection's values onto the real keys (docs/theme.md section 4; the draft's token names differ), renders the control gallery, SQL editor and data grid in every new theme, and passes the contrast test.
 
@@ -427,7 +427,7 @@ What it takes to ship FireStudio to other people; needed for 1.0, and the first 
 Follow-ups after the redesign above; the main selling point, so more ideas belong here.
 
 - [ ] Compact density setting (Compact / Normal)
-- [ ] Paper theme from the same keys (Graphite and Abyss, planned here first, shipped with the theme collection)
+- [x] Paper theme from the same keys (Graphite and Abyss, planned here first, shipped with the theme collection; Paper shipped with `feature/themes-accessible`)
 - [ ] High contrast palette from Windows system colours
 - [ ] Optional Mica background for Linen
 

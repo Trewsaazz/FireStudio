@@ -57,6 +57,36 @@ public enum AppTheme
 
     // Light theme: rose-tinted white with a muted rose accent.
     Rosewater,
+
+    // Dark theme: neutral charcoal and cool slate with a crisp silver accent.
+    Carbon,
+
+    // Dark theme: near-OLED pitch black with an electric orchid-magenta accent.
+    Onyx,
+
+    // Dark theme: volcanic charcoal with a bold crimson-red accent.
+    Crimson,
+
+    // Dark theme: warm dark roast brown with a sea-glass teal accent.
+    Espresso,
+
+    // Dark theme: midnight blue-slate with a warm sunset tangerine accent.
+    Solstice,
+
+    // Light theme: crisp neutral paper with a deep charcoal ink accent.
+    Paper,
+
+    // Light theme: soft lavender-white with a deep royal violet accent.
+    Lilac,
+
+    // Light theme: pale mineral sea-glass with a deep ocean-teal accent.
+    Aqua,
+
+    // Light theme: frost-white and ice-grey with a deep sapphire-cobalt accent.
+    Glacier,
+
+    // Light theme: warm cream-stone with a deep botanical olive accent.
+    Olive,
 }
 
 public interface IThemeService

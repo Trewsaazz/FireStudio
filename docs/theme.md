@@ -69,7 +69,7 @@ Decided on 2026-12-02. Change it here first, then in code.
   `SystemParameters.HighContrast`, load a palette made of system colours).
 - More themes use the same keys, so each one is just an entry in `design-tokens.json` (section 4): the
   collection of fifteen in [theme-collection.md](theme-collection.md) came in steps (roadmap, "Theme
-  collection"); its second part, [theme-collection-accessible.md](theme-collection-accessible.md), is next. **High Contrast** (Windows system colours) stays a later item.
+  collection"); its second part, [theme-collection-accessible.md](theme-collection-accessible.md), adds ten more accessible themes. **High Contrast** (Windows system colours) stays a later item.
 - **The accent is never changed to pass a rule.** A theme's accent is used as the theme gives it, as
   `Brush.Accent`, whether it is a pastel on a dark theme or a gold on a light one. What adapts is
   what sits on and beside it: `Brush.Text.OnAccent` is the foreground on an accent fill (buttons,
