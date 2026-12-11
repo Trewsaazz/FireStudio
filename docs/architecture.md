@@ -411,7 +411,9 @@ A good tour of how the pieces fit:
   rows, not just the loaded ones.
 - Rows are `TableRow` objects: the loaded values plus staged edits and new/deleted flags.
 - `ValueFormatter` shows values in invariant, unambiguous text (`2026-09-23`, `1234.5`), and
-  `ValueParser` turns typed text back into the column's type (empty = NULL).
+  `ValueParser` turns typed text back into the column's type (empty text stays `''` for text
+  columns and becomes `NULL` for non-text columns; `Ctrl+0` / "Set NULL" sets any editable cell
+  to `NULL`, and `ValueColumn` preserves an unmodified `NULL` text cell when opened and closed).
 - Edits are only staged. **Commit** builds `INSERT`/`UPDATE`/`DELETE` statements with `TableEdit`
   (rows targeted by their primary key, as loaded) and runs them in one `IDatabaseTransaction`:
   everything is saved or nothing is. Tables without a primary key, and views, stay read-only.

@@ -12,16 +12,21 @@ namespace FireStudio.App.Features.TableData;
 // differently: shown, NULL is a small muted "NULL" (an empty string stays empty, so the two never
 // look alike), binary values are a "BLOB · 12 KB" chip, numbers and dates use tabular figures and
 // rows staged for deletion are struck through; edited, a value is plain text that ValueParser reads
-// back, with NULL as an empty cell (typing "NULL" is text, never SQL NULL).
+// back (empty text stays '' for text columns and becomes NULL for non-text columns; Ctrl+0 sets any
+// editable cell to NULL, and entering and leaving an unmodified NULL text cell keeps it NULL).
 public sealed class ValueColumn : DataGridTextColumn
 {
+    private readonly int _index;
     private readonly string _path;
     private readonly ResultColumnKind _kind;
     private readonly bool _stagedRows;
+    private bool _editingStartedNull;
+    private bool _editingModified;
 
     // stagedRows: the rows are TableRows, whose edits are staged (a table's grid).
     public ValueColumn(int index, ResultColumnKind kind, bool editable, bool stagedRows = true)
     {
+        _index = index;
         _stagedRows = stagedRows;
         _path = $"[{index}]";
         _kind = kind;
@@ -30,9 +35,55 @@ public sealed class ValueColumn : DataGridTextColumn
         {
             Converter = new EditConverter(kind),
             Mode = editable ? BindingMode.TwoWay : BindingMode.OneWay,
+            UpdateSourceTrigger = UpdateSourceTrigger.Explicit,
             ValidatesOnExceptions = true,
         };
     }
+
+    protected override object PrepareCellForEdit(FrameworkElement editingElement, RoutedEventArgs editingEventArgs)
+    {
+        var unedited = base.PrepareCellForEdit(editingElement, editingEventArgs);
+        if (_kind == ResultColumnKind.Text && editingElement is TextBox box)
+        {
+            _editingStartedNull = box.DataContext is TableRow row && row[_index] is null;
+            _editingModified = box.Text.Length > 0;
+            box.TextChanged -= OnEditTextChanged;
+            box.TextChanged += OnEditTextChanged;
+        }
+        return unedited;
+    }
+
+    protected override bool CommitCellEdit(FrameworkElement editingElement)
+    {
+        if (editingElement is TextBox box)
+            box.TextChanged -= OnEditTextChanged;
+
+        if (_kind == ResultColumnKind.Text && _editingStartedNull && !_editingModified
+            && editingElement is TextBox emptyBox && emptyBox.Text.Length == 0)
+        {
+            _editingStartedNull = false;
+            _editingModified = false;
+            return true;
+        }
+
+        _editingStartedNull = false;
+        _editingModified = false;
+        if (editingElement is TextBox committed)
+            BindingOperations.GetBindingExpression(committed, TextBox.TextProperty)?.UpdateSource();
+        return base.CommitCellEdit(editingElement);
+    }
+
+    protected override void CancelCellEdit(FrameworkElement editingElement, object uneditedValue)
+    {
+        if (editingElement is TextBox box)
+            box.TextChanged -= OnEditTextChanged;
+
+        _editingStartedNull = false;
+        _editingModified = false;
+        base.CancelCellEdit(editingElement, uneditedValue);
+    }
+
+    private void OnEditTextChanged(object sender, TextChangedEventArgs e) => _editingModified = true;
 
     public static bool IsNumeric(ResultColumnKind kind) =>
         kind is ResultColumnKind.Integer or ResultColumnKind.Decimal or ResultColumnKind.Float;
@@ -102,7 +153,7 @@ public sealed class ValueColumn : DataGridTextColumn
     }
 
     // How a value is typed: the unambiguous text ValueFormatter writes, NULL as an empty cell;
-    // ValueParser turns the text back into the column's type (empty = NULL).
+    // ValueParser turns the text back into the column's type ('' for text columns, NULL for non-text).
     public sealed class EditConverter(ResultColumnKind kind) : IValueConverter
     {
         public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>

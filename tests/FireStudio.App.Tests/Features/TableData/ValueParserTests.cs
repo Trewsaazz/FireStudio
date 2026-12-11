@@ -35,10 +35,15 @@ public class ValueParserTests
     [InlineData(ResultColumnKind.Time)]
     [InlineData(ResultColumnKind.Timestamp)]
     [InlineData(ResultColumnKind.Boolean)]
-    [InlineData(ResultColumnKind.Text)]
     public void Parse_EmptyText_IsNull(ResultColumnKind kind)
     {
         Assert.Null(ValueParser.Parse(string.Empty, kind));
+    }
+
+    [Fact]
+    public void Parse_EmptyText_InTextColumn_ReturnsEmptyString()
+    {
+        Assert.Equal(string.Empty, ValueParser.Parse(string.Empty, ResultColumnKind.Text));
     }
 
     [Theory]

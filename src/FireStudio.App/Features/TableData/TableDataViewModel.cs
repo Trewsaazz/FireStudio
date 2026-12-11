@@ -148,6 +148,15 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
             row[column] = editor.Value;
     }
 
+    public bool CanSetNull(TableRow row, int column) =>
+        IsEditable && !row.IsDeleted && column >= 0 && column < Columns.Count && Columns[column].Kind != ResultColumnKind.Unknown;
+
+    public void SetNull(TableRow row, int column)
+    {
+        if (CanSetNull(row, column))
+            row[column] = null;
+    }
+
     // Stages a new, blank row at the end of the grid and returns it.
     public TableRow AddRow()
     {

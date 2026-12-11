@@ -126,10 +126,18 @@ public partial class TableDataView : UserControl
         });
     }
 
-    // Del stages the selected rows for deletion; Ctrl+Enter opens the current cell in the value
-    // editor. Neither applies while a cell is being typed in.
+    // Ctrl+0 sets the selected cells to NULL (even while editing inside a cell). Del stages the
+    // selected rows for deletion; Ctrl+Enter opens the current cell in the value editor.
     private void OnGridPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key is Key.D0 or Key.NumPad0 && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            e.Handled = true;
+            Grid.CancelEdit(DataGridEditingUnit.Cell);
+            SetSelectedCellsNull();
+            return;
+        }
+
         if (e.OriginalSource is TextBox)
             return;
 
@@ -171,6 +179,44 @@ public partial class TableDataView : UserControl
     }
 
     private void OnEditValueClick(object sender, RoutedEventArgs e) => EditCurrentValue();
+
+    private void OnContextMenuOpened(object sender, RoutedEventArgs e) =>
+        SetNullMenuItem.IsEnabled = SelectedEditableCells().Any();
+
+    private void OnSetNullClick(object sender, RoutedEventArgs e)
+    {
+        Grid.CancelEdit(DataGridEditingUnit.Cell);
+        SetSelectedCellsNull();
+    }
+
+    private IEnumerable<(TableRow Row, int Column)> SelectedEditableCells()
+    {
+        if (_viewModel is null)
+            yield break;
+
+        var cells = Grid.SelectedCells.Count > 0
+            ? Grid.SelectedCells
+            : Grid.CurrentCell.IsValid ? [Grid.CurrentCell] : Array.Empty<DataGridCellInfo>();
+
+        var seen = new HashSet<(TableRow, int)>();
+        foreach (var cell in cells)
+        {
+            if (cell.Item is not TableRow row || cell.Column is not { } column)
+                continue;
+            var index = Grid.Columns.IndexOf(column);
+            if (_viewModel.CanSetNull(row, index) && seen.Add((row, index)))
+                yield return (row, index);
+        }
+    }
+
+    private void SetSelectedCellsNull()
+    {
+        if (_viewModel is null)
+            return;
+
+        foreach (var (row, column) in SelectedEditableCells().ToList())
+            _viewModel.SetNull(row, column);
+    }
 
     private void EditCurrentValue()
     {
