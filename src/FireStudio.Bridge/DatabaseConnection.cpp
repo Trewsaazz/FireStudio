@@ -519,11 +519,18 @@ DatabaseTransaction^ DatabaseConnection::BeginTransaction()
 
 DatabaseTransaction^ DatabaseConnection::BeginTransaction(TransactionIsolation isolation, bool readOnly)
 {
+    return BeginTransaction(isolation, readOnly, -1);
+}
+
+DatabaseTransaction^ DatabaseConnection::BeginTransaction(TransactionIsolation isolation, bool readOnly, int lockWaitSeconds)
+{
     if (_connection == nullptr)
         throw gcnew System::ObjectDisposedException("DatabaseConnection");
 
     firestudio::core::TransactionOptions options;
     options.read_only = readOnly;
+    if (lockWaitSeconds >= 0)
+        options.lock_timeout_seconds = lockWaitSeconds;
     switch (isolation)
     {
     case TransactionIsolation::ReadCommitted:

@@ -104,12 +104,30 @@ QueryCursor^ DatabaseTransaction::OpenQuery(System::String^ sql,
     System::Collections::Generic::IList<System::Object^>^ parameters, int maxRows, bool ddlInOwnTransaction,
     System::Threading::CancellationToken cancellationToken)
 {
+    return OpenWith(sql, parameters, maxRows, ddlInOwnTransaction, false, cancellationToken);
+}
+
+QueryCursor^ DatabaseTransaction::OpenPausedQuery(System::String^ sql,
+    System::Collections::Generic::IList<System::Object^>^ parameters, System::Threading::CancellationToken cancellationToken)
+{
+    return OpenWith(sql, parameters, 0, false, true, cancellationToken);
+}
+
+QueryCursor^ DatabaseTransaction::OpenWith(System::String^ sql,
+    System::Collections::Generic::IList<System::Object^>^ parameters, int maxRows, bool ddlInOwnTransaction,
+    bool exactReads, System::Threading::CancellationToken cancellationToken)
+{
     if (_transaction == nullptr)
         throw gcnew System::ObjectDisposedException("DatabaseTransaction");
     if (sql == nullptr)
         throw gcnew System::ArgumentNullException("sql");
 
-    const auto options = ToOptions(maxRows, ddlInOwnTransaction);
+    auto options = ToOptions(maxRows, ddlInOwnTransaction);
+    if (exactReads)
+    {
+        options.exact_reads = true;
+        options.max_rows = 0; // No first batch: the caller reads, one row at a time.
+    }
     const auto native = ToNativeParameters(parameters);
     const auto text = Interop::ToNative(sql);
 

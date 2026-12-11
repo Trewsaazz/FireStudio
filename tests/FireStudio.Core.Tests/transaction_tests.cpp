@@ -446,3 +446,46 @@ TEST_CASE("a DDL statement stopped before it starts commits nothing")
     tx->rollback();
     CHECK_FALSE(table_exists(c, "PETS"));
 }
+
+TEST_CASE("a transaction with a lock timeout waits for another's lock, then fails; without one it fails at once")
+{
+    TestDatabase db;
+    auto& c = *db.connection;
+    c.execute("create table locked (id integer primary key, v integer)");
+    c.execute("insert into locked values (1, 0)");
+
+    auto other = another(db);
+    auto holder = other->begin_transaction();
+    holder->execute("update locked set v = 1 where id = 1");
+
+    SUBCASE("the default waits for nothing")
+    {
+        auto tx = c.begin_transaction();
+        const auto started = std::chrono::steady_clock::now();
+        CHECK_THROWS_AS(tx->execute("update locked set v = 2 where id = 1"), Error);
+        CHECK(std::chrono::steady_clock::now() - started < 1s);
+    }
+
+    SUBCASE("a lock timeout waits that long, then fails with the lock conflict")
+    {
+        TransactionOptions options;
+        options.lock_timeout_seconds = 1;
+        auto tx = c.begin_transaction(options);
+        const auto started = std::chrono::steady_clock::now();
+        CHECK_THROWS_AS(tx->execute("update locked set v = 2 where id = 1"), Error);
+        CHECK(std::chrono::steady_clock::now() - started >= 900ms);
+    }
+
+    SUBCASE("a waiting transaction goes on once the lock is released")
+    {
+        TransactionOptions options;
+        options.lock_timeout_seconds = 10;
+        auto tx = c.begin_transaction(options);
+        auto released = std::async(std::launch::async, [&] {
+            std::this_thread::sleep_for(300ms);
+            holder->rollback();
+        });
+        CHECK_NOTHROW(tx->execute("update locked set v = 2 where id = 1"));
+        released.get();
+    }
+}

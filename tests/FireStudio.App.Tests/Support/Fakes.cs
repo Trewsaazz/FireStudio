@@ -374,6 +374,20 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
             : Task.FromResult<IDatabaseSession>(Another ?? new FakeSession(Settings.Database, Settings.Host));
     }
 
+    // The debug runs the next StartDebugRunAsync calls hand out, in order; each start is recorded.
+    public Queue<FakeDebugRun> DebugRuns { get; } = new();
+
+    public List<(string Sql, IReadOnlyList<object?> Parameters, DebugRunOptions Options)> StartedDebugRuns { get; } = [];
+
+    public Task<IDebugRun> StartDebugRunAsync(
+        string blockSql, IReadOnlyList<object?> parameters, DebugRunOptions options, CancellationToken cancellationToken = default)
+    {
+        StartedDebugRuns.Add((blockSql, parameters, options));
+        return DebugRuns.TryDequeue(out var run)
+            ? Task.FromResult<IDebugRun>(run)
+            : Task.FromException<IDebugRun>(new InvalidOperationException("No fake debug run was queued."));
+    }
+
     // When set, DropDatabaseAsync fails with this (the session stays open).
     public Exception? DropFailure { get; set; }
 
@@ -750,4 +764,61 @@ public sealed class FakeQueryCursor(QueryResultData first, IReadOnlyList<object?
         DisposeCount++;
         IsFinished = true;
     }
+}
+
+// A debug run that hands out scripted rows, one at a time like the real one, then ends, or fails with
+// `ErrorAfterRows` once they are read. Control statements are answered by `Control`.
+public sealed class FakeDebugRun(IEnumerable<object?[]> rows, CoreException? errorAfterRows = null) : IDebugRun
+{
+    private readonly Queue<object?[]> _rows = new(rows);
+    private bool _ended;
+
+    public IReadOnlyList<ResultColumn> Columns { get; init; } = [];
+
+    public bool IsEnded => _ended;
+
+    // Every row ReadAsync handed out, and every control statement, in order.
+    public List<object?[]> RowsRead { get; } = [];
+
+    public List<string> ControlSql { get; } = [];
+
+    // What ControlAsync answers for a statement; by default one row with one NULL.
+    public Func<string, QueryResultData> Control { get; set; } = _ => new QueryResultData { Columns = [], Rows = [[null]] };
+
+    // When set, ControlAsync fails with this.
+    public Exception? ControlFailure { get; set; }
+
+    public int StopCount { get; private set; }
+
+    public bool Disposed { get; private set; }
+
+    public Task<DebugRead> ReadAsync(Func<object?[], bool>? stopAfter, int maxRows, CancellationToken pause)
+    {
+        var read = new List<object?[]>();
+        while (read.Count < maxRows && !pause.IsCancellationRequested && !_ended)
+        {
+            if (!_rows.TryDequeue(out var row))
+            {
+                _ended = true;
+                return Task.FromResult(new DebugRead(read, true, errorAfterRows));
+            }
+
+            read.Add(row);
+            RowsRead.Add(row);
+            if (stopAfter?.Invoke(row) == true)
+                break;
+        }
+
+        return Task.FromResult(new DebugRead(read, _ended, null));
+    }
+
+    public Task<QueryResultData> ControlAsync(string sql, CancellationToken cancellationToken = default)
+    {
+        ControlSql.Add(sql);
+        return ControlFailure is not null ? Task.FromException<QueryResultData>(ControlFailure) : Task.FromResult(Control(sql));
+    }
+
+    public void Stop() => StopCount++;
+
+    public void Dispose() => Disposed = true;
 }

@@ -336,6 +336,10 @@ public:
     // fails at once.
     DatabaseTransaction^ BeginTransaction(TransactionIsolation isolation, bool readOnly);
 
+    // As above, but a statement that meets another transaction's lock waits for it, lockWaitSeconds
+    // long (0 for as long as it takes) instead of failing at once. A negative value waits for nothing.
+    DatabaseTransaction^ BeginTransaction(TransactionIsolation isolation, bool readOnly, int lockWaitSeconds);
+
     // Prepares a statement without running it: the problem Firebird finds with it, or null when it
     // prepares. Throws CoreException (Connection) when the check could not be done.
     SqlProblem^ Check(System::String^ sql);

@@ -82,6 +82,14 @@ public interface IDatabaseSession : IDisposable
     // UI. The caller owns it. Throws CoreException if it cannot.
     Task<IDatabaseSession> OpenAnotherAsync(CancellationToken cancellationToken = default);
 
+    // Starts a debug run of a selectable EXECUTE BLOCK (its `?` inputs bound to `parameters`, in order) on a connection of its own, in a transaction that
+    // is never committed (see IDebugRun), without blocking the UI. On Firebird 4+ the statement and
+    // session idle timeouts are switched off on that connection first, as a paused block would be killed
+    // by them. The caller owns the run: Dispose rolls everything back. Throws CoreException when the
+    // block does not prepare, or the connection or transaction cannot be had.
+    Task<IDebugRun> StartDebugRunAsync(
+        string blockSql, IReadOnlyList<object?> parameters, DebugRunOptions options, CancellationToken cancellationToken = default);
+
     // Drops the database this session is attached to and closes the session (like DROP DATABASE in
     // isql), without blocking the UI. Throws CoreException when Firebird refuses, e.g. while another
     // connection to the database is open (the session then stays open), and
