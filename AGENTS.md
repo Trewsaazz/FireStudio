@@ -46,6 +46,28 @@ Before implementing a feature:
 - Understand the dependencies and boundaries between FireStudio.App, FireStudio.Bridge and FireStudio.Core.
 - Reuse established project patterns instead of creating parallel implementations.
 
+## Working style: ponytail
+
+- At the start of a session, activate the `ponytail` skill at its default `full` level and keep it on
+  until the user says "stop ponytail" or "normal mode".
+- Make the smallest complete change: reuse existing code, finish every caller, test and fixture the
+  change touches, and name what was skipped or not checked at the end of the reply.
+
+## Code knowledge graph (graphify)
+
+- A local graph of this repo lives in `graphify-out/` (`graph.json`, `GRAPH_REPORT.md`, `graph.html`).
+  It is gitignored and rebuilt locally, so it may not exist on a fresh clone.
+- When `graphify-out/graph.json` exists, answer questions about the codebase from the graph before
+  searching raw files:
+  - `graphify def NAME`, `graphify callers NAME`, `graphify callees NAME`, `graphify tests NAME`,
+    `graphify importers FILE`, `graphify outline FILE` for exact lookups.
+  - `graphify query "<question>"`, `graphify path A B`, `graphify explain NAME` for broader ones.
+- The graph is a snapshot of the tree when it was built. Treat it as a map and confirm against the
+  source before editing. After substantial changes refresh it with `/graphify . --update`; build it
+  from scratch with `/graphify .` if `graphify-out/` is missing. Inferred and ambiguous edges need
+  verification.
+- Do not commit `graphify-out/`.
+
 ## Planning
 
 For substantial features or changes affecting multiple components:
