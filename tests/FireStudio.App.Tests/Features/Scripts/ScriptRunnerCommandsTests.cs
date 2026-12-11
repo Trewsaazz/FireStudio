@@ -133,17 +133,17 @@ public sealed class ScriptRunnerCommandsTests
         var runner = new ScriptRunner(new FakeScriptHost(), new ScriptOptions { Mode = ScriptMode.EachStatement, OnError = ScriptOnError.Continue });
 
         var outcome = await runner.RunAsync(conn,
-            new ScriptSource.Text("show tables; set list on; output 'out.txt'; shell 'dir'; set maxrows -1;"),
+            new ScriptSource.Text("show tables; set list on; output 'out.txt'; shell 'dir'; set maxrows -1;", BaseDirectory: Path.GetTempPath()),
             null, Token);
 
         Assert.Equal(ScriptRunEnd.Completed, outcome.End);
         Assert.Equal(3, outcome.Completed); // show, set list, output
         Assert.Equal(1, outcome.Failed);    // set maxrows -1
         Assert.Equal(
-            [ScriptEntryStatus.Noted, ScriptEntryStatus.Noted, ScriptEntryStatus.Noted, ScriptEntryStatus.Refused, ScriptEntryStatus.Failed],
+            [ScriptEntryStatus.Noted, ScriptEntryStatus.Noted, ScriptEntryStatus.Succeeded, ScriptEntryStatus.Refused, ScriptEntryStatus.Failed],
             runner.Log.Select(e => e.Status));
         Assert.Equal(string.Format(Strings.Script_DisplayCommandSkipped, "show tables"), runner.Log[0].Message);
-        Assert.Equal(Strings.Script_OutputNotYet, runner.Log[2].Message);
+        Assert.Equal(Path.Combine(Path.GetTempPath(), "out.txt"), runner.Log[2].Message);
         Assert.Null(runner.Log[4].Error);
     }
 

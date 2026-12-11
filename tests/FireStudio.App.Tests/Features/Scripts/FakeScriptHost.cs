@@ -110,12 +110,38 @@ internal sealed class FakeScriptHost : IScriptHost
         return Task.FromResult(DropAnswer);
     }
 
+    public Dictionary<string, StringWriter> Outputs { get; } = [];
+
+    // When true, OpenOutputAsync answers null, as if the user declined to replace the file.
+    public bool OutputDeclined { get; set; }
+
+    // When set, OpenOutputAsync fails with it; OutputFactory supplies the writer (default: a StringWriter).
+    public Exception? OutputOpenFailure { get; set; }
+    public Func<string, TextWriter>? OutputFactory { get; set; }
+
+    public Task<TextWriter?> OpenOutputAsync(string fullPath, CancellationToken cancellationToken)
+    {
+        if (OutputOpenFailure is not null)
+            return Task.FromException<TextWriter?>(OutputOpenFailure);
+        if (OutputDeclined)
+            return Task.FromResult<TextWriter?>(null);
+        var writer = OutputFactory?.Invoke(fullPath) ?? new StringWriter();
+        if (writer is StringWriter text)
+            Outputs[fullPath] = text;
+        return Task.FromResult<TextWriter?>(writer);
+    }
+
+    // When set, replaces the StringReader OpenInputAsync would return for a file in Files.
+    public Func<string, TextReader?>? InputFactory { get; set; }
+
     public Task<TextReader> OpenInputAsync(string fullPath, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         OpenedInputs.Add(fullPath);
         if (OpenInputFailure?.Invoke(fullPath) is { } failure)
             return Task.FromException<TextReader>(failure);
+        if (InputFactory?.Invoke(fullPath) is { } custom)
+            return Task.FromResult(custom);
         if (Files.TryGetValue(fullPath, out var content))
             return Task.FromResult<TextReader>(new StringReader(content));
         return Task.FromException<TextReader>(new FileNotFoundException($"File not found: {fullPath}", fullPath));

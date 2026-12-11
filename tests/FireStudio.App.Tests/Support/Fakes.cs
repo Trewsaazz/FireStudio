@@ -301,6 +301,9 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
     // What statements run in transactions BeginTransactionAsync hands out return.
     public Func<string, int, QueryResultData>? TransactionQuery { get; set; }
 
+    // When set, the transactions BeginTransactionAsync hands out fail to commit with this.
+    public Exception? TransactionCommitFailure { get; set; }
+
     // When set, BeginTransactionAsync fails with this instead of returning a transaction.
     public Exception? BeginTransactionFailure { get; set; }
 
@@ -315,7 +318,10 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
         if (BeginTransactionFailure is not null)
             return Task.FromException<IDatabaseTransaction>(BeginTransactionFailure);
 
-        LastTransaction = new FakeTransaction { Query = TransactionQuery, QueryFailure = TransactionFailure, Isolation = isolation };
+        LastTransaction = new FakeTransaction
+        {
+            Query = TransactionQuery, QueryFailure = TransactionFailure, CommitFailure = TransactionCommitFailure, Isolation = isolation,
+        };
         Transactions.Add(LastTransaction);
         return Task.FromResult<IDatabaseTransaction>(LastTransaction);
     }
