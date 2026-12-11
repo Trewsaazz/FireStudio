@@ -265,12 +265,120 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 
 ## Phase 7 — Quality of Life
 
-- [ ] Customizable keyboard shortcuts
-- [ ] Customizable panel layout (save/restore docking layouts)
-- [ ] To-do list panel for tracking database-related tasks
-- [ ] UI localization support
-- [ ] Code snippets/templates for SQL & PSQL
+What turns a working client into one people keep open all day. Reorder, cut, or move lower-priority items to [After 1.0](#after-10) as needed; items that depend on other work, or whose feasibility is still to be checked, say so.
+
+### Planned from the start
+
+- [ ] Customizable keyboard shortcuts (the `CommandRegistry` is ready for it; see also keymap presets and the cheat sheet below; sort out shortcut conflicts first, e.g. F5, Ctrl+F5 and F9 are taken by scripts)
+- [ ] Customizable panel layout (save/restore docking layouts), with named layouts and a "Reset layout" command
+- [ ] To-do list panel for tracking database-related tasks (lowest value of this phase; first candidate to cut or move to [After 1.0](#after-10))
+- [ ] UI localization support (`Strings.resx` is ready): Spanish first, to prove the pipeline; dates, numbers and sorting follow the culture; a test that fails on a missing or unused key
+- [ ] Code snippets/templates for SQL & PSQL: user-editable, with placeholders and tab stops, expanded by a trigger word or from the completion list, plus a saved queries/scripts library (per connection or shared)
 - [ ] Command-line companion tool — headless script execution (IBExpert's `IBEScript.exe` equivalent)
+  - [ ] Prerequisite: `ScriptRunner`, `ScriptReader` and the isql command handling live in the WPF project; extract them into a UI-free library shared by the tool and the app
+  - [ ] Documented exit-code scheme, CLI flags mirroring script options (`--on-error`, transaction mode, isolation, commit every), output redirection to file, and quiet mode for CI
+
+### Finding and moving around
+
+- [ ] Explorer filter box: type to narrow the tree by object name, keeping matching parents expanded
+- [ ] Favourites: pin objects and saved queries at the top of the explorer, per database
+- [ ] Quick open (Ctrl+P): jump to any table, view, procedure or other object in connected databases, sharing its index with the command palette
+- [ ] Recently opened objects (explorer and welcome page)
+- [ ] Reveal in explorer: select the object shown in the active editor or data grid in the tree
+- [ ] Go to definition (Ctrl+click, F12) on a table, view, procedure or function name in the SQL and PSQL editors opens its editor
+- [ ] Find usages: show what references the object under the caret (reusing the Dependencies data)
+- [ ] Hover info in editors: column types, routine signatures, domain definitions
+- [ ] Parameter info popup while typing a routine call
+- [ ] Outline panel for long scripts and PSQL bodies (declarations, blocks, labels); depends on the PSQL parser from the debugger
+- [ ] Go to line (Ctrl+G) and editor bookmarks (Ctrl+F2, F2)
+- [ ] Find and replace across all open tabs, with regular expressions
+
+### Tabs and windows
+
+- [ ] Reopen closed tab (Ctrl+Shift+T) and most-recently-used tab switcher (Ctrl+Tab)
+- [ ] Pin tabs; Close Others and Close to the Right
+- [ ] Restore object editors and table data grids after a restart, as SQL and query builder tabs already are
+- [ ] Floating documents on a second monitor, restored with the layout (verify AvalonDock support)
+- [ ] Focus mode: maximize the active document, hiding side/bottom panels (F11), and restore
+- [ ] Open files dropped on the window (`.sql`, `.fdb`) and passed on the command line (`FireStudio.exe file.fdb`); file associations come with the installer
+- [ ] Single-instance mode: opening a file while FireStudio is already running opens it in the existing window
+
+### SQL editor
+
+- [ ] Prompt for `:name` parameters when a statement has them, remembering the last values
+- [ ] Safety checks before Run: warn on UPDATE or DELETE without WHERE (with a preference to disable); stricter confirmation on production connections
+- [ ] Code folding for `BEGIN … END`, `CASE`, comments and multi-line statements
+- [ ] Auto-close brackets and quotes; optional live keyword casing as you type (today only Format applies it)
+- [ ] Multi-cursor and column/box selection
+- [ ] Line tools: duplicate, move up/down, join, sort, upper/lower case
+- [ ] Word wrap, show whitespace, and file encoding / line-ending indicators in the status bar
+- [ ] Pin a Results tab so the next Run does not replace it, and compare two result sets
+- [ ] Drag a table or column from the explorer into the editor to insert its name (the query builder already supports explorer drags)
+- [ ] Generate statements from an object: `SELECT`, `INSERT`, `UPDATE`, `DELETE` and `EXECUTE PROCEDURE` templates from the explorer context menu into a new tab
+- [ ] User-configurable templates for new objects (starter bodies, naming conventions)
+- [ ] Compare / diff two open SQL tabs or object definitions side by side
+
+### Data grid
+
+- [ ] Show/hide, reorder and freeze columns; column widths remembered per table
+- [ ] Find in grid (Ctrl+F) and "filter by this value" from a cell's context menu
+- [ ] Record (form) view for wide tables
+- [ ] Inline value inspector / quick preview pane (pretty-printed JSON, XML, long text) without opening the modal BLOB dialog
+- [ ] Follow a foreign key: jump to the referenced row, and list rows referencing the current row
+- [ ] Live selection aggregates (sum, average, min, max, count) in the status bar
+- [ ] Paste rows copied from a spreadsheet (TSV) as new staged rows
+- [ ] Duplicate a row; undo and redo of staged edits
+- [ ] Display formats in Preferences (dates, decimal and thousands separators)
+- [ ] On-demand table row count (explorer tooltip or menu), never queried automatically on large tables
+
+### Connections
+
+- [ ] Folders and tags for saved connections; export and import without passwords (DPAPI-encrypted passwords do not travel)
+- [ ] Import connection registrations from other Firebird clients (e.g. IBExpert, FlameRobin — check file formats before committing)
+- [ ] Reconnect action and optional auto-reconnect when a server connection drops
+- [ ] Read-only connection mode: refuse statements that modify data or metadata
+- [ ] Per-connection defaults: character set, role, auto-commit and isolation level
+- [ ] Wire encryption and compression options in the Connect dialog (Firebird 3+)
+- [ ] Windows (trusted) authentication, if supported by the bundled client (verify first)
+- [ ] Connect from a URL or pasted connection string
+- [ ] SSH tunnel support (evaluate dependency and licensing before committing)
+
+### Safety nets
+
+- [ ] Local object version history: snapshot a procedure, trigger or view source on every Apply, with diff and restore
+- [ ] Drop safety: save the object's DDL to local history (or offer copy to clipboard) before dropping
+- [ ] Extra confirmation for `DROP` and bulk `DELETE` on production connections, beyond the existing commit confirmation
+- [ ] Notify when a long run finishes while the window is unfocused (taskbar flash exists; pair with a toast once toasts exist)
+- [ ] Safe-mode startup flag (`--safe-mode`) to skip session/layout restore if a corrupted layout or tab prevents startup
+
+### Settings and personalisation
+
+- [ ] Keymap presets (FireStudio, IBExpert-like, VS Code-like) and conflict detection in the shortcut editor
+- [ ] Keyboard shortcut cheat sheet, generated from `CommandRegistry`
+- [ ] Search/filter box in Preferences
+- [ ] Choice of editor and grid font family (not only size), plus a global UI scale separate from editor zoom
+- [ ] Startup behaviour setting: restore last session, open welcome page, or auto-reconnect selected connections
+- [ ] Export, import and reset settings
+- [ ] Portable mode: store `%APPDATA%\FireStudio` data beside the executable
+- [ ] External tools menu: launch `gbak`, `isql` or user-configured programs with the active connection's parameters filled in
+
+### Accessibility
+
+- [ ] Full keyboard navigation across all screens; automated test checking focus order and tab stops on main views
+- [ ] Screen-reader names (`AutomationProperties`) on interactive controls, verified by a test
+- [ ] Follow Windows text scaling cleanly (high contrast stays in [After 1.0](#after-10))
+
+### Help and onboarding
+
+- [ ] Help menu: open logs folder, copy diagnostics summary (app version, Firebird engine, OS) for bug reports, report a bug, About
+- [ ] "What's new" view after an update, driven by the changelog (Release)
+- [ ] Helpful empty states (no connections, no results, empty folders)
+- [ ] Optional first-run tour and sample database to explore (check sample database licence first)
+
+### Performance & quality bar
+
+- [ ] Explorer stays responsive on databases with 10,000+ objects (virtualized tree, lazy loading, timed benchmark test)
+- [ ] Cold startup to usable window within a set budget, measured in CI on a Release build
 
 ## Release
 
