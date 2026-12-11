@@ -2,6 +2,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FireStudio.App.Connections;
+using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Resources;
 using FireStudio.App.Shell;
@@ -52,8 +53,33 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
 
     public override string? StatusCursorText => _cursorStatus;
 
+    // 1-based line of the caret, for the editors that have a code body.
+    public int CaretLine { get; private set; } = 1;
+
+    // What the debugger shows in an editor with a code body (IDebuggableDocument, implemented by the procedure and
+    // trigger editors): the statements of a paused run, the breakpoint lines, the hover lookup and scrolling.
+    [ObservableProperty]
+    public partial DebugPresentation? Presentation { get; set; }
+
+    [ObservableProperty]
+    public partial IReadOnlyList<int> BreakpointLines { get; set; } = [];
+
+    public Func<string, string?>? ValueLookup { get; set; }
+
+    public event EventHandler<int>? RevealRequested;
+
+    public void Reveal(int offset) => RevealRequested?.Invoke(this, offset);
+
+    // A debug run's marks arrived or left: the body is read-only while they show.
+    protected virtual void OnDebugPresentationChanged()
+    {
+    }
+
+    partial void OnPresentationChanged(DebugPresentation? value) => OnDebugPresentationChanged();
+
     internal void UpdateCursor(int line, int column, int selectionLength)
     {
+        CaretLine = Math.Max(1, line);
         var next = FormatCursorStatus(Math.Max(1, line), Math.Max(1, column), Math.Max(0, selectionLength));
         if (_cursorStatus == next)
             return;

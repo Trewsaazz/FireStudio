@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FireStudio.App.Connections;
+using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Resources;
@@ -16,7 +17,7 @@ public sealed record TriggerTimingChoice(TriggerTiming Value, string Label);
 // Creates a trigger (DML on a table/view, Database event, or DDL trigger) or changes its timing,
 // events, active state, position, SQL SECURITY, PSQL body and description. External and system
 // triggers keep their body read-only.
-public sealed partial class TriggerEditorViewModel : ObjectEditorViewModel
+public sealed partial class TriggerEditorViewModel : ObjectEditorViewModel, IDebuggableDocument
 {
     private const string StarterBody = "begin\n    /* Trigger body */\nend";
 
@@ -126,7 +127,8 @@ public sealed partial class TriggerEditorViewModel : ObjectEditorViewModel
 
     public bool HasTiming => Kind is TriggerKind.Dml or TriggerKind.Ddl;
 
-    public bool CanEditDefinition => !IsExternal && !IsSystem;
+    // Read-only too while a debug run shows its marks in the body.
+    public bool CanEditDefinition => !IsExternal && !IsSystem && Presentation is null;
 
     public bool CanEditActive => !IsSystem;
 
@@ -135,6 +137,68 @@ public sealed partial class TriggerEditorViewModel : ObjectEditorViewModel
     public bool SupportsSqlSecurity => Connection.Session.Details.OdsMajor >= 13;
 
     public event EventHandler<int>? ErrorPositionFound;
+
+    // ---- Debugger (IDebuggableDocument): DML and database triggers, by emulated firing ----
+
+    protected override void OnDebugPresentationChanged() => OnPropertyChanged(nameof(CanEditDefinition));
+
+    public string? RoutineName => Name;
+
+    public string? RoutineKey => Name is null ? null : BreakpointStore.KeyOf("TRIGGER", Name);
+
+    public string DebugBody => Body;
+
+    public bool DiffersFromDatabase => HasChanges;
+
+    public string? WhyNotDebuggable =>
+        IsNew ? Strings.Debug_WhyNewTrigger
+        : IsExternal ? Strings.Debug_WhyExternalTrigger
+        : string.IsNullOrWhiteSpace(Body) ? Strings.Debug_WhyNoBodyTrigger
+        : IsDdlKind ? Strings.Debug_WhyDdlTrigger
+        : IsDmlKind && string.IsNullOrEmpty(Table) ? Strings.Debug_WhyNoTable
+        : IsDmlKind && !(OnInsert || OnUpdate || OnDelete) ? Strings.Debug_WhyNoEvent
+        : IsDmlKind && Columns is null ? Strings.Debug_WhyColumns
+        : null;
+
+    // The columns of the table (or view) the trigger is on, from the schema outline; null until it is loaded.
+    private IReadOnlyList<string>? Columns => Connection.Schema.Current?.Relations
+        .FirstOrDefault(r => string.Equals(r.Name, Table, StringComparison.Ordinal))?.Columns.Select(c => c.Name).ToList();
+
+    public async Task PrepareDebugAsync()
+    {
+        try
+        {
+            await Connection.Schema.GetAsync();
+        }
+        catch (CoreException)
+        {
+            // The target then says the columns could not be read.
+        }
+    }
+
+    // The form as it stands: events and timing as ticked, the body as the editor holds it.
+    public DebugTarget? DebugTarget
+    {
+        get
+        {
+            if (WhyNotDebuggable is not null || Name is null)
+                return null;
+            var events = new List<string>();
+            if (IsDmlKind)
+            {
+                if (OnInsert)
+                    events.Add("INSERT");
+                if (OnUpdate)
+                    events.Add("UPDATE");
+                if (OnDelete)
+                    events.Add("DELETE");
+            }
+
+            return DebugTarget.FromTrigger(Name, IsDmlKind ? Table : null, Timing == TriggerTiming.Before, events, IsDmlKind ? Columns! : [], Body);
+        }
+    }
+
+    public void ShowProblem(int offset) => ErrorPositionFound?.Invoke(this, offset);
 
     partial void OnNewNameChanged(string value) => FormChanged();
 

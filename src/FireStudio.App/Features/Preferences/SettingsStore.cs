@@ -93,6 +93,11 @@ public sealed class SettingsStore
             ScriptCommitEvery = Read(root, "scriptCommitEvery", defaults.ScriptCommitEvery),
             ScriptIsolation = Read(root, "scriptIsolation", defaults.ScriptIsolation),
             ScriptRowsPerResult = Read(root, "scriptRowsPerResult", defaults.ScriptRowsPerResult),
+            DebugMaxValueLength = Read(root, "debugMaxValueLength", defaults.DebugMaxValueLength),
+            DebugMaxEvents = Read(root, "debugMaxEvents", defaults.DebugMaxEvents),
+            DebugContainAutonomous = Read(root, "debugContainAutonomous", defaults.DebugContainAutonomous),
+            DebugBreakOnHandled = Read(root, "debugBreakOnHandled", defaults.DebugBreakOnHandled),
+            DebugLockWaitSeconds = Read(root, "debugLockWaitSeconds", defaults.DebugLockWaitSeconds),
         }.Normalized();
     }
 

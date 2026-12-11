@@ -15,12 +15,19 @@ public sealed record StatementEntry(int Id, StatementKind Kind, TextSpan Span, i
 public sealed class StatementTable
 {
     private readonly List<StatementEntry> _entries = [];
+    private readonly Dictionary<object, int> _ids = new(ReferenceEqualityComparer.Instance);
 
     private StatementTable()
     {
     }
 
     public IReadOnlyList<StatementEntry> Entries => _entries;
+
+    // The id of a statement or handler node of a routine that was built into this table.
+    public int IdOf(object node) => _ids[node];
+
+    // The id of the END entry that closes the routine's body.
+    public int EndIdOf(PsqlRoutine routine) => _ids[routine];
 
     public StatementEntry? ById(int id) => id >= 1 && id <= _entries.Count ? _entries[id - 1] : null;
 
@@ -58,11 +65,11 @@ public sealed class StatementTable
                 AddStatement(statement, null, routine, path);
             foreach (var handler in body.Handlers)
             {
-                var id = Add(StatementKind.Handler, handler.Span, null, routine, path);
+                var id = Add(StatementKind.Handler, handler.Span, null, routine, path, handler);
                 AddStatement(handler.Body, id, routine, path);
             }
 
-            Add(StatementKind.End, body.End, null, routine, path);
+            Add(StatementKind.End, body.End, null, routine, path, routine);
         }
 
         foreach (var sub in routine.SubRoutines)
@@ -77,13 +84,13 @@ public sealed class StatementTable
                 AddStatement(child, parent, routine, path);
             foreach (var handler in block.Handlers)
             {
-                var handlerId = Add(StatementKind.Handler, handler.Span, parent, routine, path);
+                var handlerId = Add(StatementKind.Handler, handler.Span, parent, routine, path, handler);
                 AddStatement(handler.Body, handlerId, routine, path);
             }
             return;
         }
 
-        var id = Add(statement.Kind, statement.Span, parent, routine, path);
+        var id = Add(statement.Kind, statement.Span, parent, routine, path, statement);
         switch (statement)
         {
             case IfStatement s:
@@ -103,11 +110,12 @@ public sealed class StatementTable
         }
     }
 
-    private int Add(StatementKind kind, TextSpan span, int? parent, PsqlRoutine routine, string path)
+    private int Add(StatementKind kind, TextSpan span, int? parent, PsqlRoutine routine, string path, object node)
     {
         var (line, column) = routine.Source.Lines.PositionOf(span.Start);
         var id = _entries.Count + 1;
         _entries.Add(new StatementEntry(id, kind, span, line, column, parent, path, routine.Source));
+        _ids[node] = id;
         return id;
     }
 }

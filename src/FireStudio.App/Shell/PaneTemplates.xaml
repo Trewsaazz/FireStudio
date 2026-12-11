@@ -7,6 +7,7 @@
                     xmlns:objectEditor="clr-namespace:FireStudio.App.Features.ObjectEditor"
                     xmlns:dependencies="clr-namespace:FireStudio.App.Features.Dependencies"
                     xmlns:history="clr-namespace:FireStudio.App.Features.History"
+                    xmlns:debugger="clr-namespace:FireStudio.App.Features.Debugger"
                     xmlns:properties="clr-namespace:FireStudio.App.Features.DatabaseProperties"
                     xmlns:sql="clr-namespace:FireStudio.App.Features.SqlEditor"
                     xmlns:queryBuilder="clr-namespace:FireStudio.App.Features.QueryBuilder">
@@ -27,6 +28,10 @@
 
     <DataTemplate DataType="{x:Type history:QueryHistoryViewModel}">
         <history:QueryHistoryView />
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type debugger:DebuggerViewModel}">
+        <debugger:DebuggerView />
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type welcome:WelcomeViewModel}">

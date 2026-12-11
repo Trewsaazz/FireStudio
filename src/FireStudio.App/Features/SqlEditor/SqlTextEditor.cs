@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using FireStudio.App.Features.Debugger;
 using FireStudio.Bridge;
 using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.CodeCompletion;
@@ -48,6 +49,7 @@ public sealed class SqlTextEditor : TextEditor
         view.LineTransformers.Add(new Colorizer(this));
         view.BackgroundRenderers.Add(new IndentGuides(this));
         view.BackgroundRenderers.Add(new Markers(this));
+        view.BackgroundRenderers.Add(new DebugStatementRenderer(this));
 
         SearchPanel = SearchPanel.Install(this);
         // Install sets its own marker colour (overriding styles), and setting MarkerCornerRadius via
@@ -347,17 +349,34 @@ public sealed class SqlTextEditor : TextEditor
 
     private void OnMouseHover(object sender, MouseEventArgs e)
     {
-        if ((_problems is null && _scriptProblems is null) || GetPositionFromPoint(e.GetPosition(this)) is not { } position || Document is null)
+        if (GetPositionFromPoint(e.GetPosition(this)) is not { } position || Document is null)
             return;
         var offset = Document.GetOffset(position.Location);
         var problem = _scriptProblems?.FindSegmentsContaining(offset).FirstOrDefault(segment => !segment.IsHidden)
             ?? _problems?.FindSegmentsContaining(offset).FirstOrDefault(segment => !segment.IsHidden);
-        if (problem is null)
+
+        // A problem's message comes first; otherwise a paused debug run shows the value of the variable under the mouse.
+        var content = problem?.Problem.Message ?? DebugValueAt(offset);
+        if (content is null)
             return;
         _problemTip.PlacementTarget = this;
-        _problemTip.Content = problem.Problem.Message;
+        _problemTip.Content = content;
         _problemTip.IsOpen = true;
         e.Handled = true;
+    }
+
+    // "NAME = value" for a name (or :name) under the offset that the debug run knows; null otherwise.
+    private string? DebugValueAt(int offset)
+    {
+        if (DebugValueLookup is not { } lookup || Document is null)
+            return null;
+        var tokens = Tokens;
+        var t = FirstTokenAfter(tokens, offset);
+        if (t >= tokens.Count || tokens[t].Start > offset || tokens[t].Kind is not (SqlTokenKind.Identifier or SqlTokenKind.QuotedIdentifier or SqlTokenKind.Parameter))
+            return null;
+
+        var name = Document.GetText(tokens[t].Start, tokens[t].Length).TrimStart(':').Trim('"');
+        return name.Length > 0 && lookup(name) is { } value ? $"{name} = {value}" : null;
     }
 
     private void HideEditedProblems(int changeOffset)
@@ -389,7 +408,57 @@ public sealed class SqlTextEditor : TextEditor
                 margins[i] = _gutterMargin;
         }
         margins.Insert(0, new FrameworkElement { Width = 8 });
+
+        // The breakpoint strip, left of the line numbers; it takes room only in the editors of routines.
+        _breakpointMargin = new BreakpointMargin(this) { Visibility = Visibility.Collapsed };
+        _breakpointMargin.ToggleRequested += (_, line) => BreakpointToggleRequested?.Invoke(this, line);
+        _breakpointMargin.LinesChanged += (_, _) => BreakpointLinesChanged?.Invoke(this, EventArgs.Empty);
+        margins.Insert(1, _breakpointMargin);
     }
+
+    // ---- Debugger ----
+
+    private BreakpointMargin? _breakpointMargin;
+
+    // Whether the breakpoint strip shows (the editors of procedures and triggers; not the SQL tabs).
+    public bool ShowBreakpoints
+    {
+        get => _breakpointMargin?.Visibility == Visibility.Visible;
+        set
+        {
+            if (_breakpointMargin is not null)
+                _breakpointMargin.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+
+    // The 1-based lines that have a breakpoint. They move with the text; BreakpointLinesChanged says when they did.
+    public IReadOnlyList<int> BreakpointLines
+    {
+        get => _breakpointMargin?.Lines ?? [];
+        set => _breakpointMargin?.SetLines(value);
+    }
+
+    public event EventHandler? BreakpointLinesChanged;
+
+    // The gutter was clicked on a line: the owner decides where the breakpoint lands and sets BreakpointLines.
+    public event EventHandler<int>? BreakpointToggleRequested;
+
+    // The statements a debug run marks: the one it is at and the callers'. Null when there is no run.
+    public DebugPresentation? Presentation
+    {
+        get;
+        set
+        {
+            if (Equals(field, value))
+                return;
+            field = value;
+            TextArea.TextView.InvalidateLayer(KnownLayer.Background);
+            _breakpointMargin?.InvalidateVisual();
+        }
+    }
+
+    // The value of a variable of the statement the run is at, by name; set while a run shows this editor (the hover reads it).
+    public Func<string, string?>? DebugValueLookup { get; set; }
 
     // The tokens of the whole text, read again after each change (lexing is linear and fast).
     public IReadOnlyList<SqlToken> Tokens => _tokens ??= SqlLexer.Tokenize(Document?.Text ?? string.Empty);
@@ -429,6 +498,7 @@ public sealed class SqlTextEditor : TextEditor
         _pauseEnd = null;
         _continueAnchor = null;
         _gutterMargin?.Clear();
+        _breakpointMargin?.SetLines([]);
         if (Document is not null)
         {
             Document.Changed -= OnDocumentChanged;
@@ -513,6 +583,24 @@ public sealed class SqlTextEditor : TextEditor
     public Brush? SuccessMarkBrush { get => (Brush?)GetValue(SuccessMarkBrushProperty); set => SetValue(SuccessMarkBrushProperty, value); }
     public Brush? WarningMarkBrush { get => (Brush?)GetValue(WarningMarkBrushProperty); set => SetValue(WarningMarkBrushProperty, value); }
     public Brush? ErrorMarkBrush { get => (Brush?)GetValue(ErrorMarkBrushProperty); set => SetValue(ErrorMarkBrushProperty, value); }
+
+    public static readonly DependencyProperty BreakpointBrushProperty = DebugMarkBrushProperty(nameof(BreakpointBrush));
+    public static readonly DependencyProperty DebugArrowBrushProperty = DebugMarkBrushProperty(nameof(DebugArrowBrush));
+    public static readonly DependencyProperty CurrentStatementBrushProperty = DebugBandBrushProperty(nameof(CurrentStatementBrush));
+    public static readonly DependencyProperty CallerStatementBrushProperty = DebugBandBrushProperty(nameof(CallerStatementBrush));
+
+    public Brush? BreakpointBrush { get => (Brush?)GetValue(BreakpointBrushProperty); set => SetValue(BreakpointBrushProperty, value); }
+    public Brush? DebugArrowBrush { get => (Brush?)GetValue(DebugArrowBrushProperty); set => SetValue(DebugArrowBrushProperty, value); }
+    public Brush? CurrentStatementBrush { get => (Brush?)GetValue(CurrentStatementBrushProperty); set => SetValue(CurrentStatementBrushProperty, value); }
+    public Brush? CallerStatementBrush { get => (Brush?)GetValue(CallerStatementBrushProperty); set => SetValue(CallerStatementBrushProperty, value); }
+
+    private static DependencyProperty DebugMarkBrushProperty(string name) => DependencyProperty.Register(
+        name, typeof(Brush), typeof(SqlTextEditor),
+        new PropertyMetadata(null, (d, _) => ((SqlTextEditor)d)._breakpointMargin?.InvalidateVisual()));
+
+    private static DependencyProperty DebugBandBrushProperty(string name) => DependencyProperty.Register(
+        name, typeof(Brush), typeof(SqlTextEditor),
+        new PropertyMetadata(null, (d, _) => ((SqlTextEditor)d).TextArea.TextView.InvalidateLayer(KnownLayer.Background)));
 
     private static DependencyProperty BrushProperty(string name) => DependencyProperty.Register(
         name, typeof(Brush), typeof(SqlTextEditor),

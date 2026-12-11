@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Windows.Input;
+using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.Bridge;
 using ICSharpCode.AvalonEdit.Document;
@@ -25,6 +26,7 @@ internal sealed class PsqlBodyBinding<TViewModel> where TViewModel : ObjectEdito
     private readonly Action<TViewModel, EventHandler<int>> _unsubscribeError;
 
     private TViewModel? _viewModel;
+    private IDebuggableDocument? _debuggable;
     private bool _syncing;
 
     public PsqlBodyBinding(
@@ -58,6 +60,11 @@ internal sealed class PsqlBodyBinding<TViewModel> where TViewModel : ObjectEdito
         _editor.TextArea.Caret.PositionChanged += (_, _) => PushCaret();
         _editor.TextArea.SelectionChanged += (_, _) => PushCaret();
         _editor.PreviewMouseWheel += OnEditorMouseWheel;
+
+        // The breakpoint strip and the debug run's marks, for editors whose view model is a debuggable document.
+        _editor.BreakpointToggleRequested += (_, line) => _debuggable?.ToggleBreakpoint(line);
+        _editor.BreakpointLinesChanged += OnEditorBreakpointLinesChanged;
+        _editor.DebugValueLookup = name => _debuggable?.ValueLookup?.Invoke(name);
     }
 
     public void Attach(TViewModel? viewModel)
@@ -67,8 +74,11 @@ internal sealed class PsqlBodyBinding<TViewModel> where TViewModel : ObjectEdito
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _unsubscribeError(_viewModel, OnErrorPositionFound);
         }
+        if (_debuggable is not null)
+            _debuggable.RevealRequested -= OnRevealRequested;
 
         _viewModel = viewModel;
+        _debuggable = viewModel as IDebuggableDocument;
         _editor.OutlineSource = viewModel is null ? null : async () => await viewModel.Connection.Schema.GetAsync();
         _editor.TriggerRelation = viewModel is not null && _getTriggerRelation is not null
             ? () => _getTriggerRelation(viewModel)
@@ -94,6 +104,13 @@ internal sealed class PsqlBodyBinding<TViewModel> where TViewModel : ObjectEdito
 
         ApplyProperties();
         PushCaret();
+        _editor.ShowBreakpoints = _debuggable is not null;
+        if (_debuggable is not null)
+        {
+            _editor.BreakpointLines = _debuggable.BreakpointLines;
+            _editor.Presentation = _debuggable.Presentation;
+            _debuggable.RevealRequested += OnRevealRequested;
+        }
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         _subscribeError(viewModel, OnErrorPositionFound);
     }
@@ -154,6 +171,40 @@ internal sealed class PsqlBodyBinding<TViewModel> where TViewModel : ObjectEdito
         {
             ApplyProperties();
         }
+        else if (_debuggable is not null && e.PropertyName == nameof(IDebuggableDocument.Presentation))
+        {
+            _editor.Presentation = _debuggable.Presentation;
+        }
+        else if (_debuggable is not null && e.PropertyName == nameof(IDebuggableDocument.BreakpointLines) && !_syncing
+            && !_editor.BreakpointLines.SequenceEqual(_debuggable.BreakpointLines))
+        {
+            _editor.BreakpointLines = _debuggable.BreakpointLines;
+        }
+    }
+
+    // The text moved the breakpoints: the view model (and through it the store) follows.
+    private void OnEditorBreakpointLinesChanged(object? sender, EventArgs e)
+    {
+        if (_debuggable is null)
+            return;
+        _syncing = true;
+        try
+        {
+            _debuggable.BreakpointLines = _editor.BreakpointLines;
+        }
+        finally
+        {
+            _syncing = false;
+        }
+    }
+
+    // The debugger paused at a statement: scroll to it without moving the caret.
+    private void OnRevealRequested(object? sender, int offset)
+    {
+        if (_editor.Document is not { } document)
+            return;
+        var location = document.GetLocation(Math.Clamp(offset, 0, document.TextLength));
+        _editor.ScrollTo(location.Line, location.Column);
     }
 
     private void OnEditorMouseWheel(object sender, MouseWheelEventArgs e)

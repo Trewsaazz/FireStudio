@@ -77,6 +77,10 @@ struct Column
     std::string type;     // SQL type as shown to users, e.g. "VARCHAR(40)", "NUMERIC(18,2)"
     ColumnKind kind = ColumnKind::Unknown;
     bool nullable = true;
+
+    // Firebird's id of the character set of a CHAR, VARCHAR or text BLOB column: 0 NONE, 1 OCTETS, 4 UTF8, ...
+    // 0 for other types.
+    unsigned charset_id = 0;
 };
 
 // What kind of statement ran, as Firebird reports it when preparing it. The bridge mirrors these

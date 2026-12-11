@@ -3,6 +3,9 @@ using FireStudio.App.Features.SqlEditor;
 namespace FireStudio.App.Features.Debugger.Psql;
 
 // What the debugger needs to know about the expressions and SQL text the parser leaves as spans.
+// What SelectFromProcedure found: the procedure, its argument texts and the columns selected.
+public sealed record ProcedureSelect(string Procedure, IReadOnlyList<TextSpan> Arguments, IReadOnlyList<(string? Qualifier, string Column)> Items);
+
 public static class PsqlExpressions
 {
     // The calls of user routines (functions, and selectable procedures after FROM) written inside `within`, in
@@ -48,6 +51,72 @@ public static class PsqlExpressions
         var spanOfTokens = new TextSpan(tokens[first].Start, tokens[last].End);
         return FindCalls(source, spanOfTokens).FirstOrDefault(call => call.Span == spanOfTokens);
     }
+
+
+    // `SELECT a, b, t.c, * FROM proc(args) [AS] [alias]` and nothing else: no join, WHERE, ORDER BY, DISTINCT, expression
+    // or package. Items are the columns asked for (Column "*" for all of them); null when the text is anything else.
+    public static ProcedureSelect? SelectFromProcedure(PsqlSource source, TextSpan sql)
+    {
+        var text = source.Text;
+        var t = source.CodeTokens.Where(x => x.Start >= sql.Start && x.End <= sql.End).ToList();
+        if (t.Count < 4 || !Is(text, t[0], "SELECT"))
+            return null;
+
+        var from = -1;
+        var depth = 0;
+        for (var i = 1; i < t.Count && from < 0; i++)
+        {
+            if (IsOp(text, t, i, '('))
+                depth++;
+            else if (IsOp(text, t, i, ')'))
+                depth--;
+            else if (depth == 0 && Is(text, t[i], "FROM"))
+                from = i;
+        }
+
+        if (from < 2)
+            return null;
+
+        var items = new List<(string? Qualifier, string Column)>();
+        var start = 1;
+        for (var i = 1; i <= from; i++)
+        {
+            if (i < from && !IsOp(text, t, i, ','))
+                continue;
+            var item = t.GetRange(start, i - start);
+            start = i + 1;
+            if (item.Count == 1 && (IsOp(text, item, 0, '*') || IsNameToken(item[0])))
+                items.Add((null, IsOp(text, item, 0, '*') ? "*" : Normalize(text, item[0])));
+            else if (item.Count == 3 && IsNameToken(item[0]) && IsOp(text, item, 1, '.') && (IsOp(text, item, 2, '*') || IsNameToken(item[2])))
+                items.Add((Normalize(text, item[0]), IsOp(text, item, 2, '*') ? "*" : Normalize(text, item[2])));
+            else
+                return null;
+        }
+
+        var name = from + 1;
+        if (name >= t.Count || !IsNameToken(t[name]) || Is(text, t[name], "SELECT"))
+            return null;
+        var procedure = Normalize(text, t[name]);
+        var next = name + 1;
+        var arguments = new List<TextSpan>();
+        if (IsOp(text, t, next, '('))
+        {
+            var close = Match(text, t, next);
+            if (close < 0)
+                return null;
+            arguments = Arguments(text, t, next + 1, close);
+            next = close + 1;
+        }
+
+        if (next < t.Count && Is(text, t[next], "AS"))
+            next++;
+        if (next < t.Count && t[next].Kind is SqlTokenKind.Identifier or SqlTokenKind.QuotedIdentifier)
+            next++;
+        return next == t.Count ? new ProcedureSelect(procedure, arguments, items) : null;
+    }
+
+    private static bool Is(string text, SqlToken token, string word) =>
+        token.Length == word.Length && string.Compare(text, token.Start, word, 0, word.Length, StringComparison.OrdinalIgnoreCase) == 0;
 
     internal static string Normalize(string text, SqlToken token)
     {

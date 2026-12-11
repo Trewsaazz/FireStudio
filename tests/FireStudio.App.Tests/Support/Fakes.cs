@@ -1,6 +1,7 @@
 using System.IO;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.BlobEditor;
+using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.History;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.SqlEditor;
@@ -551,6 +552,18 @@ public sealed class FakeDialogService : IDialogService
         ConnectDialogErrors.Add(error);
         ConnectDialogPrefillIsSaved.Add(prefillIsSaved);
         return ConnectResult;
+    }
+
+    // The launch dialogs shown, and what each "does": the handler may edit the view model (type values, change options)
+    // and returns whether the user chose Start. Without a handler the dialog is accepted as it opened.
+    public List<DebugLaunchViewModel> DebugLaunches { get; } = [];
+
+    public Func<DebugLaunchViewModel, bool>? DebugLaunchHandler { get; set; }
+
+    public bool ShowDebugLaunch(DebugLaunchViewModel launch)
+    {
+        DebugLaunches.Add(launch);
+        return DebugLaunchHandler?.Invoke(launch) ?? true;
     }
 
     // What Confirm answers.

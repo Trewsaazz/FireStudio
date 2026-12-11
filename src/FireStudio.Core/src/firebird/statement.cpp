@@ -443,6 +443,7 @@ std::vector<Column> describe(ThrowStatusWrapper* status, IMessageMetadata* origi
         column.kind = column_kind(original->getType(status, i), original->getSubType(status, i),
             original->getScale(status, i), original->getCharSet(status, i));
         column.nullable = original->isNullable(status, i);
+        column.charset_id = original->getCharSet(status, i);
         columns.push_back(std::move(column));
     }
     return columns;

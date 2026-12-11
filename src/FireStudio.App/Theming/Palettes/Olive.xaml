@@ -90,6 +90,11 @@
     <SolidColorBrush x:Key="Brush.Editor.IndentGuide" Color="#DDDDCC" />
     <SolidColorBrush x:Key="Brush.Editor.SearchMatch" Color="#66E3AE3B" />
 
+    <!-- Debugger (docs/theme.md, section 11): the statement a debug run is paused at, and the statements of the callers waiting for it.
+         Both are a faint wash of the accent over the panel; the arrow in the gutter is Accent.Indicator. -->
+    <SolidColorBrush x:Key="Brush.Debug.CurrentStatement" Color="#E1E4D5" />
+    <SolidColorBrush x:Key="Brush.Debug.CallerStatement" Color="#EDEFE4" />
+
     <!-- Tooltips are inverted against the theme. -->
     <SolidColorBrush x:Key="Brush.Tooltip.Background" Color="#323621" />
     <SolidColorBrush x:Key="Brush.Tooltip.Text" Color="#F9F9F3" />

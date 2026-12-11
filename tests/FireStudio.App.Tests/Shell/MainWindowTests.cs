@@ -8,6 +8,7 @@ using AvalonDock;
 using AvalonDock.Controls;
 using FireStudio.App.Commands;
 using FireStudio.App.Connections;
+using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.Dependencies;
 using FireStudio.App.Features.Explorer;
 using FireStudio.App.Features.Output;
@@ -52,6 +53,7 @@ public sealed class MainWindowTests
                 explorer,
                 output,
                 dependencies,
+                new DebuggerViewModel(new DebuggerService(), Dialogs, new BreakpointStore(null), _temp.Settings),
                 Dialogs,
                 _temp.History,
                 _temp.Session,

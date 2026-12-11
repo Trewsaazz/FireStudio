@@ -478,6 +478,17 @@ built-in functions share `Brush.Syntax.Type`; a Firebird error position gets the
 | `Brush.Editor.IndentGuide` | `#2B252B` | `#E0D9D5` | Indent guides, one per indent step (4 spaces) |
 | `Brush.Editor.SearchMatch` | `#59E3AE3B` | `#66E3AE3B` | Search matches: amber, apart from the selection |
 
+While a debug run is paused (the Debug panel, `docs/plans/procedure-trigger-debugger.md`), the editor
+marks the statement it is at and the statements of the callers waiting for it. Both are a faint wash of
+the accent over `Surface.Panel` that every syntax colour must stay readable on (`ContrastRules`): where one would not, the
+wash takes the largest share of the accent that it still reads on, so in some themes the band is fainter and the arrow carries the position; the
+arrow in the gutter is `Accent.Indicator` and a breakpoint is `Status.Error`, never colour alone:
+
+| Token | Derivation | Use |
+| --- | --- | --- |
+| `Brush.Debug.CurrentStatement` | `Mix(Panel, Accent.Indicator, 0.14)`, or less | The statement a paused run is at |
+| `Brush.Debug.CallerStatement` | `Mix(Panel, Accent.Indicator, 0.07)`, or less | The statement of a caller that waits for the callee |
+
 The search panel (Ctrl+F) floats at the editor's top right as an overlay island: the query, match
 case / whole words / regular expression switches (`Aa`, `ab`, `.*`), previous, next and close.
 

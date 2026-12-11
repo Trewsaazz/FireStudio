@@ -3,6 +3,9 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FireStudio.App.Connections;
+using FireStudio.App.Features.Debugger;
+using FireStudio.App.Features.Debugger.Instrumentation;
+using FireStudio.App.Features.Debugger.Psql;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Resources;
@@ -15,7 +18,7 @@ public sealed record SqlSecurityChoice(string Value, string Label);
 // Creates a stored procedure or changes its parameters, SQL SECURITY, PSQL body and description
 // (CREATE OR ALTER PROCEDURE). External (UDR) procedures keep their body read-only so Apply
 // never overwrites EXTERNAL NAME.
-public sealed partial class ProcedureEditorViewModel : ObjectEditorViewModel
+public sealed partial class ProcedureEditorViewModel : ObjectEditorViewModel, IDebuggableDocument
 {
     private const string StarterBody = "begin\n    /* Procedure body */\nend";
 
@@ -69,7 +72,40 @@ public sealed partial class ProcedureEditorViewModel : ObjectEditorViewModel
     // Keeps AvalonEdit's TextDocument (and undo history) alive across tab rebuilds.
     public object? BodyEditorState { get; set; }
 
-    public bool CanEditBody => !IsExternal;
+    // The body is read-only for an external procedure, and while a debug session shows it.
+    public bool CanEditBody => !IsExternal && Presentation is null;
+
+    // ---- Debugger (IDebuggableDocument) ----
+
+    protected override void OnDebugPresentationChanged() => OnPropertyChanged(nameof(CanEditBody));
+
+    public string? RoutineName => Name;
+
+    public string? RoutineKey => Name is null ? null : BreakpointStore.KeyOf("PROCEDURE", Name);
+
+    public string DebugBody => Body;
+
+    public bool DiffersFromDatabase => HasChanges;
+
+    public string? WhyNotDebuggable =>
+        IsNew ? Strings.Debug_WhyNew
+        : IsExternal ? Strings.Debug_WhyExternal
+        : string.IsNullOrWhiteSpace(Body) ? Strings.Debug_WhyNoBody
+        : HasIncompleteRow(Inputs) || HasIncompleteRow(Outputs) ? Strings.Debug_WhyIncompleteParameters
+        : null;
+
+    // The form as it stands, not what is stored: the body is the editor's text untouched, so statement spans and
+    // breakpoint lines match what the user sees.
+    public DebugTarget? DebugTarget => WhyNotDebuggable is not null || Name is null
+        ? null
+        : new DebugTarget(
+            PsqlRoutineKind.Procedure,
+            Name,
+            [.. ActiveRows(Inputs).Select(r => new DebugParameter(r.StoredName, r.DataType.Trim(), r.NotNull, string.IsNullOrWhiteSpace(r.DefaultValue) ? null : r.DefaultValue.Trim()))],
+            [.. ActiveRows(Outputs).Select(r => new DebugParameter(r.StoredName, r.DataType.Trim(), r.NotNull, null))],
+            Body);
+
+    public void ShowProblem(int offset) => ErrorPositionFound?.Invoke(this, offset);
 
     public bool SupportsSqlSecurity => Connection.Session.Details.OdsMajor >= 13;
 

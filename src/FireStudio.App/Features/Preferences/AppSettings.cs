@@ -22,6 +22,11 @@ public sealed record AppSettings
     public const int MaxRowsPerResult = 100_000;
     public const int DefaultRowsPerResult = 1000;
     public const int MaxCommitEvery = 1_000_000;
+    public const int MinDebugValueLength = 16;
+    public const int MaxDebugValueLength = 4000;
+    public const int MinDebugMaxEvents = 10_000;
+    public const int MaxDebugMaxEvents = 20_000_000;
+    public const int MaxDebugLockWaitSeconds = 3600;
 
     public AppTheme Theme { get; init; } = ThemeService.Default;
 
@@ -49,12 +54,28 @@ public sealed record AppSettings
 
     public int ScriptRowsPerResult { get; init; } = DefaultRowsPerResult;
 
+    // The debugger: how much of a string or binary value a pause shows (the trace row's column size), how many trace
+    // events a run may record before it stops, and what the launch dialog starts with.
+    public int DebugMaxValueLength { get; init; } = MaxDebugValueLength;
+
+    public int DebugMaxEvents { get; init; } = 2_000_000;
+
+    public bool DebugContainAutonomous { get; init; } = true;
+
+    public bool DebugBreakOnHandled { get; init; }
+
+    // Seconds a debug run waits for a lock another transaction holds; 0 fails at once.
+    public int DebugLockWaitSeconds { get; init; }
+
     // The same settings with every value in its range.
     public AppSettings Normalized() => this with
     {
         EditorFontSize = Math.Clamp(EditorFontSize, MinFontSize, MaxFontSize),
         ScriptCommitEvery = Math.Clamp(ScriptCommitEvery, 0, MaxCommitEvery),
         ScriptRowsPerResult = Math.Clamp(ScriptRowsPerResult, MinRowsPerResult, MaxRowsPerResult),
+        DebugMaxValueLength = Math.Clamp(DebugMaxValueLength, MinDebugValueLength, MaxDebugValueLength),
+        DebugMaxEvents = Math.Clamp(DebugMaxEvents, MinDebugMaxEvents, MaxDebugMaxEvents),
+        DebugLockWaitSeconds = Math.Clamp(DebugLockWaitSeconds, 0, MaxDebugLockWaitSeconds),
     };
 
     public ScriptOptions ToScriptOptions() => new()

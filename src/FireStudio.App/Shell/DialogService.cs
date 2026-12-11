@@ -2,6 +2,7 @@ using System.Windows;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.BlobEditor;
 using FireStudio.App.Features.Connect;
+using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Resources;
 using Microsoft.Win32;
@@ -26,6 +27,9 @@ public sealed class DialogService(IDatabaseConnector connector, ICredentialProte
 
     public void ShowPreferences(PreferencesViewModel preferences) =>
         new PreferencesDialog(preferences) { Owner = Application.Current.MainWindow }.ShowDialog();
+
+    public bool ShowDebugLaunch(DebugLaunchViewModel launch) =>
+        new DebugLaunchDialog(launch) { Owner = Application.Current.MainWindow }.ShowDialog() == true;
 
     public bool ShowBlobEditor(BlobEditorViewModel editor) =>
         new BlobEditorDialog(editor) { Owner = Application.Current.MainWindow }.ShowDialog() == true;

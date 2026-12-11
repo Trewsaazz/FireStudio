@@ -35,6 +35,10 @@
         <Setter Property="SuccessMarkBrush" Value="{DynamicResource Brush.Status.Success}" />
         <Setter Property="WarningMarkBrush" Value="{DynamicResource Brush.Status.Warning}" />
         <Setter Property="ErrorMarkBrush" Value="{DynamicResource Brush.Status.Error}" />
+        <Setter Property="BreakpointBrush" Value="{DynamicResource Brush.Status.Error}" />
+        <Setter Property="DebugArrowBrush" Value="{DynamicResource Brush.Accent.Indicator}" />
+        <Setter Property="CurrentStatementBrush" Value="{DynamicResource Brush.Debug.CurrentStatement}" />
+        <Setter Property="CallerStatementBrush" Value="{DynamicResource Brush.Debug.CallerStatement}" />
     </Style>
 
     <!-- Match case / whole words / regular expression switches in the search panel. -->

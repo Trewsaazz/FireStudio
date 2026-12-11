@@ -46,8 +46,8 @@ Static library in `src/FireStudio.Core`. Public API in `include/firestudio/core/
 | Header | Provides |
 | ------ | -------- |
 | `runtime.h` | `initialize()`: loads `fbclient.dll` once at startup |
-| `connection.h` | `Connection` (attach, create, drop, `info()`, `execute()`), `Transaction` (multi-statement) |
-| `query.h` | `Value` (a `std::variant` of every value kind), `Column`, `QueryResult`, `Parameters` |
+| `connection.h` | `Connection` (attach, create, drop, `info()`, `execute()`), `Transaction` (multi-statement; `TransactionOptions` has isolation, read-only and a lock wait in seconds) |
+| `query.h` | `Value` (a `std::variant` of every value kind), `Column` (with its character set id, which the debugger reads to type a variable), `QueryResult`, `Parameters`, `QueryOptions::exact_reads` (no read-ahead: the cursor fetches only the rows asked for, so a client that stops fetching stops the engine; the debugger pauses a run this way) |
 | `metadata.h` | `list_objects()` for the explorer, `get_primary_key_columns()`, `get_foreign_key_columns()` |
 | `schema.h` | `describe_table()`, `describe_procedure()`, `describe_trigger()` and the other `describe_*()` for the object editors; `get_schema_outline()` for SQL completion and the query builder: every relation with its columns and primary key, every callable routine (package members included) with its parameters, the packages and every foreign key, in six queries |
 | `dependencies.h` | `get_dependencies()`: what an object uses and what uses it, for the Dependencies panel |
@@ -137,7 +137,7 @@ the `FireStudio.Bridge` namespace.
 | `CoreRuntime` | `initialize()` plus the log sink (`CoreLogHandler` delegate) |
 | `DatabaseConnection` | `Connection` (Open, Create, GetDetails, Execute, ListObjects, BeginTransaction, GetPrimaryKeyColumns, GetForeignKeyColumns, GetDependencies, Describe…) |
 | `DependencyList`, `DependencyInfo`, `DependencyKind` | `Dependencies`, `Dependency`, `DependencyKind` |
-| `DatabaseTransaction` | `Transaction` |
+| `DatabaseTransaction` | `Transaction` (`OpenPausedQuery`: a query with exact reads and no first batch, for the debugger) |
 | `ConnectionSettings`, `DatabaseDetails`, `DatabaseObjectInfo` | the matching core structs |
 | `QueryResultData`, `ResultColumn`, `ResultColumnKind`, `ResultStatementType` | `QueryResult`, `Column`, `ColumnKind`, `StatementType` |
 | `CoreException` (`Kind`, `GdsCodes`, `SqlCode`, `SqlState`), `CoreErrorKind` | `Error`, `ErrorKind` |
@@ -372,7 +372,8 @@ Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model an
 | `DatabaseProperties` | A read-only document with a database's engine, ODS, size, state and transaction markers |
 | `Output` | The log panel |
 | `Dependencies` | A panel listing what the selected object uses and what uses it |
-| `Preferences` | The Preferences dialog (the activity bar's gear, Ctrl+,): Appearance, Editor and Scripts pages (a page taller than the window scrolls, and the window can be resized); every change applies at once |
+| `Preferences` | The Preferences dialog (the activity bar's gear, Ctrl+,): Appearance, Editor, Scripts and Debugger pages (a page taller than the window scrolls, and the window can be resized); every change applies at once |
+| `Debugger` | The stored procedure debugger (docs/plans/procedure-trigger-debugger.md). The routine is parsed (`Psql/`: `PsqlParser`, statement table, scopes), rewritten into an instrumented, selectable `EXECUTE BLOCK` (`Instrumentation/PsqlInstrumenter`; callees are cloned as sub-procedures, `SourceMap` maps Firebird's positions back to the user's text, `SideEffectScanner` finds what a rollback cannot undo) and run through `IDatabaseSession.StartDebugRunAsync` on an attachment of its own, in a transaction that is never committed. Every statement first emits a trace row; the client pauses by not fetching the next one (`DebugSession`: Idle/Starting/Running/Paused/Ended/Stopped, step into/over/out, run to statement, breakpoints by statement id; `Trace/DebugTrace` folds the rows into variables, the call stack and result rows). `DebuggerService` allows one session at a time. UI: `DebuggerViewModel` (the Debug panel: Variables, Watch, Call stack, Output, Results; one UI-thread continuation per command, it never listens to the session's `Changed`), `ExpressionEvaluator` (a watch: the frame's variables become typed literals and `select (<expr>) from rdb$database` runs in the paused transaction, refusing comments, `;` and unbalanced quotes or parentheses), `DebugLaunchDialog` (inputs, for a trigger the event and the OLD/NEW row, and what the rollback cannot undo), `BreakpointStore` (`breakpoints.json`, per saved connection), `IDebuggableDocument` on `ProcedureEditorViewModel` and `TriggerEditorViewModel` (a trigger runs as an emulated firing: NEW/OLD are variables of the entry frame), and in `SqlTextEditor` the `BreakpointMargin`, `DebugStatementRenderer` and hover values. Shortcuts: F5/Shift+F5 (start or continue, stop) only in the editor of a routine, F9, F10, F11, Shift+F11, Ctrl+F10, Ctrl+Shift+F5, Ctrl+Alt+B (panel). DML and database triggers are debuggable; DDL triggers, functions, packages, conditional breakpoints and stepping back are not built yet |
 | `History` | The Query History panel (`QueryHistoryViewModel`, Ctrl+Alt+H): search, this-database filter, insert into the active tab or open in a new one |
 | `Welcome` | The start page: a greeting by time of day, Connect and Open .fdb (`ConnectionCoordinator.ConnectLocalFile` opens the Connect dialog in local mode on the chosen file), saved connections as cards (local and production badges), recent databases, the main shortcuts read from the `CommandRegistry`, and the license: the free trial's days left, or that it ended, with a key panel until a key is active (see Licensing). It rises in once when FireStudio opens, and a faint glow drifts behind the greeting |
 

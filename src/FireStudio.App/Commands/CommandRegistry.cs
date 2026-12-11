@@ -18,12 +18,12 @@ public sealed class CommandRegistry
 
     public IReadOnlyCollection<AppCommand> All => _commands.Values;
 
-    public AppCommand Register(string id, string text, ICommand command, KeyGesture? gesture = null)
+    public AppCommand Register(string id, string text, ICommand command, KeyGesture? gesture = null, string? localGestureText = null)
     {
         if (gesture is not null && FindByGesture(gesture) is { } existing)
             throw new InvalidOperationException($"Shortcut {gesture.DisplayString} for '{id}' is already used by '{existing.Id}'.");
 
-        var appCommand = new AppCommand(id, text, command, gesture);
+        var appCommand = new AppCommand(id, text, command, gesture, localGestureText);
         if (!_commands.TryAdd(id, appCommand))
             throw new InvalidOperationException($"Command '{id}' is already registered.");
 

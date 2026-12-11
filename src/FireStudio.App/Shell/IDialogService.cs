@@ -1,5 +1,6 @@
 using FireStudio.App.Connections;
 using FireStudio.App.Features.BlobEditor;
+using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.Preferences;
 
 namespace FireStudio.App.Shell;
@@ -40,6 +41,10 @@ public interface IDialogService
 
     // Shows the Preferences window (its changes apply as they are made).
     void ShowPreferences(PreferencesViewModel preferences);
+
+    // Shows the dialog that starts a debug run: parameter values, what a rollback cannot undo, options. True when the
+    // user chose Start.
+    bool ShowDebugLaunch(DebugLaunchViewModel launch);
 
     // Shows the blob viewer/editor. True when closed with OK after a change.
     bool ShowBlobEditor(BlobEditorViewModel editor);

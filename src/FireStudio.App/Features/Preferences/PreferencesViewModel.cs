@@ -35,6 +35,11 @@ public sealed partial class PreferencesViewModel : ObservableObject
         ScriptAtEnd = ScriptAtEnds.First(choice => choice.Value == settings.ScriptAtEnd);
         _scriptCommitEveryText = settings.ScriptCommitEvery.ToString(CultureInfo.CurrentCulture);
         _scriptRowsPerResultText = settings.ScriptRowsPerResult.ToString(CultureInfo.CurrentCulture);
+        DebugContainAutonomous = settings.DebugContainAutonomous;
+        DebugBreakOnHandled = settings.DebugBreakOnHandled;
+        _debugMaxValueLengthText = settings.DebugMaxValueLength.ToString(CultureInfo.CurrentCulture);
+        _debugMaxEventsText = settings.DebugMaxEvents.ToString(CultureInfo.CurrentCulture);
+        _debugLockWaitText = settings.DebugLockWaitSeconds.ToString(CultureInfo.CurrentCulture);
     }
 
     // Every theme, grouped Dark and Light by the picker.
@@ -122,6 +127,56 @@ public sealed partial class PreferencesViewModel : ObservableObject
                 _store.Update(settings => settings with { ScriptRowsPerResult = parsed });
         }
     }
+
+    // Debugger: what a run starts with (the launch dialog can change each for one run). The numbers apply when they parse and
+    // are in range, as AppSettings.Normalized clamps them.
+    [ObservableProperty]
+    public partial bool DebugContainAutonomous { get; set; }
+
+    [ObservableProperty]
+    public partial bool DebugBreakOnHandled { get; set; }
+
+    private string _debugMaxValueLengthText;
+
+    public string DebugMaxValueLengthText
+    {
+        get => _debugMaxValueLengthText;
+        set => SetNumber(ref _debugMaxValueLengthText, value, AppSettings.MinDebugValueLength, AppSettings.MaxDebugValueLength,
+            parsed => settings => settings with { DebugMaxValueLength = parsed });
+    }
+
+    private string _debugMaxEventsText;
+
+    public string DebugMaxEventsText
+    {
+        get => _debugMaxEventsText;
+        set => SetNumber(ref _debugMaxEventsText, value, AppSettings.MinDebugMaxEvents, AppSettings.MaxDebugMaxEvents,
+            parsed => settings => settings with { DebugMaxEvents = parsed });
+    }
+
+    private string _debugLockWaitText;
+
+    public string DebugLockWaitText
+    {
+        get => _debugLockWaitText;
+        set => SetNumber(ref _debugLockWaitText, value, 0, AppSettings.MaxDebugLockWaitSeconds,
+            parsed => settings => settings with { DebugLockWaitSeconds = parsed });
+    }
+
+    private void SetNumber(ref string field, string value, int min, int max, Func<int, Func<AppSettings, AppSettings>> update,
+        [System.Runtime.CompilerServices.CallerMemberName] string? name = null)
+    {
+        if (field == value)
+            return;
+        field = value;
+        OnPropertyChanged(name);
+        if (int.TryParse(value, NumberStyles.Integer, CultureInfo.CurrentCulture, out var parsed) && parsed >= min && parsed <= max)
+            _store.Update(update(parsed));
+    }
+
+    partial void OnDebugContainAutonomousChanged(bool value) => _store.Update(settings => settings with { DebugContainAutonomous = value });
+
+    partial void OnDebugBreakOnHandledChanged(bool value) => _store.Update(settings => settings with { DebugBreakOnHandled = value });
 
     partial void OnThemeChanged(ThemeChoice value) => _store.Update(settings => settings with { Theme = value.Value });
 

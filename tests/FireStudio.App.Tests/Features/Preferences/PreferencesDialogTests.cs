@@ -189,6 +189,68 @@ public sealed class PreferencesDialogTests : IDisposable
         Assert.Equal(500, store.Current.ScriptRowsPerResult);
     }
 
+    [Fact]
+    public void DebuggerPage_BindsWithoutErrors_AndEverySettingCanBeReachedAndChanged()
+    {
+        var store = NewStore();
+
+        var messages = Sta.Run(() =>
+        {
+            using var errors = new BindingErrors();
+            Show(store, dialog =>
+            {
+                dialog.ShowPage(3);
+                dialog.UpdateLayout();
+                Assert.Equal(Visibility.Visible, ((FrameworkElement)dialog.FindName("DebuggerPage")).Visibility);
+                var scroller = (ScrollViewer)dialog.FindName("PageScroller");
+
+                foreach (var name in new[] { "DebugContainAutonomousBox", "DebugBreakOnHandledBox", "DebugLockWaitBox", "DebugMaxValueLengthBox", "DebugMaxEventsBox" })
+                {
+                    var setting = (FrameworkElement)dialog.FindName(name);
+                    setting.BringIntoView();
+                    dialog.UpdateLayout();
+                    var bounds = setting.TransformToAncestor(scroller).TransformBounds(new Rect(setting.RenderSize));
+                    Assert.True(bounds.Top >= -0.5 && bounds.Bottom <= scroller.ActualHeight + 0.5,
+                        $"{name} is outside the visible page: {bounds} in a {scroller.ActualHeight} px viewport.");
+                }
+
+                ((CheckBox)dialog.FindName("DebugContainAutonomousBox")).IsChecked = false;
+                ((CheckBox)dialog.FindName("DebugBreakOnHandledBox")).IsChecked = true;
+                ((TextBox)dialog.FindName("DebugLockWaitBox")).Text = "30";
+                ((TextBox)dialog.FindName("DebugMaxValueLengthBox")).Text = "200";
+                ((TextBox)dialog.FindName("DebugMaxEventsBox")).Text = "50000";
+            });
+            return errors.Messages.ToList();
+        });
+
+        Assert.Empty(messages);
+        Assert.False(store.Current.DebugContainAutonomous);
+        Assert.True(store.Current.DebugBreakOnHandled);
+        Assert.Equal(30, store.Current.DebugLockWaitSeconds);
+        Assert.Equal(200, store.Current.DebugMaxValueLength);
+        Assert.Equal(50_000, store.Current.DebugMaxEvents);
+    }
+
+    // A number out of its range is not applied (the box keeps what was typed; the setting keeps its last good value).
+    [Fact]
+    public void DebuggerNumbers_OutOfRange_AreNotApplied()
+    {
+        var store = NewStore();
+        var preferences = new PreferencesViewModel(store)
+        {
+            DebugMaxValueLengthText = "5",
+            DebugMaxEventsText = "99999999999",
+            DebugLockWaitText = "-1",
+        };
+
+        Assert.Equal(AppSettings.MaxDebugValueLength, store.Current.DebugMaxValueLength);
+        Assert.Equal(2_000_000, store.Current.DebugMaxEvents);
+        Assert.Equal(0, store.Current.DebugLockWaitSeconds);
+
+        preferences.DebugMaxValueLengthText = "16";
+        Assert.Equal(16, store.Current.DebugMaxValueLength);
+    }
+
     // The theme picker: one tile per theme, listed under Dark and Light, each a swatch drawn from its own
     // palette; choosing a tile saves the theme (the view model applies it).
     [Fact]

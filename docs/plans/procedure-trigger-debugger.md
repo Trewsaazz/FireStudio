@@ -1,6 +1,6 @@
 # Stored procedure and trigger debugger
 
-Status: Phase 0 (the spike) is done and is a GO and Phases 1 and 2 are done, see "Phase 0 results", "Phase 1 results" and "Phase 2 results" in section 11; the rest is plan, waiting for owner review. Work is on branch `feature/procedure-trigger-debugger`. Roadmap item: Phase 2, "Stored procedure/trigger debugger - breakpoints, step-through, variable inspection" (docs/roadmap.md).
+Status: Phase 0 (the spike) is done and is a GO and Phases 1 to 4 are done except watches (Phase 6) and the manual walkthrough on both engines, and Phase 5 is done for DML and database triggers only, see "Phase 0 results" to "Phase 5 results" in section 11; the rest is plan, waiting for owner review. Work is on branch `feature/procedure-trigger-debugger`. Roadmap item: Phase 2, "Stored procedure/trigger debugger - breakpoints, step-through, variable inspection" (docs/roadmap.md).
 Base: branch `feature/procedure-trigger-editor`, including ProcedureEditorViewModel, TriggerEditorViewModel, PsqlBodyBinding and `describe_procedure`/`describe_trigger` (Core, Bridge, App).
 
 Tags used below:
@@ -643,6 +643,37 @@ Steps:
 
 Acceptance: differential tests are green on both engines. Step into, over and out work on nested callees (FB5) and direct callees (FB3), with correct "not instrumented" labels.
 
+### Phase 3 results (2026-12-11)
+
+Built in `src/FireStudio.App/Features/Debugger/`:
+- `Instrumentation/PsqlInstrumenter.cs`: the entry procedure as a selectable EXECUTE BLOCK (rules of 7.3, the prefix `FS$` or `FS1$`... chosen against every name in every frame), with callees as sub-procedure clones (`FS$P<n>`, first input `FS$DIN` = depth) and the T1 relay for `EXECUTE PROCEDURE p(...) RETURNING_VALUES` and `FOR SELECT <columns> FROM p(...) INTO ... DO`. `CaptureVar` writes the VAR rows of 7.2. User tokens are copied verbatim and mapped back (`InstrumentedBlock.OriginOf`).
+- `Instrumentation/RoutineSource.cs` (loads callees at every depth through `DescribeProcedureAsync`, parses them, resolves every declared type), `TypeResolver.cs` (types through `select cast(null as <type>) from rdb$database`, read from the result column; Core and Bridge got `Column.charset_id` / `ResultColumn.CharacterSetId` for it), `InstrumentedBlock.cs` (block, frames, plan).
+- `Trace/TraceEvent.cs`, `Trace/DebugValue.cs`, `Trace/DebugTrace.cs`: rows to events, values per kind, current value of every variable per depth, the call stack, result rows and final outputs.
+- `DebugSession.cs` (state machine: start, continue, step into/over/out, run to statement, breakpoints by statement id, pause, stop, error end, trace budget by event count) and `DebuggerService.cs` (one session at a time, D8; maps a block Firebird refuses back to the user's text with `DebugStartException`).
+
+Measured while building, and different from what the plan assumed:
+- A default cannot be written in an EXECUTE BLOCK header (only `?`): a defaulted input becomes a local variable with the default (same variable index).
+- `COLLATE` is refused inside `CAST(NULL AS <type>)`: `TypeResolver.Clean` strips it.
+- Firebird accepts no DECLARE inside a nested BEGIN, no label on a BEGIN block, and no DECLARE VARIABLE after the first DECLARE PROCEDURE. A forward declaration after a DECLARE VARIABLE is refused too. So: the relay's temporaries are declared at frame level, a clone's EXIT is `LEAVE` of a `WHILE (TRUE)` wrapper, and clones are written callee first. Procedures that call each other in a circle: the closing call runs for real, labelled "the procedures call each other in a circle". Self recursion works on Firebird 5.
+- Firebird 3: sub-procedures cannot call each other nor themselves (confirmed); only the entry's direct callees are clones. Firebird 5: recursion and sibling calls work.
+- `RDB$ERROR(MESSAGE)` does not exist on Firebird 3. Its text also differs under instrumentation ("At block line" for "At procedure 'X' line"), which overflowed a `VARCHAR(200)` in one corpus routine (084, excluded from the comparison).
+- NONE character set strings come back as Bytes (so a database with default character set NONE shows its strings as bytes; `DebugValue.Display` shows them as text when they are valid UTF-8).
+- `FOR SELECT ... FROM t` with a table looks like a procedure call to the parser; `CalleeInfo.NotAProcedure` keeps it silent.
+
+Tests (all run on both engines unless noted): `DebuggerDifferentialTests` (every corpus procedure with a `-- run:` line, original against instrumented on two copies of one seeded database: result rows, error codes, every user table and every generator equal, and every trace row belongs to the frame at its depth; the corpus has 70 comparable procedures; 059 and 084 are excluded with the reason in the test), `DebuggerInstrumenterTests` (callee depths, recursion, circles, autonomous contained and not, variables by depth), `DebuggerValueTests` (every kind of value read back against what Firebird returns, truncation, types resolved, defaults; Firebird 5 types), `DebuggerSessionTests` (start, step into/over/out, breakpoint inside a callee, end, error end with nothing committed, pause and stop of a running block, one session at a time, a problem in the user's text mapped back), `PsqlInstrumenterGoldenTests` (6 routines x 2 profiles, `Golden/*.sql`, rewritten with `FIRESTUDIO_UPDATE_GOLDEN=1`).
+
+Verification (2026-12-11): `eng\build.cmd Debug` exit 0; Core 150/150 (6353 assertions); App 3203/3203 on three runs in a row after the golden files were regenerated; `Features.Debugger` 552/552. One earlier full run had a single failing App test that I did not capture and could not reproduce in the three runs after it; treat it as an unidentified flaky test until it shows up again. The remote-server spike tests (S2, S6 through a server) did not run: `FIRESTUDIO_TEST_SERVER` was unset on purpose.
+
+Not done in Phase 3, on purpose or not yet:
+- Not instrumented and not labelled: calls inside complex SQL (joins, WHERE, expressions), package routines, user functions, `EXECUTE STATEMENT`. They run for real and show as one statement. Only the two relay shapes above are followed; anything else that is a procedure call says why (`K=7` rows) only when it has one of those two shapes.
+- The entry routine's own sub-routines are copied as written: their statements have ids in the table but never fire, so a breakpoint there never hits (the UI must show it as unverified).
+- Functions, triggers and packages as entry points, and `describe_function` / `describe_package`: Phase 5.
+- Checkpoints and `StateAt` (time travel): Phase 6. The trace budget counts events only, not bytes: a loop that records long strings can use much more memory than the limit suggests. No "continue without history" mode yet.
+- Remote servers: not run (the port 3050 server on this machine is not ours). The Firebird 4 profile is unverified: there is no Firebird 4 engine here; ODS 13 is treated as "4 or newer".
+- Golden tests cover 6 routines, not the whole corpus; the corpus itself runs through the differential test.
+- `TraceDecoder` was folded into `TraceEvent.FromRow` and `DebugTrace.Append`.
+- `DebugSession` raises `Changed` on a worker thread and `DebugTrace` is not thread-safe: the UI reads it while the session is Paused or Ended.
+
 ### Phase 4: UI for procedures
 
 Steps:
@@ -658,6 +689,37 @@ Acceptance:
 - Theme tests green.
 - Manual check of the walkthrough on both engines (run the app, `eng\build.cmd Debug`, open the FB3 fixture copy and an FB5 temp database).
 
+### Phase 4 results (2026-12-11)
+
+Built (all in `src/FireStudio.App/`, procedures only; triggers come with Phase 5):
+- `Features/Debugger/DebuggerViewModel.cs` and `DebuggerView.xaml`: the Debug panel (a hidden bottom tool until a run starts) with Variables (changed value = bold + dot, never colour alone), Call stack, Output and Results tabs, a toolbar and the status text. Every command awaits the session and reads the trace in its UI-thread continuation; the view model never listens to `Changed` (it fires on a worker thread and `DebugTrace` is not thread-safe). Start, continue, step into/over/out, run to cursor, pause, stop and restart (stop, then start with the same inputs and choices, without asking again). A start failure is shown at its position in the editor and logged.
+- `DebugLaunchViewModel` / `DebugLaunchDialog`: parameters (value, NULL, default), the side-effect findings from `SideEffectScanner` (worded by whether autonomous transactions are contained), lock wait, read-only transaction, contain autonomous, break on handled, break at entry, the "debugging the editor's unapplied text" banner (D2) and the production confirmation with read-only as the default (D3). Inputs are remembered per routine for the life of the app run only.
+- `IDebuggableDocument` on `ProcedureEditorViewModel` (a new procedure, an external one and an incomplete parameter list say why they cannot be debugged), `BreakpointResolver` (a line moves to the next statement; a line in a sub-routine is refused with a message), `BreakpointStore` (per saved connection and routine, `breakpoints.json`, atomic write, damaged file moved to `.bad`; unsaved connections keep theirs in memory; D6).
+- `BreakpointMargin` and `DebugStatementRenderer` in the editor (`SqlTextEditor`), hover on a variable name (`NAME = value`), the editor body read-only while a run is paused in it, a callee's editor opened and revealed when a step enters it.
+- Shell: the panel as a tool, the Debug menu, View > Debug (Ctrl+Alt+B), the activity-bar icon, a status-bar item while a run is open, the commands of section 6 (F9, F10, F11, Shift+F11, Ctrl+F10, Ctrl+Shift+F5 global; F5 and Shift+F5 only in the editor of a routine). Close of an editor, disconnect and quitting ask and stop the run first.
+- Tokens `Brush.Debug.CurrentStatement` / `CallerStatement` (derived; where a syntax colour would drop under 4.5:1 on the wash, the wash takes the largest share that still reads, so a few themes have a fainter band), six Lucide icons (`bug`, `pause`, `redo-dot`, `arrow-down-to-dot`, `arrow-up-from-dot`, `rotate-ccw`, all present in Lucide 1.86.0), ~80 strings, and a Debugger page in Preferences (contain autonomous, break on handled, lock wait, longest recorded value, longest recorded run).
+
+Found while building:
+- A WPF `KeyBinding` that matches keeps the key even when its command cannot execute, so a local F5 binding in a table editor would have swallowed Run Script. The editor of a routine therefore handles F5 / Shift+F5 in `PreviewKeyDown` and only takes the key while `debug.start` / `debug.stop` can run (`ObjectEditorView.TryDebugKey`, `DebuggerShortcutTests`).
+- F10 reaches WPF as `Key.System`, but `KeyGesture.Matches` compares the real key, so the registry gesture works and no `SystemKey` handler is needed (tested).
+- A `DataGrid` with only star columns collapsed them in one layout pass; the Variables grid gives them minimum widths.
+
+Tests (run): `BreakpointStoreTests` (4), `DebuggerViewModelTests` (11 theories on Engine12 and Engine13, a real temp database), `DebuggerViewTests` (panel, launch dialog and the editor with margin and statement bands in all 27 themes, binding errors fail; the margin click), `DebuggerShortcutTests` (2), the Debugger page in `PreferencesDialogTests` (2), the shell test for the new tool, the theme rules and palette contrast tests. Full App suite 3313/3313.
+
+Deviations from the plan:
+- The view-model tests run against a real temporary database on both engines instead of `FakeDebugRun`; there is no fake run, and the real run is as fast.
+- Inputs are remembered in memory only.
+
+Not done in this phase (and why):
+- Watch expressions (walkthrough step 8): Phase 6. Only hover is here.
+- Step back and the timeline: Phase 6 (Ctrl+Shift+F11 is not registered).
+- Right-click on a breakpoint (condition, hit count, log message): Phase 6.
+- Triggers, functions and packages: Phase 5.
+- Preferences "auto-stop idle minutes" and "T2 buffer cap": nothing implements them yet, so there is no setting.
+- A breakpoint inside a sub-routine of the entry routine is refused with a message.
+- A callee whose editor has unapplied changes shows no marks (the run uses the stored text of a callee).
+- The manual walkthrough on both engines was not done (no one ran the app); the remote-server tests were not run (`FIRESTUDIO_TEST_SERVER` unset on purpose); DI registration of the new singletons is covered by the build only (nothing starts the real container in a test).
+
 ### Phase 5: Triggers, functions, packages, recorded frames
 
 Steps:
@@ -669,6 +731,29 @@ Acceptance:
 - Emulated firing equals real firing: on both engines, for a set of triggers, the final NEW values and the side effects match those of the real DML run in a separate rolled-back transaction.
 - Functions in expressions show recorded frames.
 - FB3 labels are correct.
+
+### Phase 5 results (2026-12-12): triggers done; functions, packages and recorded frames not done
+
+Built (Phase 3 files touched: `PsqlInstrumenter.cs`, `DebugTarget.cs`, `DebugSession.cs` untouched):
+- **DML and database triggers by emulated firing**, as an entry routine. `DebugTarget.FromTrigger` makes `OLD.col` and `NEW.col` inputs named `"OLD.COL"` / `"NEW.COL"` (typed `TYPE OF COLUMN "T"."COL"`; the NEW ones `Writable` in a BEFORE trigger, which makes them results that are recorded again at the end). The generator rewrites `NEW.col`, `OLD.col`, `:new.col` (any case, quoted names) into those variables, and `INSERTING` / `UPDATING` / `DELETING` into `true` / `false` for the emulated event. A column the table does not have is refused with its line. Everything else of the body runs for real inside the rolled-back transaction.
+- `TriggerEditorViewModel` is an `IDebuggableDocument` (breakpoint margin, marks, read-only while a run shows them, `RoutineKey` `TRIGGER:name`). The shared debug state (Presentation, BreakpointLines, ValueLookup, RevealRequested) moved into `ObjectEditorViewModel`. `IDebuggableDocument.PrepareDebugAsync` loads what the target needs (the table's columns from the schema outline) before F5 reads it.
+- Launch dialog for a trigger: the event to emulate (when the trigger has several), the OLD/NEW rows of that event only (an untouched column is NULL), and "Load a row": `WHERE` text, reads the first matching row of the table (nothing is written) into OLD, and for an update into NEW too. The Results tab shows the final NEW values of a run, as it shows the outputs of a procedure that does not SUSPEND.
+- Found: `F5` on an editor that cannot be debugged now says why in the Output tab (the start commands are enabled whenever a routine editor is active); before, the commands were disabled and the key fell through to Run Script.
+
+Tests (run, both engines): `DebuggerTriggerTests` (16: final NEW values equal those of the real INSERT and UPDATE, OLD and NEW as variables while stepping, an AFTER trigger has no writable NEW, an unknown NEW column is reported with its line, `:new.x` / quoted / nested references, a database trigger, nothing kept), trigger cases in `DebuggerViewModelTests` (events, hidden OLD rows, load a row, DDL refused) and `DebuggerViewTests` (the trigger form with the margin).
+
+Not done, and why:
+- **DDL triggers**: need the `DDL_TRIGGER` context values inlined; refused with a message.
+- **"Fire all" chain and the DML statement planner** (`UPDATE ... SET` parsed into OLD/NEW, the table's other triggers in POSITION order with a "row write skipped" marker): the dialog starts from a row or typed values instead. Acceptance "emulated firing equals real firing" is met for the single trigger, as the differential tests show, not for a chain.
+- **Functions, packages and recorded frames (T2)**: there is no function or package editor in the app yet (`ObjectEditors.Supports` has none), so there is no entry point for them, and a function called in an expression would need the recorded-frame encoder. `describe_function` / `describe_package` stay unbuilt; calls to package members and functions run for real, with the reason in the trace as before.
+
+### Phase 6 results (2026-12-12): expressions and watches done; the rest not
+
+Built: `ExpressionEvaluator` (`BuildQuery`: typed literals for the frame's variables, bare names only outside subqueries, `:name` inside them, `NEW.COL`/`OLD.COL` of a trigger; refuses comments, `;`, unclosed quotes and parentheses, a `)` that closes early; a value cut short by the trace cannot be inlined; bytes are cast with `character set octets`. `EvaluateAsync` runs it through `DebugSession.ControlAsync`), the Watch tab (add, remove, evaluated at every pause and when another frame is picked, errors shown in the row), and `DebuggerExpressionTests` (injection refusals, round trip of every type of the sample procedure against the trace display, an expression sees the rows the run wrote and nothing is kept). The Watch tab test is in `DebuggerViewModelTests`.
+
+Found: a CHAR comes back from the control query without its padding (the trace display has it); booleans show as `TRUE`/`FALSE`.
+
+Not done: conditional, hit-count and log-point breakpoints (the evaluator is ready; they need a store format with a condition per line, a margin gesture and the continue loop that skips a false condition), the Context node, the timeline and Step back (`StateAt`, Ctrl+Shift+F11), Re-run to here and Set value with the divergence check. The acceptance line "re-run divergence is detected" is therefore not met.
 
 ### Phase 6: Expressions, conditions, time travel
 

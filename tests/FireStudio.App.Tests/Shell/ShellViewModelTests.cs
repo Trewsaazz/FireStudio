@@ -1,6 +1,7 @@
 using FireStudio.App.Commands;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.DatabaseProperties;
+using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.Dependencies;
 using FireStudio.App.Features.Explorer;
 using FireStudio.App.Features.History;
@@ -38,7 +39,8 @@ public sealed class ShellViewModelTests : IDisposable
     // A shell as the app starts one (it restores the SQL tabs of the last session). A restarted
     // shell gets its own command registry, as a new process would.
     private ShellViewModel NewShell(CommandRegistry? commands = null) =>
-        new(commands ?? _commands, _coordinator, _connections, _temp.CreateRecent(_connections), _explorer, _output, _dependencies, _dialogs,
+        new(commands ?? _commands, _coordinator, _connections, _temp.CreateRecent(_connections), _explorer, _output, _dependencies,
+            new DebuggerViewModel(new DebuggerService(), _dialogs, new BreakpointStore(null), _temp.Settings), _dialogs,
             _temp.History, _temp.Session, _temp.Builders, _temp.Settings, _temp.Saved, _temp.License(), TimeProvider.System,
             _loggerFactory.CreateLogger<ShellViewModel>());
 
@@ -72,9 +74,10 @@ public sealed class ShellViewModelTests : IDisposable
     }
 
     [Fact]
-    public void Startup_HostsExplorerOutputDependenciesAndHistoryPanels()
+    public void Startup_HostsExplorerOutputDependenciesHistoryAndDebugPanels()
     {
-        Assert.Equal(new ToolViewModel[] { _explorer, _output, _dependencies, _temp.History }, _shell.Tools);
+        Assert.Equal(new ToolViewModel[] { _explorer, _output, _dependencies, _temp.History, _shell.Debugger }, _shell.Tools);
+        Assert.False(_shell.Debugger.IsVisible);
     }
 
     [Fact]

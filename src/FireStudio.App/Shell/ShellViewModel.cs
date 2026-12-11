@@ -6,6 +6,7 @@ using System.Windows.Input;
 using FireStudio.App.Commands;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.DatabaseProperties;
+using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.Dependencies;
 using FireStudio.App.Features.Explorer;
 using FireStudio.App.Features.History;
@@ -26,7 +27,7 @@ using Microsoft.Extensions.Logging;
 
 namespace FireStudio.App.Shell;
 
-public sealed partial class ShellViewModel : ObservableObject
+public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHost
 {
     private readonly WelcomeViewModel _welcome;
     private readonly ConnectionCoordinator _coordinator;
@@ -38,6 +39,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private readonly QueryBuilderSessionStore _builderSession;
     private readonly SettingsStore _settings;
     private readonly QueryHistoryViewModel _history;
+    private readonly DebuggerViewModel _debugger;
     private readonly ILogger<ShellViewModel> _logger;
     private int _lastSqlEditorNumber;
     private int _lastQueryBuilderNumber;
@@ -55,6 +57,7 @@ public sealed partial class ShellViewModel : ObservableObject
         ExplorerViewModel explorer,
         OutputViewModel output,
         DependenciesViewModel dependencies,
+        DebuggerViewModel debugger,
         IDialogService dialogs,
         QueryHistoryViewModel history,
         SqlSessionStore session,
@@ -80,6 +83,8 @@ public sealed partial class ShellViewModel : ObservableObject
                 editor.ApplySettings(settings.Current);
         };
         _history = history;
+        _debugger = debugger;
+        debugger.Host = this;
         _logger = logger;
         _coordinator = coordinator;
         _explorer = explorer;
@@ -131,19 +136,20 @@ public sealed partial class ShellViewModel : ObservableObject
                 _ = dependencies.FollowAsync(subject);
         };
         connections.Removed += (_, connection) => CloseDocumentsOf(connection);
-        connections.ConfirmDisconnect = connection => EndTransactionsAsync(
-            Documents.OfType<SqlEditorViewModel>().Where(editor => editor.Connection == connection).ToList());
+        connections.ConfirmDisconnect = async connection =>
+            await _debugger.ConfirmDisconnectAsync(connection)
+            && await EndTransactionsAsync(Documents.OfType<SqlEditorViewModel>().Where(editor => editor.Connection == connection).ToList());
         connections.Added += (_, _) => NotifyConnectionPropertiesChanged();
         // Created, changed or dropped objects show in the explorer, wherever the DDL came from.
         connections.Added += (_, connection) => connection.SchemaChanged += (_, type) => _ = _explorer.ReloadFolderAsync(connection, type);
         connections.Removed += (_, _) => NotifyConnectionPropertiesChanged();
         CoreVersion = CoreInfo.Version;
 
-        Tools = [explorer, output, dependencies, history];
+        Tools = [explorer, output, dependencies, history, debugger];
         history.InsertRequested += (_, entry) => InsertFromHistory(entry);
         history.OpenRequested += (_, entry) => OpenFromHistory(entry);
 
-        RegisterCommands(explorer, output, dependencies, history);
+        RegisterCommands(explorer, output, dependencies, history, debugger);
 
         _welcome = new WelcomeViewModel(
             CoreVersion,
@@ -164,6 +170,9 @@ public sealed partial class ShellViewModel : ObservableObject
     }
 
     public CommandRegistry Commands { get; }
+
+    // The Debug panel: the status bar and the Debug menu follow it.
+    public DebuggerViewModel Debugger => _debugger;
 
     // Recently used databases, newest first (File > Recent Connections and the welcome page).
     public RecentConnections Recent { get; }
@@ -274,6 +283,7 @@ public sealed partial class ShellViewModel : ObservableObject
     partial void OnActiveDocumentChanged(DocumentViewModel? value)
     {
         OnSessionChanged();
+        _debugger.NotifyActiveDocumentChanged();
         _history.CurrentTarget = (value as SqlEditorViewModel)?.Target;
         NotifyConnectionPropertiesChanged();
         OnPropertyChanged(nameof(IsActiveTransactionOpen));
@@ -369,6 +379,13 @@ public sealed partial class ShellViewModel : ObservableObject
             if (running.StopCommand.CanExecute(null))
                 running.StopCommand.Execute(null);
             await running.WhenRunFinished;
+        }
+
+        if (_debugger.IsSessionActive)
+        {
+            if (!_dialogs.Confirm(Strings.Debug_StopTitle, Strings.Debug_StopOnExitMessage))
+                return false;
+            await _debugger.StopAsync();
         }
 
         if (!await EndTransactionsAsync(Documents.OfType<SqlEditorViewModel>().ToList()))
@@ -659,7 +676,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private async Task<ActiveConnection?> ConnectAsync(DatabaseNodeViewModel node) =>
         node.Active ?? (node.Saved is { } saved ? await _coordinator.ConnectAsync(saved) : null);
 
-    private void RegisterCommands(ExplorerViewModel explorer, OutputViewModel output, DependenciesViewModel dependencies, QueryHistoryViewModel history)
+    private void RegisterCommands(ExplorerViewModel explorer, OutputViewModel output, DependenciesViewModel dependencies, QueryHistoryViewModel history, DebuggerViewModel debugger)
     {
         Commands.Register("file.connect", Strings.Command_FileConnect,
             new RelayCommand(() => Connect(explorer)),
@@ -732,6 +749,28 @@ public sealed partial class ShellViewModel : ObservableObject
         Commands.Register("view.history", Strings.Command_ViewHistory,
             new RelayCommand(history.Show),
             new KeyGesture(Key.H, ModifierKeys.Control | ModifierKeys.Alt));
+
+        // The debugger (docs/plans/procedure-trigger-debugger.md, section 6). F5 and Shift+F5 are the SQL script commands
+        // everywhere, so in the editor of a routine they are bound by that view (ObjectEditorView), and here only shown.
+        Commands.Register("debug.start", Strings.Command_DebugStart, debugger.StartOrContinueCommand, localGestureText: Strings.Gesture_F5);
+        Commands.Register("debug.continue", Strings.Command_DebugContinue, debugger.ContinueCommand);
+        Commands.Register("debug.pause", Strings.Command_DebugPause, debugger.PauseCommand);
+        Commands.Register("debug.stop", Strings.Command_DebugStop, debugger.StopCommand, localGestureText: Strings.Gesture_ShiftF5);
+        Commands.Register("debug.restart", Strings.Command_DebugRestart, debugger.RestartCommand,
+            new KeyGesture(Key.F5, ModifierKeys.Control | ModifierKeys.Shift));
+        Commands.Register("debug.toggleBreakpoint", Strings.Command_DebugToggleBreakpoint, debugger.ToggleBreakpointCommand,
+            new KeyGesture(Key.F9));
+        Commands.Register("debug.stepOver", Strings.Command_DebugStepOver, debugger.StepOverCommand,
+            new KeyGesture(Key.F10));
+        Commands.Register("debug.stepInto", Strings.Command_DebugStepInto, debugger.StepIntoCommand,
+            new KeyGesture(Key.F11));
+        Commands.Register("debug.stepOut", Strings.Command_DebugStepOut, debugger.StepOutCommand,
+            new KeyGesture(Key.F11, ModifierKeys.Shift));
+        Commands.Register("debug.runToCursor", Strings.Command_DebugRunToCursor, debugger.RunToCursorCommand,
+            new KeyGesture(Key.F10, ModifierKeys.Control));
+        Commands.Register("view.debug", Strings.Command_ViewDebug,
+            new RelayCommand(debugger.Show),
+            new KeyGesture(Key.B, ModifierKeys.Control | ModifierKeys.Alt));
 
         Commands.Register("tools.preferences", Strings.Command_Preferences,
             new RelayCommand(() => _dialogs.ShowPreferences(new PreferencesViewModel(_settings))),
@@ -903,6 +942,8 @@ public sealed partial class ShellViewModel : ObservableObject
 
         var editor = ObjectEditors.Create(connection, database.Name, type, name);
         editor.ApplySettings(_settings.Current);
+        if (editor is IDebuggableDocument debuggable)
+            _debugger.Attach(debuggable);
         editor.Applied += (_, _) => connection.NotifySchemaChanged(type);
         editor.DropRequested += (_, _) => _ = DropObjectAsync(database, type, editor.Name!, editor);
         OpenDocument(editor);
@@ -942,6 +983,9 @@ public sealed partial class ShellViewModel : ObservableObject
     // A disconnected database's documents cannot work any more.
     private void CloseDocumentsOf(ActiveConnection connection)
     {
+        // A run on a connection that goes away is rolled back with it (a confirmed disconnect has stopped it already).
+        if (_debugger.IsDebugging(connection))
+            _ = _debugger.StopAsync();
         foreach (var document in Documents.Where(d => d is IDatabaseDocument { } open && open.Connection == connection).ToList())
         {
             document.CloseRequested -= OnDocumentCloseRequested;
@@ -976,6 +1020,9 @@ public sealed partial class ShellViewModel : ObservableObject
                 return;
         }
 
+        if (document is IDebuggableDocument debuggable && !await _debugger.ConfirmCloseAsync(debuggable))
+            return;
+
         if (document is TableDataViewModel { HasChanges: true } table
             && !_dialogs.Confirm(Strings.TableData_DiscardTitle,
                 string.Format(CultureInfo.CurrentCulture, Strings.TableData_DiscardPrompt, table.Table, table.PendingChanges)))
@@ -993,11 +1040,27 @@ public sealed partial class ShellViewModel : ObservableObject
 
         document.CloseRequested -= OnDocumentCloseRequested;
         Documents.Remove(document);
+        if (document is IDebuggableDocument closed)
+            _debugger.Detach(closed);
         (document as IDisposable)?.Dispose();
         if (document is SqlEditorViewModel)
         {
             CloseIdleCheckers();
             UpdateWindowProgress();
         }
+    }
+
+    // ---- IDebugDocumentHost: the editors the debugger marks ----
+
+    IDebuggableDocument? IDebugDocumentHost.ActiveDocument => ActiveDocument as IDebuggableDocument;
+
+    IDebuggableDocument? IDebugDocumentHost.Find(ActiveConnection connection, string routineKey) =>
+        Documents.OfType<IDebuggableDocument>().FirstOrDefault(d => d.Connection == connection && d.RoutineKey == routineKey);
+
+    // The editor of a routine, opened and shown when it is not open yet (a run that steps into a callee).
+    async Task<IDebuggableDocument?> IDebugDocumentHost.ShowAsync(ActiveConnection connection, string routineName)
+    {
+        var database = _explorer.Databases.FirstOrDefault(d => d.Active == connection);
+        return database is null ? null : await ShowEditorAsync(database, DatabaseObjectType.Procedure, routineName) as IDebuggableDocument;
     }
 }

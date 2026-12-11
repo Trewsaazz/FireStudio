@@ -2319,4 +2319,120 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="Trigger_Position" xml:space="preserve"><value>_Position</value></data>
   <data name="Trigger_ExternalNotice" xml:space="preserve"><value>External trigger ({0}: {1}). Only its active state and description can be changed here.</value></data>
   <data name="Trigger_SystemNotice" xml:space="preserve"><value>System trigger. Read-only.</value></data>
+
+  <!-- Debugger -->
+  <data name="Debug_Title" xml:space="preserve"><value>Debug</value></data>
+  <data name="Debug_WhyNew" xml:space="preserve"><value>Apply the procedure first: a debug run needs it in the database.</value></data>
+  <data name="Debug_WhyExternal" xml:space="preserve"><value>An external procedure has no PSQL body to debug.</value></data>
+  <data name="Debug_WhyNoBody" xml:space="preserve"><value>The procedure has no body to debug.</value></data>
+  <data name="Debug_WhyIncompleteParameters" xml:space="preserve"><value>A parameter row is incomplete: give each one a name and a type.</value></data>
+  <data name="Debug_UnappliedBanner" xml:space="preserve"><value>Debugging the text in the editor (not applied).</value></data>
+  <data name="Debug_LaunchTitle" xml:space="preserve"><value>Start debugging</value></data>
+  <data name="Debug_Parameters" xml:space="preserve"><value>Parameters</value></data>
+  <data name="Debug_NoParameters" xml:space="preserve"><value>This procedure has no input parameters.</value></data>
+  <data name="Debug_ParamNull" xml:space="preserve"><value>NULL</value></data>
+  <data name="Debug_ParamDefault" xml:space="preserve"><value>Default</value></data>
+  <data name="Debug_FindingsHeader" xml:space="preserve"><value>Before running, FireStudio found:</value></data>
+  <data name="Debug_NoFindings" xml:space="preserve"><value>FireStudio found nothing in this routine that a rollback cannot undo.</value></data>
+  <data name="Debug_FindingGenerator" xml:space="preserve"><value>Line {0}: {1} changes a generator. Generators are not rolled back.</value></data>
+  <data name="Debug_FindingAutonomousContained" xml:space="preserve"><value>Line {0}: IN AUTONOMOUS TRANSACTION. It runs inside the debug transaction, so it is rolled back.</value></data>
+  <data name="Debug_FindingAutonomousCommits" xml:space="preserve"><value>Line {0}: IN AUTONOMOUS TRANSACTION. It commits for real, whatever happens to the debug run.</value></data>
+  <data name="Debug_FindingExternal" xml:space="preserve"><value>Line {0}: EXECUTE STATEMENT ON EXTERNAL runs in another database, outside the rollback.</value></data>
+  <data name="Debug_FindingStatementAutonomous" xml:space="preserve"><value>Line {0}: EXECUTE STATEMENT WITH AUTONOMOUS TRANSACTION commits for real.</value></data>
+  <data name="Debug_FindingDdl" xml:space="preserve"><value>Line {0}: EXECUTE STATEMENT runs {1}, a statement that changes the database structure.</value></data>
+  <data name="Debug_FindingPostEvent" xml:space="preserve"><value>Line {0}: POST_EVENT is delivered only on commit, so a debug run never delivers it.</value></data>
+  <data name="Debug_Options" xml:space="preserve"><value>Options</value></data>
+  <data name="Debug_OptReadOnly" xml:space="preserve"><value>Run in a read-only transaction</value></data>
+  <data name="Debug_OptReadOnlyHint" xml:space="preserve"><value>Production database: the run starts read-only unless you clear this.</value></data>
+  <data name="Debug_OptContainAutonomous" xml:space="preserve"><value>Run autonomous transactions inside the debug transaction (rolled back)</value></data>
+  <data name="Debug_OptBreakHandled" xml:space="preserve"><value>Pause when an exception is handled</value></data>
+  <data name="Debug_OptBreakAtEntry" xml:space="preserve"><value>Pause on the first statement</value></data>
+  <data name="Debug_OptLockWait" xml:space="preserve"><value>Wait for locks (seconds, 0 fails at once)</value></data>
+  <data name="Debug_Start" xml:space="preserve"><value>Start</value></data>
+  <data name="Debug_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Debug_ProductionTitle" xml:space="preserve"><value>Debug on a production database</value></data>
+  <data name="Debug_ProductionMessage" xml:space="preserve"><value>This is a production database. The debug run executes the routine for real and rolls it back at the end. Generators and anything that runs outside the transaction are not undone. Continue?</value></data>
+  <data name="Debug_StopTitle" xml:space="preserve"><value>Stop debugging</value></data>
+  <data name="Debug_StopMessage" xml:space="preserve"><value>A debug run is open on this editor. Stop it and roll it back?</value></data>
+  <data name="Debug_NoStatementBelow" xml:space="preserve"><value>There is no statement on or below that line.</value></data>
+  <data name="Debug_BreakpointInSubRoutine" xml:space="preserve"><value>A breakpoint inside a sub-routine would never stop: sub-routines are not stepped through yet.</value></data>
+  <data name="Debug_StatusIdle" xml:space="preserve"><value>Not debugging</value></data>
+  <data name="Debug_StatusStarting" xml:space="preserve"><value>Starting {0}</value></data>
+  <data name="Debug_StatusRunning" xml:space="preserve"><value>Running</value></data>
+  <data name="Debug_StatusPaused" xml:space="preserve"><value>Paused {0}</value></data>
+  <data name="Debug_StatusEnded" xml:space="preserve"><value>Finished: the transaction is rolled back</value></data>
+  <data name="Debug_StatusEndedWithError" xml:space="preserve"><value>Ended with an error: the transaction is rolled back</value></data>
+  <data name="Debug_StatusStopped" xml:space="preserve"><value>Debug run rolled back</value></data>
+  <data name="Debug_StatusFailedToStart" xml:space="preserve"><value>The debug run did not start</value></data>
+  <data name="Debug_CannotRead" xml:space="preserve"><value>This routine cannot be debugged: {0}</value></data>
+  <data name="Debug_Starting" xml:space="preserve"><value>Starting {0}.</value></data>
+  <data name="Debug_AtLine" xml:space="preserve"><value>in {0} at line {1}</value></data>
+  <data name="Debug_Handled" xml:space="preserve"><value>Handled: GDSCODE {0} ({1}) at line {2}.</value></data>
+  <data name="Debug_NotSteppedInto" xml:space="preserve"><value>Not stepped into: {0} (line {1}).</value></data>
+  <data name="Debug_LogEnded" xml:space="preserve"><value>The routine finished. Everything it did was rolled back.</value></data>
+  <data name="Debug_LogError" xml:space="preserve"><value>Error: {0} (at line {1}). Everything was rolled back.</value></data>
+  <data name="Debug_LogStopped" xml:space="preserve"><value>Stopped. Everything was rolled back.</value></data>
+  <data name="Debug_EditorDiffers" xml:space="preserve"><value>The editor of {0} has changes that were not debugged, so its statements are not marked.</value></data>
+  <data name="Menu_Debug" xml:space="preserve"><value>_Debug</value></data>
+  <data name="Command_DebugStart" xml:space="preserve"><value>_Start debugging</value></data>
+  <data name="Command_DebugContinue" xml:space="preserve"><value>_Continue</value></data>
+  <data name="Command_DebugPause" xml:space="preserve"><value>_Pause</value></data>
+  <data name="Command_DebugStop" xml:space="preserve"><value>S_top debugging</value></data>
+  <data name="Command_DebugRestart" xml:space="preserve"><value>_Restart</value></data>
+  <data name="Command_DebugStepOver" xml:space="preserve"><value>Step _over</value></data>
+  <data name="Command_DebugStepInto" xml:space="preserve"><value>Step _into</value></data>
+  <data name="Command_DebugStepOut" xml:space="preserve"><value>Step o_ut</value></data>
+  <data name="Command_DebugRunToCursor" xml:space="preserve"><value>Run to _cursor</value></data>
+  <data name="Command_DebugToggleBreakpoint" xml:space="preserve"><value>Toggle _breakpoint</value></data>
+  <data name="Command_ViewDebug" xml:space="preserve"><value>_Debug</value></data>
+  <data name="Gesture_F5" xml:space="preserve"><value>F5</value></data>
+  <data name="Gesture_ShiftF5" xml:space="preserve"><value>Shift+F5</value></data>
+  <data name="Debug_TabVariables" xml:space="preserve"><value>Variables</value></data>
+  <data name="Debug_TabCallStack" xml:space="preserve"><value>Call stack</value></data>
+  <data name="Debug_TabOutput" xml:space="preserve"><value>Output</value></data>
+  <data name="Debug_TabResults" xml:space="preserve"><value>Results</value></data>
+  <data name="Debug_TabWatch" xml:space="preserve"><value>Watch</value></data>
+  <data name="Debug_WatchHint" xml:space="preserve"><value>Expression to watch, e.g. total * 2 or (select count(*) from t)</value></data>
+  <data name="Debug_WatchAdd" xml:space="preserve"><value>Add</value></data>
+  <data name="Debug_WatchRemove" xml:space="preserve"><value>Remove this watch</value></data>
+  <data name="Debug_ColExpression" xml:space="preserve"><value>Expression</value></data>
+  <data name="Debug_ColName" xml:space="preserve"><value>Name</value></data>
+  <data name="Debug_ColType" xml:space="preserve"><value>Type</value></data>
+  <data name="Debug_ColValue" xml:space="preserve"><value>Value</value></data>
+  <data name="Debug_ColLine" xml:space="preserve"><value>line</value></data>
+  <data name="Debug_ValueChanged" xml:space="preserve"><value>Changed since the last pause</value></data>
+  <data name="Debug_ToolStart" xml:space="preserve"><value>Start or continue (F5)</value></data>
+  <data name="Debug_ToolPause" xml:space="preserve"><value>Pause</value></data>
+  <data name="Debug_ToolStop" xml:space="preserve"><value>Stop and roll back (Shift+F5)</value></data>
+  <data name="Debug_ToolRestart" xml:space="preserve"><value>Restart (Ctrl+Shift+F5)</value></data>
+  <data name="Debug_ToolStepOver" xml:space="preserve"><value>Step over (F10)</value></data>
+  <data name="Debug_ToolStepInto" xml:space="preserve"><value>Step into (F11)</value></data>
+  <data name="Debug_ToolStepOut" xml:space="preserve"><value>Step out (Shift+F11)</value></data>
+  <data name="Debug_StopOnExitMessage" xml:space="preserve"><value>A debug run is open. Quitting stops it and rolls it back. Quit?</value></data>
+  <data name="Debug_StopOnDisconnectMessage" xml:space="preserve"><value>A debug run is open on this database. Disconnecting stops it and rolls it back. Disconnect?</value></data>
+  <data name="Preferences_Debugger" xml:space="preserve"><value>Debugger</value></data>
+  <data name="Preferences_DebuggerHint" xml:space="preserve"><value>What a debug run starts with. The launch dialog can change each of these for a single run. A debug run is always rolled back.</value></data>
+  <data name="Preferences_DebugContainAutonomous" xml:space="preserve"><value>Keep autonomous transactions inside the run</value></data>
+  <data name="Preferences_DebugContainAutonomousHint" xml:space="preserve"><value>IN AUTONOMOUS TRANSACTION blocks run in the debug transaction, so they are rolled back and can be stepped through. Off: they commit for real.</value></data>
+  <data name="Preferences_DebugBreakOnHandled" xml:space="preserve"><value>Pause when an error is handled</value></data>
+  <data name="Preferences_DebugBreakOnHandledHint" xml:space="preserve"><value>Pause at a WHEN handler as soon as it takes an error.</value></data>
+  <data name="Preferences_DebugLockWait" xml:space="preserve"><value>Lock wait (seconds, 0 waits for ever)</value></data>
+  <data name="Preferences_DebugLockWaitHint" xml:space="preserve"><value>How long the run waits for a record another transaction has locked before it fails. 0 to 3600.</value></data>
+  <data name="Preferences_DebugMaxValueLength" xml:space="preserve"><value>Longest recorded value (characters)</value></data>
+  <data name="Preferences_DebugMaxValueLengthHint" xml:space="preserve"><value>Longer text and binary values are cut in the Variables list. 16 to 4000.</value></data>
+  <data name="Preferences_DebugMaxEvents" xml:space="preserve"><value>Longest recorded run (steps)</value></data>
+  <data name="Preferences_DebugMaxEventsHint" xml:space="preserve"><value>A run that takes more steps than this is stopped. 10,000 to 20,000,000.</value></data>
+  <data name="Debug_WhyNewTrigger" xml:space="preserve"><value>Apply the trigger first: a debug run needs it in the database.</value></data>
+  <data name="Debug_WhyExternalTrigger" xml:space="preserve"><value>An external trigger has no PSQL body to debug.</value></data>
+  <data name="Debug_WhyNoBodyTrigger" xml:space="preserve"><value>The trigger has no body to debug.</value></data>
+  <data name="Debug_WhyDdlTrigger" xml:space="preserve"><value>DDL triggers cannot be debugged yet.</value></data>
+  <data name="Debug_WhyNoTable" xml:space="preserve"><value>Choose the table or view of the trigger first.</value></data>
+  <data name="Debug_WhyNoEvent" xml:space="preserve"><value>Tick at least one event (insert, update, delete) for the trigger.</value></data>
+  <data name="Debug_WhyColumns" xml:space="preserve"><value>The columns of the table could not be read.</value></data>
+  <data name="Debug_TriggerEvent" xml:space="preserve"><value>Emulate</value></data>
+  <data name="Debug_LoadRow" xml:space="preserve"><value>Load a row</value></data>
+  <data name="Debug_LoadRowWhere" xml:space="preserve"><value>WHERE</value></data>
+  <data name="Debug_LoadRowHint" xml:space="preserve"><value>Fills OLD (and NEW, for an update) from the first row that matches. Nothing is written.</value></data>
+  <data name="Debug_LoadRowNone" xml:space="preserve"><value>No row matches.</value></data>
+  <data name="Debug_TriggerNote" xml:space="preserve"><value>The trigger runs for real except that its row is not written: constraints are not checked and an AFTER trigger does not see the row in the table.</value></data>
 </root>

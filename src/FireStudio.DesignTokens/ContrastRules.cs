@@ -75,7 +75,7 @@ public static class ContrastRules
             OnAll("text", status, ["Brush.Surface.Panel", "Brush.Surface.Overlay"], Text);
 
         foreach (var syntax in Syntax)
-            OnAll("text", syntax, ["Brush.Surface.Panel", "Brush.Editor.CurrentLine"], Text);
+            OnAll("text", syntax, ["Brush.Surface.Panel", "Brush.Editor.CurrentLine", "Brush.Debug.CurrentStatement", "Brush.Debug.CallerStatement"], Text);
 
         OnAll("a mark", "Brush.Border.Control", ["Brush.Surface.Panel", "Brush.Surface.Sunken"], Mark);
         OnAll("a mark", "Brush.Border.Focus", ["Brush.Surface.Window", "Brush.Surface.Panel", "Brush.Surface.Overlay"], Mark);
