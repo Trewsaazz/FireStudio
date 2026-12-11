@@ -126,6 +126,12 @@ struct QueryOptions
     // ON, and the explicit transaction is left as it was. Connection's own calls ignore it: every
     // statement there has its own transaction anyway.
     bool ddl_in_own_transaction = false;
+
+    // A read returns exactly the rows asked for and never fetches one more to learn whether the
+    // cursor ended, so a selectable procedure or EXECUTE BLOCK runs no further than the rows handed
+    // out (the debugger pauses a block by not fetching). The end then shows only on the read that
+    // finds no row, and until then the query counts as truncated.
+    bool exact_reads = false;
 };
 
 // Parameters for "?" placeholders, as text; Firebird converts each to its parameter's real type.

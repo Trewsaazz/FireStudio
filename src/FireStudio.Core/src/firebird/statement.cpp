@@ -591,6 +591,9 @@ std::vector<std::vector<Value>> OpenStatement::read(ThrowStatusWrapper* status, 
         rows.push_back(std::move(*row));
     }
 
+    if (impl.options.exact_reads)
+        return rows;
+
     // Read one more to know whether the cursor has ended; it starts the next batch.
     impl.pending = impl.next(status);
     if (!impl.pending)
@@ -657,7 +660,14 @@ Transaction::Transaction(ThrowStatusWrapper* status, Firebird::IAttachment* atta
             tpb->insertTag(status, isc_tpb_consistency);
             break;
         }
-        tpb->insertTag(status, isc_tpb_nowait);
+        if (options.lock_timeout_seconds)
+        {
+            tpb->insertTag(status, isc_tpb_wait);
+            if (*options.lock_timeout_seconds > 0)
+                tpb->insertInt(status, isc_tpb_lock_timeout, *options.lock_timeout_seconds);
+        }
+        else
+            tpb->insertTag(status, isc_tpb_nowait);
         transaction_ = attachment->startTransaction(status, tpb->getBufferLength(status), tpb->getBuffer(status));
     }
     catch (...)
