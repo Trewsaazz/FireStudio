@@ -137,15 +137,6 @@ If a required compiler, dependency or environment is missing, report the limitat
 - Do not weaken, remove or bypass existing tests merely to obtain a passing result.
 - Report tests that could not be executed.
 
-## Independent review
-
-Claude Opus is the preferred senior reviewer when available.
-
-- Use Opus to independently inspect substantial implementations, their diffs and verification results.
-- Opus may also implement corrections or take ownership of implementation when appropriate.
-- Do not delegate code review to another small local model.
-- Do not treat the implementation model's own approval as independent verification.
-
 ## Documentation
 
 After implementing a feature:
