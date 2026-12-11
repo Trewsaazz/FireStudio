@@ -104,3 +104,5 @@ CLAUDE.md
 
 # Bug Log Folder
 BugLogs/
+# graphify output (rebuilt locally by /graphify)
+graphify-out/
