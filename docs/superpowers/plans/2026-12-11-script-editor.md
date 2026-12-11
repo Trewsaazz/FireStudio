@@ -49,3 +49,6 @@
 - [x] **Phase 7: Documentation & Full Solution Verification**
   - Update `docs/architecture.md`, `docs/project-layout.md`, `roadmap.md`.
   - Build and test both **Debug** and **Release** (`eng\build.cmd` + `eng\run-tests.ps1`).
+
+- [x] **Ship**
+  - Merged `script-executive-feature` into `main` (`9be4089`), pushed `origin/main`, and deleted `script-executive-feature`.
