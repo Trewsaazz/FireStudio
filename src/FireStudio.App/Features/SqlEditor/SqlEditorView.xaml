@@ -29,6 +29,13 @@
     </UserControl.InputBindings>
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <Style x:Key="EditorOnlyVisibility" TargetType="FrameworkElement">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsFileRun}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
     </UserControl.Resources>
 
     <DockPanel>
@@ -275,8 +282,21 @@
                 <RowDefinition Height="2*" MinHeight="96" />
             </Grid.RowDefinitions>
 
-            <local:SqlTextEditor x:Name="Editor" FontSize="{Binding EditorFontSize}" SuggestAsYouType="{Binding SuggestCompletions}"
+            <Border Style="{StaticResource EditorOnlyVisibility}">
+                <local:SqlTextEditor x:Name="Editor" FontSize="{Binding EditorFontSize}" SuggestAsYouType="{Binding SuggestCompletions}"
                                  IsReadOnly="{Binding IsEditorReadOnly}" />
+            </Border>
+
+            <Border Style="{DynamicResource Border.Pane}" Padding="16"
+                    Visibility="{Binding IsFileRun, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel>
+                    <TextBlock Text="{Binding RunFilePath}" TextWrapping="Wrap" Style="{DynamicResource Text.Subtitle}" />
+                    <TextBlock Text="{Binding RunFileSize, StringFormat={x:Static res:Strings.Script_FileBytes}}" />
+                    <Label Content="{x:Static res:Strings.Script_FileEncoding}" Target="{Binding ElementName=FileEncoding}" />
+                    <TextBox x:Name="FileEncoding" Text="{Binding RunFileEncoding, UpdateSourceTrigger=PropertyChanged}"
+                             IsEnabled="{Binding IsRunning, Converter={x:Static connect:InverseBooleanConverter.Instance}}" />
+                </StackPanel>
+            </Border>
 
             <GridSplitter x:Name="ResultsSplitter" Grid.Row="1" Style="{DynamicResource GridSplitter.Pane}"
                           ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" />
@@ -302,7 +322,7 @@
                                 </ProgressBar.Style>
                             </ProgressBar>
                             <TextBlock Style="{DynamicResource Text.Caption}" Text="{x:Static res:Strings.SqlEditor_Results}" Margin="0,0,10,0" />
-                            <TextBlock x:Name="StatusLine" Style="{DynamicResource Text.Muted}" Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="StatusLine" AutomationProperties.LiveSetting="Polite" Style="{DynamicResource Text.Muted}" Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
 
                         <!-- Results 1..N and Log tab strip (empty ContentTemplate so the shared panels sit below). -->

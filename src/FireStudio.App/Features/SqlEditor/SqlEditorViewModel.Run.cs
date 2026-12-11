@@ -13,11 +13,22 @@ namespace FireStudio.App.Features.SqlEditor;
 
 public sealed partial class SqlEditorViewModel
 {
+    internal IReadOnlyDictionary<string, ScriptRunFiles.Revision>? ExecutedInputs { get; private set; }
+    private IReadOnlyDictionary<string, ScriptRunFiles.Revision>? _fileResumeInputs;
+    private object? _fileResumeTransaction;
+    private ScriptOptions? _fileResumeOptions;
+    private string? _fileResumeEncoding;
+
     private bool CanRun() => IsConnected && !IsRunning;
 
     [RelayCommand(CanExecute = nameof(CanRun))]
     private async Task RunAsync()
     {
+        if (IsFileRun)
+        {
+            await RunScriptAsync();
+            return;
+        }
         if (Connection is not { } connection)
             return;
 
@@ -152,6 +163,20 @@ public sealed partial class SqlEditorViewModel
     [RelayCommand(CanExecute = nameof(CanRun))]
     private Task RunScriptAsync()
     {
+        if (RunFilePath is { } path)
+        {
+            try
+            {
+                if (!RunFileEncoding.Equals(_fileEncoding.WebName, StringComparison.OrdinalIgnoreCase))
+                    _fileEncoding = ScriptFileEncoding.FromName(RunFileEncoding);
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException)
+            {
+                ErrorMessage = ex.Message;
+                return Task.CompletedTask;
+            }
+            return ExecuteScriptAsync(new ScriptSource.File(path, AnalyzeBeforeRun: true), null, BuildScriptOptions(), false, null);
+        }
         if (Connection is null)
             return Task.CompletedTask;
 
@@ -171,6 +196,8 @@ public sealed partial class SqlEditorViewModel
     [RelayCommand(CanExecute = nameof(CanRun))]
     private Task RunFromCaretAsync()
     {
+        if (IsFileRun)
+            return RunScriptAsync();
         if (Connection is null)
             return Task.CompletedTask;
 
@@ -196,6 +223,18 @@ public sealed partial class SqlEditorViewModel
 
         var text = Text;
         var baseDir = FilePath is null ? null : Path.GetDirectoryName(FilePath);
+        if (RunFilePath is { } path)
+        {
+            if (_fileResumeOptions is null || _fileResumeInputs is null ||
+                !ReferenceEquals(_fileResumeTransaction, _transaction) ||
+                !string.Equals(_fileResumeEncoding, RunFileEncoding, StringComparison.OrdinalIgnoreCase))
+            {
+                ErrorMessage = Strings.Script_ResumeUnavailable;
+                ClearContinueState();
+                return Task.CompletedTask;
+            }
+            return ExecuteScriptAsync(new ScriptSource.File(path, AnalyzeBeforeRun: true), saved, _fileResumeOptions, true, null);
+        }
         var top = saved.Frames[0];
         if (top.File is null && ReadContinueAnchor?.Invoke() is { } anchored)
         {
@@ -289,6 +328,7 @@ public sealed partial class SqlEditorViewModel
             ClearScriptMarksAndFailures();
         }
 
+        var resumeInputs = _fileResumeInputs;
         ClearContinueState();
         CloseQuery();
         ResetLogAndTabsForScriptRun();
@@ -309,9 +349,18 @@ public sealed partial class SqlEditorViewModel
 
         var runTcs = new TaskCompletionSource();
         _activeRun = runTcs.Task;
+        using var inputs = IsFileRun ? new ScriptRunFiles() : null;
+        host.Inputs = inputs;
         try
         {
+            if (isContinue && inputs is not null && resumeInputs is { } expected)
+                await inputs.ValidateAsync(expected, _stop.Token);
             outcome = await runner.RunAsync(scriptConnection, source, startAt, _stop.Token);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OperationCanceledException)
+        {
+            ErrorMessage = ex.Message;
+            return;
         }
         finally
         {
@@ -328,6 +377,7 @@ public sealed partial class SqlEditorViewModel
         }
 
         LogSuccessesNotKept = outcome.SuccessesNotKept;
+        ExecutedInputs = inputs?.Revisions;
 
         foreach (var changed in changedSchemas)
             changed.NotifySchemaChanged();
@@ -366,7 +416,9 @@ public sealed partial class SqlEditorViewModel
             outcome.OpenCursor?.Dispose();
         }
 
-        if (outcome.End is ScriptRunEnd.Stopped or ScriptRunEnd.Cancelled && outcome.ContinueAt is { Frames.Count: > 0 } nextPos)
+        if ((!IsFileRun || (outcome.End == ScriptRunEnd.Stopped &&
+            outcome.EndAction != ScriptEndAction.RolledBack && outcome.FirstFailure?.Command is ScriptCommand.Sql)) &&
+            outcome.End is (ScriptRunEnd.Stopped or ScriptRunEnd.Cancelled) && outcome.ContinueAt is { Frames.Count: > 0 } nextPos)
         {
             var top = nextPos.Frames[0];
             if (top.File is null)
@@ -382,6 +434,10 @@ public sealed partial class SqlEditorViewModel
             else
             {
                 _continueAt = nextPos;
+                _fileResumeInputs = inputs?.Revisions;
+                _fileResumeTransaction = _transaction;
+                _fileResumeOptions = options;
+                _fileResumeEncoding = RunFileEncoding;
             }
             _continueSelectionEnd = selectionEndOffset is { } selEnd ? Math.Clamp(selEnd + _offsetDelta, 0, Text.Length) : null;
             OnPropertyChanged(nameof(CanContinue));
@@ -418,6 +474,8 @@ public sealed partial class SqlEditorViewModel
         }
 
         Summary = BuildScriptSummary(outcome);
+        if (IsFileRun && outcome.End == ScriptRunEnd.Stopped && !CanContinue)
+            Summary += " " + Strings.Script_FreshRunRequired;
         OnPropertyChanged(nameof(ShowsResultsPlaceholder));
         ScriptAttentionRequested?.Invoke(this, EventArgs.Empty);
     }
@@ -452,6 +510,10 @@ public sealed partial class SqlEditorViewModel
             return;
         _continueAt = null;
         _continueSelectionEnd = null;
+        _fileResumeInputs = null;
+        _fileResumeTransaction = null;
+        _fileResumeOptions = null;
+        _fileResumeEncoding = null;
         ContinueAnchorChanged?.Invoke(this, null);
         OnPropertyChanged(nameof(CanContinue));
         ContinueCommand.NotifyCanExecuteChanged();
@@ -464,6 +526,7 @@ public sealed partial class SqlEditorViewModel
             ScriptSource.Text text => startAt is { Frames.Count: > 0 } pos && pos.Frames[0].File is null
                 ? text.Value[Math.Clamp((int)(pos.Frames[0].Offset - text.Offset), 0, text.Value.Length)..]
                 : text.Value,
+            ScriptSource.File file => file.Path,
             _ => string.Empty,
         };
         var trimmed = raw.Trim();
@@ -501,6 +564,7 @@ public sealed partial class SqlEditorViewModel
             ScriptEndAction.Committed => Strings.Script_Committed.ToLower(CultureInfo.CurrentCulture),
             ScriptEndAction.RolledBack => Strings.Script_RolledBack.ToLower(CultureInfo.CurrentCulture),
             ScriptEndAction.LeftOpen => Strings.Script_LeftOpenNote,
+            ScriptEndAction.Unknown => Strings.Script_TransactionUnknown,
             _ => null,
         };
         if (endNote is not null)
@@ -565,7 +629,7 @@ public sealed partial class SqlEditorViewModel
 
         public async Task<IQueryCursor> RunAsync(string sql, int maxRows, CancellationToken cancellationToken)
         {
-            var cursor = await owner.Connection!.Editor.OpenQueryAsync(sql, maxRows, cancellationToken);
+            var cursor = await owner.ExecutionConnection.OpenQueryAsync(sql, maxRows, cancellationToken);
             if (cursor.First.StatementType == ResultStatementType.Ddl && owner.Connection is { } connection)
                 changedSchemas.Add(connection);
             return cursor;
@@ -618,6 +682,7 @@ public sealed partial class SqlEditorViewModel
         private int _queryCounter;
         private int _totalStatements;
         private int _errorsSoFar;
+        private int _shownSuccesses;
 
         public QueryResultData? LastPlainResult { get; private set; }
 
@@ -817,10 +882,32 @@ public sealed partial class SqlEditorViewModel
             return databases.DropAsync(owner.Connection!, owner.DatabaseName, cancellationToken);
         }
 
+        public Task<TextWriter?> OpenOutputAsync(string fullPath, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var mode = FileMode.CreateNew;
+            if (File.Exists(fullPath))
+            {
+                if (!owner._dialogs.Confirm(Strings.Script_RunFile,
+                    string.Format(CultureInfo.CurrentCulture, Strings.Script_ReplaceOutput, fullPath)))
+                    return Task.FromResult<TextWriter?>(null);
+                mode = FileMode.Truncate;
+            }
+            return Task.FromResult<TextWriter?>(new ScriptOutputFile(
+                new FileStream(fullPath, mode, FileAccess.ReadWrite, FileShare.Read, 65536, FileOptions.Asynchronous), fullPath));
+        }
+
+        public Task<TextWriter> ResumeOutputAsync(ScriptOutputCheckpoint checkpoint, CancellationToken cancellationToken) =>
+            ScriptOutputFile.ResumeAsync(checkpoint, cancellationToken);
+
+        internal ScriptRunFiles? Inputs { get; set; }
         public Task<TextReader> OpenInputAsync(string fullPath, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return Task.FromResult<TextReader>(new StreamReader(fullPath, Encoding.UTF8, detectEncodingFromByteOrderMarks: true));
+            var selected = string.Equals(fullPath, owner.RunFilePath, StringComparison.OrdinalIgnoreCase)
+                ? owner._fileEncoding : null;
+            return Inputs?.OpenAsync(fullPath, selected, cancellationToken)
+                ?? Task.Run<TextReader>(() => ScriptFileEncoding.Open(fullPath, cancellationToken, selected), cancellationToken);
         }
 
         public void OnStatementStarting(int ordinal, ScriptStatement statement)
@@ -902,6 +989,8 @@ public sealed partial class SqlEditorViewModel
                     owner.Record(failedStmt.Text, entry.Elapsed, QueryOutcome.Failed, null, entry.Message);
             }
 
+            if (entry.Status == ScriptEntryStatus.Succeeded && ++_shownSuccesses > options.LogSuccessLimit)
+                return;
             owner._pendingLogRows.Add(new ScriptLogRow(entry, editorOffset));
             if (entry.Status is ScriptEntryStatus.Failed or ScriptEntryStatus.Skipped or ScriptEntryStatus.Cancelled
                 || owner._pendingLogRows.Count >= 200)
@@ -964,6 +1053,12 @@ public sealed partial class SqlEditorViewModel
 
             owner.ScriptErrorCount = progress.Failed;
             owner.ProgressText = ScriptSummaryFormatter.FormatProgress(progress, owner.IsPaused);
+            if (owner.IsFileRun && progress.RootBytesConsumed is { } bytes && owner.RunFileSize > 0)
+            {
+                owner.IsProgressIndeterminate = false;
+                owner.ProgressValue = Math.Clamp((double)bytes / owner.RunFileSize, 0, 1);
+                owner.ProgressText += string.Format(CultureInfo.CurrentCulture, Strings.Script_FileProgress, bytes, owner.RunFileSize);
+            }
             FlushLog();
         }
 

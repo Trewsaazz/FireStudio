@@ -27,7 +27,13 @@ public partial class SqlEditorView : UserControl
         Editor.TextArea.Caret.PositionChanged += (_, _) => PushCaret();
         Editor.TextArea.SelectionChanged += (_, _) => PushCaret();
         Editor.PreviewMouseWheel += OnEditorMouseWheel;
-        Loaded += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Input, () => Editor.TextArea.Focus());
+        Loaded += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+        {
+            if (_viewModel?.IsFileRun == true)
+                FileEncoding.Focus();
+            else
+                Editor.TextArea.Focus();
+        });
         Grid.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnGridScrolled));
     }
 

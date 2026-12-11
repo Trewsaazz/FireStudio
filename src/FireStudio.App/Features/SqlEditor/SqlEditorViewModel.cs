@@ -44,7 +44,26 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     private readonly TimeProvider _time;
     private string _savedText = string.Empty;
     private CancellationTokenSource? _stop;
-    private bool _writeBom;
+    private Encoding _fileEncoding = new UTF8Encoding(false, true);
+    private EditorConnection? _fileConnection;
+    private EditorConnection ExecutionConnection => IsFileRun
+        ? _fileConnection ??= new EditorConnection(Connection!.Session)
+        : Connection!.Editor;
+
+    public string? RunFilePath { get; private set; }
+    public bool IsFileRun => RunFilePath is not null;
+    public long RunFileSize { get; private set; }
+    public string RunFileEncoding { get; set; } = string.Empty;
+
+    internal void ConfigureFileRun(string path, Encoding encoding, long size)
+    {
+        RunFilePath = path;
+        RunFileSize = size;
+        RunFileEncoding = encoding.WebName;
+        _fileEncoding = encoding;
+        ScriptOnError = FireStudio.App.Features.Scripts.ScriptOnError.Stop;
+        UpdateTitle();
+    }
     private bool _isDisposed;
 
     // The open query behind the shown result while it has more rows; null otherwise, and which
@@ -309,7 +328,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     // Starts the tab's transaction. Throws as EditorConnection.BeginTransactionAsync does.
     private async Task BeginTransactionAsync(TransactionIsolation isolation, CancellationToken cancellationToken)
     {
-        _transaction = await Connection!.Editor.BeginTransactionAsync(isolation, cancellationToken);
+        _transaction = await ExecutionConnection.BeginTransactionAsync(isolation, cancellationToken);
         _transactionStatements = 0;
         TransactionChanged();
     }
@@ -378,7 +397,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         nameof(StopPausedCommand), nameof(FormatCommand))]
     public partial bool IsPaused { get; private set; }
 
-    public bool IsEditorReadOnly => IsRunning && !IsPaused;
+    public bool IsEditorReadOnly => IsFileRun || (IsRunning && !IsPaused);
 
     [ObservableProperty]
     public partial string? PausedErrorHeader { get; private set; }
@@ -649,7 +668,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     partial void OnFilePathChanged(string? value) => UpdateTitle();
 
     private void UpdateTitle() =>
-        Title = string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_Title, Name + (HasChanges ? "*" : string.Empty), DatabaseName);
+        Title = string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_Title, (RunFilePath is null ? Name : Path.GetFileName(RunFilePath)) + (HasChanges ? "*" : string.Empty), DatabaseName);
 
     // Cancels the running statement, or the loading of more rows; a run ends there, and later
     // statements do not run.
@@ -842,12 +861,24 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     // Reads a .sql file into this tab (UTF-8 unless it has another byte order mark). Throws
     // IOException or UnauthorizedAccessException when it cannot be read.
-    public void Load(string path)
+    public void Load(string path) => Load(path, null);
+
+    internal void Load(string path, Encoding? encoding)
     {
-        var bytes = File.ReadAllBytes(path);
-        _writeBom = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble);
-        using var reader = new StreamReader(new MemoryStream(bytes), Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-        _savedText = reader.ReadToEnd();
+        using var reader = ScriptFileEncoding.Open(path, CancellationToken.None, encoding);
+        string content;
+        try
+        {
+            content = reader.ReadToEnd();
+        }
+        catch (DecoderFallbackException)
+        {
+            // Strict decoding: a byte the encoding cannot represent is an error, not U+FFFD.
+            throw new IOException(string.Format(CultureInfo.CurrentCulture, Strings.Script_FileNotDecodable,
+                reader.CurrentEncoding.WebName));
+        }
+        _fileEncoding = reader.CurrentEncoding;
+        _savedText = content;
         Text = _savedText;
         FilePath = path;
         UpdateTitle();
@@ -867,7 +898,31 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     {
         try
         {
-            File.WriteAllText(path, Text, new UTF8Encoding(_writeBom));
+            var encoding = _fileEncoding;
+            try
+            {
+                _ = encoding.GetByteCount(Text);
+            }
+            catch (EncoderFallbackException)
+            {
+                if (!_dialogs.Confirm(Strings.Command_SaveAs, Strings.Script_SaveAsUtf8))
+                    return false;
+                encoding = new UTF8Encoding(false, true);
+            }
+            var directory = Path.GetDirectoryName(Path.GetFullPath(path))!;
+            var temporary = Path.Combine(directory, Path.GetRandomFileName());
+            try
+            {
+                using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                using (var writer = new StreamWriter(stream, encoding))
+                    writer.Write(Text);
+                File.Move(temporary, path, overwrite: true);
+            }
+            finally
+            {
+                File.Delete(temporary);
+            }
+            _fileEncoding = encoding;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -925,6 +980,8 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         // The shown result's query belongs to the old database's connection.
         CloseQuery();
         ClearContinueState();
+        _fileConnection?.Dispose();
+        _fileConnection = null;
         Target = SqlEditorTarget.Of(connection, databaseName);
         Connection = connection;
         UpdateTitle();
@@ -955,6 +1012,8 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
             if (wasOpen)
                 Summary = Strings.SqlEditor_TransactionRolledBackOnDisconnect;
         }
+        _fileConnection?.Dispose();
+        _fileConnection = null;
         Connection = null;
     }
 
@@ -1333,7 +1392,10 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                editor.FilePath = path;
+                // A file that is gone keeps its path (Save writes it again). One that exists but cannot be
+                // read or decoded must not get it: Save would replace the user's file with the empty tab.
+                if (!File.Exists(path))
+                    editor.FilePath = path;
                 error = string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_OpenFailed, Path.GetFileName(path), ex.Message);
             }
         }
@@ -1361,6 +1423,8 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         // Rolls back an open transaction (after the cancelled statement has ended).
         _transaction?.Dispose();
         _transaction = null;
+        _fileConnection?.Dispose();
+        _fileConnection = null;
         _connections.Added -= OnConnectionAdded;
         _connections.Removed -= OnConnectionRemoved;
     }
