@@ -97,7 +97,7 @@ public sealed class ScriptRunner
         Stack<StatementFeed> feeds = new();
         try
         {
-            if (await PrepareAsync(source, cancellationToken) is { } declined)
+            if (await PrepareAsync(source, startAt, cancellationToken) is { } declined)
                 return declined;
 
             await OpenFeedsAsync(feeds, source, startAt, cancellationToken);
@@ -162,7 +162,7 @@ public sealed class ScriptRunner
         StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private async Task<ScriptRunOutcome?> PrepareAsync(ScriptSource source, CancellationToken cancellationToken)
+    private async Task<ScriptRunOutcome?> PrepareAsync(ScriptSource source, ScriptPosition? startAt, CancellationToken cancellationToken)
     {
         var checkOneTx = _mode == ScriptMode.OneTransaction && _options.WarnDmlOnNewObjects;
         var shouldAnalyze = source is ScriptSource.Text or ScriptSource.Statements
@@ -171,7 +171,7 @@ public sealed class ScriptRunner
 
         if (shouldAnalyze)
         {
-            _analysis = await ScriptAnalyzer.AnalyzeAsync(source, _host.OpenInputAsync, checkOneTx, cancellationToken);
+            _analysis = await ScriptAnalyzer.AnalyzeAsync(source, _host.OpenInputAsync, checkOneTx, cancellationToken, startAt);
             _progressTotal = _analysis.Counts.Statements;
         }
 
@@ -248,6 +248,7 @@ public sealed class ScriptRunner
 
         while (true)
         {
+            _host.OnStatementStarting(_ordinal + 1, currentStatement);
             var command = ScriptCommands.Classify(currentStatement.Text);
             var clock = Stopwatch.StartNew();
             FailureInfo? failure = null;

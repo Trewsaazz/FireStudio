@@ -1,5 +1,7 @@
 using System.IO;
 using FireStudio.App.Connections;
+using FireStudio.App.Features.Preferences;
+using FireStudio.App.Features.Scripts;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Tests.Support;
 using FireStudio.Bridge;
@@ -240,5 +242,37 @@ public sealed class SqlEditorTargetTests : IDisposable
         Assert.Equal(path, restored.FilePath);
         Assert.Equal(string.Empty, restored.Text);
         Assert.StartsWith("Couldn't open gone.sql. ", restored.ErrorMessage);
+    }
+
+    [Fact]
+    public void ScriptOptions_TrackDefaultsUntilCustomized_AndRoundTripInSession()
+    {
+        var connection = _connections.Add(new FakeSession());
+        var editor = Track(new SqlEditorViewModel(_connections, connection, "employee.fdb", 1, _dialogs));
+        var defaults = new AppSettings
+        {
+            ScriptMode = ScriptMode.OneTransaction,
+            ScriptCommitEvery = 25,
+        };
+
+        editor.ApplyScriptDefaults(defaults);
+        Assert.False(editor.HasCustomScriptOptions);
+        Assert.Equal(ScriptMode.OneTransaction, editor.ScriptMode);
+        Assert.Equal(25, editor.ScriptCommitEvery);
+        Assert.Null(editor.SaveState(false).ScriptOptions);
+
+        editor.ScriptOnError = ScriptOnError.Continue;
+        Assert.True(editor.HasCustomScriptOptions);
+        editor.ApplyScriptDefaults(defaults with { ScriptMode = ScriptMode.EachStatement });
+        Assert.Equal(ScriptMode.OneTransaction, editor.ScriptMode);
+
+        var restored = Track(SqlEditorViewModel.Restore(_connections, editor.SaveState(false), _dialogs));
+        Assert.True(restored.HasCustomScriptOptions);
+        Assert.Equal(ScriptOnError.Continue, restored.ScriptOnError);
+        Assert.Equal(25, restored.ScriptCommitEvery);
+
+        editor.ResetScriptOptionsCommand.Execute(null);
+        Assert.False(editor.HasCustomScriptOptions);
+        Assert.Equal(ScriptMode.EachStatement, editor.ScriptMode);
     }
 }

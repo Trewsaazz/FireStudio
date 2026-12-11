@@ -31,6 +31,10 @@
         <Setter Property="IndentGuideBrush" Value="{DynamicResource Brush.Editor.IndentGuide}" />
         <Setter Property="SelectionBrush" Value="{DynamicResource Brush.Surface.Selection}" />
         <Setter Property="CaretBrush" Value="{DynamicResource Brush.Text.Primary}" />
+        <Setter Property="RunningMarkBrush" Value="{DynamicResource Brush.Accent.Indicator}" />
+        <Setter Property="SuccessMarkBrush" Value="{DynamicResource Brush.Status.Success}" />
+        <Setter Property="WarningMarkBrush" Value="{DynamicResource Brush.Status.Warning}" />
+        <Setter Property="ErrorMarkBrush" Value="{DynamicResource Brush.Status.Error}" />
     </Style>
 
     <!-- Match case / whole words / regular expression switches in the search panel. -->

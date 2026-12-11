@@ -8,6 +8,7 @@ using FireStudio.App.Features.ObjectEditor;
 using FireStudio.App.Features.Output;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.QueryBuilder;
+using FireStudio.App.Features.Scripts;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Features.TableData;
 using FireStudio.App.Features.Welcome;
@@ -1257,5 +1258,156 @@ public sealed class ShellViewModelTests : IDisposable
         Assert.Single(_connections.Connections);
         Assert.Equal(saved.Id, _connections.Connections[0].SavedConnectionId);
         Assert.True(_explorer.IsVisible);
+    }
+
+    // ---- Script executive shell integration ----
+
+    [Fact]
+    public void ScriptCommands_AreRegisteredWithExpectedGestures_AndFollowActiveSqlTab()
+    {
+        var runScript = _commands["sql.runScript"];
+        var runFromCaret = _commands["sql.runFromCaret"];
+        var continueScript = _commands["sql.continueScript"];
+
+        Assert.Equal((System.Windows.Input.Key.F5, System.Windows.Input.ModifierKeys.None), (runScript.Gesture!.Key, runScript.Gesture.Modifiers));
+        Assert.Equal((System.Windows.Input.Key.F5, System.Windows.Input.ModifierKeys.Shift), (runFromCaret.Gesture!.Key, runFromCaret.Gesture.Modifiers));
+        Assert.Equal((System.Windows.Input.Key.F5, System.Windows.Input.ModifierKeys.Control), (continueScript.Gesture!.Key, continueScript.Gesture.Modifiers));
+
+        Assert.False(runScript.CanExecute(null));
+        Assert.False(runFromCaret.CanExecute(null));
+        Assert.False(continueScript.CanExecute(null));
+
+        _connections.Add(new FakeSession());
+        _commands["sql.new"].Execute(null);
+        var editor = (SqlEditorViewModel)_shell.ActiveDocument!;
+        Assert.True(runScript.CanExecute(null));
+        Assert.True(runFromCaret.CanExecute(null));
+        Assert.False(continueScript.CanExecute(null));
+
+        _commands["view.welcome"].Execute(null);
+        Assert.False(runScript.CanExecute(null));
+        Assert.False(runFromCaret.CanExecute(null));
+        Assert.False(continueScript.CanExecute(null));
+
+        _shell.ActiveDocument = editor;
+        Assert.True(runScript.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task ScriptRun_UpdatesWindowProgressAcrossActiveAndBackgroundTabs_AndRaisesAttention()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var editorSession = new FakeSession
+        {
+            Query = (sql, _) => sql.Contains("bad", StringComparison.Ordinal)
+                ? throw new CoreException("Table unknown", CoreErrorKind.Database, [335544580L], -204, "42S02")
+                : new QueryResultData { Columns = [], Rows = [] },
+        };
+        _connections.Add(new FakeSession { Another = editorSession });
+        _commands["sql.new"].Execute(null);
+        var first = (SqlEditorViewModel)_shell.ActiveDocument!;
+        first.ScriptMode = ScriptMode.EachStatement;
+        first.ScriptOnError = ScriptOnError.Pause;
+        first.Text = "select 1;\nselect * from bad;\nselect 2;";
+
+        var attentionCount = 0;
+        _shell.AttentionRequested += (_, _) => attentionCount++;
+
+        var run = first.RunScriptCommand.ExecuteAsync(null);
+        while (!first.IsPaused)
+            await Task.Delay(10, ct);
+
+        Assert.Equal(WindowProgressState.Paused, _shell.WindowProgressState);
+        Assert.Equal(1, attentionCount);
+
+        // Switching to another tab that is not running still shows the background running/paused tab's progress.
+        _commands["sql.new"].Execute(null);
+        var second = (SqlEditorViewModel)_shell.ActiveDocument!;
+        Assert.Equal(WindowProgressState.Paused, _shell.WindowProgressState);
+
+        _shell.ActiveDocument = first;
+        first.SkipCommand.Execute(null);
+        await run.WaitAsync(ct);
+
+        Assert.Equal(WindowProgressState.None, _shell.WindowProgressState);
+        Assert.Equal(0, _shell.WindowProgressValue);
+        Assert.Equal(2, attentionCount);
+        Assert.Contains(second, _shell.Documents);
+    }
+
+    [Fact]
+    public async Task OpenFileAtLineRequested_OpensIncludedFileAtLine_AndReusesExistingTab()
+    {
+        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"firestudio-inc-{Guid.NewGuid():N}.sql");
+        System.IO.File.WriteAllText(path, "select 1;\nselect 2;\nselect 3;\n");
+        try
+        {
+            var editorSession = new FakeSession
+            {
+                Query = (_, _) => new QueryResultData { Columns = [], Rows = [] },
+            };
+            _connections.Add(new FakeSession { Another = editorSession });
+            _commands["sql.new"].Execute(null);
+            var mainEditor = (SqlEditorViewModel)_shell.ActiveDocument!;
+            mainEditor.ScriptMode = ScriptMode.EachStatement;
+            mainEditor.Text = $"input '{path}';";
+            await mainEditor.RunScriptCommand.ExecuteAsync(null);
+
+            var includedRow = new ScriptLogRow(
+                new ScriptLogEntry(2, new ScriptStatement("select 2", 10, 18, 2, 1, path), new ScriptCommand.Sql(),
+                    ScriptEntryStatus.Succeeded, ScriptEntryOutcome.Rows, 1, null, TimeSpan.FromMilliseconds(1), null, null, null),
+                editorOffset: null);
+
+            mainEditor.ActivateLogRow(includedRow);
+            var opened = Assert.IsType<SqlEditorViewModel>(_shell.ActiveDocument);
+            Assert.NotSame(mainEditor, opened);
+            Assert.Equal(path, opened.FilePath);
+            Assert.Equal("select 1;\n".Length, opened.CaretOffset);
+
+            // Reuses the already open tab and jumps to line 3.
+            _shell.ActiveDocument = mainEditor;
+            var line3Row = new ScriptLogRow(
+                new ScriptLogEntry(3, new ScriptStatement("select 3", 20, 28, 3, 1, path), new ScriptCommand.Sql(),
+                    ScriptEntryStatus.Succeeded, ScriptEntryOutcome.Rows, 1, null, TimeSpan.FromMilliseconds(1), null, null, null),
+                editorOffset: null);
+            mainEditor.ActivateLogRow(line3Row);
+            Assert.Same(opened, _shell.ActiveDocument);
+            Assert.Equal("select 1;\nselect 2;\n".Length, opened.CaretOffset);
+        }
+        finally
+        {
+            System.IO.File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task ClosingAPausedSqlTab_StopsTheRunCleanlyAndResetsWindowProgress()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var editorSession = new FakeSession
+        {
+            Query = (sql, _) => sql.Contains("bad", StringComparison.Ordinal)
+                ? throw new CoreException("Table unknown", CoreErrorKind.Database, [335544580L], -204, "42S02")
+                : new QueryResultData { Columns = [], Rows = [] },
+        };
+        _connections.Add(new FakeSession { Another = editorSession });
+        _commands["sql.new"].Execute(null);
+        var editor = (SqlEditorViewModel)_shell.ActiveDocument!;
+        editor.ScriptMode = ScriptMode.EachStatement;
+        editor.ScriptOnError = ScriptOnError.Pause;
+        editor.Text = "select 1;\nselect * from bad;";
+
+        var run = editor.RunScriptCommand.ExecuteAsync(null);
+        while (!editor.IsPaused)
+            await Task.Delay(10, ct);
+
+        Assert.Equal(WindowProgressState.Paused, _shell.WindowProgressState);
+
+        _dialogs.ConfirmAnswer = true;
+        await _shell.CloseDocumentAsync(editor);
+        await run.WaitAsync(ct);
+
+        Assert.DoesNotContain(editor, _shell.Documents);
+        Assert.Equal(WindowProgressState.None, _shell.WindowProgressState);
     }
 }

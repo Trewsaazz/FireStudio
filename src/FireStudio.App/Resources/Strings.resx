@@ -1845,4 +1845,358 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Script_NotAvailableHere" xml:space="preserve">
     <value>This script command is not available in this SQL editor tab.</value>
   </data>
+  <data name="Script_StatusSucceeded" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="Script_StatusFailed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Script_StatusIgnored" xml:space="preserve">
+    <value>Ignored</value>
+  </data>
+  <data name="Script_StatusSkipped" xml:space="preserve">
+    <value>Skipped</value>
+  </data>
+  <data name="Script_StatusNoted" xml:space="preserve">
+    <value>Noted</value>
+  </data>
+  <data name="Script_StatusRefused" xml:space="preserve">
+    <value>Refused</value>
+  </data>
+  <data name="Script_StatusDeclined" xml:space="preserve">
+    <value>Declined</value>
+  </data>
+  <data name="Script_StatusCancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Script_CountOneStatement" xml:space="preserve">
+    <value>1 statement</value>
+  </data>
+  <data name="Script_CountStatements" xml:space="preserve">
+    <value>{0:N0} statements</value>
+  </data>
+  <data name="Script_CountDdl" xml:space="preserve">
+    <value>{0:N0} DDL</value>
+  </data>
+  <data name="Script_CountDml" xml:space="preserve">
+    <value>{0:N0} DML</value>
+  </data>
+  <data name="Script_CountOneQuery" xml:space="preserve">
+    <value>1 query</value>
+  </data>
+  <data name="Script_CountQueries" xml:space="preserve">
+    <value>{0:N0} queries</value>
+  </data>
+  <data name="Script_CountOneCommand" xml:space="preserve">
+    <value>1 command</value>
+  </data>
+  <data name="Script_CountCommands" xml:space="preserve">
+    <value>{0:N0} commands</value>
+  </data>
+  <data name="Script_CountsWithBreakdown" xml:space="preserve">
+    <value>{0} — {1}</value>
+  </data>
+  <data name="Script_ProgressOf" xml:space="preserve">
+    <value>Statement {0:N0} of {1:N0} · {2}</value>
+  </data>
+  <data name="Script_Progress" xml:space="preserve">
+    <value>Statement {0:N0} · {1}</value>
+  </data>
+  <data name="Script_PausedProgressOf" xml:space="preserve">
+    <value>Paused at statement {0:N0} of {1:N0} · {2}</value>
+  </data>
+  <data name="Script_PausedProgress" xml:space="preserve">
+    <value>Paused at statement {0:N0} · {1}</value>
+  </data>
+  <data name="Script_ProgressOneError" xml:space="preserve">
+    <value>1 error</value>
+  </data>
+  <data name="Script_ProgressErrors" xml:space="preserve">
+    <value>{0:N0} errors</value>
+  </data>
+  <data name="Script_OutcomeOneRow" xml:space="preserve">
+    <value>1 row</value>
+  </data>
+  <data name="Script_OutcomeRows" xml:space="preserve">
+    <value>{0:N0} rows</value>
+  </data>
+  <data name="Script_OutcomeOneRowAffected" xml:space="preserve">
+    <value>1 row affected</value>
+  </data>
+  <data name="Script_OutcomeRowsAffected" xml:space="preserve">
+    <value>{0:N0} rows affected</value>
+  </data>
+  <data name="Script_OutcomeExecuted" xml:space="preserve">
+    <value>Executed</value>
+  </data>
+  <data name="Script_OutcomeCommand" xml:space="preserve">
+    <value>Command</value>
+  </data>
+  <data name="Script_LogColNumber" xml:space="preserve">
+    <value>#</value>
+  </data>
+  <data name="Script_LogColStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Script_LogColLine" xml:space="preserve">
+    <value>Line</value>
+  </data>
+  <data name="Script_LogColStatement" xml:space="preserve">
+    <value>Statement</value>
+  </data>
+  <data name="Script_LogColOutcome" xml:space="preserve">
+    <value>Outcome</value>
+  </data>
+  <data name="Script_LogColTime" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="Script_LogColMessage" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="Script_LogLineLabel" xml:space="preserve">
+    <value>line {0}</value>
+  </data>
+  <data name="Preferences_Scripts" xml:space="preserve">
+    <value>Scripts</value>
+  </data>
+  <data name="Preferences_ScriptMode" xml:space="preserve">
+    <value>Transaction _mode</value>
+  </data>
+  <data name="Preferences_ScriptModeHint" xml:space="preserve">
+    <value>isql-compatible commits DDL at once and collects DML in one transaction. One transaction rolls everything back or commits together.</value>
+  </data>
+  <data name="Preferences_ScriptIsolation" xml:space="preserve">
+    <value>_Isolation level</value>
+  </data>
+  <data name="Preferences_ScriptOnError" xml:space="preserve">
+    <value>On _error</value>
+  </data>
+  <data name="Preferences_ScriptIgnoreHarmless" xml:space="preserve">
+    <value>_Ignore harmless DROP errors</value>
+  </data>
+  <data name="Preferences_ScriptIgnoreHarmlessHint" xml:space="preserve">
+    <value>Skips errors when dropping a table, view, procedure or constraint that does not exist.</value>
+  </data>
+  <data name="Preferences_ScriptAtEnd" xml:space="preserve">
+    <value>_At the end of a script</value>
+  </data>
+  <data name="Preferences_ScriptCommitEvery" xml:space="preserve">
+    <value>_Commit every</value>
+  </data>
+  <data name="Preferences_ScriptCommitEveryHint" xml:space="preserve">
+    <value>Statements that change data or schema before committing (0 turns periodic commits off).</value>
+  </data>
+  <data name="Preferences_ScriptRowsPerResult" xml:space="preserve">
+    <value>_Rows per result</value>
+  </data>
+  <data name="Script_ModeIsql" xml:space="preserve">
+    <value>isql-compatible (AUTODDL)</value>
+  </data>
+  <data name="Script_ModeOneTransaction" xml:space="preserve">
+    <value>One transaction</value>
+  </data>
+  <data name="Script_ModeEachStatement" xml:space="preserve">
+    <value>Each statement</value>
+  </data>
+  <data name="Script_ModeShortIsql" xml:space="preserve">
+    <value>isql</value>
+  </data>
+  <data name="Script_ModeShortOneTx" xml:space="preserve">
+    <value>One tx</value>
+  </data>
+  <data name="Script_ModeShortEach" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="Script_OnErrorPause" xml:space="preserve">
+    <value>Pause and ask</value>
+  </data>
+  <data name="Script_OnErrorStop" xml:space="preserve">
+    <value>Stop on first error</value>
+  </data>
+  <data name="Script_OnErrorContinue" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="Script_AtEndCommitIfNoErrors" xml:space="preserve">
+    <value>Commit if no errors, else ask</value>
+  </data>
+  <data name="Script_AtEndAsk" xml:space="preserve">
+    <value>Always ask</value>
+  </data>
+  <data name="Script_AtEndLeaveOpen" xml:space="preserve">
+    <value>Leave transaction open</value>
+  </data>
+  <data name="Script_OptionsHeader" xml:space="preserve">
+    <value>Script options</value>
+  </data>
+  <data name="Script_OptionsReset" xml:space="preserve">
+    <value>Reset to defaults</value>
+  </data>
+  <data name="Script_OptionsCommitEveryUnit" xml:space="preserve">
+    <value>statements (0 = off)</value>
+  </data>
+  <data name="Script_ResultsTabNumbered" xml:space="preserve">
+    <value>Results {0}</value>
+  </data>
+  <data name="Script_ResultsTabTip" xml:space="preserve">
+    <value>Line {0}: {1}</value>
+  </data>
+  <data name="Script_LogTab" xml:space="preserve">
+    <value>Log</value>
+  </data>
+  <data name="Script_LogTabCount" xml:space="preserve">
+    <value>Log ({0:N0})</value>
+  </data>
+  <data name="Script_LogTabCountOneError" xml:space="preserve">
+    <value>Log ({0:N0} · 1 error)</value>
+  </data>
+  <data name="Script_LogTabCountErrors" xml:space="preserve">
+    <value>Log ({0:N0} · {1:N0} errors)</value>
+  </data>
+  <data name="Script_LogFilterAll" xml:space="preserve">
+    <value>All ({0:N0})</value>
+  </data>
+  <data name="Script_LogFilterErrors" xml:space="preserve">
+    <value>Errors ({0:N0})</value>
+  </data>
+  <data name="Script_LogFilterSkipped" xml:space="preserve">
+    <value>Skipped ({0:N0})</value>
+  </data>
+  <data name="Script_LogSuccessesNotKept" xml:space="preserve">
+    <value>+{0:N0} earlier successes not shown (log cap reached)</value>
+  </data>
+  <data name="Script_SaveLogTitle" xml:space="preserve">
+    <value>Save Script Log</value>
+  </data>
+  <data name="Script_SaveLogFilter" xml:space="preserve">
+    <value>Text log (*.txt)|*.txt|CSV (*.csv)|*.csv|All files (*.*)|*.*</value>
+  </data>
+  <data name="Script_SaveLogFailed" xml:space="preserve">
+    <value>Couldn't save {0}. {1}</value>
+  </data>
+  <data name="Script_CopyLog" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Script_CopyAllLog" xml:space="preserve">
+    <value>Copy All</value>
+  </data>
+  <data name="Script_SaveLog" xml:space="preserve">
+    <value>Save Log…</value>
+  </data>
+  <data name="Script_ProductionRunPrompt" xml:space="preserve">
+    <value>{0} is marked as a production database. Run this script ({1})?</value>
+  </data>
+  <data name="Script_RunOnProductionChoice" xml:space="preserve">
+    <value>Run on Production</value>
+  </data>
+  <data name="Script_OneTransactionTitle" xml:space="preserve">
+    <value>New objects in one transaction</value>
+  </data>
+  <data name="Script_OneTransactionPrompt" xml:space="preserve">
+    <value>In One transaction mode, statements cannot read or write tables created in the same uncommitted transaction:
+{0}
+
+Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
+  </data>
+  <data name="Script_OneTransactionMore" xml:space="preserve">
+    <value>…and {0:N0} more</value>
+  </data>
+  <data name="Script_OneTransactionItem" xml:space="preserve">
+    <value>• {0} (created line {1}, used line {2})</value>
+  </data>
+  <data name="Script_UseIsqlModeChoice" xml:space="preserve">
+    <value>Use isql-compatible mode</value>
+  </data>
+  <data name="Script_RunAnywayChoice" xml:space="preserve">
+    <value>Run anyway</value>
+  </data>
+  <data name="Script_EndRunTitle" xml:space="preserve">
+    <value>Script transaction open</value>
+  </data>
+  <data name="Script_EndRunPrompt" xml:space="preserve">
+    <value>The script finished with an open transaction on {0}.</value>
+  </data>
+  <data name="Script_EndRunFailuresPrompt" xml:space="preserve">
+    <value>The script finished with {1:N0} errors and an open transaction on {0}.</value>
+  </data>
+  <data name="Script_EndRunOneFailurePrompt" xml:space="preserve">
+    <value>The script finished with 1 error and an open transaction on {0}.</value>
+  </data>
+  <data name="Script_LeaveOpenChoice" xml:space="preserve">
+    <value>Leave open</value>
+  </data>
+  <data name="Script_PausedHeader" xml:space="preserve">
+    <value>Statement {0:N0} failed</value>
+  </data>
+  <data name="Script_PausedHeaderAt" xml:space="preserve">
+    <value>Statement {0:N0} failed at {1}</value>
+  </data>
+  <data name="Script_Retry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="Script_RetryTip" xml:space="preserve">
+    <value>Run the edited statement again</value>
+  </data>
+  <data name="Script_Skip" xml:space="preserve">
+    <value>Skip</value>
+  </data>
+  <data name="Script_SkipTip" xml:space="preserve">
+    <value>Skip this statement and continue the script</value>
+  </data>
+  <data name="Script_SkipAll" xml:space="preserve">
+    <value>Skip All Errors</value>
+  </data>
+  <data name="Script_SkipAllTip" xml:space="preserve">
+    <value>Skip this and any later errors without pausing</value>
+  </data>
+  <data name="Script_PausedExternalHint" xml:space="preserve">
+    <value>This statement is in an included file; edit it here to retry:</value>
+  </data>
+  <data name="Script_SummaryCompleted" xml:space="preserve">
+    <value>{0:N0} statements executed</value>
+  </data>
+  <data name="Script_SummaryOneCompleted" xml:space="preserve">
+    <value>1 statement executed</value>
+  </data>
+  <data name="Script_SummaryWithErrors" xml:space="preserve">
+    <value>{0:N0} succeeded · {1:N0} failed</value>
+  </data>
+  <data name="Script_SummaryWithOneError" xml:space="preserve">
+    <value>{0:N0} succeeded · 1 error</value>
+  </data>
+  <data name="Script_SummaryExited" xml:space="preserve">
+    <value>Exited after {0:N0} statements</value>
+  </data>
+  <data name="Script_SummaryEndSuffix" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Script_LeftOpenNote" xml:space="preserve">
+    <value>transaction left open</value>
+  </data>
+  <data name="SqlEditor_RunScript" xml:space="preserve">
+    <value>Run Script</value>
+  </data>
+  <data name="SqlEditor_RunScriptTip" xml:space="preserve">
+    <value>Run the entire script or selection (F5)</value>
+  </data>
+  <data name="SqlEditor_RunFromCaretTip" xml:space="preserve">
+    <value>Run from the caret to the end (Shift+F5)</value>
+  </data>
+  <data name="SqlEditor_Continue" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="SqlEditor_ContinueTip" xml:space="preserve">
+    <value>Continue the stopped or failed script from where it left off (Ctrl+F5)</value>
+  </data>
+  <data name="SqlEditor_ScriptOptionsTip" xml:space="preserve">
+    <value>Script execution options for this tab</value>
+  </data>
+  <data name="Command_RunScript" xml:space="preserve">
+    <value>Run _Script</value>
+  </data>
+  <data name="Command_RunFromCaret" xml:space="preserve">
+    <value>Run from _Caret</value>
+  </data>
+  <data name="Command_ContinueScript" xml:space="preserve">
+    <value>Co_ntinue Script</value>
+  </data>
 </root>

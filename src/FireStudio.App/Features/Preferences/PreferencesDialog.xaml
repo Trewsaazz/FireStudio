@@ -47,6 +47,7 @@
                  SelectionChanged="OnPageChanged">
             <ListBoxItem Content="{x:Static res:Strings.Preferences_Appearance}" />
             <ListBoxItem Content="{x:Static res:Strings.Preferences_Editor}" />
+            <ListBoxItem Content="{x:Static res:Strings.Preferences_Scripts}" />
         </ListBox>
 
         <!-- A page taller than the window scrolls (known-bugs #8); the hints keep wrapping. -->
@@ -104,6 +105,38 @@
 
                     <Label Target="{Binding ElementName=KeywordCaseBox}" Margin="0,4,0,0" Content="{x:Static res:Strings.Preferences_KeywordCase}" />
                     <ComboBox x:Name="KeywordCaseBox" ItemsSource="{Binding KeywordCases}" SelectedItem="{Binding KeywordCase}" DisplayMemberPath="Label" />
+                </StackPanel>
+
+                <StackPanel x:Name="ScriptsPage" Visibility="Collapsed">
+                    <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="0,0,0,12" Text="{x:Static res:Strings.Preferences_Scripts}" />
+                    <Label Target="{Binding ElementName=ScriptModeBox}" Content="{x:Static res:Strings.Preferences_ScriptMode}" />
+                    <ComboBox x:Name="ScriptModeBox" Width="280" ItemsSource="{Binding ScriptModes}" SelectedItem="{Binding ScriptMode}" DisplayMemberPath="Label" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,8" Text="{x:Static res:Strings.Preferences_ScriptModeHint}" />
+
+                    <Label Target="{Binding ElementName=ScriptIsolationBox}" Content="{x:Static res:Strings.Preferences_ScriptIsolation}" />
+                    <ComboBox x:Name="ScriptIsolationBox" Width="280" ItemsSource="{Binding ScriptIsolations}" SelectedItem="{Binding ScriptIsolation}" DisplayMemberPath="Label"
+                              IsEnabled="{Binding ScriptUsesTransaction}" />
+
+                    <Label Target="{Binding ElementName=ScriptOnErrorBox}" Margin="0,4,0,0" Content="{x:Static res:Strings.Preferences_ScriptOnError}" />
+                    <ComboBox x:Name="ScriptOnErrorBox" Width="280" ItemsSource="{Binding ScriptOnErrors}" SelectedItem="{Binding ScriptOnError}" DisplayMemberPath="Label" />
+
+                    <CheckBox x:Name="ScriptIgnoreHarmlessBox" Margin="0,6,0,0" Content="{x:Static res:Strings.Preferences_ScriptIgnoreHarmless}"
+                              IsChecked="{Binding ScriptIgnoreHarmlessErrors}" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.Preferences_ScriptIgnoreHarmlessHint}" />
+
+                    <Label Target="{Binding ElementName=ScriptAtEndBox}" Content="{x:Static res:Strings.Preferences_ScriptAtEnd}" />
+                    <ComboBox x:Name="ScriptAtEndBox" Width="280" ItemsSource="{Binding ScriptAtEnds}" SelectedItem="{Binding ScriptAtEnd}" DisplayMemberPath="Label"
+                              IsEnabled="{Binding ScriptUsesTransaction}" />
+
+                    <Label Target="{Binding ElementName=ScriptCommitEveryBox}" Margin="0,4,0,0" Content="{x:Static res:Strings.Preferences_ScriptCommitEvery}" />
+                    <TextBox x:Name="ScriptCommitEveryBox" Width="100" HorizontalAlignment="Left" Margin="0,4,0,0"
+                             Text="{Binding ScriptCommitEveryText, UpdateSourceTrigger=PropertyChanged}"
+                             IsEnabled="{Binding ScriptUsesTransaction}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,8" Text="{x:Static res:Strings.Preferences_ScriptCommitEveryHint}" />
+
+                    <Label Target="{Binding ElementName=ScriptRowsPerResultBox}" Content="{x:Static res:Strings.Preferences_ScriptRowsPerResult}" />
+                    <TextBox x:Name="ScriptRowsPerResultBox" Width="100" HorizontalAlignment="Left" Margin="0,4,0,0"
+                             Text="{Binding ScriptRowsPerResultText, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
             </Grid>
         </ScrollViewer>

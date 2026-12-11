@@ -42,7 +42,7 @@ public static class ScriptAnalyzer
     // running in one transaction with AUTODDL off.
     public static async Task<ScriptAnalysis> AnalyzeAsync(
         ScriptSource source, Func<string, CancellationToken, Task<TextReader>> openInput, bool trackNewObjects,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, ScriptPosition? startAt = null)
     {
         int statements = 0, ddl = 0, dml = 0, queries = 0, commands = 0, changing = 0;
         List<DmlOnNewObject> risks = [];
@@ -53,7 +53,25 @@ public static class ScriptAnalyzer
         Stack<StatementFeed> feeds = new();
         try
         {
-            feeds.Push(await StatementFeed.OpenAsync(source, openInput, cancellationToken));
+            if (startAt is { Frames.Count: > 0 } pos)
+            {
+                feeds.Push(await StatementFeed.OpenAsync(source, openInput, cancellationToken, pos.Frames[0]));
+                for (var i = 1; i < pos.Frames.Count; i++)
+                {
+                    try
+                    {
+                        feeds.Push(await StatementFeed.OpenFrameAsync(pos.Frames[i], openInput, cancellationToken));
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        // A missing INPUT file is skipped during analysis; the run reports it.
+                    }
+                }
+            }
+            else
+            {
+                feeds.Push(await StatementFeed.OpenAsync(source, openInput, cancellationToken));
+            }
             while (feeds.Count > 0)
             {
                 var feed = feeds.Peek();

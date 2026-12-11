@@ -38,6 +38,12 @@ public partial class SqlEditorView : UserControl
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _viewModel.ErrorPositionFound -= OnErrorPositionFound;
             _viewModel.CaretMoveRequested -= OnCaretMoveRequested;
+            _viewModel.StatementMarkUpdated -= OnStatementMarkUpdated;
+            _viewModel.ScriptFailuresChanged -= OnScriptFailuresChanged;
+            _viewModel.PauseEditChanged -= OnPauseEditChanged;
+            _viewModel.ContinueAnchorChanged -= OnContinueAnchorChanged;
+            _viewModel.ReadPausedStatementText = null;
+            _viewModel.ReadContinueAnchor = null;
         }
 
         _viewModel = viewModel;
@@ -64,7 +70,14 @@ public partial class SqlEditorView : UserControl
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         viewModel.ErrorPositionFound += OnErrorPositionFound;
         viewModel.CaretMoveRequested += OnCaretMoveRequested;
+        viewModel.StatementMarkUpdated += OnStatementMarkUpdated;
+        viewModel.ScriptFailuresChanged += OnScriptFailuresChanged;
+        viewModel.PauseEditChanged += OnPauseEditChanged;
+        viewModel.ContinueAnchorChanged += OnContinueAnchorChanged;
+        viewModel.ReadPausedStatementText = Editor.ReadPausedStatementText;
+        viewModel.ReadContinueAnchor = Editor.GetContinuePosition;
         Editor.ShowProblems(viewModel.Problems);
+        Editor.ShowScriptProblems(viewModel.ScriptFailures);
         BuildColumns();
     }
 
@@ -264,5 +277,83 @@ public partial class SqlEditorView : UserControl
         menu.PlacementTarget = button;
         menu.Placement = PlacementMode.Bottom;
         menu.IsOpen = true;
+    }
+
+    private void OnScriptOptionsClick(object sender, RoutedEventArgs e) =>
+        ScriptOptionsPopup.IsOpen = !ScriptOptionsPopup.IsOpen;
+
+    private void OnStatementMarkUpdated(object? sender, ScriptStatementMarkEventArgs e)
+    {
+        switch (e.Action)
+        {
+            case ScriptMarkAction.ClearAll:
+                Editor.ClearStatementMarks();
+                break;
+            case ScriptMarkAction.ClearFrom:
+                Editor.ClearStatementMarksFrom(e.Offset);
+                break;
+            case ScriptMarkAction.Mark:
+                Editor.SetStatementMark(e.Offset, e.Kind, e.Message);
+                break;
+        }
+    }
+
+    private void OnScriptFailuresChanged(object? sender, IReadOnlyList<SqlCheckProblem> failures) =>
+        Editor.ShowScriptProblems(failures);
+
+    private void OnPauseEditChanged(object? sender, PauseEditRange? range)
+    {
+        if (range is { } r)
+            Editor.BeginPauseEdit(r.Start, r.Length);
+        else
+            Editor.EndPauseEdit();
+    }
+
+    private void OnContinueAnchorChanged(object? sender, int? offset)
+    {
+        if (offset is { } pos)
+            Editor.SetContinueAnchor(pos);
+        else
+            Editor.ClearContinueAnchor();
+    }
+
+    private void OnLogGridDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (LogGrid.SelectedItem is ScriptLogRow row)
+            _viewModel?.ActivateLogRow(row);
+    }
+
+    private void OnLogGridKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && LogGrid.SelectedItem is ScriptLogRow row)
+        {
+            e.Handled = true;
+            _viewModel?.ActivateLogRow(row);
+        }
+    }
+
+    private void OnCopyLogExecuted(object sender, ExecutedRoutedEventArgs e)
+    {
+        e.Handled = true;
+        CopyLogRows(all: false);
+    }
+
+    private void OnCopyLog(object sender, RoutedEventArgs e) => CopyLogRows(all: false);
+
+    private void OnCopyAllLog(object sender, RoutedEventArgs e) => CopyLogRows(all: true);
+
+    private void CopyLogRows(bool all)
+    {
+        if (_viewModel is null || _viewModel.LogCount == 0)
+            return;
+        var selected = all ? null : LogGrid.SelectedItems.OfType<ScriptLogRow>();
+        try
+        {
+            Clipboard.SetText(_viewModel.CopyLogText(selected));
+        }
+        catch (ExternalException ex)
+        {
+            _viewModel.ShowError(ex.Message);
+        }
     }
 }

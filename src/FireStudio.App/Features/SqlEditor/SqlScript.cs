@@ -9,6 +9,9 @@ public sealed record SqlStatement(int Start, string Text, int Stop)
     public int End => Start + Text.Length;
 }
 
+// Where "Run from Caret" begins in an editor's text, with the SET TERM terminator active there.
+public sealed record CaretScriptStart(int Offset, int Line, int Column, string Terminator);
+
 // Splits a script into the statements Firebird runs one at a time, as isql does: they end at ";"
 // outside strings, comments and quoted names. A routine (CREATE PROCEDURE, FUNCTION, TRIGGER or
 // PACKAGE, and EXECUTE BLOCK) ends after its body, so the ";" inside it does not split it; SET TERM
@@ -125,6 +128,53 @@ public static partial class SqlScript
                 return before ?? statement;
         }
         return before;
+    }
+
+    // Where a "Run from Caret" script starts: the statement containing caret (up to its last token),
+    // or the first statement after caret, with the terminator in force there (SET TERM respected).
+    // Null when there is no statement at or after caret.
+    public static CaretScriptStart? FindStartFromCaret(string text, int caret)
+    {
+        var terminators = new List<string>();
+        var statements = SplitChunk(text, DefaultTerminator, final: true, terminators, out _, out _);
+        if (statements.Count == 0)
+            return null;
+
+        var clamped = Math.Clamp(caret, 0, text.Length);
+        var index = -1;
+        for (var i = 0; i < statements.Count; i++)
+        {
+            if (clamped <= statements[i].End)
+            {
+                index = i;
+                break;
+            }
+        }
+        if (index < 0)
+            return null;
+
+        var start = statements[index].Start;
+        var (line, column) = LineColumnAt(text, start);
+        return new CaretScriptStart(start, line, column, terminators[index]);
+    }
+
+    private static (int Line, int Column) LineColumnAt(string text, int offset)
+    {
+        var line = 1;
+        var column = 1;
+        for (var i = 0; i < offset && i < text.Length; i++)
+        {
+            if (text[i] == '\n')
+            {
+                line++;
+                column = 1;
+            }
+            else if (text[i] != '\r')
+            {
+                column++;
+            }
+        }
+        return (line, column);
     }
 
     // Where Firebird's "line 2, column 5" (counted from 1, within the statement) is in the statement's

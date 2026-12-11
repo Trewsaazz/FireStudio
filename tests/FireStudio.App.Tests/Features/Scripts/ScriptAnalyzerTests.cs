@@ -193,4 +193,40 @@ public sealed class ScriptAnalyzerTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             ScriptAnalyzer.AnalyzeAsync(new ScriptSource.Text("select 1; select 2"), Files(), false, cancel.Token));
     }
+
+    [Fact]
+    public async Task StartAt_CountsOnlyRemainingStatements_AndRespectsTerminator()
+    {
+        const string sql = "create table t (id int);\nset term ^ ;\ncreate procedure p as begin end^\ninsert into t values (1)^";
+        var start = sql.IndexOf("create procedure", StringComparison.Ordinal);
+        var pos = new ScriptPosition([new ScriptFrame(null, start, 3, 1, "^")]);
+
+        var analysis = await ScriptAnalyzer.AnalyzeAsync(new ScriptSource.Text(sql), Files(), trackNewObjects: true, Token, pos);
+
+        Assert.Equal(2, analysis.Counts.Statements);
+        Assert.Equal(1, analysis.Counts.Ddl);
+        Assert.Equal(1, analysis.Counts.Dml);
+        Assert.Empty(analysis.DmlOnNewObjects);
+    }
+
+    [Fact]
+    public async Task StartAt_WithNestedInputFrame_ResumesFromInnerAndOuterFrames()
+    {
+        var open = Files(
+            (At("main.sql"), "input 'sub.sql';\nselect 2;"),
+            (At("sub.sql"), "select 1;\ninsert into a values (1);"));
+        var subText = "select 1;\ninsert into a values (1);";
+        var subStart = subText.IndexOf("insert", StringComparison.Ordinal);
+        var mainAfterInput = "input 'sub.sql';\nselect 2;".IndexOf("select 2", StringComparison.Ordinal);
+        var pos = new ScriptPosition([
+            new ScriptFrame(At("main.sql"), mainAfterInput, 2, 1, ";"),
+            new ScriptFrame(At("sub.sql"), subStart, 2, 1, ";"),
+        ]);
+
+        var analysis = await ScriptAnalyzer.AnalyzeAsync(new ScriptSource.File(At("main.sql")), open, trackNewObjects: false, Token, pos);
+
+        Assert.Equal(2, analysis.Counts.Statements);
+        Assert.Equal(1, analysis.Counts.Dml);
+        Assert.Equal(1, analysis.Counts.Queries);
+    }
 }

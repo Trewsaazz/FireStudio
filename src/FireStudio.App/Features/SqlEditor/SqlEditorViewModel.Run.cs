@@ -40,9 +40,13 @@ public sealed partial class SqlEditorViewModel
             return;
         }
 
+        ClearContinueState();
+        ClearScriptMarksAndFailures();
+
         if (!IsProduction)
             CloseQuery();
         _stop = new CancellationTokenSource();
+        IsScriptRun = false;
         IsRunning = true;
         var source = new ScriptSource.Statements(statements, text, FilePath is null ? null : Path.GetDirectoryName(FilePath));
         var options = new ScriptOptions
@@ -57,11 +61,13 @@ public sealed partial class SqlEditorViewModel
             MaxResults = 1,
         };
         var changedSchemas = new HashSet<ActiveConnection>();
-        var scriptConnection = new EditorScriptConnection(this, changedSchemas);
-        var host = new EditorScriptHost(this, _scriptDatabases, changedSchemas);
-        var runner = new ScriptRunner(host, options);
+        var scriptConnection = new EditorScriptConnection(this, changedSchemas, isScriptMode: false);
+        var host = new EditorScriptHost(this, _scriptDatabases, changedSchemas, options, isScriptMode: false);
+        var runner = new ScriptRunner(host, options, _time);
         ScriptRunOutcome outcome;
 
+        var runTcs = new TaskCompletionSource();
+        _activeRun = runTcs.Task;
         try
         {
             outcome = await runner.RunAsync(scriptConnection, source, startAt: null, _stop.Token);
@@ -73,6 +79,7 @@ public sealed partial class SqlEditorViewModel
             _stop = null;
             _checker.Forget();
             ScheduleCheck();
+            runTcs.TrySetResult();
         }
 
         foreach (var changed in changedSchemas)
@@ -100,19 +107,24 @@ public sealed partial class SqlEditorViewModel
                 ErrorPositionFound?.Invoke(this, (int)offset);
         }
 
-        var shown = outcome.LastRows ?? host.LastResult;
+        var shown = outcome.LastRows ?? host.LastPlainResult;
         if (shown is not null)
         {
-            ShowResult(shown);
-            if (outcome.OpenCursor is { } open && !open.IsFinished && !_isDisposed && Connection is not null)
+            ShowSingleResult(shown);
+            if (outcome.OpenCursor is { } open && !open.IsFinished && !_isDisposed && Connection is not null && SelectedResultTab is { } tab)
+            {
                 _cursor = open;
+                _cursorTab = tab;
+                tab.HasMoreRows = true;
+            }
             else
+            {
                 outcome.OpenCursor?.Dispose();
-            HasMoreRows = _cursor is not null;
+            }
         }
         else if (outcome.Completed > 0 && !IsSingleTransactionNote(outcome))
         {
-            ShowResult(null);
+            ShowSingleResult(null);
         }
 
         if (outcome.Total == 1 && outcome.FirstFailure is null && ErrorMessage is null
@@ -135,7 +147,388 @@ public sealed partial class SqlEditorViewModel
         Summary = string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_SummaryWithTime, summary, FormatElapsed(outcome.Elapsed));
     }
 
-    private static string DescribeEditorOutcome(ScriptRunOutcome outcome, QueryResultData? shown)
+    // ---- Script execution (F5, Shift+F5, Continue) ----
+
+    [RelayCommand(CanExecute = nameof(CanRun))]
+    private Task RunScriptAsync()
+    {
+        if (Connection is null)
+            return Task.CompletedTask;
+
+        var text = Text;
+        var baseDir = FilePath is null ? null : Path.GetDirectoryName(FilePath);
+        if (SelectionLength > 0 && SelectionStart + SelectionLength <= text.Length)
+        {
+            var start = SelectionStart;
+            var end = SelectionStart + SelectionLength;
+            var source = new ScriptSource.Text(text[start..end], start, baseDir);
+            return ExecuteScriptAsync(source, startAt: null, BuildScriptOptions(), isContinue: false, selectionEndOffset: end);
+        }
+
+        return ExecuteScriptAsync(new ScriptSource.Text(text, 0, baseDir), startAt: null, BuildScriptOptions(), isContinue: false, selectionEndOffset: null);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRun))]
+    private Task RunFromCaretAsync()
+    {
+        if (Connection is null)
+            return Task.CompletedTask;
+
+        var text = Text;
+        if (SqlScript.FindStartFromCaret(text, Math.Clamp(CaretOffset, 0, text.Length)) is not { } start)
+        {
+            ErrorMessage = null;
+            Summary = Strings.SqlEditor_NothingToRun;
+            return Task.CompletedTask;
+        }
+
+        var baseDir = FilePath is null ? null : Path.GetDirectoryName(FilePath);
+        var source = new ScriptSource.Text(text, 0, baseDir);
+        var startAt = new ScriptPosition([new ScriptFrame(null, start.Offset, start.Line, start.Column, start.Terminator)]);
+        return ExecuteScriptAsync(source, startAt, BuildScriptOptions(), isContinue: false, selectionEndOffset: null);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanContinue))]
+    private Task ContinueAsync()
+    {
+        if (Connection is null || _continueAt is not { Frames.Count: > 0 } saved)
+            return Task.CompletedTask;
+
+        var text = Text;
+        var baseDir = FilePath is null ? null : Path.GetDirectoryName(FilePath);
+        var top = saved.Frames[0];
+        if (top.File is null && ReadContinueAnchor?.Invoke() is { } anchored)
+        {
+            top = top with
+            {
+                Offset = Math.Clamp(anchored.Offset, 0, text.Length),
+                Line = anchored.Line,
+                Column = anchored.Column,
+            };
+        }
+
+        var frames = saved.Frames.ToArray();
+        frames[0] = top;
+        var position = new ScriptPosition(frames);
+
+        ScriptSource source;
+        int? selectionEnd = null;
+        if (_continueSelectionEnd is { } end && top.Offset <= end && end <= text.Length)
+        {
+            var start = (int)top.Offset;
+            source = new ScriptSource.Text(text[start..end], start, baseDir);
+            selectionEnd = end;
+        }
+        else
+        {
+            source = new ScriptSource.Text(text, 0, baseDir);
+        }
+
+        return ExecuteScriptAsync(source, position, BuildScriptOptions(), isContinue: true, selectionEndOffset: selectionEnd);
+    }
+
+    [RelayCommand(CanExecute = nameof(IsPaused))]
+    private void Retry()
+    {
+        if (!IsPaused || _pauseDecision is not { } decision)
+            return;
+
+        string editedText;
+        if (IsPausedOnExternalFile)
+        {
+            editedText = PausedExternalSql;
+        }
+        else
+        {
+            editedText = ReadPausedStatementText?.Invoke() ?? FallbackReadPausedStatement();
+            _offsetDelta += Text.Length - _pausedTextLength;
+        }
+        decision.TrySetResult(new ErrorDecision.Retry(editedText));
+    }
+
+    [RelayCommand(CanExecute = nameof(IsPaused))]
+    private void Skip() => _pauseDecision?.TrySetResult(new ErrorDecision.Skip());
+
+    [RelayCommand(CanExecute = nameof(IsPaused))]
+    private void SkipAll() => _pauseDecision?.TrySetResult(new ErrorDecision.SkipAll());
+
+    [RelayCommand(CanExecute = nameof(IsPaused))]
+    private void StopPaused() => _pauseDecision?.TrySetResult(new ErrorDecision.Stop());
+
+    private string FallbackReadPausedStatement()
+    {
+        var text = Text;
+        var len = text.Length - _pausedPrefixLen - _pausedSuffixLen;
+        if (len <= 0 || _pausedPrefixLen > text.Length)
+            return string.Empty;
+        return text.Substring(_pausedPrefixLen, Math.Min(len, text.Length - _pausedPrefixLen));
+    }
+
+    private async Task ExecuteScriptAsync(
+        ScriptSource source,
+        ScriptPosition? startAt,
+        ScriptOptions options,
+        bool isContinue,
+        int? selectionEndOffset)
+    {
+        if (Connection is not { } connection)
+            return;
+
+        ErrorMessage = null;
+        _offsetDelta = 0;
+
+        if (isContinue && startAt is { Frames.Count: > 0 } resumeAt && resumeAt.Frames[0].File is null)
+        {
+            var resumeOffset = (int)Math.Clamp(resumeAt.Frames[0].Offset, 0, Text.Length);
+            StatementMarkUpdated?.Invoke(this, new ScriptStatementMarkEventArgs(ScriptMarkAction.ClearFrom, resumeOffset));
+            _scriptFailures.RemoveAll(f => f.StatementStart >= resumeOffset);
+            ScriptFailuresChanged?.Invoke(this, _scriptFailures.ToList());
+        }
+        else
+        {
+            ClearScriptMarksAndFailures();
+        }
+
+        ClearContinueState();
+        CloseQuery();
+        ResetLogAndTabsForScriptRun();
+
+        _stop = new CancellationTokenSource();
+        IsScriptRun = true;
+        IsProgressIndeterminate = true;
+        ProgressValue = 0;
+        ProgressText = null;
+        ScriptErrorCount = 0;
+        IsRunning = true;
+
+        var changedSchemas = new HashSet<ActiveConnection>();
+        var scriptConnection = new EditorScriptConnection(this, changedSchemas, isScriptMode: true);
+        var host = new EditorScriptHost(this, _scriptDatabases, changedSchemas, options, isScriptMode: true);
+        var runner = new ScriptRunner(host, options, _time);
+        ScriptRunOutcome outcome;
+
+        var runTcs = new TaskCompletionSource();
+        _activeRun = runTcs.Task;
+        try
+        {
+            outcome = await runner.RunAsync(scriptConnection, source, startAt, _stop.Token);
+        }
+        finally
+        {
+            host.FlushLog();
+            IsPaused = false;
+            IsScriptRun = false;
+            IsRunning = false;
+            ProgressText = null;
+            _stop.Dispose();
+            _stop = null;
+            _checker.Forget();
+            ScheduleCheck();
+            runTcs.TrySetResult();
+        }
+
+        LogSuccessesNotKept = outcome.SuccessesNotKept;
+
+        foreach (var changed in changedSchemas)
+            changed.NotifySchemaChanged();
+
+        if (outcome.DdlCommittedOnItsOwn && changedSchemas.Count == 0)
+            connection.NotifySchemaChanged();
+
+        if (outcome.EndAction == ScriptEndAction.LeftOpen && IsInTransaction && _transaction is { } openTx)
+        {
+            SetAutoCommit(false);
+            Isolation = openTx.Isolation;
+        }
+
+        if (outcome.End == ScriptRunEnd.Declined)
+        {
+            Summary = Strings.SqlEditor_NotRun;
+            OnPropertyChanged(nameof(ShowsResultsPlaceholder));
+            return;
+        }
+
+        if (outcome.Completed + outcome.Failed == 0 && outcome.End == ScriptRunEnd.Completed)
+        {
+            Summary = Strings.SqlEditor_NothingToRun;
+            OnPropertyChanged(nameof(ShowsResultsPlaceholder));
+            return;
+        }
+
+        if (outcome.OpenCursor is { } open && !open.IsFinished && !_isDisposed && Connection is not null && host.LastResultTab is { } lastTab)
+        {
+            _cursor = open;
+            _cursorTab = lastTab;
+            lastTab.HasMoreRows = true;
+        }
+        else
+        {
+            outcome.OpenCursor?.Dispose();
+        }
+
+        if (outcome.End is ScriptRunEnd.Stopped or ScriptRunEnd.Cancelled && outcome.ContinueAt is { Frames.Count: > 0 } nextPos)
+        {
+            var top = nextPos.Frames[0];
+            if (top.File is null)
+            {
+                var adjustedOffset = Math.Clamp(top.Offset + _offsetDelta, 0, Text.Length);
+                var (line, col) = LineColumnAt(Text, (int)adjustedOffset);
+                top = top with { Offset = adjustedOffset, Line = line, Column = col };
+                var frames = nextPos.Frames.ToArray();
+                frames[0] = top;
+                _continueAt = new ScriptPosition(frames);
+                ContinueAnchorChanged?.Invoke(this, (int)adjustedOffset);
+            }
+            else
+            {
+                _continueAt = nextPos;
+            }
+            _continueSelectionEnd = selectionEndOffset is { } selEnd ? Math.Clamp(selEnd + _offsetDelta, 0, Text.Length) : null;
+            OnPropertyChanged(nameof(CanContinue));
+            ContinueCommand.NotifyCanExecuteChanged();
+        }
+
+        if (outcome.FirstFailure is { } failure)
+        {
+            ErrorMessage = failure.Message;
+            if (failure.ErrorOffset is { } errOffset)
+            {
+                var adjusted = Math.Clamp((int)errOffset + _offsetDelta, 0, Text.Length);
+                ErrorPositionFound?.Invoke(this, adjusted);
+            }
+        }
+
+        // Record one summary history entry for the script run itself (failures were recorded individually).
+        if (outcome.Completed + outcome.Failed > 0)
+        {
+            var historyOutcome = outcome.End == ScriptRunEnd.Cancelled ? QueryOutcome.Cancelled
+                : outcome.Failed > 0 ? QueryOutcome.Failed
+                : QueryOutcome.Executed;
+            var preview = ExtractScriptHistorySql(source, startAt);
+            Record(preview, outcome.Elapsed, historyOutcome, outcome.Completed, outcome.FirstFailure?.Message);
+        }
+
+        // Auto-select the last result tab if all succeeded and the user didn't pick another tab mid-run.
+        if (!_userPickedOutputTab)
+        {
+            if (outcome.Failed == 0 && host.LastResultOutputTab is { } resultOutput)
+                SelectOutputTab(resultOutput);
+            else
+                SelectOutputTab(_logTab);
+        }
+
+        Summary = BuildScriptSummary(outcome);
+        OnPropertyChanged(nameof(ShowsResultsPlaceholder));
+        ScriptAttentionRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void ResetLogAndTabsForScriptRun()
+    {
+        _userPickedOutputTab = false;
+        _allLogRows.Clear();
+        _pendingLogRows.Clear();
+        FilteredLogRows.Clear();
+        LogCount = 0;
+        LogErrorCount = 0;
+        LogSkippedCount = 0;
+        LogSuccessesNotKept = 0;
+        _logTab.UpdateCounts(0, 0);
+
+        ResetOutputTabs();
+        OutputTabs.Add(_logTab);
+        SelectOutputTab(_logTab);
+    }
+
+    private void ClearScriptMarksAndFailures()
+    {
+        _scriptFailures.Clear();
+        ScriptFailuresChanged?.Invoke(this, []);
+        StatementMarkUpdated?.Invoke(this, new ScriptStatementMarkEventArgs(ScriptMarkAction.ClearAll));
+    }
+
+    private void ClearContinueState()
+    {
+        if (_continueAt is null && _continueSelectionEnd is null)
+            return;
+        _continueAt = null;
+        _continueSelectionEnd = null;
+        ContinueAnchorChanged?.Invoke(this, null);
+        OnPropertyChanged(nameof(CanContinue));
+        ContinueCommand.NotifyCanExecuteChanged();
+    }
+
+    private static string ExtractScriptHistorySql(ScriptSource source, ScriptPosition? startAt)
+    {
+        var raw = source switch
+        {
+            ScriptSource.Text text => startAt is { Frames.Count: > 0 } pos && pos.Frames[0].File is null
+                ? text.Value[Math.Clamp((int)(pos.Frames[0].Offset - text.Offset), 0, text.Value.Length)..]
+                : text.Value,
+            _ => string.Empty,
+        };
+        var trimmed = raw.Trim();
+        return trimmed.Length <= 2000 ? trimmed : trimmed[..2000] + "…";
+    }
+
+    private static string BuildScriptSummary(ScriptRunOutcome outcome)
+    {
+        string body;
+        if (outcome.End == ScriptRunEnd.Cancelled)
+        {
+            body = outcome.Total > 0
+                ? string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_CancelledAfter, outcome.Completed, outcome.Total)
+                : Strings.SqlEditor_Cancelled;
+        }
+        else if (outcome.End == ScriptRunEnd.Exited)
+        {
+            body = string.Format(CultureInfo.CurrentCulture, Strings.Script_SummaryExited, outcome.Completed);
+        }
+        else if (outcome.Failed > 0)
+        {
+            body = outcome.Failed == 1
+                ? string.Format(CultureInfo.CurrentCulture, Strings.Script_SummaryWithOneError, outcome.Completed)
+                : string.Format(CultureInfo.CurrentCulture, Strings.Script_SummaryWithErrors, outcome.Completed, outcome.Failed);
+        }
+        else
+        {
+            body = outcome.Completed == 1
+                ? Strings.Script_SummaryOneCompleted
+                : string.Format(CultureInfo.CurrentCulture, Strings.Script_SummaryCompleted, outcome.Completed);
+        }
+
+        var endNote = outcome.EndAction switch
+        {
+            ScriptEndAction.Committed => Strings.Script_Committed.ToLower(CultureInfo.CurrentCulture),
+            ScriptEndAction.RolledBack => Strings.Script_RolledBack.ToLower(CultureInfo.CurrentCulture),
+            ScriptEndAction.LeftOpen => Strings.Script_LeftOpenNote,
+            _ => null,
+        };
+        if (endNote is not null)
+            body = string.Format(CultureInfo.CurrentCulture, Strings.Script_SummaryEndSuffix, body, endNote);
+
+        return string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_SummaryWithTime, body, FormatElapsed(outcome.Elapsed));
+    }
+
+    private static (int Line, int Column) LineColumnAt(string text, int offset)
+    {
+        var line = 1;
+        var column = 1;
+        for (var i = 0; i < offset && i < text.Length; i++)
+        {
+            if (text[i] == '\n')
+            {
+                line++;
+                column = 1;
+            }
+            else if (text[i] != '\r')
+            {
+                column++;
+            }
+        }
+        return (line, column);
+    }
+
+    private static string DescribeEditorOutcome(ScriptRunOutcome outcome, QueryResultData? single)
     {
         if (outcome.Total == 1 && outcome.LastEntry is { Outcome: ScriptEntryOutcome.Affected, Count: { } count })
             return count == 1
@@ -143,7 +536,7 @@ public sealed partial class SqlEditorViewModel
                 : string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_RowsAffected, count);
         if (outcome.Total == 1 && outcome.LastEntry is { Command: ScriptCommand.Sql, Outcome: ScriptEntryOutcome.Executed })
             return Strings.SqlEditor_Executed;
-        return Describe(outcome.Completed, outcome.Total == 1 ? shown : null);
+        return Describe(outcome.Completed, outcome.Total == 1 ? single : null);
     }
 
     private static bool IsSingleTransactionNote(ScriptRunOutcome outcome) =>
@@ -157,7 +550,8 @@ public sealed partial class SqlEditorViewModel
 
     private sealed class EditorScriptConnection(
         SqlEditorViewModel owner,
-        HashSet<ActiveConnection> changedSchemas) : IScriptConnection
+        HashSet<ActiveConnection> changedSchemas,
+        bool isScriptMode) : IScriptConnection
     {
         public string DatabaseName => owner.DatabaseName;
 
@@ -179,8 +573,11 @@ public sealed partial class SqlEditorViewModel
 
         public async Task BeginAsync(TransactionIsolation isolation, CancellationToken cancellationToken)
         {
-            owner.Isolation = isolation;
-            owner.SetAutoCommit(false);
+            if (!isScriptMode)
+            {
+                owner.Isolation = isolation;
+                owner.SetAutoCommit(false);
+            }
             await owner.BeginTransactionAsync(isolation, cancellationToken);
         }
 
@@ -211,19 +608,45 @@ public sealed partial class SqlEditorViewModel
     }
 
     private sealed class EditorScriptHost(
-        SqlEditorViewModel owner, IScriptDatabases? databases, HashSet<ActiveConnection> changedSchemas) : IScriptHost
+        SqlEditorViewModel owner,
+        IScriptDatabases? databases,
+        HashSet<ActiveConnection> changedSchemas,
+        ScriptOptions options,
+        bool isScriptMode) : IScriptHost
     {
-        public QueryResultData? LastResult { get; private set; }
+        private readonly List<ResultOutputTab> _resultTabs = [];
+        private int _queryCounter;
+        private int _totalStatements;
+        private int _errorsSoFar;
+
+        public QueryResultData? LastPlainResult { get; private set; }
+
+        public ScriptResultTab? LastResultTab => _resultTabs.Count > 0 ? _resultTabs[^1].Result : null;
+
+        public ResultOutputTab? LastResultOutputTab => _resultTabs.Count > 0 ? _resultTabs[^1] : null;
 
         public Task<bool> ConfirmProductionRunAsync(
             IScriptConnection connection, ScriptAnalysis analysis, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var confirm = !owner.AutoCommit || analysis.Counts.ChangingData == 0
-                || owner.ConfirmProduction(Strings.SqlEditor_ProductionRunPrompt, Strings.SqlEditor_RunAndCommitChoice);
-            if (confirm)
+            _totalStatements = analysis.Counts.Statements;
+
+            if (!isScriptMode)
+            {
+                var confirm = !owner.AutoCommit || analysis.Counts.ChangingData == 0
+                    || owner.ConfirmProduction(Strings.SqlEditor_ProductionRunPrompt, Strings.SqlEditor_RunAndCommitChoice);
+                if (confirm)
+                    owner.CloseQuery();
+                return Task.FromResult(confirm);
+            }
+
+            var message = string.Format(CultureInfo.CurrentCulture, Strings.Script_ProductionRunPrompt,
+                connection.DatabaseName, ScriptSummaryFormatter.FormatCounts(analysis.Counts));
+            var approved = owner._dialogs.Choose(Strings.SqlEditor_ProductionTitle, message,
+                new DialogChoice(Strings.Script_RunOnProductionChoice, DialogChoiceKind.Danger)) == 0;
+            if (approved)
                 owner.CloseQuery();
-            return Task.FromResult(confirm);
+            return Task.FromResult(approved);
         }
 
         public Task<bool> ConfirmProductionCommitAsync(IScriptConnection connection, CancellationToken cancellationToken)
@@ -234,29 +657,135 @@ public sealed partial class SqlEditorViewModel
         }
 
         public Task<OneTransactionChoice> ConfirmOneTransactionAsync(
-            IReadOnlyList<DmlOnNewObject> risks, CancellationToken cancellationToken) =>
-            Task.FromResult(OneTransactionChoice.RunAnyway);
+            IReadOnlyList<DmlOnNewObject> risks, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!isScriptMode)
+                return Task.FromResult(OneTransactionChoice.RunAnyway);
 
-        public Task<ErrorDecision> DecideOnErrorAsync(ScriptLogEntry failure, CancellationToken cancellationToken) =>
-            Task.FromResult<ErrorDecision>(new ErrorDecision.Stop());
+            const int MaxShown = 5;
+            var lines = risks.Take(MaxShown)
+                .Select(r => string.Format(CultureInfo.CurrentCulture, Strings.Script_OneTransactionItem,
+                    r.ObjectName, r.CreatedAtLine, r.UsedAtLine))
+                .ToList();
+            if (risks.Count > MaxShown)
+                lines.Add(string.Format(CultureInfo.CurrentCulture, Strings.Script_OneTransactionMore, risks.Count - MaxShown));
+
+            var message = string.Format(CultureInfo.CurrentCulture, Strings.Script_OneTransactionPrompt,
+                string.Join(Environment.NewLine, lines));
+            var choice = owner._dialogs.Choose(
+                Strings.Script_OneTransactionTitle,
+                message,
+                new DialogChoice(Strings.Script_UseIsqlModeChoice, DialogChoiceKind.Primary),
+                new DialogChoice(Strings.Script_RunAnywayChoice));
+
+            return Task.FromResult(choice switch
+            {
+                0 => OneTransactionChoice.UseIsqlCompatible,
+                1 => OneTransactionChoice.RunAnyway,
+                _ => OneTransactionChoice.Cancel,
+            });
+        }
+
+        public async Task<ErrorDecision> DecideOnErrorAsync(ScriptLogEntry failure, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!isScriptMode)
+                return new ErrorDecision.Stop();
+
+            FlushLog();
+            var tcs = new TaskCompletionSource<ErrorDecision>();
+            owner._pauseDecision = tcs;
+
+            var location = ScriptSummaryFormatter.FormatLocation(failure.Statement);
+            owner.PausedErrorHeader = string.IsNullOrEmpty(location)
+                ? string.Format(CultureInfo.CurrentCulture, Strings.Script_PausedHeader, failure.Ordinal)
+                : string.Format(CultureInfo.CurrentCulture, Strings.Script_PausedHeaderAt, failure.Ordinal, location);
+            owner.PausedErrorDetail = failure.Message;
+            owner.IsPausedOnExternalFile = failure.Statement?.File is not null;
+            owner.PausedExternalSql = failure.Statement?.Text ?? string.Empty;
+            owner.IsPaused = true;
+            owner.ProgressText = ScriptSummaryFormatter.FormatProgress(failure.Ordinal, _totalStatements > 0 ? _totalStatements : null,
+                TimeSpan.Zero, _errorsSoFar + 1, paused: true);
+
+            if (failure.Statement is { File: null } stmt)
+            {
+                var adjStart = Math.Clamp((int)stmt.Start + owner._offsetDelta, 0, owner.Text.Length);
+                var adjLen = Math.Min(stmt.Text.Length, owner.Text.Length - adjStart);
+                owner._pausedTextLength = owner.Text.Length;
+                owner._pausedPrefixLen = adjStart;
+                owner._pausedSuffixLen = Math.Max(0, owner.Text.Length - (adjStart + adjLen));
+                owner.PauseEditChanged?.Invoke(owner, new PauseEditRange(adjStart, adjLen));
+
+                var focusAt = failure.ErrorOffset is { } errOff
+                    ? Math.Clamp((int)errOff + owner._offsetDelta, 0, owner.Text.Length)
+                    : adjStart;
+                owner.ErrorPositionFound?.Invoke(owner, focusAt);
+            }
+
+            owner.ScriptAttentionRequested?.Invoke(owner, EventArgs.Empty);
+
+            using var registration = cancellationToken.Register(() => tcs.TrySetCanceled(cancellationToken));
+            try
+            {
+                return await tcs.Task;
+            }
+            finally
+            {
+                owner._pauseDecision = null;
+                owner.PauseEditChanged?.Invoke(owner, null);
+                owner.IsPaused = false;
+                owner.PausedErrorHeader = null;
+                owner.PausedErrorDetail = null;
+                owner.IsPausedOnExternalFile = false;
+            }
+        }
 
         public Task<EndChoice?> ChooseAtEndAsync(
             IScriptConnection connection, int failures, bool allowLeaveOpen, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (allowLeaveOpen)
+            if (!allowLeaveOpen)
+            {
+                var moveChoice = owner._dialogs.Choose(
+                    Strings.SqlEditor_OpenTransactionTitle,
+                    Strings.Script_EndBeforeMovePrompt,
+                    new DialogChoice(Strings.SqlEditor_CommitChoice, DialogChoiceKind.Primary),
+                    new DialogChoice(Strings.SqlEditor_RollbackChoice));
+                return Task.FromResult<EndChoice?>(moveChoice switch
+                {
+                    0 => EndChoice.Commit,
+                    1 => EndChoice.Rollback,
+                    _ => null,
+                });
+            }
+
+            if (!isScriptMode)
                 return Task.FromResult<EndChoice?>(EndChoice.LeaveOpen);
 
+            var prompt = failures switch
+            {
+                0 => string.Format(CultureInfo.CurrentCulture, Strings.Script_EndRunPrompt, connection.DatabaseName),
+                1 => string.Format(CultureInfo.CurrentCulture, Strings.Script_EndRunOneFailurePrompt, connection.DatabaseName),
+                _ => string.Format(CultureInfo.CurrentCulture, Strings.Script_EndRunFailuresPrompt, connection.DatabaseName, failures),
+            };
+            var commitKind = connection.IsProduction ? DialogChoiceKind.Danger
+                : failures == 0 ? DialogChoiceKind.Primary
+                : DialogChoiceKind.Normal;
+            var rollbackKind = failures > 0 ? DialogChoiceKind.Primary : DialogChoiceKind.Normal;
+
             var choice = owner._dialogs.Choose(
-                Strings.SqlEditor_OpenTransactionTitle,
-                Strings.Script_EndBeforeMovePrompt,
-                new DialogChoice(Strings.SqlEditor_CommitChoice, DialogChoiceKind.Primary),
-                new DialogChoice(Strings.SqlEditor_RollbackChoice));
+                Strings.Script_EndRunTitle,
+                prompt,
+                new DialogChoice(Strings.SqlEditor_CommitChoice, commitKind),
+                new DialogChoice(Strings.SqlEditor_RollbackChoice, rollbackKind),
+                new DialogChoice(Strings.Script_LeaveOpenChoice));
+
             return Task.FromResult<EndChoice?>(choice switch
             {
                 0 => EndChoice.Commit,
                 1 => EndChoice.Rollback,
-                _ => null,
+                _ => EndChoice.LeaveOpen,
             });
         }
 
@@ -267,7 +796,7 @@ public sealed partial class SqlEditorViewModel
             if (await databases.ConnectAsync(request, cancellationToken) is not { } database)
                 return null;
             owner.MoveTo(database.Connection, database.Name);
-            return new EditorScriptConnection(owner, changedSchemas);
+            return new EditorScriptConnection(owner, changedSchemas, isScriptMode);
         }
 
         public async Task<IScriptConnection?> CreateDatabaseAsync(ScriptCreateRequest request, CancellationToken cancellationToken)
@@ -277,7 +806,7 @@ public sealed partial class SqlEditorViewModel
             if (await databases.CreateAsync(request, cancellationToken) is not { } database)
                 return null;
             owner.MoveTo(database.Connection, database.Name);
-            return new EditorScriptConnection(owner, changedSchemas);
+            return new EditorScriptConnection(owner, changedSchemas, isScriptMode);
         }
 
         public Task<bool> DropDatabaseAsync(IScriptConnection connection, CancellationToken cancellationToken)
@@ -294,31 +823,194 @@ public sealed partial class SqlEditorViewModel
             return Task.FromResult<TextReader>(new StreamReader(fullPath, Encoding.UTF8, detectEncodingFromByteOrderMarks: true));
         }
 
-        public void OnStatement(ScriptLogEntry entry)
+        public void OnStatementStarting(int ordinal, ScriptStatement statement)
         {
-            if (entry.Statement is not { } statement)
+            if (!isScriptMode)
                 return;
 
-            var outcome = entry.Status switch
+            if (statement.File is null)
             {
-                ScriptEntryStatus.Cancelled => QueryOutcome.Cancelled,
-                ScriptEntryStatus.Failed when entry.Error is not null => QueryOutcome.Failed,
-                ScriptEntryStatus.Succeeded when entry.Outcome == ScriptEntryOutcome.Rows => QueryOutcome.Rows,
-                ScriptEntryStatus.Succeeded when entry.Outcome == ScriptEntryOutcome.Affected => QueryOutcome.Affected,
-                ScriptEntryStatus.Succeeded when entry.Outcome is ScriptEntryOutcome.Executed
-                    or ScriptEntryOutcome.Committed or ScriptEntryOutcome.RolledBack
-                    or ScriptEntryOutcome.TransactionStarted or ScriptEntryOutcome.Command => QueryOutcome.Executed,
-                _ => (QueryOutcome?)null,
-            };
-            if (outcome is { } value)
-                owner.Record(statement.Text, entry.Elapsed, value, entry.Count,
-                    value == QueryOutcome.Failed ? entry.Message : null);
+                var adjStart = Math.Clamp((int)statement.Start + owner._offsetDelta, 0, owner.Text.Length);
+                owner.StatementMarkUpdated?.Invoke(owner, new ScriptStatementMarkEventArgs(
+                    ScriptMarkAction.Mark, adjStart, StatementMarkKind.Running));
+            }
+
+            if (owner.ProgressText is null)
+            {
+                owner.ProgressText = ScriptSummaryFormatter.FormatProgress(
+                    ordinal, _totalStatements > 0 ? _totalStatements : null, TimeSpan.Zero, _errorsSoFar, owner.IsPaused);
+            }
         }
 
-        public void OnResult(ScriptResultSet result) => LastResult = result.Data;
+        public void OnStatement(ScriptLogEntry entry)
+        {
+            if (!isScriptMode)
+            {
+                if (entry.Statement is not { } statement)
+                    return;
+
+                var outcome = entry.Status switch
+                {
+                    ScriptEntryStatus.Cancelled => QueryOutcome.Cancelled,
+                    ScriptEntryStatus.Failed when entry.Error is not null => QueryOutcome.Failed,
+                    ScriptEntryStatus.Succeeded when entry.Outcome == ScriptEntryOutcome.Rows => QueryOutcome.Rows,
+                    ScriptEntryStatus.Succeeded when entry.Outcome == ScriptEntryOutcome.Affected => QueryOutcome.Affected,
+                    ScriptEntryStatus.Succeeded when entry.Outcome is ScriptEntryOutcome.Executed
+                        or ScriptEntryOutcome.Committed or ScriptEntryOutcome.RolledBack
+                        or ScriptEntryOutcome.TransactionStarted or ScriptEntryOutcome.Command => QueryOutcome.Executed,
+                    _ => (QueryOutcome?)null,
+                };
+                if (outcome is { } value)
+                    owner.Record(statement.Text, entry.Elapsed, value, entry.Count,
+                        value == QueryOutcome.Failed ? entry.Message : null);
+                return;
+            }
+
+            int? editorOffset = null;
+            if (entry.Statement is { File: null } stmt)
+            {
+                var adjStart = Math.Clamp((int)stmt.Start + owner._offsetDelta, 0, owner.Text.Length);
+                editorOffset = entry.ErrorOffset is { } errOff
+                    ? Math.Clamp((int)errOff + owner._offsetDelta, 0, owner.Text.Length)
+                    : adjStart;
+
+                var markKind = entry.Status switch
+                {
+                    ScriptEntryStatus.Failed => StatementMarkKind.Failed,
+                    ScriptEntryStatus.Skipped or ScriptEntryStatus.Ignored or ScriptEntryStatus.Refused => StatementMarkKind.Skipped,
+                    ScriptEntryStatus.Cancelled => (StatementMarkKind?)null,
+                    _ => StatementMarkKind.Succeeded,
+                };
+                if (markKind is { } kind)
+                {
+                    owner.StatementMarkUpdated?.Invoke(owner, new ScriptStatementMarkEventArgs(
+                        ScriptMarkAction.Mark, adjStart, kind, entry.Message));
+                }
+
+                if (entry.Status is ScriptEntryStatus.Failed or ScriptEntryStatus.Skipped)
+                {
+                    var problem = BuildScriptFailureProblem(stmt, adjStart, editorOffset.Value, entry.Message ?? string.Empty);
+                    owner._scriptFailures.Add(problem);
+                    owner.ScriptFailuresChanged?.Invoke(owner, owner._scriptFailures.ToList());
+                }
+            }
+
+            if (entry.Status is ScriptEntryStatus.Failed or ScriptEntryStatus.Skipped)
+            {
+                _errorsSoFar++;
+                if (entry.Statement is { } failedStmt)
+                    owner.Record(failedStmt.Text, entry.Elapsed, QueryOutcome.Failed, null, entry.Message);
+            }
+
+            owner._pendingLogRows.Add(new ScriptLogRow(entry, editorOffset));
+            if (entry.Status is ScriptEntryStatus.Failed or ScriptEntryStatus.Skipped or ScriptEntryStatus.Cancelled
+                || owner._pendingLogRows.Count >= 200)
+            {
+                FlushLog();
+            }
+        }
+
+        public void OnResult(ScriptResultSet result)
+        {
+            if (!isScriptMode)
+            {
+                LastPlainResult = result.Data;
+                return;
+            }
+
+            _queryCounter++;
+            var header = _queryCounter == 1
+                ? Strings.SqlEditor_Results
+                : string.Format(CultureInfo.CurrentCulture, Strings.Script_ResultsTabNumbered, _queryCounter);
+            if (_resultTabs.Count == 1 && _resultTabs[0].Result.QueryNumber == 1)
+                _resultTabs[0].Result.Header = string.Format(CultureInfo.CurrentCulture, Strings.Script_ResultsTabNumbered, 1);
+
+            var tip = string.Format(CultureInfo.CurrentCulture, Strings.Script_ResultsTabTip,
+                result.Statement.Line, ScriptSummaryFormatter.FormatOneLine(result.Statement.Text, 120));
+            var tab = new ScriptResultTab(_queryCounter, header, tip, result.Data);
+            var outputTab = new ResultOutputTab(tab);
+
+            if (options.MaxResults > 0 && _resultTabs.Count >= options.MaxResults)
+            {
+                var oldest = _resultTabs[0];
+                _resultTabs.RemoveAt(0);
+                owner.OutputTabs.Remove(oldest);
+            }
+
+            _resultTabs.Add(outputTab);
+            var logIndex = owner.OutputTabs.IndexOf(owner._logTab);
+            if (logIndex >= 0)
+                owner.OutputTabs.Insert(logIndex, outputTab);
+            else
+                owner.OutputTabs.Add(outputTab);
+        }
 
         public void OnProgress(ScriptProgress progress)
         {
+            if (!isScriptMode)
+                return;
+
+            if (progress.Total is { } total && total > 0)
+            {
+                _totalStatements = total;
+                owner.IsProgressIndeterminate = false;
+                owner.ProgressValue = Math.Clamp((progress.Done + progress.Failed) / (double)total, 0, 1);
+            }
+            else
+            {
+                owner.IsProgressIndeterminate = true;
+                owner.ProgressValue = 0;
+            }
+
+            owner.ScriptErrorCount = progress.Failed;
+            owner.ProgressText = ScriptSummaryFormatter.FormatProgress(progress, owner.IsPaused);
+            FlushLog();
+        }
+
+        public void FlushLog()
+        {
+            if (owner._pendingLogRows.Count == 0)
+                return;
+
+            var filter = owner.LogFilter;
+            var added = 0;
+            var errors = 0;
+            var skipped = 0;
+
+            foreach (var row in owner._pendingLogRows)
+            {
+                owner._allLogRows.Add(row);
+                added++;
+                if (row.Status is ScriptEntryStatus.Failed or ScriptEntryStatus.Skipped)
+                    errors++;
+                if (row.Status is ScriptEntryStatus.Skipped or ScriptEntryStatus.Ignored)
+                    skipped++;
+                if (row.Matches(filter))
+                    owner.FilteredLogRows.Add(row);
+            }
+            owner._pendingLogRows.Clear();
+
+            owner.LogCount += added;
+            owner.LogErrorCount += errors;
+            owner.LogSkippedCount += skipped;
+            owner._logTab.UpdateCounts(owner.LogCount, owner.LogErrorCount);
+        }
+
+        private static SqlCheckProblem BuildScriptFailureProblem(
+            ScriptStatement stmt, int adjStart, int adjErrorOffset, string message)
+        {
+            var tokens = SqlLexer.Tokenize(stmt.Text).Where(t => t.Kind != SqlTokenKind.Comment).ToList();
+            var relError = Math.Clamp(adjErrorOffset - adjStart, 0, stmt.Text.Length);
+            var token = tokens.FirstOrDefault(t => t.Start <= relError && relError < t.End);
+            if (token.Length == 0)
+                token = tokens.FirstOrDefault(t => t.Start >= relError);
+            if (token.Length == 0 && tokens.Count > 0)
+                token = tokens[0];
+
+            var start = adjStart + (token.Length > 0 ? token.Start : 0);
+            var length = Math.Max(1, token.Length > 0 ? token.Length : stmt.Text.Length);
+            var stmtEnd = adjStart + stmt.Text.Length;
+            return new SqlCheckProblem(start, length, adjStart, stmtEnd, SqlProblemKind.Other, SqlChecker.CleanMessage(message));
         }
 
         private static CoreException NotAvailableHere() =>

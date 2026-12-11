@@ -1,15 +1,19 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Shell;
 using System.Windows.Threading;
 using FireStudio.App.Commands;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.Dependencies;
 using FireStudio.App.Features.Explorer;
 using FireStudio.App.Features.Output;
+using FireStudio.App.Features.Scripts;
+using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Shell;
 using FireStudio.App.Tests.Support;
 using FireStudio.App.Tests.Theming;
 using FireStudio.App.Theming;
+using FireStudio.Bridge;
 using Microsoft.Extensions.Logging;
 
 namespace FireStudio.App.Tests.Shell;
@@ -201,5 +205,62 @@ public sealed class MainWindowTests
 
         Assert.DoesNotContain(menu.Items.OfType<MenuItem>(), item => item.Header is string header && header.Replace("_", "") == "Tools");
         Assert.DoesNotContain(items, item => ReferenceEquals(item.Command, harness.Shell.Commands["tools.preferences"]));
+    });
+
+    [Fact]
+    public void QueryMenu_ContainsScriptCommands_WithoutBindingErrors() => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        using var harness = new Harness();
+        var menu = (Menu)harness.Window.FindName("MainMenu");
+        var queryMenu = menu.Items.OfType<MenuItem>().ElementAt(1);
+        queryMenu.IsSubmenuOpen = true;
+        harness.Render();
+
+        var boundCommands = queryMenu.Items.OfType<MenuItem>().Select(i => i.Command).ToList();
+        Assert.Contains(harness.Shell.Commands["sql.run"], boundCommands);
+        Assert.Contains(harness.Shell.Commands["sql.runScript"], boundCommands);
+        Assert.Contains(harness.Shell.Commands["sql.runFromCaret"], boundCommands);
+        Assert.Contains(harness.Shell.Commands["sql.continueScript"], boundCommands);
+        Assert.Contains(harness.Shell.Commands["sql.format"], boundCommands);
+
+        queryMenu.IsSubmenuOpen = false;
+        Assert.Empty(errors.Messages);
+    });
+
+    [Fact]
+    public void TaskbarItemInfo_MirrorsWindowProgressState_WhileScriptPausesAndCompletes() => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        using var harness = new Harness();
+        var editorSession = new FakeSession
+        {
+            Query = (sql, _) => sql.Contains("bad", StringComparison.Ordinal)
+                ? throw new CoreException("Table unknown", CoreErrorKind.Database, [335544580L], -204, "42S02")
+                : new QueryResultData { Columns = [], Rows = [] },
+        };
+        harness.Connections.Add(new FakeSession { Another = editorSession });
+        harness.Shell.Commands["sql.new"].Execute(null);
+        var editor = Assert.IsType<SqlEditorViewModel>(harness.Shell.ActiveDocument);
+        editor.ScriptMode = ScriptMode.EachStatement;
+        editor.ScriptOnError = ScriptOnError.Pause;
+        editor.Text = "select 1;\nselect * from bad;";
+
+        var taskbar = Assert.IsType<TaskbarItemInfo>(harness.Window.FindName("TaskbarProgress"));
+        Assert.Equal(TaskbarItemProgressState.None, taskbar.ProgressState);
+
+        var run = editor.RunScriptCommand.ExecuteAsync(null);
+        while (!editor.IsPaused)
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);
+
+        Assert.Equal(TaskbarItemProgressState.Paused, taskbar.ProgressState);
+
+        editor.SkipCommand.Execute(null);
+        while (!run.IsCompleted)
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);
+        run.GetAwaiter().GetResult();
+
+        Assert.Equal(TaskbarItemProgressState.None, taskbar.ProgressState);
+        Assert.Empty(errors.Messages);
     });
 }

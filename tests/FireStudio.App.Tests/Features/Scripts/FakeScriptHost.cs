@@ -44,6 +44,7 @@ internal sealed class FakeScriptHost : IScriptHost
     public List<string> OpenedInputs { get; } = [];
 
     public List<ScriptLogEntry> Entries { get; } = [];
+    public List<(int Ordinal, ScriptStatement Statement)> StartedStatements { get; } = [];
     public List<ScriptResultSet> Results { get; } = [];
     public List<ScriptProgress> ProgressUpdates { get; } = [];
 
@@ -119,6 +120,8 @@ internal sealed class FakeScriptHost : IScriptHost
             return Task.FromResult<TextReader>(new StringReader(content));
         return Task.FromException<TextReader>(new FileNotFoundException($"File not found: {fullPath}", fullPath));
     }
+
+    public void OnStatementStarting(int ordinal, ScriptStatement statement) => StartedStatements.Add((ordinal, statement));
 
     public void OnStatement(ScriptLogEntry entry) => Entries.Add(entry);
 
