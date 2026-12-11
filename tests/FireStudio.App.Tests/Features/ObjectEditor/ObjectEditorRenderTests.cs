@@ -161,6 +161,61 @@ public class ObjectEditorRenderTests
         Render(editor, theme, "table", height: 1180);
     });
 
+    [Theory]
+    [MemberData(nameof(ControlGalleryTests.Themes), MemberType = typeof(ControlGalleryTests))]
+    public void ProcedureEditor_RendersWithoutBindingErrors(AppTheme theme) => Sta.Run(() =>
+    {
+        var session = new FakeSession();
+        session.Definitions["CUSTOMER_TOTAL"] = new ProcedureDefinition
+        {
+            Name = "CUSTOMER_TOTAL",
+            Description = "Computes customer total",
+            Inputs = [new ProcedureParameter { Name = "CUSTOMER_ID", DataType = "INTEGER" }],
+            Outputs = [new ProcedureParameter { Name = "TOTAL", DataType = "NUMERIC(18,2)" }],
+            Source = "begin\n    select coalesce(sum(amount), 0) from orders where customer_id = :customer_id into :total;\n    suspend;\nend",
+            EngineName = string.Empty,
+            Entrypoint = string.Empty,
+            SqlSecurity = string.Empty,
+        };
+        var editor = new ProcedureEditorViewModel(new ActiveConnection(session, null), "employee.fdb", "CUSTOMER_TOTAL");
+        editor.LoadAsync().GetAwaiter().GetResult();
+        editor.Body += "\n/* edited */";
+
+        Render(editor, theme, "procedure", height: 700);
+    });
+
+    [Theory]
+    [MemberData(nameof(ControlGalleryTests.Themes), MemberType = typeof(ControlGalleryTests))]
+    public void TriggerEditor_RendersWithoutBindingErrors(AppTheme theme) => Sta.Run(() =>
+    {
+        var session = new FakeSession();
+        session.Definitions["ORDERS_BI"] = new TriggerDefinition
+        {
+            Name = "ORDERS_BI",
+            Description = string.Empty,
+            Kind = TriggerKind.Dml,
+            Table = "ORDERS",
+            Timing = TriggerTiming.Before,
+            OnInsert = true,
+            OnUpdate = false,
+            OnDelete = false,
+            DatabaseEvent = string.Empty,
+            DdlEvents = string.Empty,
+            Active = true,
+            Position = 0,
+            Source = "begin\n    if (new.id is null) then\n        new.id = next value for seq_order;\nend",
+            EngineName = string.Empty,
+            Entrypoint = string.Empty,
+            SqlSecurity = string.Empty,
+            IsSystem = false,
+        };
+        var editor = new TriggerEditorViewModel(new ActiveConnection(session, null), "employee.fdb", "ORDERS_BI");
+        editor.LoadAsync().GetAwaiter().GetResult();
+        editor.PositionText = "5";
+
+        Render(editor, theme, "trigger", height: 700);
+    });
+
     private static void Render(ObjectEditorViewModel editor, AppTheme theme, string kind, double height = 620)
     {
         using var errors = new BindingErrors();

@@ -356,6 +356,8 @@ public sealed class ObjectEditorDatabaseTests : IDisposable
     [InlineData(DatabaseObjectType.Exception, "create exception gone 'x'")]
     [InlineData(DatabaseObjectType.Domain, "create domain gone as integer")]
     [InlineData(DatabaseObjectType.Table, "create table gone (id integer)")]
+    [InlineData(DatabaseObjectType.Procedure, "create procedure gone as begin end")]
+    [InlineData(DatabaseObjectType.Trigger, "create trigger gone on transaction start as begin end")]
     public async Task Drop_RemovesTheObject(DatabaseObjectType type, string create)
     {
         await RunAsync(create);
@@ -377,5 +379,98 @@ public sealed class ObjectEditorDatabaseTests : IDisposable
         Assert.Contains("MONEY", refused.Message);
         var domains = await _session.ListObjectsAsync(DatabaseObjectType.Domain, cancellationToken: TestContext.Current.CancellationToken);
         Assert.Contains(domains, o => o.Name == "MONEY");
+    }
+
+    [Fact]
+    public async Task Procedure_CreateAlterExecuteAndCompileError_WorkEndToEnd()
+    {
+        var editor = new ProcedureEditorViewModel(_connection, "test.fdb", name: null);
+        await editor.LoadAsync();
+        editor.NewName = "calc_total";
+        editor.AddInputCommand.Execute(null);
+        editor.Inputs[0].Name = "qty";
+        editor.Inputs[0].DataType = "integer";
+        editor.Inputs[0].NotNull = true;
+        editor.Inputs[0].DefaultValue = "2";
+        editor.AddOutputCommand.Execute(null);
+        editor.Outputs[0].Name = "total";
+        editor.Outputs[0].DataType = "integer";
+        editor.SqlSecurity = "DEFINER";
+        editor.Body = "begin\n  total = :qty * 10;\n  suspend;\nend";
+        editor.Description = "Multiplies qty";
+
+        await editor.ApplyCommand.ExecuteAsync(null);
+
+        Assert.Null(editor.ErrorMessage);
+        Assert.False(editor.HasChanges);
+        Assert.Equal("CALC_TOTAL", editor.Name);
+        var call = await _session.ExecuteAsync("select total from calc_total(3)", cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(30, Convert.ToInt32(call.Rows[0][0]));
+
+        // Alter body & verify compile error position is mapped
+        int? errorAt = null;
+        editor.ErrorPositionFound += (_, offset) => errorAt = offset;
+        editor.Body = "begin\n  total = :missing_var;\n  suspend;\nend";
+        await editor.ApplyCommand.ExecuteAsync(null);
+        Assert.NotNull(editor.ErrorMessage);
+        Assert.NotNull(errorAt);
+
+        editor.Body = "begin\n  total = :qty * 20;\n  suspend;\nend";
+        await editor.ApplyCommand.ExecuteAsync(null);
+        Assert.Null(editor.ErrorMessage);
+        Assert.False(editor.HasChanges);
+        var altered = await _session.ExecuteAsync("select total from calc_total", cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(40, Convert.ToInt32(altered.Rows[0][0]));
+    }
+
+    [Fact]
+    public async Task Trigger_DmlDatabaseAndDdl_CreateAlterAndFire()
+    {
+        await RunAsync("create table items (id integer not null primary key, val integer)");
+
+        var dml = new TriggerEditorViewModel(_connection, "test.fdb", name: null);
+        await dml.LoadAsync();
+        Assert.Contains("ITEMS", dml.Relations);
+        dml.NewName = "items_bi";
+        dml.Table = "ITEMS";
+        dml.OnInsert = true;
+        dml.OnUpdate = true;
+        dml.Body = "begin\n  if (new.val is null) then new.val = 99;\nend";
+        await dml.ApplyCommand.ExecuteAsync(null);
+
+        Assert.Null(dml.ErrorMessage);
+        Assert.False(dml.HasChanges);
+        await RunAsync("insert into items (id) values (1)");
+        var row = await _session.ExecuteAsync("select val from items where id = 1", cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(99, Convert.ToInt32(row.Rows[0][0]));
+
+        // Toggle active only
+        dml.Active = false;
+        await dml.ApplyCommand.ExecuteAsync(null);
+        Assert.Null(dml.ErrorMessage);
+        Assert.False((await _session.DescribeTriggerAsync("ITEMS_BI", TestContext.Current.CancellationToken)).Active);
+
+        // Database trigger
+        var dbTrg = new TriggerEditorViewModel(_connection, "test.fdb", name: null);
+        await dbTrg.LoadAsync();
+        dbTrg.NewName = "on_tx_start";
+        dbTrg.Kind = TriggerKind.Database;
+        dbTrg.DatabaseEvent = "TRANSACTION START";
+        dbTrg.Body = "begin\nend";
+        await dbTrg.ApplyCommand.ExecuteAsync(null);
+        Assert.Null(dbTrg.ErrorMessage);
+        Assert.False(dbTrg.HasChanges);
+
+        // DDL trigger
+        var ddlTrg = new TriggerEditorViewModel(_connection, "test.fdb", name: null);
+        await ddlTrg.LoadAsync();
+        ddlTrg.NewName = "after_create_tbl";
+        ddlTrg.Kind = TriggerKind.Ddl;
+        ddlTrg.Timing = TriggerTiming.After;
+        ddlTrg.DdlEvents = "CREATE TABLE";
+        ddlTrg.Body = "begin\nend";
+        await ddlTrg.ApplyCommand.ExecuteAsync(null);
+        Assert.Null(ddlTrg.ErrorMessage);
+        Assert.False(ddlTrg.HasChanges);
     }
 }

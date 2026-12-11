@@ -76,6 +76,8 @@ public sealed partial class ShellViewModel : ObservableObject
                 ApplySettings(editor);
             foreach (var builder in Documents.OfType<QueryBuilderViewModel>())
                 builder.KeywordCase = settings.Current.KeywordCase;
+            foreach (var editor in Documents.OfType<ObjectEditorViewModel>())
+                editor.ApplySettings(settings.Current);
         };
         _history = history;
         _logger = logger;
@@ -890,6 +892,7 @@ public sealed partial class ShellViewModel : ObservableObject
         }
 
         var editor = ObjectEditors.Create(connection, database.Name, type, name);
+        editor.ApplySettings(_settings.Current);
         editor.Applied += (_, _) => connection.NotifySchemaChanged(type);
         editor.DropRequested += (_, _) => _ = DropObjectAsync(database, type, editor.Name!, editor);
         OpenDocument(editor);

@@ -49,7 +49,7 @@ Static library in `src/FireStudio.Core`. Public API in `include/firestudio/core/
 | `connection.h` | `Connection` (attach, create, drop, `info()`, `execute()`), `Transaction` (multi-statement) |
 | `query.h` | `Value` (a `std::variant` of every value kind), `Column`, `QueryResult`, `Parameters` |
 | `metadata.h` | `list_objects()` for the explorer, `get_primary_key_columns()`, `get_foreign_key_columns()` |
-| `schema.h` | `describe_table()` and the other `describe_*()` for the object editors; `get_schema_outline()` for SQL completion and the query builder: every relation with its columns and primary key, every callable routine (package members included) with its parameters, the packages and every foreign key, in six queries |
+| `schema.h` | `describe_table()`, `describe_procedure()`, `describe_trigger()` and the other `describe_*()` for the object editors; `get_schema_outline()` for SQL completion and the query builder: every relation with its columns and primary key, every callable routine (package members included) with its parameters, the packages and every foreign key, in six queries |
 | `dependencies.h` | `get_dependencies()`: what an object uses and what uses it, for the Dependencies panel |
 | `properties.h` | `get_database_properties()`: engine, ODS, character set, size, state and transaction markers, for the properties document (Firebird 4+ only fields are optional) |
 | `error.h` | `Error` with an `ErrorKind`: the only exception type the core throws |
@@ -363,7 +363,7 @@ Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model an
 | `Connect` | The Connect dialog (server or local file, save, remember password) |
 | `Explorer` | The database tree: databases → object folders → objects, loaded lazily |
 | `TableData` | A document showing a table's rows: paging, server-side sort and filter, inline editing |
-| `ObjectEditor` | A document per database object: a form, the DDL it will run, Apply and Revert |
+| `ObjectEditor` | A document per database object: a form (and PSQL `SqlTextEditor` via `PsqlBodyBinding` for procedures and triggers), the DDL it will run, Apply and Revert |
 | `BlobEditor` | The value viewer/editor dialog: text, image preview, hex dump, load/save files |
 | `SqlEditor` | SQL editor tabs: `SqlLexer` (Firebird SQL tokens), `SqlScript` (statements, as isql splits them, SET TERM included, plus `FindStartFromCaret`), `SqlTextEditor` (AvalonEdit with highlighting, bracket matching, indent guides, Ctrl+/, anchored `ScriptGutterMargin` marks and runtime failure `F8`/`Shift+F8` navigation), `SqlFormatter` (Format, Ctrl+Shift+F: lays out a statement from its tokens, keeps the text between statements, and refuses if the result would not lex to the same tokens), zoom per tab from the Preferences font size (Ctrl+wheel, Ctrl+Plus / Minus / 0), Run (`Ctrl+Enter`/`F9`), Run Script (`F5`), Run from Caret (`Shift+F5`), Continue (`Ctrl+F5`), Stop (`Ctrl+Break`), per-tab script options flyout (`ScriptOptionChoices`), `Results 1…N` tabs (`ScriptResultTab`) & virtualized `Log` tab (`ScriptLogRow`), Pause/Edit/Retry banner, and completion (`SqlCompletion` from `SchemaCache`) |
 | `Scripts` | UI-free `ScriptReader`, `ScriptAnalyzer`, `ScriptRunner`, `ScriptSummaryFormatter`, `ScriptLogExport`, isql command parsing and database location handling; adapters `IScriptConnection` / `IScriptHost`; session-backed runs for files and editor-backed runs for the SQL editor |

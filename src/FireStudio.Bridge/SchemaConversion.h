@@ -13,6 +13,8 @@ IndexDefinition^ ToManaged(const firestudio::core::IndexDefinition& index);
 DomainDefinition^ ToManaged(const firestudio::core::DomainDefinition& domain);
 ExceptionDefinition^ ToManaged(const firestudio::core::ExceptionDefinition& exception);
 GeneratorDefinition^ ToManaged(const firestudio::core::GeneratorDefinition& generator);
+ProcedureDefinition^ ToManaged(const firestudio::core::ProcedureDefinition& procedure);
+TriggerDefinition^ ToManaged(const firestudio::core::TriggerDefinition& trigger);
 SchemaOutline^ ToManaged(const firestudio::core::SchemaOutline& outline);
 
 } // namespace FireStudio::Bridge

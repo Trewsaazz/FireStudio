@@ -126,7 +126,7 @@ FireStudio.App/
 │   ├── QueryBuilder/               Query builder tabs: QueryModel, QuerySql, the canvas (QueryCanvas, JoinLayer), session store
 │   ├── Dependencies/               Bottom panel: what the selected object uses and what uses it
 │   ├── Explorer/                   Database tree: DatabaseNode, ObjectFolderNode, ObjectNode
-│   ├── ObjectEditor/               Object editors: ObjectEditorViewModel (base), one view model + form per type, Ddl
+│   ├── ObjectEditor/               Object editors: ObjectEditorViewModel (base), one view model + form per type (including ProcedureEditorViewModel/ProcedureForm, TriggerEditorViewModel/TriggerForm, PsqlBodyBinding), Ddl
 │   ├── TableData/                  Table grid: TableQuery, TableRow, TableEdit, ValueFormatter, ValueParser
 │   ├── Output/                     Log panel
 │   └── Welcome/                    Start page: greeting, connect / open file, saved connections, recent, shortcuts, trial and license key

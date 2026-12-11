@@ -135,6 +135,27 @@ void check_sample_database(Connection& c)
         CHECK(describe_exception(c, "E_NO_STOCK").message == "Not enough stock");
         CHECK(describe_generator(c, "SEQ_ORDER").current_value == 3);
         CHECK(describe_view(c, "CUSTOMER_TOTALS").source.find("coalesce(sum(o.amount), 0)") != std::string::npos);
+
+        const auto proc = describe_procedure(c, "CUSTOMER_TOTAL");
+        REQUIRE(proc.inputs.size() == 1);
+        CHECK(proc.inputs[0].name == "CUSTOMER_ID");
+        CHECK(proc.inputs[0].data_type == "INTEGER");
+        REQUIRE(proc.outputs.size() == 1);
+        CHECK(proc.outputs[0].name == "TOTAL");
+        CHECK(proc.outputs[0].data_type == "NUMERIC(18,2)");
+        CHECK(proc.source.find("suspend;") != std::string::npos);
+        CHECK(proc.sql_security.empty());
+
+        const auto trg = describe_trigger(c, "ORDERS_BI");
+        CHECK(trg.kind == TriggerKind::Dml);
+        CHECK(trg.table == "ORDERS");
+        CHECK(trg.timing == TriggerTiming::Before);
+        CHECK(trg.on_insert);
+        CHECK_FALSE(trg.on_update);
+        CHECK_FALSE(trg.on_delete);
+        CHECK(trg.active);
+        CHECK(trg.position == 0);
+        CHECK(trg.source.rfind("begin", 0) == 0);
     }
 
     SUBCASE("dependencies")

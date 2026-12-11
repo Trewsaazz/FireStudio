@@ -477,3 +477,115 @@ TEST_CASE("get_schema_outline reads primary keys and every foreign key")
     CHECK(people[1].columns == std::vector<std::string>{"BOSS_ID"});
     CHECK(people[1].referenced_columns == std::vector<std::string>{"ID"});
 }
+
+TEST_CASE("describe_procedure reads parameters, defaults, types, body, security and comments")
+{
+    Database db({
+        "create domain d_code as varchar(10)",
+        "create table items (id integer not null primary key, title varchar(30))",
+        "create procedure compute_item ("
+        " id type of column items.id not null,"
+        " label varchar(20) character set win1252 collate win_ptbr,"
+        " code type of d_code default 'A',"
+        " tag d_code = 'X')"
+        " returns (out_title varchar(30) not null)"
+        " sql security definer"
+        " as\nbegin\n  out_title = :tag;\n  suspend;\nend",
+        "create procedure invoker_proc sql security invoker as begin end",
+        "create package pkg as begin procedure inner_proc; end",
+        "comment on procedure compute_item is 'Computes item'",
+    });
+
+    const auto proc = describe_procedure(*db.connection, "COMPUTE_ITEM");
+    CHECK(proc.name == "COMPUTE_ITEM");
+    CHECK(proc.description == "Computes item");
+    CHECK(proc.sql_security == "DEFINER");
+    CHECK(proc.engine_name.empty());
+    CHECK(proc.source == "begin\n  out_title = :tag;\n  suspend;\nend");
+
+    REQUIRE(proc.inputs.size() == 4);
+    CHECK(proc.inputs[0].name == "ID");
+    CHECK(proc.inputs[0].data_type == "TYPE OF COLUMN ITEMS.ID");
+    CHECK(proc.inputs[0].not_null);
+    CHECK(proc.inputs[0].default_value.empty());
+
+    CHECK(proc.inputs[1].name == "LABEL");
+    CHECK(proc.inputs[1].data_type == "VARCHAR(20) CHARACTER SET WIN1252 COLLATE WIN_PTBR");
+
+    CHECK(proc.inputs[2].name == "CODE");
+    CHECK(proc.inputs[2].data_type == "TYPE OF D_CODE");
+    CHECK(proc.inputs[2].default_value == "'A'");
+
+    CHECK(proc.inputs[3].name == "TAG");
+    CHECK(proc.inputs[3].data_type == "D_CODE");
+    CHECK(proc.inputs[3].default_value == "'X'");
+
+    REQUIRE(proc.outputs.size() == 1);
+    CHECK(proc.outputs[0].name == "OUT_TITLE");
+    CHECK(proc.outputs[0].data_type == "VARCHAR(30)");
+    CHECK(proc.outputs[0].not_null);
+
+    CHECK(describe_procedure(*db.connection, "INVOKER_PROC").sql_security == "INVOKER");
+
+    CHECK_THROWS_AS(auto _ = describe_procedure(*db.connection, "NOPE"), Error);
+    CHECK_THROWS_AS(auto _ = describe_procedure(*db.connection, "INNER_PROC"), Error);
+}
+
+TEST_CASE("describe_trigger reads DML, database and DDL triggers and strips leading AS")
+{
+    Database db({
+        "create table orders (id integer)",
+        "create view v_orders as select id from orders",
+        "create trigger trg_dml for orders active before insert or update position 5 sql security definer as\nbegin\n  new.id = 1;\nend",
+        "create trigger trg_multi for orders inactive after insert or update or delete position 0 as\nbegin\nend",
+        "create trigger trg_view for v_orders before insert as begin end",
+        "create trigger trg_db on transaction start position 2 as\nbegin\nend",
+        "create trigger trg_ddl_any before any ddl statement as\nbegin\nend",
+        "create trigger trg_ddl_combo after create table or alter table position 3 as\nbegin\nend",
+        "comment on trigger trg_dml is 'DML trigger'",
+    });
+
+    const auto dml = describe_trigger(*db.connection, "TRG_DML");
+    CHECK(dml.kind == TriggerKind::Dml);
+    CHECK(dml.table == "ORDERS");
+    CHECK(dml.timing == TriggerTiming::Before);
+    CHECK(dml.on_insert);
+    CHECK(dml.on_update);
+    CHECK_FALSE(dml.on_delete);
+    CHECK(dml.active);
+    CHECK(dml.position == 5);
+    CHECK(dml.sql_security == "DEFINER");
+    CHECK(dml.description == "DML trigger");
+    CHECK(dml.source == "begin\n  new.id = 1;\nend");
+
+    const auto multi = describe_trigger(*db.connection, "TRG_MULTI");
+    CHECK(multi.kind == TriggerKind::Dml);
+    CHECK(multi.timing == TriggerTiming::After);
+    CHECK(multi.on_insert);
+    CHECK(multi.on_update);
+    CHECK(multi.on_delete);
+    CHECK_FALSE(multi.active);
+
+    const auto view_trg = describe_trigger(*db.connection, "TRG_VIEW");
+    CHECK(view_trg.kind == TriggerKind::Dml);
+    CHECK(view_trg.table == "V_ORDERS");
+
+    const auto db_trg = describe_trigger(*db.connection, "TRG_DB");
+    CHECK(db_trg.kind == TriggerKind::Database);
+    CHECK(db_trg.table.empty());
+    CHECK(db_trg.database_event == "TRANSACTION START");
+    CHECK(db_trg.position == 2);
+
+    const auto ddl_any = describe_trigger(*db.connection, "TRG_DDL_ANY");
+    CHECK(ddl_any.kind == TriggerKind::Ddl);
+    CHECK(ddl_any.timing == TriggerTiming::Before);
+    CHECK(ddl_any.ddl_events == "ANY DDL STATEMENT");
+
+    const auto ddl_combo = describe_trigger(*db.connection, "TRG_DDL_COMBO");
+    CHECK(ddl_combo.kind == TriggerKind::Ddl);
+    CHECK(ddl_combo.timing == TriggerTiming::After);
+    CHECK(ddl_combo.ddl_events == "CREATE TABLE OR ALTER TABLE");
+    CHECK(ddl_combo.position == 3);
+
+    CHECK_THROWS_AS(auto _ = describe_trigger(*db.connection, "NOPE"), Error);
+}

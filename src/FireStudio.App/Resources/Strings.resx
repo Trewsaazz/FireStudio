@@ -2219,4 +2219,47 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="Script_FreshRunRequired" xml:space="preserve"><value>Continue is unavailable for this run.</value></data>
   <data name="Script_FileNotDecodable" xml:space="preserve"><value>The file contains bytes that are not valid {0} text, so it cannot be opened.</value></data>
   <data name="Script_OutputChanged" xml:space="preserve"><value>The output file changed since the previous run: {0}.</value></data>
+
+  <!-- Procedure & trigger editors -->
+  <data name="Procedure_TabCode" xml:space="preserve"><value>Code</value></data>
+  <data name="Procedure_TabParameters" xml:space="preserve"><value>Parameters</value></data>
+  <data name="Procedure_TabParametersCount" xml:space="preserve"><value>Parameters ({0} in, {1} out)</value></data>
+  <data name="Procedure_TabDetails" xml:space="preserve"><value>Details</value></data>
+  <data name="Procedure_NoParameters" xml:space="preserve"><value>No parameters</value></data>
+  <data name="Procedure_Inputs" xml:space="preserve"><value>_Input parameters</value></data>
+  <data name="Procedure_Outputs" xml:space="preserve"><value>_Output parameters (RETURNS)</value></data>
+  <data name="Procedure_ParamName" xml:space="preserve"><value>Name</value></data>
+  <data name="Procedure_ParamType" xml:space="preserve"><value>Type, domain or TYPE OF</value></data>
+  <data name="Procedure_ParamDefault" xml:space="preserve"><value>Default</value></data>
+  <data name="Procedure_ParamNotNull" xml:space="preserve"><value>Not null</value></data>
+  <data name="Procedure_AddInput" xml:space="preserve"><value>Add _input</value></data>
+  <data name="Procedure_AddOutput" xml:space="preserve"><value>Add _output</value></data>
+  <data name="Procedure_RemoveParam" xml:space="preserve"><value>Remove this parameter</value></data>
+  <data name="Procedure_MoveUp" xml:space="preserve"><value>Move parameter up</value></data>
+  <data name="Procedure_MoveDown" xml:space="preserve"><value>Move parameter down</value></data>
+  <data name="Procedure_SqlSecurity" xml:space="preserve"><value>SQL _security</value></data>
+  <data name="Procedure_SecurityDefault" xml:space="preserve"><value>Database default</value></data>
+  <data name="Procedure_SecurityDefiner" xml:space="preserve"><value>DEFINER</value></data>
+  <data name="Procedure_SecurityInvoker" xml:space="preserve"><value>INVOKER</value></data>
+  <data name="Procedure_ExternalNotice" xml:space="preserve"><value>External procedure ({0}: {1}). Only its description can be changed here.</value></data>
+  <data name="Trigger_TabCode" xml:space="preserve"><value>Code</value></data>
+  <data name="Trigger_TabDetails" xml:space="preserve"><value>Details</value></data>
+  <data name="Trigger_Kind" xml:space="preserve"><value>_Kind</value></data>
+  <data name="Trigger_KindDml" xml:space="preserve"><value>Table / View (DML)</value></data>
+  <data name="Trigger_KindDatabase" xml:space="preserve"><value>Database event</value></data>
+  <data name="Trigger_KindDdl" xml:space="preserve"><value>DDL event</value></data>
+  <data name="Trigger_Table" xml:space="preserve"><value>_Table or view</value></data>
+  <data name="Trigger_Timing" xml:space="preserve"><value>Ti_ming</value></data>
+  <data name="Trigger_TimingBefore" xml:space="preserve"><value>BEFORE</value></data>
+  <data name="Trigger_TimingAfter" xml:space="preserve"><value>AFTER</value></data>
+  <data name="Trigger_Insert" xml:space="preserve"><value>Insert</value></data>
+  <data name="Trigger_Update" xml:space="preserve"><value>Update</value></data>
+  <data name="Trigger_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Trigger_DatabaseEvent" xml:space="preserve"><value>_Event</value></data>
+  <data name="Trigger_DdlEvents" xml:space="preserve"><value>DDL _events</value></data>
+  <data name="Trigger_DdlEventsHint" xml:space="preserve"><value>e.g. ANY DDL STATEMENT or CREATE TABLE OR ALTER TABLE</value></data>
+  <data name="Trigger_Active" xml:space="preserve"><value>Acti_ve</value></data>
+  <data name="Trigger_Position" xml:space="preserve"><value>_Position</value></data>
+  <data name="Trigger_ExternalNotice" xml:space="preserve"><value>External trigger ({0}: {1}). Only its active state and description can be changed here.</value></data>
+  <data name="Trigger_SystemNotice" xml:space="preserve"><value>System trigger. Read-only.</value></data>
 </root>

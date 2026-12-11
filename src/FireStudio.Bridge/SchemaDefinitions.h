@@ -161,6 +161,68 @@ public:
     property long long Increment;
 };
 
+// Mirrors firestudio::core::ProcedureParameter.
+public ref class ProcedureParameter sealed
+{
+public:
+    property System::String^ Name;
+    property System::String^ DataType;
+    property bool NotNull;
+    property System::String^ DefaultValue;
+};
+
+// Mirrors firestudio::core::ProcedureDefinition.
+public ref class ProcedureDefinition sealed
+{
+public:
+    property System::String^ Name;
+    property System::String^ Description;
+    property System::Collections::Generic::IReadOnlyList<ProcedureParameter^>^ Inputs;
+    property System::Collections::Generic::IReadOnlyList<ProcedureParameter^>^ Outputs;
+    property System::String^ Source;
+    property System::String^ EngineName;
+    property System::String^ Entrypoint;
+    property System::String^ SqlSecurity;
+};
+
+// Mirrors firestudio::core::TriggerKind.
+public enum class TriggerKind
+{
+    Dml,
+    Database,
+    Ddl,
+};
+
+// Mirrors firestudio::core::TriggerTiming.
+public enum class TriggerTiming
+{
+    Before,
+    After,
+};
+
+// Mirrors firestudio::core::TriggerDefinition.
+public ref class TriggerDefinition sealed
+{
+public:
+    property System::String^ Name;
+    property System::String^ Description;
+    property TriggerKind Kind;
+    property System::String^ Table;
+    property TriggerTiming Timing;
+    property bool OnInsert;
+    property bool OnUpdate;
+    property bool OnDelete;
+    property System::String^ DatabaseEvent;
+    property System::String^ DdlEvents;
+    property bool Active;
+    property long long Position;
+    property System::String^ Source;
+    property System::String^ EngineName;
+    property System::String^ Entrypoint;
+    property System::String^ SqlSecurity;
+    property bool IsSystem;
+};
+
 // Mirrors firestudio::core::OutlineItem: a column, parameter or argument.
 public ref class OutlineItem sealed
 {

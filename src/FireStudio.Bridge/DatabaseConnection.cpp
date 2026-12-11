@@ -502,6 +502,16 @@ GeneratorDefinition^ DatabaseConnection::DescribeGenerator(System::String^ name)
     return DescribeObject(_connection, name, &firestudio::core::describe_generator);
 }
 
+ProcedureDefinition^ DatabaseConnection::DescribeProcedure(System::String^ name)
+{
+    return DescribeObject(_connection, name, &firestudio::core::describe_procedure);
+}
+
+TriggerDefinition^ DatabaseConnection::DescribeTrigger(System::String^ name)
+{
+    return DescribeObject(_connection, name, &firestudio::core::describe_trigger);
+}
+
 DatabaseTransaction^ DatabaseConnection::BeginTransaction()
 {
     return BeginTransaction(TransactionIsolation::ReadCommitted, false);

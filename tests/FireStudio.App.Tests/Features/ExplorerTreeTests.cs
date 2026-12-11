@@ -162,7 +162,9 @@ public sealed class ExplorerTreeTests : IDisposable
 
         Assert.True(Folder(database, DatabaseObjectType.Generator).CanCreate);
         Assert.Equal("_New generator", Folder(database, DatabaseObjectType.Generator).NewObjectTitle); // menu text, with its access key
-        Assert.False(Folder(database, DatabaseObjectType.Procedure).CanCreate);
+        Assert.True(Folder(database, DatabaseObjectType.Procedure).CanCreate);
+        Assert.True(Folder(database, DatabaseObjectType.Trigger).CanCreate);
+        Assert.False(Folder(database, DatabaseObjectType.Function).CanCreate);
     }
 
     [Fact]

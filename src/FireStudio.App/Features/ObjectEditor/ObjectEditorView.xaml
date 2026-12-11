@@ -29,6 +29,12 @@
         <DataTemplate DataType="{x:Type local:TableEditorViewModel}">
             <local:TableForm />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type local:ProcedureEditorViewModel}">
+            <local:ProcedureForm />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type local:TriggerEditorViewModel}">
+            <local:TriggerForm />
+        </DataTemplate>
     </UserControl.Resources>
 
     <DockPanel>
@@ -67,8 +73,10 @@
                 <RowDefinition Height="152" MinHeight="88" />
             </Grid.RowDefinitions>
 
-            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                <ContentControl Content="{Binding}" Margin="16,4,16,12" MaxWidth="640" HorizontalAlignment="Left" Focusable="False" />
+            <ScrollViewer x:Name="FormScroller" VerticalScrollBarVisibility="Auto" Focusable="False">
+                <Border x:Name="FormHost" Margin="16,4,16,12" MaxWidth="640" HorizontalAlignment="Left">
+                    <ContentControl Content="{Binding}" Focusable="False" />
+                </Border>
             </ScrollViewer>
 
             <GridSplitter x:Name="DdlSplitter" Grid.Row="1" Style="{DynamicResource GridSplitter.Pane}"

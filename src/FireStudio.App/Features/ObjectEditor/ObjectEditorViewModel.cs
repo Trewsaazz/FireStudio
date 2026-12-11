@@ -2,6 +2,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FireStudio.App.Connections;
+using FireStudio.App.Features.Preferences;
 using FireStudio.App.Resources;
 using FireStudio.App.Shell;
 using FireStudio.Bridge;
@@ -64,6 +65,16 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
 
     // Raised after Apply succeeded, so the explorer can show the new or changed object.
     public event EventHandler? Applied;
+
+    // Whether the editor's form fills the viewport height (code-heavy editors) instead of
+    // scrolling in a fixed-width form column.
+    public virtual bool FillsViewport => false;
+
+    // Applies editor preferences (font size, completion) to editors that embed a code editor.
+    public virtual void ApplySettings(AppSettings settings) { }
+
+    // Called when Apply fails with a database error, so code editors can jump to the error location.
+    protected virtual void OnApplyFailed(CoreException ex, IReadOnlyList<string> statements) { }
 
     public static string ContentIdFor(ActiveConnection connection, DatabaseObjectType type, string? name) =>
         name is null
@@ -178,6 +189,7 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
         catch (CoreException ex)
         {
             ErrorMessage = ex.Message;
+            OnApplyFailed(ex, statements);
             IsBusy = false;
             FormChanged();
             return;

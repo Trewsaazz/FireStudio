@@ -284,6 +284,12 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
     public Task<GeneratorDefinition> DescribeGeneratorAsync(string name, CancellationToken cancellationToken = default) =>
         Describe<GeneratorDefinition>(name, "Sequence");
 
+    public Task<ProcedureDefinition> DescribeProcedureAsync(string name, CancellationToken cancellationToken = default) =>
+        Describe<ProcedureDefinition>(name, "Procedure");
+
+    public Task<TriggerDefinition> DescribeTriggerAsync(string name, CancellationToken cancellationToken = default) =>
+        Describe<TriggerDefinition>(name, "Trigger");
+
     private Task<T> Describe<T>(string name, string kind)
     {
         DescribeCalls++;

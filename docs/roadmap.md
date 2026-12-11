@@ -10,7 +10,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 
 ## Where things stand
 
-- **Next up:** Run Script File ([Phase 2](#phase-2--sql--development-tools): `feature/script-files`), with the design system's polish items fitted in between features.
+- **Next up:** Execution plan viewer/analyzer ([Phase 2](#phase-2--sql--development-tools)), with the design system's polish items fitted in between features.
 - **Design system:** step 5 of the [redesign order](#design-system--ui), polish, is the current step. The theme collection and the Preferences gear are done.
 - **Known bugs:** every entry in [known-bugs.md](known-bugs.md) is closed (#10 and #11 included). New bugs are fixed before new features.
   - [x] Fix known runtime bugs ([known-bugs.md](known-bugs.md)) before continuing (#4 was not a bug; #5, the results pane, in `fix/sql-results-pane`)
@@ -99,11 +99,12 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
   - [x] Query Builder tab: New Query Builder (Ctrl+Shift+N, File menu, the explorer's database menu), Open in Query Builder on tables and views, live SQL, Run and Open in SQL Editor through a SQL tab
   - [x] Canvas: table cards moved by their header, join lines with their kind (inner, left, right, full), joins made by dragging one column onto another, tables dragged in from the explorer or the builder's own list; themed for Merlot and Linen
   - [x] Builder tabs restored after a restart, like SQL tabs
-- [ ] Script executive — run multi-statement DDL/DML scripts as a unit  - [x] Core: Firebird's error codes (GDS codes, SQLCODE, SQLSTATE) and statement type through every layer, DDL in its own transaction (isql's AUTODDL), creating a database with its own default character set; the engine behaviour scripts rely on measured on Engine13 and Engine12 (`feature/script-core`)
+- [x] Script executive — run multi-statement DDL/DML scripts as a unit
+  - [x] Core: Firebird's error codes (GDS codes, SQLCODE, SQLSTATE) and statement type through every layer, DDL in its own transaction (isql's AUTODDL), creating a database with its own default character set; the engine behaviour scripts rely on measured on Engine13 and Engine12 (`feature/script-core`)
   - [x] Engine: isql commands carried out or noted, three transaction modes, on-error policies (pause, stop, continue, ignore harmless errors), INPUT, CREATE DATABASE / CONNECT / DROP DATABASE, streaming reader; the SQL editor's Run goes through the engine (`feature/script-engine`)
   - [x] SQL editor: Run Script (F5), Run from Caret, Continue, script options, Results tabs and the Log, pause banner, gutter marks, progress (`feature/script-editor`)
-  - [ ] **Next:** Run Script File: large files streamed from disk, encoding detection, OUTPUT, benchmark (`feature/script-files`)
-- [ ] Stored procedure & trigger editor with syntax highlighting
+  - [x] Run Script File: large files streamed from disk, encoding detection, OUTPUT, benchmark (`feature/script-files`)
+- [x] Stored procedure & trigger editor with syntax highlighting (`feature/procedure-trigger-editor`): structured parameter/event forms + PSQL body editor (`SqlTextEditor` with highlighting, search, `Ctrl+Space` completion including `NEW.`/`OLD.` trigger columns, font size & zoom, error jump on Apply failure) and live DDL preview for standalone procedures and DML/Database/DDL triggers
 - [ ] Stored procedure/trigger debugger — breakpoints, step-through, variable inspection
 - [ ] Execution plan viewer/analyzer
 
