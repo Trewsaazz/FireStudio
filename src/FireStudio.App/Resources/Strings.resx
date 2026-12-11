@@ -1603,6 +1603,16 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Preferences_ThemeSandstone" xml:space="preserve"><value>Sandstone</value></data>
   <data name="Preferences_ThemeSage" xml:space="preserve"><value>Sage</value></data>
   <data name="Preferences_ThemeRosewater" xml:space="preserve"><value>Rosewater</value></data>
+  <data name="Preferences_ThemeCarbon" xml:space="preserve"><value>Carbon</value></data>
+  <data name="Preferences_ThemeOnyx" xml:space="preserve"><value>Onyx</value></data>
+  <data name="Preferences_ThemeCrimson" xml:space="preserve"><value>Crimson</value></data>
+  <data name="Preferences_ThemeEspresso" xml:space="preserve"><value>Espresso</value></data>
+  <data name="Preferences_ThemeSolstice" xml:space="preserve"><value>Solstice</value></data>
+  <data name="Preferences_ThemePaper" xml:space="preserve"><value>Paper</value></data>
+  <data name="Preferences_ThemeLilac" xml:space="preserve"><value>Lilac</value></data>
+  <data name="Preferences_ThemeAqua" xml:space="preserve"><value>Aqua</value></data>
+  <data name="Preferences_ThemeGlacier" xml:space="preserve"><value>Glacier</value></data>
+  <data name="Preferences_ThemeOlive" xml:space="preserve"><value>Olive</value></data>
   <data name="Preferences_FontSize" xml:space="preserve">
     <value>_Font size</value>
   </data>

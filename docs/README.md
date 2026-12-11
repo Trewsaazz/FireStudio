@@ -34,7 +34,7 @@ instead of a dozen greps. It is gitignored, so it may be missing on a fresh clon
 | [adding-a-feature.md](adding-a-feature.md) | The step-by-step recipe for a new feature, layer by layer |
 | [theme.md](theme.md) | The design specification: brand, themes, palette rules, type, shape, icons, components, motion. Code comments cite it as "docs/theme.md, section N" |
 | [theme-collection.md](theme-collection.md) | The draft behind the fifteen collection themes (implemented; `design-tokens.json` holds the real values) |
-| [theme-collection-accessible.md](theme-collection-accessible.md) | The draft of the next fifteen themes (not implemented yet) |
+| [theme-collection-accessible.md](theme-collection-accessible.md) | The ten accessible themes (implemented; `design-tokens.json` holds the real values) |
 | [roadmap.md](roadmap.md) | What is done, what is next, and the order of work |
 | [known-bugs.md](known-bugs.md) | Runtime bugs found while testing. Code comments cite them as "known-bugs #N" |
 

@@ -253,6 +253,50 @@
       "name": "Rosewater", "kind": "light", "tagline": "Blush white, warm grey and dusty rose: elegant and delicate.",
       "seeds": { "canvas": "#EEE6E5", "panel": "#F9F6F5", "elevated": "#E6DAD9", "border": "#D9C9C8", "text": "#382B2E", "muted": "#69585C", "accent": "#BD8293" },
       "overrides": { "Brush.Text.Muted": "#69585C", "Brush.Syntax.Comment": "#69585C", "Brush.Text.OnAccent": "#2A2022", "Brush.Row.DeletedText": "#69585C" }
+    },
+    {
+      "name": "Carbon", "kind": "dark", "tagline": "Neutral charcoal, cool slate and crisp silver: restrained monochrome.",
+      "seeds": { "canvas": "#101214", "panel": "#181B1F", "elevated": "#23272D", "border": "#3A404A", "text": "#F2F4F7", "muted": "#9CA5B0", "accent": "#DCE3EB" }
+    },
+    {
+      "name": "Onyx", "kind": "dark", "tagline": "Near-OLED pitch black with an electric orchid-magenta accent: ultra-high contrast.",
+      "seeds": { "canvas": "#06070A", "panel": "#111319", "elevated": "#1C1F29", "border": "#323747", "text": "#F5F6FA", "muted": "#9BA2B4", "accent": "#E67CE8" }
+    },
+    {
+      "name": "Crimson", "kind": "dark", "tagline": "Volcanic charcoal with a bold crimson-red accent: sharp and decisive.",
+      "seeds": { "canvas": "#141011", "panel": "#1F181A", "elevated": "#2C2225", "border": "#48353B", "text": "#F6ECEE", "muted": "#B29EA3", "accent": "#DC3248" }
+    },
+    {
+      "name": "Espresso", "kind": "dark", "tagline": "Warm dark roast brown paired with a cool sea-glass teal accent: warm-cool contrast.",
+      "seeds": { "canvas": "#19130F", "panel": "#251C16", "elevated": "#33271F", "border": "#4E3D32", "text": "#F4ECE4", "muted": "#B6A495", "accent": "#66D9CB" },
+      "overrides": { "Brush.Syntax.Parameter": "#DFCF82" }
+    },
+    {
+      "name": "Solstice", "kind": "dark", "tagline": "Cool midnight blue-slate paired with a warm sunset tangerine accent: duotone focus.",
+      "seeds": { "canvas": "#111722", "panel": "#1A2232", "elevated": "#242F44", "border": "#394863", "text": "#EDF2FA", "muted": "#9AA8BE", "accent": "#F0904B" },
+      "overrides": { "Brush.Status.Warning": "#F0DC59" }
+    },
+    {
+      "name": "Paper", "kind": "light", "tagline": "Crisp neutral paper and deep charcoal ink: distraction-free monochrome.",
+      "seeds": { "canvas": "#E3E6EA", "panel": "#F8F9FA", "elevated": "#D9DEE4", "border": "#C4CBD4", "text": "#1B2026", "muted": "#555F6B", "accent": "#1E2630" }
+    },
+    {
+      "name": "Lilac", "kind": "light", "tagline": "Soft lavender-white with a deep royal violet accent: poised and distinctive.",
+      "seeds": { "canvas": "#E9E0F0", "panel": "#FAF7FC", "elevated": "#DFD3E9", "border": "#CAB8D9", "text": "#2A1B36", "muted": "#614D70", "accent": "#6B3D99" }
+    },
+    {
+      "name": "Aqua", "kind": "light", "tagline": "Pale mineral sea-glass with a deep ocean-teal accent: crisp and refreshing.",
+      "seeds": { "canvas": "#DCECEB", "panel": "#F5FBFA", "elevated": "#CFE3E1", "border": "#B4D1CE", "text": "#153030", "muted": "#466362", "accent": "#0B697A" },
+      "overrides": { "Brush.Syntax.Parameter": "#824596" }
+    },
+    {
+      "name": "Glacier", "kind": "light", "tagline": "Frost-white and ice-grey with a deep sapphire-cobalt accent: sharp technical light.",
+      "seeds": { "canvas": "#DEE8F2", "panel": "#F6FAFD", "elevated": "#D1DFEC", "border": "#B8CAE0", "text": "#15283B", "muted": "#475E73", "accent": "#1B5E8A" }
+    },
+    {
+      "name": "Olive", "kind": "light", "tagline": "Warm cream-stone with a deep botanical olive accent: grounded and organic.",
+      "seeds": { "canvas": "#E8E8DA", "panel": "#F9F9F3", "elevated": "#DDDDC9", "border": "#C7C7AD", "text": "#292D18", "muted": "#595E42", "accent": "#5A6B1C" },
+      "overrides": { "Brush.Status.Success": "#0B785A" }
     }
   ]
 }

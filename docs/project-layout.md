@@ -19,7 +19,7 @@ FireStudio/
 │   ├── adding-a-feature.md         The layer-by-layer recipe
 │   ├── theme.md                    Design specification (code comments cite its sections by number)
 │   ├── theme-collection.md         Draft of the fifteen collection themes (implemented)
-│   ├── theme-collection-accessible.md  Draft of the fifteen accessible themes (not implemented yet)
+│   ├── theme-collection-accessible.md  The ten accessible themes (implemented)
 │   ├── roadmap.md                  What's done and what's next, phase by phase
 │   └── known-bugs.md               Runtime bugs found while testing; fixed before new features
 ├── eng/                            Build and test tooling

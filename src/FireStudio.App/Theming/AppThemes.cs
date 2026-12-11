@@ -8,9 +8,11 @@ public static class AppThemes
     {
         AppTheme.Merlot or AppTheme.Obsidian or AppTheme.Nocturne or AppTheme.Evergreen
             or AppTheme.Graphite or AppTheme.Abyss or AppTheme.Nord or AppTheme.Ember or AppTheme.Amethyst
-            or AppTheme.Sovereign or AppTheme.Sakura => true,
+            or AppTheme.Sovereign or AppTheme.Sakura or AppTheme.Carbon or AppTheme.Onyx
+            or AppTheme.Crimson or AppTheme.Espresso or AppTheme.Solstice => true,
         AppTheme.Linen or AppTheme.Champagne or AppTheme.Porcelain or AppTheme.Sandstone
-            or AppTheme.Sage or AppTheme.Rosewater => false,
+            or AppTheme.Sage or AppTheme.Rosewater or AppTheme.Paper or AppTheme.Lilac
+            or AppTheme.Aqua or AppTheme.Glacier or AppTheme.Olive => false,
         _ => throw new ArgumentOutOfRangeException(nameof(theme), theme, "Say whether the new theme is dark in AppThemes.IsDark."),
     };
 }
