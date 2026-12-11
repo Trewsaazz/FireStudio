@@ -31,6 +31,7 @@
   <!-- Test databases made by older Firebird versions (eng/make-test-databases.ps1). Tests open copies. -->
   <ItemGroup>
     <None Include="..\fixtures\*.fdb" Link="fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="Features\Debugger\Corpus\*.sql" Link="Corpus\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 
   <!-- The palettes and metrics as they were before design-tokens.json generated them (see DesignTokensTests). -->
