@@ -52,7 +52,10 @@ public sealed record ScriptResultSet(int Ordinal, ScriptStatement Statement, Que
 
 // How far a run is: statements done and failed, out of Total when it is known (counted before the
 // run), the time so far, and the file and line it is at.
-public sealed record ScriptProgress(int Done, int Failed, int? Total, TimeSpan Elapsed, string? File, int Line);
+public sealed record ScriptProgress(int Done, int Failed, int? Total, TimeSpan Elapsed, string? File, int Line)
+{
+    public long? RootBytesConsumed { get; init; }
+}
 
 // One source being read when a run stopped: its file (null for editor text), where the statement to
 // run next begins, its line and column, and the terminator in force there.
@@ -60,4 +63,18 @@ public sealed record ScriptFrame(string? File, long Offset, int Line, int Column
 
 // Where to start a run again: one frame per source, outermost first (the top source, then each
 // INPUT file open at that point).
-public sealed record ScriptPosition(IReadOnlyList<ScriptFrame> Frames);
+internal sealed record ScriptResumeSettings(ScriptMode Mode, bool AutoDdl, ScriptOnError OnError,
+    bool SkipAll, int MaxRows, string? Charset, int ChangesSinceCommit);
+
+public sealed record ScriptOutputCheckpoint(string Path, long Length, string Digest);
+
+internal interface IScriptOutputCheckpointSource
+{
+    Task<ScriptOutputCheckpoint> CheckpointAsync(CancellationToken token);
+}
+
+public sealed record ScriptPosition(IReadOnlyList<ScriptFrame> Frames)
+{
+    internal ScriptResumeSettings? Settings { get; init; }
+    internal ScriptOutputCheckpoint? Output { get; init; }
+}

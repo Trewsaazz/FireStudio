@@ -5,4 +5,7 @@ namespace FireStudio.App.Features.Scripts;
 // source (plus the source's base offset): Start where Text begins, Stop just past its terminator.
 // Line and Column (both from 1) are where Text begins. File is the file it came from, or null for
 // text typed in an editor.
-public sealed record ScriptStatement(string Text, long Start, long Stop, int Line, int Column, string? File);
+public sealed record ScriptStatement(string Text, long Start, long Stop, int Line, int Column, string? File)
+{
+    internal long? ByteStop { get; init; }
+}

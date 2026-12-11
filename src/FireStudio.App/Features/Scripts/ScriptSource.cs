@@ -18,5 +18,5 @@ public abstract record ScriptSource
     public sealed record Statements(IReadOnlyList<SqlStatement> Items, string FullText, string? BaseDirectory = null) : ScriptSource;
 
     // A script file, opened through the host's OpenInputAsync. Its folder is the base for a relative INPUT.
-    public sealed record File(string Path) : ScriptSource;
+    public sealed record File(string Path, bool AnalyzeBeforeRun = false) : ScriptSource;
 }

@@ -36,6 +36,8 @@ public sealed class ScriptRunner
     private bool _commitEveryProductionConfirmed;
     private bool _commitEveryProductionDeclined;
 
+    private TextWriter? _output;
+    private string? _outputPath;
     private int _ordinal;
     private int _completed;
     private int _failed;
@@ -51,6 +53,7 @@ public sealed class ScriptRunner
     private ScriptRunEnd _end = ScriptRunEnd.Completed;
     private ScriptPosition? _continueAt;
     private ScriptEndAction? _explicitEndAction;
+    private bool _transactionOutcomeUnknown;
     private bool _stopLoop;
 
     private Stopwatch _runClock = null!;
@@ -58,6 +61,7 @@ public sealed class ScriptRunner
     private int? _progressTotal;
     private string? _lastFile;
     private int _lastLine;
+    private long? _rootBytesConsumed;
 
     public ScriptRunner(IScriptHost host, ScriptOptions options, TimeProvider? time = null)
     {
@@ -88,6 +92,16 @@ public sealed class ScriptRunner
         _autoDdl = _mode == ScriptMode.IsqlCompatible;
         _onError = _options.OnError;
         _maxRows = _options.RowsPerResult;
+        if (source is ScriptSource.File && startAt?.Settings is { } saved)
+        {
+            _mode = saved.Mode;
+            _autoDdl = saved.AutoDdl;
+            _onError = saved.OnError;
+            _skipAll = saved.SkipAll;
+            _maxRows = saved.MaxRows;
+            _charset = saved.Charset;
+            _changesSinceCommit = saved.ChangesSinceCommit;
+        }
         _txWasOpenAtStart = connection?.InTransaction == true;
 
         _runClock = Stopwatch.StartNew();
@@ -101,6 +115,11 @@ public sealed class ScriptRunner
                 return declined;
 
             await OpenFeedsAsync(feeds, source, startAt, cancellationToken);
+            if (startAt?.Output is { } output)
+            {
+                _output = await _host.ResumeOutputAsync(output, cancellationToken);
+                _outputPath = output.Path;
+            }
 
             while (!_stopLoop && await NextStatementAsync(feeds, cancellationToken) is var (statement, feed))
             {
@@ -115,6 +134,8 @@ public sealed class ScriptRunner
 
                 DisposeOpenCursor();
                 await ExecuteStatementAsync(statement, feed, feeds, source, cancellationToken);
+                if (source is ScriptSource.File && ReferenceEquals(feed, feeds.LastOrDefault()))
+                    _rootBytesConsumed = statement.ByteStop;
                 MaybeReportProgress(force: false);
             }
         }
@@ -123,13 +144,25 @@ public sealed class ScriptRunner
             if (_end == ScriptRunEnd.Completed)
                 _end = ScriptRunEnd.Cancelled;
         }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.DecoderFallbackException)
+        {
+            // Opening or reading the next feed can fail between statements. Finish any
+            // transaction through the same end policy as a stopped statement.
+            LogFailure(new ScriptLogEntry(_ordinal + 1, null, null, ScriptEntryStatus.Failed,
+                ScriptEntryOutcome.None, null, null, TimeSpan.Zero, ex.Message, null, null));
+            _end = ScriptRunEnd.Stopped;
+            _continueAt = null;
+        }
         finally
         {
             foreach (var feed in feeds)
                 feed.Dispose();
+            await FinishOutputAsync();
         }
 
         var endAction = await EndAsync();
+        if (endAction == ScriptEndAction.Unknown)
+            _continueAt = null;
         _runClock.Stop();
         MaybeReportProgress(force: true);
 
@@ -166,6 +199,7 @@ public sealed class ScriptRunner
     {
         var checkOneTx = _mode == ScriptMode.OneTransaction && _options.WarnDmlOnNewObjects;
         var shouldAnalyze = source is ScriptSource.Text or ScriptSource.Statements
+            || source is ScriptSource.File { AnalyzeBeforeRun: true }
             || _connection?.IsProduction == true
             || checkOneTx;
 
@@ -329,6 +363,11 @@ public sealed class ScriptRunner
         }
         catch (CoreException ex)
         {
+            if (statement.File is not null && ex.Kind == CoreErrorKind.Connection)
+            {
+                _transactionOutcomeUnknown = true;
+                _stopLoop = true;
+            }
             return FromCoreException(statement, ex);
         }
 
@@ -363,7 +402,23 @@ public sealed class ScriptRunner
             ScriptEntryStatus.Succeeded, outcome, count, data.StatementType, clock.Elapsed,
             null, null, null);
 
-        if (data.Columns.Count > 0)
+        if (_output is not null && data.Columns.Count > 0)
+        {
+            using (cursor)
+            {
+                try
+                {
+                    await ScriptOutput.WriteAsync(_output, cursor, cancellationToken);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CoreException)
+                {
+                    LogEntry(entry);
+                    LogOutputFailure(ex);
+                    return null;
+                }
+            }
+        }
+        else if (data.Columns.Count > 0)
         {
             _lastRows = data;
             _openCursor = cursor;
@@ -415,13 +470,10 @@ public sealed class ScriptRunner
         catch (CoreException ex)
         {
             clock.Stop();
-            var entry = new ScriptLogEntry(
-                _ordinal + 1, null, null,
-                ScriptEntryStatus.Failed, ScriptEntryOutcome.None,
-                null, null, clock.Elapsed, ex.Message, ex, null);
-            LogEntry(entry);
-            _firstFailure ??= entry;
-            if (_onError == ScriptOnError.Stop)
+            LogFailure(new ScriptLogEntry(_ordinal + 1, null, null, ScriptEntryStatus.Failed,
+                ScriptEntryOutcome.None, null, null, clock.Elapsed, ex.Message, ex, null));
+            _transactionOutcomeUnknown |= ex.Kind == CoreErrorKind.Connection;
+            if (_transactionOutcomeUnknown || _onError == ScriptOnError.Stop)
             {
                 _end = ScriptRunEnd.Stopped;
                 _stopLoop = true;
@@ -544,12 +596,39 @@ public sealed class ScriptRunner
                     null, null));
                 return null;
 
-            case ScriptCommand.Output:
-                clock.Stop();
-                LogEntry(new ScriptLogEntry(
-                    _ordinal + 1, statement, command,
-                    ScriptEntryStatus.Noted, ScriptEntryOutcome.Command,
-                    null, null, clock.Elapsed, Strings.Script_OutputNotYet, null, null));
+            case ScriptCommand.Output output:
+                CloseOutput();
+                if (output.Path is { } destination)
+                {
+                    if (!Path.IsPathFullyQualified(destination) && feed.BaseDirectory is null)
+                        return new FailureInfo(Strings.Script_OutputNeedsBase, null, null);
+                    string path;
+                    try
+                    {
+                        path = Path.IsPathFullyQualified(destination)
+                            ? Path.GetFullPath(destination)
+                            : Path.GetFullPath(destination, feed.BaseDirectory!);
+                    }
+                    catch (ArgumentException ex)
+                    {
+                        return new FailureInfo(ex.Message, null, null);
+                    }
+                    if (feeds.Any(f => string.Equals(f.File, path, StringComparison.OrdinalIgnoreCase)))
+                        return new FailureInfo(Strings.Script_OutputIsInput, null, null);
+                    try
+                    {
+                        _output = await _host.OpenOutputAsync(path, cancellationToken);
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        return new FailureInfo(ex.Message, null, null);
+                    }
+                    if (_output is null)
+                        return new FailureInfo(Strings.Script_OutputDeclined, null, null);
+                    _outputPath = path;
+                }
+                LogEntry(new ScriptLogEntry(_ordinal + 1, statement, command, ScriptEntryStatus.Succeeded,
+                    ScriptEntryOutcome.Command, null, null, clock.Elapsed, _outputPath, null, null));
                 return null;
 
             case ScriptCommand.Refused refused:
@@ -949,6 +1028,11 @@ public sealed class ScriptRunner
         }
         catch (CoreException ex)
         {
+            if (ex.Kind == CoreErrorKind.Connection)
+            {
+                _transactionOutcomeUnknown = true;
+                _stopLoop = true;
+            }
             return FromCoreException(statement, ex);
         }
 
@@ -1032,6 +1116,8 @@ public sealed class ScriptRunner
 
     private async Task<ScriptEndAction> EndAsync()
     {
+        if (_transactionOutcomeUnknown)
+            return ScriptEndAction.Unknown;
         if (_explicitEndAction is { } explicitAction)
             return explicitAction;
 
@@ -1049,9 +1135,9 @@ public sealed class ScriptRunner
             {
                 await _connection.RollbackAsync(retain: false, CancellationToken.None);
             }
-            catch (CoreException)
+            catch (CoreException ex)
             {
-                return ScriptEndAction.None;
+                return ReportUnknownTransaction(ex);
             }
             ResetTransactionTracking();
             return ScriptEndAction.RolledBack;
@@ -1077,6 +1163,8 @@ public sealed class ScriptRunner
                 }
                 catch (CoreException ex)
                 {
+                    if (ex.Kind == CoreErrorKind.Connection)
+                        return ReportUnknownTransaction(ex);
                     clock.Stop();
                     LogFailure(new ScriptLogEntry(
                         _ordinal + 1, null, null,
@@ -1102,6 +1190,8 @@ public sealed class ScriptRunner
                 }
                 catch (CoreException ex)
                 {
+                    if (ex.Kind == CoreErrorKind.Connection)
+                        return ReportUnknownTransaction(ex);
                     clock.Stop();
                     LogFailure(new ScriptLogEntry(
                         _ordinal + 1, null, null,
@@ -1118,9 +1208,9 @@ public sealed class ScriptRunner
                 {
                     await _connection.RollbackAsync(retain: false, CancellationToken.None);
                 }
-                catch (CoreException)
+                catch (CoreException ex)
                 {
-                    return ScriptEndAction.None;
+                    return ReportUnknownTransaction(ex);
                 }
                 ResetTransactionTracking();
                 return ScriptEndAction.RolledBack;
@@ -1130,6 +1220,14 @@ public sealed class ScriptRunner
             default:
                 return ScriptEndAction.LeftOpen;
         }
+    }
+
+    private ScriptEndAction ReportUnknownTransaction(CoreException ex)
+    {
+        _end = ScriptRunEnd.Stopped;
+        LogFailure(new ScriptLogEntry(_ordinal + 1, null, null, ScriptEntryStatus.Failed,
+            ScriptEntryOutcome.None, null, null, TimeSpan.Zero, ex.Message, ex, null));
+        return ScriptEndAction.Unknown;
     }
 
     private static FailureInfo FromCoreException(ScriptStatement statement, CoreException ex)
@@ -1151,7 +1249,7 @@ public sealed class ScriptRunner
         _continueAt = BuildContinueAt(feeds, statement, terminator);
     }
 
-    private static ScriptPosition BuildContinueAt(
+    private ScriptPosition? BuildContinueAt(
         Stack<StatementFeed> feeds, ScriptStatement currentStatement, string currentTerminator)
     {
         // Stack enumerates innermost-first; ScriptPosition wants outermost-first.
@@ -1165,7 +1263,57 @@ public sealed class ScriptRunner
             frames[list.Count - 1 - i] = new ScriptFrame(
                 outer.File, outer.Position, outer.LineAtPosition, outer.ColumnAtPosition, outer.Terminator);
         }
-        return new ScriptPosition(frames);
+        return new ScriptPosition(frames)
+        {
+            Settings = new(_mode, _autoDdl, _onError, _skipAll, _maxRows, _charset, _changesSinceCommit),
+        };
+    }
+
+    private async Task FinishOutputAsync()
+    {
+        if (_output is IScriptOutputCheckpointSource output && _continueAt is { Frames.Count: > 0 } position &&
+            position.Frames[0].File is not null && _end == ScriptRunEnd.Stopped && !_transactionOutcomeUnknown)
+        {
+            try
+            {
+                _continueAt = position with { Output = await output.CheckpointAsync(CancellationToken.None) };
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                LogOutputFailure(ex);
+            }
+        }
+        else if (_output is not null)
+        {
+            _continueAt = null;
+        }
+
+        try
+        {
+            CloseOutput();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            LogOutputFailure(ex);
+        }
+    }
+
+    private void CloseOutput()
+    {
+        var writer = _output;
+        _output = null;
+        writer?.Dispose();
+        _outputPath = null;
+    }
+
+    private void LogOutputFailure(Exception ex)
+    {
+        _end = ScriptRunEnd.Stopped;
+        _stopLoop = true;
+        _continueAt = null;
+        var message = string.Format(CultureInfo.CurrentCulture, Strings.Script_OutputFailed, _outputPath, ex.Message);
+        LogFailure(new ScriptLogEntry(_ordinal + 1, null, null, ScriptEntryStatus.Failed, ScriptEntryOutcome.None,
+            null, null, TimeSpan.Zero, message, ex as CoreException, null));
     }
 
     private void ResetTransactionTracking(bool retain = false)
@@ -1176,14 +1324,32 @@ public sealed class ScriptRunner
         _changesSinceCommit = 0;
     }
 
+    private static ScriptLogEntry RedactCredentials(ScriptLogEntry entry)
+    {
+        if (entry.Statement is not { } statement || entry.Command is not
+            (ScriptCommand.Connect or ScriptCommand.CreateDatabase or ScriptCommand.Malformed))
+            return entry;
+        var tokens = SqlLexer.Tokenize(statement.Text).Where(t => t.Kind != SqlTokenKind.Comment).ToList();
+        if (!tokens.Any(t => SqlLexer.Word(statement.Text, t) == "PASSWORD"))
+            return entry;
+        var command = entry.Command switch
+        {
+            ScriptCommand.Connect connect => (ScriptCommand)(connect with { Password = null }),
+            ScriptCommand.CreateDatabase create => create with { Password = null },
+            _ => new ScriptCommand.Malformed(Strings.Script_CredentialsHidden, Strings.Script_CredentialsHidden),
+        };
+        return entry with { Command = command, Statement = statement with { Text = Strings.Script_CredentialsHidden } };
+    }
+
     private void LogFailure(ScriptLogEntry entry)
     {
-        _firstFailure ??= entry;
+        _firstFailure ??= RedactCredentials(entry);
         LogEntry(entry);
     }
 
     private void LogEntry(ScriptLogEntry entry)
     {
+        entry = RedactCredentials(entry);
         _ordinal++;
         _lastEntry = entry;
         switch (entry.Status)
@@ -1233,7 +1399,7 @@ public sealed class ScriptRunner
         if (!force && now - _lastProgressAt < _options.ProgressInterval)
             return;
         _lastProgressAt = now;
-        _host.OnProgress(new ScriptProgress(_completed, _failed, _progressTotal, _runClock.Elapsed, _lastFile, _lastLine));
+        _host.OnProgress(new ScriptProgress(_completed, _failed, _progressTotal, _runClock.Elapsed, _lastFile, _lastLine) { RootBytesConsumed = _rootBytesConsumed });
     }
 
     private void DisposeOpenCursor()
