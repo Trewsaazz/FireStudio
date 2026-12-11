@@ -1,7 +1,10 @@
+using System.Windows.Controls;
 using System.Windows.Threading;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.Connect;
+using FireStudio.App.Resources;
 using FireStudio.App.Tests.Support;
+using FireStudio.App.Theming;
 using FireStudio.Bridge;
 
 namespace FireStudio.App.Tests.Features;
@@ -45,5 +48,41 @@ public class ConnectDialogTests
 
         Assert.True(result);
         Assert.NotNull(viewModel.Session);
+    });
+
+    [Fact]
+    public void Placeholders_SwitchWithMode_AndHideWhenPopulated() => Sta.Run(() =>
+    {
+        var viewModel = new ConnectDialogViewModel(new SlowConnector(), new FakeProtector());
+        var dialog = new ConnectDialog(viewModel) { ShowActivated = false, Left = -10000, Top = -10000 };
+        try
+        {
+            dialog.Show();
+            dialog.UpdateLayout();
+
+            var database = Assert.IsType<TextBox>(dialog.FindName("DatabaseBox"));
+            var password = Assert.IsType<PasswordBox>(dialog.FindName("PasswordBox"));
+            var role = Assert.IsType<TextBox>(dialog.FindName("RoleBox"));
+            var connectionName = Assert.IsType<TextBox>(dialog.FindName("ConnectionNameBox"));
+
+            Assert.Equal(Strings.Connect_DatabasePlaceholder, Placeholder.GetText(database));
+            Assert.Equal(Strings.Connect_PasswordPlaceholder, Placeholder.GetText(password));
+            Assert.Equal(Strings.Connect_RolePlaceholder, Placeholder.GetText(role));
+            Assert.Equal(Strings.Connect_SaveAsPlaceholder, Placeholder.GetText(connectionName));
+            Assert.True(Placeholder.GetIsVisible(database));
+            Assert.True(Placeholder.GetIsVisible(password));
+
+            viewModel.IsLocal = true;
+            dialog.UpdateLayout();
+            Assert.Equal(Strings.Connect_LocalDatabasePlaceholder, Placeholder.GetText(database));
+            Assert.Equal(Strings.Connect_LocalPasswordPlaceholder, Placeholder.GetText(password));
+
+            database.Text = @"C:\data\employee.fdb";
+            Assert.False(Placeholder.GetIsVisible(database));
+        }
+        finally
+        {
+            dialog.Close();
+        }
     });
 }

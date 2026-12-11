@@ -30,6 +30,8 @@ public sealed partial class DatabasePropertiesViewModel : DocumentViewModel, IDa
 
     public string DatabaseName { get; }
 
+    public override DocumentIcon Icon => DocumentIcon.Properties;
+
     // Nothing here can be changed, so closing never loses work.
     public bool HasChanges => false;
 

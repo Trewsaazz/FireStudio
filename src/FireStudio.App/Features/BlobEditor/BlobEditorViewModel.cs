@@ -50,7 +50,7 @@ public sealed partial class BlobEditorViewModel : ObservableObject
     // The current value: string for text columns, byte[] for binary ones, null for NULL.
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNull), nameof(Bytes), nameof(SizeText), nameof(ImageFormat), nameof(IsImage),
-        nameof(HexDump), nameof(HexDumpNote))]
+        nameof(HexDump), nameof(HexDumpNote), nameof(TextPlaceholder), nameof(BinaryPlaceholder))]
     [NotifyCanExecuteChangedFor(nameof(SaveToFileCommand), nameof(SetNullCommand))]
     public partial object? Value { get; private set; }
 
@@ -59,6 +59,14 @@ public sealed partial class BlobEditorViewModel : ObservableObject
     public partial bool IsChanged { get; private set; }
 
     public bool IsNull => Value is null;
+
+    public string TextPlaceholder => IsNull
+        ? (IsEditable ? Strings.Blob_TextPlaceholderNull : Strings.Blob_Null)
+        : (IsEditable ? Strings.Blob_TextPlaceholderEmpty : string.Empty);
+
+    public string BinaryPlaceholder => IsNull
+        ? (IsEditable ? Strings.Blob_BinaryPlaceholderNull : Strings.Blob_Null)
+        : string.Empty;
 
     public byte[]? Bytes => Value as byte[];
 

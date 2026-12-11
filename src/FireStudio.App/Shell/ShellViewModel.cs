@@ -45,7 +45,7 @@ public sealed partial class ShellViewModel : ObservableObject
     private IRelayCommand? _watchedRunScript;
     private IRelayCommand? _watchedRunFromCaret;
     private IRelayCommand? _watchedContinueScript;
-    private SqlEditorViewModel? _watchedEditor;
+    private DocumentViewModel? _watchedDocument;
 
     public ShellViewModel(
         CommandRegistry commands,
@@ -244,13 +244,17 @@ public sealed partial class ShellViewModel : ObservableObject
 
     public bool IsActiveTransactionOpen => ActiveSqlEditor?.IsInTransaction == true;
 
+    public string? StatusCursorText => ActiveDocument?.StatusCursorText;
+
+    public string? StatusQueryText => ActiveDocument?.StatusQueryText;
+
     private DatabaseNodeViewModel? ActiveDatabaseNode
     {
         get
         {
             var connected = _explorer.Databases.Where(database => database.IsConnected).ToList();
-            if (ActiveDocument is TableDataViewModel table)
-                return connected.FirstOrDefault(database => database.Active == table.Connection);
+            if (ActiveDocument is IDatabaseDocument doc)
+                return connected.FirstOrDefault(database => database.Active == doc.Connection);
             if (ActiveDocument is SqlEditorViewModel { Connection: { } editorConnection })
                 return connected.FirstOrDefault(database => database.Active == editorConnection);
             if (ActiveDocument is QueryBuilderViewModel { Connection: { } builderConnection })
@@ -273,12 +277,14 @@ public sealed partial class ShellViewModel : ObservableObject
         _history.CurrentTarget = (value as SqlEditorViewModel)?.Target;
         NotifyConnectionPropertiesChanged();
         OnPropertyChanged(nameof(IsActiveTransactionOpen));
+        OnPropertyChanged(nameof(StatusCursorText));
+        OnPropertyChanged(nameof(StatusQueryText));
 
-        if (_watchedEditor is not null)
-            _watchedEditor.PropertyChanged -= OnActiveEditorPropertyChanged;
-        _watchedEditor = value as SqlEditorViewModel;
-        if (_watchedEditor is not null)
-            _watchedEditor.PropertyChanged += OnActiveEditorPropertyChanged;
+        if (_watchedDocument is not null)
+            _watchedDocument.PropertyChanged -= OnActiveDocumentPropertyChanged;
+        _watchedDocument = value;
+        if (_watchedDocument is not null)
+            _watchedDocument.PropertyChanged += OnActiveDocumentPropertyChanged;
 
         // Run follows the active tab's (connected, not already running).
         if (_watchedRun is not null)
@@ -315,12 +321,16 @@ public sealed partial class ShellViewModel : ObservableObject
         UpdateWindowProgress();
     }
 
-    private void OnActiveEditorPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    private void OnActiveDocumentPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(SqlEditorViewModel.IsInTransaction))
             OnPropertyChanged(nameof(IsActiveTransactionOpen));
         else if (e.PropertyName == nameof(SqlEditorViewModel.Connection))
             NotifyConnectionPropertiesChanged();
+        else if (e.PropertyName == nameof(DocumentViewModel.StatusCursorText))
+            OnPropertyChanged(nameof(StatusCursorText));
+        else if (e.PropertyName == nameof(DocumentViewModel.StatusQueryText))
+            OnPropertyChanged(nameof(StatusQueryText));
     }
 
     private void OnEditorRunChanged(object? sender, EventArgs e) => RunCommand.NotifyCanExecuteChanged();

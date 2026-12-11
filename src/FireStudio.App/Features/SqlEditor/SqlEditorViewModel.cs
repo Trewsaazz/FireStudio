@@ -62,6 +62,8 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         RunFileEncoding = encoding.WebName;
         _fileEncoding = encoding;
         ScriptOnError = FireStudio.App.Features.Scripts.ScriptOnError.Stop;
+        OnPropertyChanged(nameof(Icon));
+        OnPropertyChanged(nameof(StatusCursorText));
         UpdateTitle();
     }
     private bool _isDisposed;
@@ -121,6 +123,10 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     }
 
     public static string ContentIdFor(int number) => $"sql:{number}";
+
+    public override DocumentIcon Icon => IsFileRun ? DocumentIcon.ScriptFile : DocumentIcon.Sql;
+
+    public override bool HasUnsavedChanges => HasChanges;
 
     public int Number { get; }
 
@@ -352,7 +358,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     // The editor's text; the view keeps it in step both ways.
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasChanges))]
+    [NotifyPropertyChangedFor(nameof(HasChanges), nameof(HasUnsavedChanges))]
     public partial string Text { get; set; } = string.Empty;
 
     // The view's editor document (text and undo history), kept here so it outlives the view when
@@ -362,9 +368,36 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     // Where the caret and selection are, as the view reports them.
     public int CaretOffset { get; set; }
 
+    public int CaretLine { get; private set; } = 1;
+
+    public int CaretColumn { get; private set; } = 1;
+
     public int SelectionStart { get; set; }
 
     public int SelectionLength { get; set; }
+
+    public void UpdateCursor(int caretOffset, int line, int column, int selectionStart, int selectionLength)
+    {
+        var previousSelection = SelectionLength;
+        CaretOffset = caretOffset;
+        SelectionStart = selectionStart;
+        SelectionLength = selectionLength;
+
+        var normalizedLine = Math.Max(1, line);
+        var normalizedColumn = Math.Max(1, column);
+        if (normalizedLine != CaretLine || normalizedColumn != CaretColumn || selectionLength != previousSelection)
+        {
+            CaretLine = normalizedLine;
+            CaretColumn = normalizedColumn;
+            OnPropertyChanged(nameof(CaretLine));
+            OnPropertyChanged(nameof(CaretColumn));
+            OnPropertyChanged(nameof(StatusCursorText));
+        }
+    }
+
+    public override string? StatusCursorText => IsFileRun ? null : FormatCursorStatus(CaretLine, CaretColumn, SelectionLength);
+
+    public override string? StatusQueryText => IsRunning ? (ProgressText ?? Strings.SqlEditor_Running) : Summary;
 
     // The file this tab was opened from or saved to; null for a new one.
     [ObservableProperty]
@@ -380,7 +413,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     public bool HasChanges => Text != _savedText;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StatusText), nameof(ShowsResultsPlaceholder), nameof(IsEditorReadOnly), nameof(CanContinue))]
+    [NotifyPropertyChangedFor(nameof(StatusText), nameof(StatusQueryText), nameof(ShowsResultsPlaceholder), nameof(IsEditorReadOnly), nameof(CanContinue))]
     [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(RunScriptCommand), nameof(RunFromCaretCommand),
         nameof(ContinueCommand), nameof(StopCommand), nameof(LoadMoreCommand), nameof(LoadAllCommand),
         nameof(CommitCommand), nameof(RollbackCommand), nameof(FormatCommand))]
@@ -418,7 +451,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     public partial double ProgressValue { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StatusText))]
+    [NotifyPropertyChangedFor(nameof(StatusText), nameof(StatusQueryText))]
     public partial string? ProgressText { get; private set; }
 
     [ObservableProperty]
@@ -618,7 +651,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     // What the last run did ("12 rows · 8 ms", "3 rows affected · 2 ms").
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StatusText), nameof(ShowsResultsPlaceholder))]
+    [NotifyPropertyChangedFor(nameof(StatusText), nameof(StatusQueryText), nameof(ShowsResultsPlaceholder))]
     public partial string? Summary { get; private set; }
 
     // Firebird's message when the last run failed, or why a file could not be saved.
@@ -668,7 +701,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     partial void OnFilePathChanged(string? value) => UpdateTitle();
 
     private void UpdateTitle() =>
-        Title = string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_Title, (RunFilePath is null ? Name : Path.GetFileName(RunFilePath)) + (HasChanges ? "*" : string.Empty), DatabaseName);
+        Title = string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_Title, RunFilePath is null ? Name : Path.GetFileName(RunFilePath), DatabaseName);
 
     // Cancels the running statement, or the loading of more rows; a run ends there, and later
     // statements do not run.
@@ -881,6 +914,8 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         _savedText = content;
         Text = _savedText;
         FilePath = path;
+        OnPropertyChanged(nameof(HasChanges));
+        OnPropertyChanged(nameof(HasUnsavedChanges));
         UpdateTitle();
     }
 
@@ -933,6 +968,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         _savedText = Text;
         FilePath = path;
         OnPropertyChanged(nameof(HasChanges));
+        OnPropertyChanged(nameof(HasUnsavedChanges));
         UpdateTitle();
         return true;
     }

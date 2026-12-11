@@ -85,6 +85,7 @@ public partial class SqlEditorView : UserControl
         Editor.ShowProblems(viewModel.Problems);
         Editor.ShowScriptProblems(viewModel.ScriptFailures);
         BuildColumns();
+        PushCaret();
     }
 
     private void OnEditorTextChanged(object? sender, EventArgs e)
@@ -106,9 +107,12 @@ public partial class SqlEditorView : UserControl
     {
         if (_viewModel is null || _syncing)
             return;
-        _viewModel.CaretOffset = Editor.CaretOffset;
-        _viewModel.SelectionStart = Editor.SelectionStart;
-        _viewModel.SelectionLength = Editor.SelectionLength;
+        _viewModel.UpdateCursor(
+            Editor.CaretOffset,
+            Editor.TextArea.Caret.Line,
+            Editor.TextArea.Caret.Column,
+            Editor.SelectionStart,
+            Editor.SelectionLength);
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)

@@ -78,6 +78,14 @@
     <value>{0} · {1} · ODS {2}.{3} · {4}</value>
     <comment>{0} = connection name, {1} = server version, {2}.{3} = ODS version, {4} = character set</comment>
   </data>
+  <data name="Status_Cursor" xml:space="preserve">
+    <value>Ln {0:N0}, Col {1:N0}</value>
+    <comment>{0} = 1-based line number, {1} = 1-based column number</comment>
+  </data>
+  <data name="Status_CursorSelection" xml:space="preserve">
+    <value>Ln {0:N0}, Col {1:N0} ({2:N0} sel)</value>
+    <comment>{0} = 1-based line number, {1} = 1-based column number, {2} = selected character count</comment>
+  </data>
 
   <!-- Database Explorer panel -->
   <data name="Explorer_Title" xml:space="preserve">
@@ -395,6 +403,15 @@ ODS {2}.{3} · {4} byte pages</value>
   <data name="Blob_FileFilter" xml:space="preserve">
     <value>All files (*.*)|*.*</value>
   </data>
+  <data name="Blob_TextPlaceholderNull" xml:space="preserve">
+    <value>NULL — type text or load from a file</value>
+  </data>
+  <data name="Blob_TextPlaceholderEmpty" xml:space="preserve">
+    <value>Empty text — type here or load from a file</value>
+  </data>
+  <data name="Blob_BinaryPlaceholderNull" xml:space="preserve">
+    <value>NULL — load from a file</value>
+  </data>
 
   <!-- Connect dialog -->
   <data name="Connect_Title" xml:space="preserve">
@@ -456,6 +473,33 @@ ODS {2}.{3} · {4} byte pages</value>
   </data>
   <data name="Connect_Connect" xml:space="preserve">
     <value>_Connect</value>
+  </data>
+  <data name="Connect_ServerPlaceholder" xml:space="preserve">
+    <value>localhost</value>
+  </data>
+  <data name="Connect_DatabasePlaceholder" xml:space="preserve">
+    <value>e.g. C:\Data\employee.fdb or alias</value>
+  </data>
+  <data name="Connect_LocalDatabasePlaceholder" xml:space="preserve">
+    <value>Path to .fdb file</value>
+  </data>
+  <data name="Connect_UserPlaceholder" xml:space="preserve">
+    <value>SYSDBA</value>
+  </data>
+  <data name="Connect_PasswordPlaceholder" xml:space="preserve">
+    <value>Enter password</value>
+  </data>
+  <data name="Connect_LocalPasswordPlaceholder" xml:space="preserve">
+    <value>Optional for local files</value>
+  </data>
+  <data name="Connect_RolePlaceholder" xml:space="preserve">
+    <value>Optional</value>
+  </data>
+  <data name="Connect_CharsetPlaceholder" xml:space="preserve">
+    <value>UTF8</value>
+  </data>
+  <data name="Connect_SaveAsPlaceholder" xml:space="preserve">
+    <value>Optional (defaults to file name)</value>
   </data>
 
   <!-- Common -->

@@ -1,4 +1,5 @@
 using FireStudio.App.Connections;
+using FireStudio.App.Resources;
 using FireStudio.Bridge;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -29,7 +30,12 @@ public sealed partial class ConnectDialogViewModel : ObservableObject
 
     // True to open a database file on this computer with the embedded engine, no server needed.
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DatabasePlaceholder), nameof(PasswordPlaceholder))]
     public partial bool IsLocal { get; set; }
+
+    public string DatabasePlaceholder => IsLocal ? Strings.Connect_LocalDatabasePlaceholder : Strings.Connect_DatabasePlaceholder;
+
+    public string PasswordPlaceholder => IsLocal ? Strings.Connect_LocalPasswordPlaceholder : Strings.Connect_PasswordPlaceholder;
 
     [ObservableProperty]
     public partial string Host { get; set; }

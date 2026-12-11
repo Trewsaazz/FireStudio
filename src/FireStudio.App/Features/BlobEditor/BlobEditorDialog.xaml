@@ -61,9 +61,10 @@
         <!-- Content -->
         <Grid>
             <!-- Text values -->
-            <TextBox Visibility="{Binding IsText, Converter={StaticResource BoolToVisibility}}"
+            <TextBox x:Name="TextEditor" Visibility="{Binding IsText, Converter={StaticResource BoolToVisibility}}"
                      Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}"
                      IsReadOnly="{Binding IsReadOnly}"
+                     theming:Placeholder.Text="{Binding TextPlaceholder}"
                      AcceptsReturn="True" AcceptsTab="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                      Style="{DynamicResource TextBox.Code}" Padding="4" />
@@ -81,7 +82,8 @@
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Bottom" Margin="4" Style="{DynamicResource Text.Muted}" Text="{Binding HexDumpNote}"
                                    Visibility="{Binding HexDumpNote, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
-                        <TextBox Text="{Binding HexDump, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" VerticalContentAlignment="Top"
+                        <TextBox x:Name="HexEditor" Text="{Binding HexDump, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" VerticalContentAlignment="Top"
+                                 theming:Placeholder.Text="{Binding BinaryPlaceholder}"
                                  Style="{DynamicResource TextBox.Code}" Padding="4"
                                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" />
                     </DockPanel>

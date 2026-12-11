@@ -53,6 +53,8 @@ public sealed partial class QueryBuilderViewModel : DocumentViewModel, IDisposab
         Connection = connections.Connections.FirstOrDefault(target.Matches);
     }
 
+    public override DocumentIcon Icon => DocumentIcon.QueryBuilder;
+
     public static string ContentIdFor(int number) => $"query:{number}";
 
     public static IReadOnlyList<QueryChoice<QueryAggregate>> AggregateChoices { get; } =

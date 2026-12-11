@@ -101,7 +101,8 @@ public sealed class SqlEditorTargetTests : IDisposable
 
         Assert.Same(second, editor.Connection);
         Assert.Equal("b.fdb", editor.DatabaseName);
-        Assert.Equal("SQL 1* (b.fdb)", editor.Title);
+        Assert.Equal("SQL 1 (b.fdb)", editor.Title);
+        Assert.True(editor.HasUnsavedChanges);
         Assert.Equal(["select 1 from rdb$database"], otherEditorSession.ExecutedSql);
         Assert.Equal("C:/data/b.fdb", editor.Target.Database);
     }

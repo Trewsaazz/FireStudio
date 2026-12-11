@@ -70,6 +70,7 @@
             <Label Grid.Row="0" Target="{Binding ElementName=HostBox}" Content="{x:Static res:Strings.Connect_Server}"
                    Visibility="{Binding IsLocal, Converter={x:Static local:TrueToCollapsedConverter.Instance}}" />
             <TextBox Grid.Row="0" Grid.Column="1" x:Name="HostBox" Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}"
+                     theming:Placeholder.Text="{x:Static res:Strings.Connect_ServerPlaceholder}"
                      Visibility="{Binding IsLocal, Converter={x:Static local:TrueToCollapsedConverter.Instance}}" />
             <Label Grid.Row="0" Grid.Column="2" Margin="12,0,0,0" Target="{Binding ElementName=PortBox}" Content="{x:Static res:Strings.Connect_Port}"
                    Visibility="{Binding IsLocal, Converter={x:Static local:TrueToCollapsedConverter.Instance}}" />
@@ -82,7 +83,8 @@
                         theming:ButtonIcon.Glyph="{DynamicResource Icon.FolderOpen}" Content="{x:Static res:Strings.Connect_Browse}"
                         Click="OnBrowse"
                         Visibility="{Binding IsLocal, Converter={StaticResource BoolToVisibility}}" />
-                <TextBox x:Name="DatabaseBox" Text="{Binding Database, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox x:Name="DatabaseBox" Text="{Binding Database, UpdateSourceTrigger=PropertyChanged}"
+                         theming:Placeholder.Text="{Binding DatabasePlaceholder}" />
             </DockPanel>
             <TextBlock Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Style="{StaticResource Hint}" Text="{x:Static res:Strings.Connect_DatabaseHint}"
                        Visibility="{Binding IsLocal, Converter={x:Static local:TrueToCollapsedConverter.Instance}}" />
@@ -90,15 +92,19 @@
                        Visibility="{Binding IsLocal, Converter={StaticResource BoolToVisibility}}" />
 
             <Label Grid.Row="3" Target="{Binding ElementName=UserBox}" Content="{x:Static res:Strings.Connect_User}" />
-            <TextBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" x:Name="UserBox" Text="{Binding User, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" x:Name="UserBox" Text="{Binding User, UpdateSourceTrigger=PropertyChanged}"
+                     theming:Placeholder.Text="{x:Static res:Strings.Connect_UserPlaceholder}" />
 
             <Label Grid.Row="4" Target="{Binding ElementName=PasswordBox}" Content="{x:Static res:Strings.Connect_Password}" />
-            <PasswordBox Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3" x:Name="PasswordBox" PasswordChanged="OnPasswordChanged" />
+            <PasswordBox Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="3" x:Name="PasswordBox" PasswordChanged="OnPasswordChanged"
+                         theming:Placeholder.Text="{Binding PasswordPlaceholder}" />
 
             <Label Grid.Row="5" Target="{Binding ElementName=RoleBox}" Content="{x:Static res:Strings.Connect_Role}" />
-            <TextBox Grid.Row="5" Grid.Column="1" x:Name="RoleBox" Text="{Binding Role, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBox Grid.Row="5" Grid.Column="1" x:Name="RoleBox" Text="{Binding Role, UpdateSourceTrigger=PropertyChanged}"
+                     theming:Placeholder.Text="{x:Static res:Strings.Connect_RolePlaceholder}" />
             <Label Grid.Row="5" Grid.Column="2" Margin="12,0,0,0" Target="{Binding ElementName=CharsetBox}" Content="{x:Static res:Strings.Connect_Charset}" />
-            <TextBox Grid.Row="5" Grid.Column="3" x:Name="CharsetBox" Text="{Binding Charset, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBox Grid.Row="5" Grid.Column="3" x:Name="CharsetBox" Text="{Binding Charset, UpdateSourceTrigger=PropertyChanged}"
+                     theming:Placeholder.Text="{x:Static res:Strings.Connect_CharsetPlaceholder}" />
         </Grid>
 
         <!-- Save for later; hidden when connecting an already saved connection. -->
@@ -108,9 +114,10 @@
             <CheckBox x:Name="SaveBox" VerticalAlignment="Center"
                       Content="{x:Static res:Strings.Connect_SaveAs}"
                       IsChecked="{Binding SaveConnection}" />
-            <TextBox Margin="8,0,0,0"
+            <TextBox x:Name="ConnectionNameBox" Margin="8,0,0,0"
                      Text="{Binding ConnectionName, UpdateSourceTrigger=PropertyChanged}"
                      IsEnabled="{Binding IsChecked, ElementName=SaveBox}"
+                     theming:Placeholder.Text="{x:Static res:Strings.Connect_SaveAsPlaceholder}"
                      ToolTip="{x:Static res:Strings.Connect_SaveAsHint}" />
         </DockPanel>
 

@@ -120,7 +120,8 @@ public sealed class SqlEditorViewModelTests : IDisposable
         _editor.Text = "select 1 from rdb$database";
 
         Assert.True(_editor.HasChanges);
-        Assert.Equal("SQL 1* (employee.fdb)", _editor.Title);
+        Assert.True(_editor.HasUnsavedChanges);
+        Assert.Equal("SQL 1 (employee.fdb)", _editor.Title);
     }
 
     [Fact]
