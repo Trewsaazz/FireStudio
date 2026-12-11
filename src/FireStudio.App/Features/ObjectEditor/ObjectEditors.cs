@@ -9,7 +9,8 @@ namespace FireStudio.App.Features.ObjectEditor;
 public static class ObjectEditors
 {
     public static bool Supports(DatabaseObjectType type) => type is DatabaseObjectType.Generator or DatabaseObjectType.Exception or DatabaseObjectType.Domain
-        or DatabaseObjectType.Index or DatabaseObjectType.View or DatabaseObjectType.Table;
+        or DatabaseObjectType.Index or DatabaseObjectType.View or DatabaseObjectType.Table
+        or DatabaseObjectType.Procedure or DatabaseObjectType.Trigger;
 
     // An editor for an existing object (name) or a new one (name null).
     public static ObjectEditorViewModel Create(ActiveConnection connection, string databaseName, DatabaseObjectType type, string? name) =>
@@ -21,6 +22,8 @@ public static class ObjectEditors
             DatabaseObjectType.Index => new IndexEditorViewModel(connection, databaseName, name),
             DatabaseObjectType.View => new ViewEditorViewModel(connection, databaseName, name),
             DatabaseObjectType.Table => new TableEditorViewModel(connection, databaseName, name),
+            DatabaseObjectType.Procedure => new ProcedureEditorViewModel(connection, databaseName, name),
+            DatabaseObjectType.Trigger => new TriggerEditorViewModel(connection, databaseName, name),
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, "No editor for this object type."),
         };
 
@@ -35,6 +38,8 @@ public static class ObjectEditors
             DatabaseObjectType.Domain => "domain",
             DatabaseObjectType.Exception => "exception",
             DatabaseObjectType.Generator => "sequence",
+            DatabaseObjectType.Procedure => "procedure",
+            DatabaseObjectType.Trigger => "trigger",
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Cannot drop this object type."),
         };
         return $"drop {keyword} {Ddl.Quote(name)}";

@@ -66,6 +66,10 @@ public interface IDatabaseSession : IDisposable
 
     Task<GeneratorDefinition> DescribeGeneratorAsync(string name, CancellationToken cancellationToken = default);
 
+    Task<ProcedureDefinition> DescribeProcedureAsync(string name, CancellationToken cancellationToken = default);
+
+    Task<TriggerDefinition> DescribeTriggerAsync(string name, CancellationToken cancellationToken = default);
+
     // Begins a multi-statement transaction without blocking the UI. Throws CoreException on
     // failure to start.
     Task<IDatabaseTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default);

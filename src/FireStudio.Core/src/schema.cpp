@@ -121,6 +121,186 @@ std::string quote_identifier(std::string_view name)
     return quoted;
 }
 
+std::string format_identifier(std::string_view name)
+{
+    if (name.empty() || name[0] < 'A' || name[0] > 'Z')
+        return quote_identifier(name);
+    for (const char c : name)
+    {
+        if (!((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '$'))
+            return quote_identifier(name);
+    }
+    return std::string(name);
+}
+
+std::string strip_default_prefix(std::string_view text)
+{
+    const auto trimmed = trim(text);
+    if (!trimmed.empty() && trimmed[0] == '=')
+        return trim(trimmed.substr(1));
+    return strip_keyword(trimmed, "DEFAULT");
+}
+
+// Strips leading AS (when Firebird stores it in RDB$TRIGGER_SOURCE) and outer blank lines while
+// preserving internal line indentation.
+std::string normalize_psql_body(std::string_view text, bool strip_leading_as)
+{
+    std::string stripped;
+    if (strip_leading_as)
+    {
+        stripped = strip_keyword(text, "AS");
+        text = stripped;
+    }
+
+    // Normalize CRLF -> LF and trim leading/trailing blank lines.
+    std::string normalized;
+    normalized.reserve(text.size());
+    for (std::size_t i = 0; i < text.size(); ++i)
+    {
+        if (text[i] == '\r' && i + 1 < text.size() && text[i + 1] == '\n')
+            continue;
+        normalized.push_back(text[i] == '\r' ? '\n' : text[i]);
+    }
+
+    std::size_t start = 0;
+    while (start < normalized.size())
+    {
+        const auto line_end = normalized.find('\n', start);
+        const auto slice = line_end == std::string::npos
+            ? std::string_view(normalized).substr(start)
+            : std::string_view(normalized).substr(start, line_end - start);
+        if (!trim(slice).empty())
+            break;
+        if (line_end == std::string::npos)
+            return {};
+        start = line_end + 1;
+    }
+
+    auto result = normalized.substr(start);
+    while (!result.empty() && (result.back() == ' ' || result.back() == '\t' || result.back() == '\n'))
+        result.pop_back();
+    return result;
+}
+
+std::string decode_sql_security(const Value& value)
+{
+    const auto* definer = std::get_if<bool>(&value);
+    if (!definer)
+        return {};
+    return *definer ? std::string("DEFINER") : std::string("INVOKER");
+}
+
+void decode_trigger_type(std::int64_t raw_type, TriggerDefinition& trigger)
+{
+    const auto t = static_cast<std::uint64_t>(raw_type);
+    const auto kind_bits = t & 0x6000ULL;
+
+    if (kind_bits == 0x2000ULL)
+    {
+        trigger.kind = TriggerKind::Database;
+        switch (t)
+        {
+        case 8192: trigger.database_event = "CONNECT"; break;
+        case 8193: trigger.database_event = "DISCONNECT"; break;
+        case 8194: trigger.database_event = "TRANSACTION START"; break;
+        case 8195: trigger.database_event = "TRANSACTION COMMIT"; break;
+        case 8196: trigger.database_event = "TRANSACTION ROLLBACK"; break;
+        default: trigger.database_event = "CONNECT"; break;
+        }
+        return;
+    }
+
+    if (kind_bits == 0x4000ULL)
+    {
+        trigger.kind = TriggerKind::Ddl;
+        trigger.timing = (t & 1ULL) == 0 ? TriggerTiming::Before : TriggerTiming::After;
+        if ((t & ~1ULL) == 0x7FFFFFFFFFFFDFFEULL)
+        {
+            trigger.ddl_events = "ANY DDL STATEMENT";
+            return;
+        }
+
+        struct DdlEventBit
+        {
+            int bit;
+            const char* name;
+        };
+        static constexpr DdlEventBit kDdlEvents[] = {
+            {1, "CREATE TABLE"},
+            {2, "ALTER TABLE"},
+            {3, "DROP TABLE"},
+            {4, "CREATE PROCEDURE"},
+            {5, "ALTER PROCEDURE"},
+            {6, "DROP PROCEDURE"},
+            {7, "CREATE FUNCTION"},
+            {8, "ALTER FUNCTION"},
+            {9, "DROP FUNCTION"},
+            {10, "CREATE TRIGGER"},
+            {11, "ALTER TRIGGER"},
+            {12, "DROP TRIGGER"},
+            {16, "CREATE EXCEPTION"},
+            {17, "ALTER EXCEPTION"},
+            {18, "DROP EXCEPTION"},
+            {19, "CREATE VIEW"},
+            {20, "ALTER VIEW"},
+            {21, "DROP VIEW"},
+            {22, "CREATE DOMAIN"},
+            {23, "ALTER DOMAIN"},
+            {24, "DROP DOMAIN"},
+            {25, "CREATE ROLE"},
+            {26, "ALTER ROLE"},
+            {27, "DROP ROLE"},
+            {28, "CREATE INDEX"},
+            {29, "ALTER INDEX"},
+            {30, "DROP INDEX"},
+            {31, "CREATE SEQUENCE"},
+            {32, "ALTER SEQUENCE"},
+            {33, "DROP SEQUENCE"},
+            {34, "CREATE USER"},
+            {35, "ALTER USER"},
+            {36, "DROP USER"},
+            {37, "CREATE COLLATION"},
+            {38, "DROP COLLATION"},
+            {39, "ALTER CHARACTER SET"},
+            {40, "CREATE PACKAGE"},
+            {41, "ALTER PACKAGE"},
+            {42, "DROP PACKAGE"},
+            {43, "CREATE PACKAGE BODY"},
+            {44, "DROP PACKAGE BODY"},
+            {45, "CREATE MAPPING"},
+            {46, "ALTER MAPPING"},
+            {47, "DROP MAPPING"},
+        };
+
+        std::string events;
+        for (const auto& entry : kDdlEvents)
+        {
+            if ((t & (1ULL << entry.bit)) != 0)
+            {
+                if (!events.empty())
+                    events += " OR ";
+                events += entry.name;
+            }
+        }
+        trigger.ddl_events = std::move(events);
+        return;
+    }
+
+    trigger.kind = TriggerKind::Dml;
+    trigger.timing = (t & 1ULL) != 0 ? TriggerTiming::Before : TriggerTiming::After;
+    const auto v = t + 1;
+    for (int shift : {1, 3, 5})
+    {
+        switch ((v >> shift) & 3ULL)
+        {
+        case 1: trigger.on_insert = true; break;
+        case 2: trigger.on_update = true; break;
+        case 3: trigger.on_delete = true; break;
+        default: break;
+        }
+    }
+}
+
 // The RDB$FIELDS columns that describe a type, in the order the queries below select them.
 struct FieldType
 {
@@ -653,6 +833,109 @@ GeneratorDefinition describe_generator(Connection& connection, std::string_view 
     const auto value = connection.execute("select gen_id(" + quote_identifier(name) + ", 0) from rdb$database");
     generator.current_value = number_of(value.rows[0][0]).value_or(0);
     return generator;
+}
+
+ProcedureDefinition describe_procedure(Connection& connection, std::string_view name)
+{
+    const bool firebird4 = connection.info().ods_major >= 13;
+    std::string proc_sql = "select rdb$procedure_source, rdb$description, rdb$engine_name, rdb$entrypoint";
+    if (firebird4)
+        proc_sql += ", rdb$sql_security";
+    proc_sql += " from rdb$procedures where rdb$procedure_name = ? and rdb$package_name is null";
+
+    const auto proc = connection.execute(proc_sql, {std::string(name)});
+    if (proc.rows.empty())
+        throw_not_found("Procedure", name);
+
+    const auto& proc_row = proc.rows[0];
+    ProcedureDefinition procedure;
+    procedure.name = name;
+    procedure.source = normalize_psql_body(text_of(proc_row[0]), false);
+    procedure.description = text_of(proc_row[1]);
+    procedure.engine_name = trim(text_of(proc_row[2]));
+    procedure.entrypoint = trim(text_of(proc_row[3]));
+    if (firebird4)
+        procedure.sql_security = decode_sql_security(proc_row[4]);
+
+    const auto charset = database_charset(connection);
+    const auto params = connection.execute(std::string(R"(
+        select a.rdb$parameter_name, a.rdb$parameter_type, a.rdb$field_source, a.rdb$parameter_mechanism,
+               a.rdb$relation_name, a.rdb$field_name, a.rdb$null_flag, a.rdb$default_source,)") + field_type_columns + R"(
+        from rdb$procedure_parameters a
+        join rdb$fields f on f.rdb$field_name = a.rdb$field_source
+        left join rdb$character_sets cs on cs.rdb$character_set_id = f.rdb$character_set_id
+        left join rdb$collations coll on coll.rdb$character_set_id = f.rdb$character_set_id
+            and coll.rdb$collation_id = iif(a.rdb$field_source starting with 'RDB$',
+                coalesce(a.rdb$collation_id, f.rdb$collation_id), a.rdb$collation_id)
+        where a.rdb$procedure_name = ? and a.rdb$package_name is null
+        order by a.rdb$parameter_type, a.rdb$parameter_number)",
+        {std::string(name)});
+
+    for (const auto& row : params.rows)
+    {
+        const auto mechanism = number_of(row[3]).value_or(0);
+        const auto field_source = text_of(row[2]);
+        const auto rel = text_of(row[4]);
+        const auto col = text_of(row[5]);
+        const auto type = FieldType::read(row, 8);
+
+        ProcedureParameter param;
+        param.name = text_of(row[0]);
+        if (mechanism == 1 && !rel.empty() && !col.empty())
+            param.data_type = "TYPE OF COLUMN " + format_identifier(rel) + "." + format_identifier(col);
+        else if (mechanism == 1)
+            param.data_type = "TYPE OF " + format_identifier(field_source);
+        else if (field_source.rfind("RDB$", 0) != 0)
+            param.data_type = format_identifier(field_source);
+        else
+            param.data_type = type.sql(charset);
+
+        if (const auto collation = type.explicit_collation(); !collation.empty())
+            param.data_type += " COLLATE " + collation;
+
+        param.not_null = is_set(row[6]);
+        param.default_value = strip_default_prefix(text_of(row[7]));
+
+        if (is_set(row[1]))
+            procedure.outputs.push_back(std::move(param));
+        else
+            procedure.inputs.push_back(std::move(param));
+    }
+
+    return procedure;
+}
+
+TriggerDefinition describe_trigger(Connection& connection, std::string_view name)
+{
+    const bool firebird4 = connection.info().ods_major >= 13;
+    std::string trig_sql = R"(
+        select rdb$relation_name, rdb$trigger_sequence, rdb$trigger_type, rdb$trigger_source,
+               rdb$description, rdb$trigger_inactive, rdb$engine_name, rdb$entrypoint,
+               coalesce(rdb$system_flag, 0))";
+    if (firebird4)
+        trig_sql += ", rdb$sql_security";
+    trig_sql += " from rdb$triggers where rdb$trigger_name = ?";
+
+    const auto result = connection.execute(trig_sql, {std::string(name)});
+    if (result.rows.empty())
+        throw_not_found("Trigger", name);
+
+    const auto& row = result.rows[0];
+    TriggerDefinition trigger;
+    trigger.name = name;
+    trigger.table = text_of(row[0]);
+    trigger.position = number_of(row[1]).value_or(0);
+    decode_trigger_type(number_of(row[2]).value_or(0), trigger);
+    trigger.source = normalize_psql_body(text_of(row[3]), true);
+    trigger.description = text_of(row[4]);
+    trigger.active = !is_set(row[5]);
+    trigger.engine_name = trim(text_of(row[6]));
+    trigger.entrypoint = trim(text_of(row[7]));
+    trigger.is_system = is_set(row[8]);
+    if (firebird4)
+        trigger.sql_security = decode_sql_security(row[9]);
+
+    return trigger;
 }
 
 } // namespace firestudio::core

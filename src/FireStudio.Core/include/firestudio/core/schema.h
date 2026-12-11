@@ -169,6 +169,77 @@ struct GeneratorDefinition
     std::int64_t increment = 1;
 };
 
+struct ProcedureParameter
+{
+    std::string name;
+
+    // Full DDL type as declared: "INTEGER", "VARCHAR(40) CHARACTER SET WIN1252 COLLATE WIN_PTBR",
+    // "D_AMOUNT", "TYPE OF D_AMOUNT", or "TYPE OF COLUMN ORDERS.AMOUNT".
+    std::string data_type;
+    bool not_null = false;
+
+    // Input default expression without leading DEFAULT or '='; empty if none.
+    std::string default_value;
+};
+
+struct ProcedureDefinition
+{
+    std::string name;
+    std::string description;
+    std::vector<ProcedureParameter> inputs;
+    std::vector<ProcedureParameter> outputs;
+
+    // PSQL body after AS; empty for external (UDR) procedures.
+    std::string source;
+    std::string engine_name;
+    std::string entrypoint;
+
+    // Firebird 4+ SQL SECURITY: "DEFINER", "INVOKER", or empty (default / Firebird 3.0).
+    std::string sql_security;
+};
+
+enum class TriggerKind
+{
+    Dml,
+    Database,
+    Ddl,
+};
+
+enum class TriggerTiming
+{
+    Before,
+    After,
+};
+
+struct TriggerDefinition
+{
+    std::string name;
+    std::string description;
+    TriggerKind kind = TriggerKind::Dml;
+
+    // Owning table or view for Dml triggers; empty otherwise.
+    std::string table;
+    TriggerTiming timing = TriggerTiming::Before;
+    bool on_insert = false;
+    bool on_update = false;
+    bool on_delete = false;
+
+    // For Database triggers: "CONNECT", "DISCONNECT", "TRANSACTION START", "TRANSACTION COMMIT", or "TRANSACTION ROLLBACK".
+    std::string database_event;
+
+    // For Ddl triggers: "ANY DDL STATEMENT" or "CREATE TABLE OR ALTER TABLE ...".
+    std::string ddl_events;
+    bool active = true;
+    std::int64_t position = 0;
+
+    // PSQL body after AS (leading AS stripped from RDB$TRIGGER_SOURCE); empty for external triggers.
+    std::string source;
+    std::string engine_name;
+    std::string entrypoint;
+    std::string sql_security;
+    bool is_system = false;
+};
+
 // A named, typed item in a schema outline: a column, a parameter or an argument.
 struct OutlineItem
 {
@@ -255,5 +326,7 @@ struct SchemaOutline
 [[nodiscard]] DomainDefinition describe_domain(Connection& connection, std::string_view name);
 [[nodiscard]] ExceptionDefinition describe_exception(Connection& connection, std::string_view name);
 [[nodiscard]] GeneratorDefinition describe_generator(Connection& connection, std::string_view name);
+[[nodiscard]] ProcedureDefinition describe_procedure(Connection& connection, std::string_view name);
+[[nodiscard]] TriggerDefinition describe_trigger(Connection& connection, std::string_view name);
 
 } // namespace firestudio::core

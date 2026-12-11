@@ -242,4 +242,41 @@ public sealed class SqlCompletionTests
         Assert.Equal(["ID", "IDENTITY"], SqlCompletion.Matching(items, "\"id").Where(i => i.Text.StartsWith('I')).Select(i => i.Text));
         Assert.Equal(4, SqlCompletion.Matching(items, "").Count);
     }
+
+    [Fact]
+    public void TriggerRelation_CompletesNewAndOldWithItsColumns()
+    {
+        var outline = new SchemaOutline
+        {
+            Relations =
+            [
+                new OutlineRelation
+                {
+                    Name = "ORDERS",
+                    IsView = false,
+                    IsSystem = false,
+                    PrimaryKey = ["ID"],
+                    Columns =
+                    [
+                        new OutlineItem { Name = "ID", DataType = "INTEGER" },
+                        new OutlineItem { Name = "AMOUNT", DataType = "NUMERIC(10,2)" },
+                    ],
+                },
+            ],
+            Routines = [],
+            Packages = [],
+            ForeignKeys = [],
+        };
+
+        var withoutRelation = SqlCompletion.Complete("begin new.", 10, outline);
+        Assert.Null(withoutRelation);
+
+        var withNew = SqlCompletion.Complete("begin new.", 10, outline, "ORDERS");
+        Assert.NotNull(withNew);
+        Assert.Equal(["ID", "AMOUNT"], withNew.Items.Select(i => i.Text));
+
+        var withOld = SqlCompletion.Complete("begin old.", 10, outline, "ORDERS");
+        Assert.NotNull(withOld);
+        Assert.Equal(["ID", "AMOUNT"], withOld.Items.Select(i => i.Text));
+    }
 }

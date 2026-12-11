@@ -87,6 +87,12 @@ public sealed class FirebirdConnector : IDatabaseConnector
         public Task<GeneratorDefinition> DescribeGeneratorAsync(string name, CancellationToken cancellationToken = default) =>
             Task.Run(() => connection.DescribeGenerator(name), cancellationToken);
 
+        public Task<ProcedureDefinition> DescribeProcedureAsync(string name, CancellationToken cancellationToken = default) =>
+            Task.Run(() => connection.DescribeProcedure(name), cancellationToken);
+
+        public Task<TriggerDefinition> DescribeTriggerAsync(string name, CancellationToken cancellationToken = default) =>
+            Task.Run(() => connection.DescribeTrigger(name), cancellationToken);
+
         public Task<IDatabaseTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default) =>
             BeginTransactionAsync(TransactionIsolation.ReadCommitted, cancellationToken);
 

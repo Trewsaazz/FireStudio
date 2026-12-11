@@ -94,6 +94,9 @@ public sealed class SqlTextEditor : TextEditor
     // null (keywords only) when there is none.
     public Func<Task<SchemaOutline?>>? OutlineSource { get; set; }
 
+    // For DML trigger bodies: the owning table or view whose columns NEW. and OLD. resolve to.
+    public Func<string?>? TriggerRelation { get; set; }
+
     public static readonly DependencyProperty SuggestAsYouTypeProperty = DependencyProperty.Register(
         nameof(SuggestAsYouType), typeof(bool), typeof(SqlTextEditor), new PropertyMetadata(true));
 
@@ -124,7 +127,7 @@ public sealed class SqlTextEditor : TextEditor
 
         _completion?.Close();
         OfferedCompletions = null;
-        var result = SqlCompletion.Complete(document.Text, CaretOffset, outline);
+        var result = SqlCompletion.Complete(document.Text, CaretOffset, outline, TriggerRelation?.Invoke());
         if (result is null)
             return;
         var matching = SqlCompletion.Matching(result.Items, result.Prefix);

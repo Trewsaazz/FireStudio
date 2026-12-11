@@ -141,6 +141,60 @@ GeneratorDefinition^ ToManaged(const firestudio::core::GeneratorDefinition& gene
     return result;
 }
 
+static IReadOnlyList<ProcedureParameter^>^ ToManagedParameters(const std::vector<firestudio::core::ProcedureParameter>& parameters)
+{
+    auto list = gcnew List<ProcedureParameter^>(static_cast<int>(parameters.size()));
+    for (const auto& parameter : parameters)
+    {
+        auto managed = gcnew ProcedureParameter();
+        managed->Name = Interop::ToManaged(parameter.name);
+        managed->DataType = Interop::ToManaged(parameter.data_type);
+        managed->NotNull = parameter.not_null;
+        managed->DefaultValue = Interop::ToManaged(parameter.default_value);
+        list->Add(managed);
+    }
+    return list->AsReadOnly();
+}
+
+ProcedureDefinition^ ToManaged(const firestudio::core::ProcedureDefinition& procedure)
+{
+    auto result = gcnew ProcedureDefinition();
+    result->Name = Interop::ToManaged(procedure.name);
+    result->Description = Interop::ToManaged(procedure.description);
+    result->Inputs = ToManagedParameters(procedure.inputs);
+    result->Outputs = ToManagedParameters(procedure.outputs);
+    result->Source = Interop::ToManaged(procedure.source);
+    result->EngineName = Interop::ToManaged(procedure.engine_name);
+    result->Entrypoint = Interop::ToManaged(procedure.entrypoint);
+    result->SqlSecurity = Interop::ToManaged(procedure.sql_security);
+    return result;
+}
+
+TriggerDefinition^ ToManaged(const firestudio::core::TriggerDefinition& trigger)
+{
+    auto result = gcnew TriggerDefinition();
+    result->Name = Interop::ToManaged(trigger.name);
+    result->Description = Interop::ToManaged(trigger.description);
+    result->Kind = trigger.kind == firestudio::core::TriggerKind::Database ? TriggerKind::Database
+        : trigger.kind == firestudio::core::TriggerKind::Ddl ? TriggerKind::Ddl
+        : TriggerKind::Dml;
+    result->Table = Interop::ToManaged(trigger.table);
+    result->Timing = trigger.timing == firestudio::core::TriggerTiming::After ? TriggerTiming::After : TriggerTiming::Before;
+    result->OnInsert = trigger.on_insert;
+    result->OnUpdate = trigger.on_update;
+    result->OnDelete = trigger.on_delete;
+    result->DatabaseEvent = Interop::ToManaged(trigger.database_event);
+    result->DdlEvents = Interop::ToManaged(trigger.ddl_events);
+    result->Active = trigger.active;
+    result->Position = trigger.position;
+    result->Source = Interop::ToManaged(trigger.source);
+    result->EngineName = Interop::ToManaged(trigger.engine_name);
+    result->Entrypoint = Interop::ToManaged(trigger.entrypoint);
+    result->SqlSecurity = Interop::ToManaged(trigger.sql_security);
+    result->IsSystem = trigger.is_system;
+    return result;
+}
+
 SchemaOutline^ ToManaged(const firestudio::core::SchemaOutline& outline)
 {
     const auto items = [](const std::vector<firestudio::core::OutlineItem>& native) {

@@ -324,6 +324,8 @@ public:
     DomainDefinition^ DescribeDomain(System::String^ name);
     ExceptionDefinition^ DescribeException(System::String^ name);
     GeneratorDefinition^ DescribeGenerator(System::String^ name);
+    ProcedureDefinition^ DescribeProcedure(System::String^ name);
+    TriggerDefinition^ DescribeTrigger(System::String^ name);
 
     // Begins a multi-statement transaction: run statements with DatabaseTransaction.Execute, then
     // Commit or Rollback explicitly - unlike Execute, nothing is committed until you say so.

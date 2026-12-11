@@ -40,7 +40,7 @@ public sealed record SqlCompletionResult(int Start, int End, string Prefix, IRea
 public static class SqlCompletion
 {
     // Null when nothing should be offered at the caret.
-    public static SqlCompletionResult? Complete(string text, int caret, SchemaOutline? outline)
+    public static SqlCompletionResult? Complete(string text, int caret, SchemaOutline? outline, string? triggerRelation = null)
     {
         caret = Math.Clamp(caret, 0, text.Length);
         var tokens = SqlLexer.Tokenize(text);
@@ -88,7 +88,7 @@ public static class SqlCompletion
         var prefix = text[start..caret];
         var statement = StatementTokens(text, tokens, caret);
         var before = statement.Where(t => t.End <= start && t.Kind != SqlTokenKind.Comment).ToList();
-        var items = ItemsFor(text, statement, before, start, outline ?? Empty, prefix);
+        var items = ItemsFor(text, statement, before, start, outline ?? Empty, prefix, triggerRelation);
         return items is null ? null : new SqlCompletionResult(start, end, prefix, items);
     }
 
@@ -124,7 +124,8 @@ public static class SqlCompletion
     };
 
     private static IReadOnlyList<SqlCompletionItem>? ItemsFor(
-        string text, IReadOnlyList<SqlToken> statement, List<SqlToken> before, int start, SchemaOutline outline, string prefix)
+        string text, IReadOnlyList<SqlToken> statement, List<SqlToken> before, int start, SchemaOutline outline, string prefix,
+        string? triggerRelation)
     {
         var previous = before.Count > 0 ? before[^1] : (SqlToken?)null;
 
@@ -134,7 +135,7 @@ public static class SqlCompletion
             if (before.Count < 2 || !IsName(before[^2]) || before[^2].End != dot.Start)
                 return null;
             var qualifier = Ddl.StoredName(text.Substring(before[^2].Start, before[^2].Length));
-            return Members(text, statement, outline, qualifier);
+            return Members(text, statement, outline, qualifier, triggerRelation);
         }
 
         var word = WordOf(text, previous);
@@ -181,7 +182,8 @@ public static class SqlCompletion
 
     // After "x.": the columns of the statement's relation or alias x, else of any relation x, else
     // the routines of package x.
-    private static IReadOnlyList<SqlCompletionItem>? Members(string text, IReadOnlyList<SqlToken> statement, SchemaOutline outline, string qualifier)
+    private static IReadOnlyList<SqlCompletionItem>? Members(
+        string text, IReadOnlyList<SqlToken> statement, SchemaOutline outline, string qualifier, string? triggerRelation)
     {
         var references = References(text, statement, outline);
         var reference = references.FirstOrDefault(r => r.Alias == qualifier) ?? references.FirstOrDefault(r => r.Name == qualifier);
@@ -193,6 +195,10 @@ public static class SqlCompletion
 
         if (outline.Packages.Any(p => p.Name == qualifier))
             return Routines(outline, _ => true, package: qualifier);
+
+        if (triggerRelation is not null && qualifier is "NEW" or "OLD"
+            && outline.Relations.FirstOrDefault(r => r.Name == triggerRelation) is { } target)
+            return Columns([new Reference(target.Name, null, target.Columns)]);
 
         return null;
     }
