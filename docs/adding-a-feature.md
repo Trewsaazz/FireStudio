@@ -9,6 +9,9 @@ in the app → `TableDataViewModel.IsEditable`.
 Not every feature touches every layer. If the data can already be fetched with `ExecuteAsync`,
 start at step 4.
 
+Before adding anything, check it doesn't exist yet: `graphify def NAME` finds a type or member,
+`graphify query "..."` finds the code around an idea (see [README.md](README.md#the-code-graph)).
+
 ## 1. Core: the database logic
 
 - Declare the function or type in a public header under `src/FireStudio.Core/include/firestudio/core/`,
@@ -69,6 +72,9 @@ start at step 4.
 
 ## 6. Finish
 
-- Tick the item in [roadmap.md](../roadmap.md).
+- Tick the item in [roadmap.md](roadmap.md), only once its acceptance criteria are met.
+- Update [architecture.md](architecture.md) and [project-layout.md](project-layout.md) if the change
+  moved responsibilities or files.
+- Refresh the code graph (`/graphify . --update`) after substantial changes.
 - Work on a branch (`feature/<name>`), one commit per layer or logical step, and merge when the
   build and every test pass.

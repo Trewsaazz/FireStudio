@@ -68,8 +68,8 @@ Decided on 2026-12-02. Change it here first, then in code.
   icons and focus indicators (WCAG 1.4.11). High contrast later (detect
   `SystemParameters.HighContrast`, load a palette made of system colours).
 - More themes use the same keys, so each one is just an entry in `design-tokens.json` (section 4): the
-  collection of fifteen in `FireStudio_Theme_Collection.md` comes in steps (roadmap, "Theme
-  collection"). **High Contrast** (Windows system colours) stays a later item.
+  collection of fifteen in [theme-collection.md](theme-collection.md) came in steps (roadmap, "Theme
+  collection"); its second part, [theme-collection-accessible.md](theme-collection-accessible.md), is next. **High Contrast** (Windows system colours) stays a later item.
 - **The accent is never changed to pass a rule.** A theme's accent is used as the theme gives it, as
   `Brush.Accent`, whether it is a pastel on a dark theme or a gold on a light one. What adapts is
   what sits on and beside it: `Brush.Text.OnAccent` is the foreground on an accent fill (buttons,
@@ -150,7 +150,7 @@ because white on it was 2.8:1), `Accent.Indicator`, `Window.CloseText` and `Them
 
 ### The collection themes
 
-Seeds are the collection's values (`FireStudio_Theme_Collection.md`). A dark theme's Background is its
+Seeds are the collection's values ([theme-collection.md](theme-collection.md)). A dark theme's Background is its
 `canvas` and its Surface its `panel`. A **light** theme is the other way round: the collection's Surface
 (the darker tone) is the `canvas` and the islands are the lightest tone, as in Linen. The four light
 themes first had these two swapped, which drew their islands as dark as the canvas or darker (known-bugs

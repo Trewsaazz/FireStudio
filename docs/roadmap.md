@@ -109,7 +109,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 
 ## Design system & UI
 
-The new look, specified in [docs/theme.md](docs/theme.md): Merlot (dark, default) and Linen (light), burgundy accent, Inter and JetBrains Mono, Lucide icons, panels as islands. Done before the object editors so every new screen is built on it. How it is wired: [docs/architecture.md](docs/architecture.md#theming).
+The new look, specified in [theme.md](theme.md): Merlot (dark, default) and Linen (light), burgundy accent, Inter and JetBrains Mono, Lucide icons, panels as islands. Done before the object editors so every new screen is built on it. How it is wired: [architecture.md](architecture.md#theming).
 
 **Order.** First the pieces that change how screens are built, then the object editors, then the polish:
 
@@ -128,7 +128,7 @@ New screens get the later polish for free: the theme rule tests make them use th
 - [x] Theme service — swaps the palette at runtime
 - [x] AvalonDock colours driven by the same palette
 - [x] Rule tests — fail on colour or font literals, unknown resource keys, or view styles that skip the theme's base style
-- [x] Design direction — decided in [docs/theme.md](docs/theme.md)
+- [x] Design direction — decided in [theme.md](theme.md)
 
 ### Tokens and assets
 
@@ -148,14 +148,14 @@ New screens get the later polish for free: the theme rule tests make them use th
 
 ### Theme collection
 
-The fifteen collection themes (Obsidian, Nocturne, Nord, Evergreen, Ember, Amethyst, Abyss, Graphite, Sakura, Sovereign; light: Sandstone, Porcelain, Rosewater, Sage, Champagne) are described in `FireStudio_Theme_Collection.md` at the repository root, with the token structure they share. **All collection steps are now implemented:** Preferences > Appearance offers the collection themes alongside Merlot and Linen; the picker and token pipeline are in, and each theme is a JSON entry (see docs/theme.md section 4).
+The fifteen collection themes (Obsidian, Nocturne, Nord, Evergreen, Ember, Amethyst, Abyss, Graphite, Sakura, Sovereign; light: Sandstone, Porcelain, Rosewater, Sage, Champagne) are described in [theme-collection.md](theme-collection.md), with the token structure they share. **All collection steps are now implemented:** Preferences > Appearance offers the collection themes alongside Merlot and Linen; the picker and token pipeline are in, and each theme is a JSON entry (see docs/theme.md section 4).
 
 - [x] 1. Prerequisites *[Done: `feature/design-tokens`]*: `design-tokens.json` as the single source (the item in Tokens and assets), so a theme is one set of values rather than a hand-written palette file; a test that checks text/background contrast (WCAG AA) for every palette, including selection, disabled and syntax colours; the Preferences theme picker as a list with a swatch per theme (the chosen theme is already saved in `settings.json`). Merlot and Linen come out of the tokens with every colour they had (only the comment colour moved a shade, to reach AA)
 - [x] 2. The four themes the collection highlights, one dark and one light first so the picker shows the range: Obsidian (everyday dark), Champagne (premium light), then Evergreen and Nocturne *[Done: `feature/themes-highlighted`]*
 - [x] 3. Darks closest to the existing keys: Graphite, Abyss, Nord *[Done: `feature/themes-cool-darks`]*
 - [x] 4. The other darks: Ember, Amethyst, Sovereign, Sakura *[Done: `feature/themes-warm-darks`]*
 - [x] 5. The other lights: Porcelain, Sandstone, Sage, Rosewater *[Done: `feature/themes-light-rest`]*
-- [ ] 6. The second part of themes outlined in ThemesPart2.md in the root, not done yet should be implemented soon.
+- [ ] 6. The second part of the collection, fifteen accessible themes (Carbon, Crimson, Cobalt, Jade, Orchid, Copper, Lagoon, Solar; light: Glacier, Lilac, Mint, Coral, Butter, Cloud, Aqua), outlined in [theme-collection-accessible.md](theme-collection-accessible.md). Not done yet; should be implemented soon.
 
 Each step maps the collection's values onto the real keys (docs/theme.md section 4; the draft's token names differ), renders the control gallery, SQL editor and data grid in every new theme, and passes the contrast test.
 
