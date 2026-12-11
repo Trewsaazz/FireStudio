@@ -51,7 +51,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 - [x] Database Explorer — object tree for tables, views, stored procedures, functions, packages, triggers, generators/sequences, domains, exceptions, roles, indices
 - [x] Table data grid — browse, sort, filter rows
 - [x] Inline data editing (insert/update/delete rows) with commit/rollback
-- [ ] Empty strings in the data grid: an emptied cell means NULL when editing, so entering and leaving a cell that holds '' without typing may turn it into NULL; check, and give NULL its own gesture (e.g. Ctrl+0) so an empty cell can mean ''
+- [x] Empty strings in the data grid: clearing a text cell stores `''`, entering and leaving an unmodified `NULL` text cell preserves `NULL`, and `Ctrl+0` (or "Set NULL" in the cell context menu) sets any editable cell to `NULL` (`feature/grid-empty-strings-null`)
 - [x] Blob viewer/editor (text, image, binary preview)
 - [x] Visual editors for creating/altering objects without hand-writing DDL (`feature/object-editors`)
   - [x] Editor framework: one document per object with its form, a live preview of the DDL it will run, Apply (one transaction, then the explorer folder reloads) and Revert; opened from the explorer (double-click on objects without data, "Edit" on tables and views, "New" on folders); asks before closing with unapplied changes, closes with its connection
@@ -185,7 +185,7 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
   - [x] Foreign key columns through the layers (core → bridge → session), shown with a link icon in the header
   - [x] A render test of the real grid in both themes, with NULLs, BLOBs and every staged-edit state
 - [x] Merlot as the default theme — once the control templates, the data grid restyle and the island docking are done (until then the dark palette would sit on light, unstyled controls); the last step of `feature/data-grid`
-- How the grid edits empty strings and NULL is an open item in [Phase 1](#phase-1--core-browsing--data-editing)
+- Empty strings and `NULL` in the grid are now distinct in [Phase 1](#phase-1--core-browsing--data-editing) (`feature/grid-empty-strings-null`)
 
 ### Shell
 

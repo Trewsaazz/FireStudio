@@ -333,7 +333,10 @@ ODS {2}.{3} · {4} byte pages</value>
     <value>Discards every change made since the last commit.</value>
   </data>
   <data name="TableData_EditHint" xml:space="preserve">
-    <value>Empty a cell to set it to NULL.</value>
+    <value>Press Ctrl+0 to set a cell to NULL; clearing a text cell stores ''.</value>
+  </data>
+  <data name="TableData_SetNull" xml:space="preserve">
+    <value>Set _NULL</value>
   </data>
   <data name="TableData_ReadOnly" xml:space="preserve">
     <value>Read-only: only tables with a primary key can be edited here.</value>

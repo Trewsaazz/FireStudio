@@ -148,4 +148,21 @@ public sealed class TableEditingDatabaseTests : IDisposable
         var names = await _session.ExecuteAsync("select name from items order by id", cancellationToken: TestContext.Current.CancellationToken);
         Assert.Equal(["Kettle", "Toaster"], names.Rows.Select(r => (string?)r[0]));
     }
+
+    [Fact]
+    public async Task Commit_SavesEmptyStringAndNullDistinctly()
+    {
+        await _table.LoadAsync();
+        var nameIndex = _table.Columns.ToList().FindIndex(c => c.Name == "NAME");
+
+        Type(_table.Rows[0], "NAME", string.Empty);
+        _table.SetNull(_table.Rows[1], nameIndex);
+        await _table.CommitCommand.ExecuteAsync(null);
+
+        Assert.Null(_table.ErrorMessage);
+        var row1 = _table.Rows.Single(r => (long)r[0]! == 1);
+        var row2 = _table.Rows.Single(r => (long)r[0]! == 2);
+        Assert.Equal(string.Empty, row1[nameIndex]);
+        Assert.Null(row2[nameIndex]);
+    }
 }

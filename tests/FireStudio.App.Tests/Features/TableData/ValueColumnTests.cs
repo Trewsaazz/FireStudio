@@ -46,4 +46,12 @@ public class ValueColumnTests
 
         Assert.Equal("NULL", converter.ConvertBack("NULL", typeof(object), null, CultureInfo.InvariantCulture));
     }
+
+    [Fact]
+    public void Edit_EmptyTextInTextColumn_ReturnsEmptyString()
+    {
+        var converter = new ValueColumn.EditConverter(ResultColumnKind.Text);
+
+        Assert.Equal(string.Empty, converter.ConvertBack(string.Empty, typeof(object), null, CultureInfo.InvariantCulture));
+    }
 }

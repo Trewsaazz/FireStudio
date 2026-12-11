@@ -90,8 +90,9 @@
                   MouseDoubleClick="OnGridDoubleClick"
                   PreviewMouseRightButtonDown="OnGridRightButtonDown">
             <DataGrid.ContextMenu>
-                <ContextMenu>
+                <ContextMenu Opened="OnContextMenuOpened">
                     <MenuItem Header="{x:Static res:Strings.TableData_EditValue}" InputGestureText="Ctrl+Enter" Click="OnEditValueClick" />
+                    <MenuItem x:Name="SetNullMenuItem" Header="{x:Static res:Strings.TableData_SetNull}" InputGestureText="Ctrl+0" Click="OnSetNullClick" />
                 </ContextMenu>
             </DataGrid.ContextMenu>
             <!-- Staged edits: the theme shows each GridRow.State (later triggers win: a new or deleted

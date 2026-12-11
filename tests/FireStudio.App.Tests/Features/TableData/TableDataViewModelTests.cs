@@ -336,4 +336,30 @@ public class TableDataViewModelTests
         Assert.False(_table.Rows[0].IsDeleted);
         Assert.Equal(0, _table.PendingChanges);
     }
+
+    [Fact]
+    public async Task SetNull_ClearsEditableCells_AndIgnoresReadOnlyOrDeletedRows()
+    {
+        ServeCustomers();
+        await _table.LoadAsync();
+
+        Assert.True(_table.CanSetNull(_table.Rows[0], 1));
+        _table.SetNull(_table.Rows[0], 1);
+        Assert.Null(_table.Rows[0][1]);
+        Assert.Equal(1, _table.PendingChanges);
+
+        _table.Rows[0].ToggleDeleted();
+        Assert.False(_table.CanSetNull(_table.Rows[0], 0));
+        _table.SetNull(_table.Rows[0], 0);
+        Assert.Equal(1L, _table.Rows[0][0]);
+
+        // Read-only table (no primary key).
+        ServeRows(1);
+        _session.PrimaryKeys.Clear();
+        var readOnlyTable = new TableDataViewModel(new ActiveConnection(_session, null), "employee.fdb", "CUSTOMERS", _dialogs);
+        await readOnlyTable.LoadAsync();
+        Assert.False(readOnlyTable.CanSetNull(readOnlyTable.Rows[0], 0));
+        readOnlyTable.SetNull(readOnlyTable.Rows[0], 0);
+        Assert.Equal(1L, readOnlyTable.Rows[0][0]);
+    }
 }
