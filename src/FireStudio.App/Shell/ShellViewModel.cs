@@ -87,9 +87,14 @@ public sealed partial class ShellViewModel : ObservableObject
         Recent = recent;
 
         OpenSqlFileCommand = new RelayCommand(OpenSqlFile, () => explorer.NewSqlEditorCommand.CanExecute(null));
-        explorer.NewSqlEditorCommand.CanExecuteChanged += (_, _) => OpenSqlFileCommand.NotifyCanExecuteChanged();
-        SaveCommand = new RelayCommand(() => ActiveSqlEditor?.Save(), () => ActiveSqlEditor is not null);
-        SaveAsCommand = new RelayCommand(() => ActiveSqlEditor?.SaveAs(), () => ActiveSqlEditor is not null);
+        RunScriptFileCommand = new AsyncRelayCommand(OpenScriptRunAsync, () => explorer.NewSqlEditorCommand.CanExecute(null));
+        explorer.NewSqlEditorCommand.CanExecuteChanged += (_, _) =>
+        {
+            OpenSqlFileCommand.NotifyCanExecuteChanged();
+            RunScriptFileCommand.NotifyCanExecuteChanged();
+        };
+        SaveCommand = new RelayCommand(() => ActiveSqlEditor?.Save(), () => ActiveSqlEditor is { IsFileRun: false });
+        SaveAsCommand = new RelayCommand(() => ActiveSqlEditor?.SaveAs(), () => ActiveSqlEditor is { IsFileRun: false });
         RunCommand = new RelayCommand(
             () => ActiveRunCommand?.Execute(null),
             () => ActiveRunCommand?.CanExecute(null) == true);
@@ -102,7 +107,7 @@ public sealed partial class ShellViewModel : ObservableObject
         ContinueScriptCommand = new RelayCommand(
             () => ActiveSqlEditor?.ContinueCommand.Execute(null),
             () => ActiveSqlEditor?.ContinueCommand.CanExecute(null) == true);
-        FormatCommand = new RelayCommand(() => ActiveSqlEditor?.FormatCommand.Execute(null), () => ActiveSqlEditor is not null);
+        FormatCommand = new RelayCommand(() => ActiveSqlEditor?.FormatCommand.Execute(null), () => ActiveSqlEditor is { IsFileRun: false });
 
         explorer.OpenDataRequested += (_, node) => OpenTableData(node);
         explorer.EditObjectRequested += (_, node) => OpenEditor(node.Database, node.Type, node.Name);
@@ -182,6 +187,8 @@ public sealed partial class ShellViewModel : ObservableObject
 
     // File > Open SQL File (Ctrl+O): opens a .sql file in a SQL editor on the selected database.
     public RelayCommand OpenSqlFileCommand { get; }
+
+    public AsyncRelayCommand RunScriptFileCommand { get; }
 
     // Save (Ctrl+S) and Save As for the active SQL editor.
     public RelayCommand SaveCommand { get; }
@@ -418,7 +425,7 @@ public sealed partial class ShellViewModel : ObservableObject
     {
         try
         {
-            _session.Save(Documents.OfType<SqlEditorViewModel>().Select(editor => editor.SaveState(editor == ActiveDocument)).ToList());
+            _session.Save(Documents.OfType<SqlEditorViewModel>().Where(editor => !editor.IsFileRun).Select(editor => editor.SaveState(editor == ActiveDocument)).ToList());
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -512,7 +519,7 @@ public sealed partial class ShellViewModel : ObservableObject
             () => ConnectAsync(node))).ToList();
         editor.StatementRan += (_, entry) => _history.History.Add(entry);
         editor.ScriptAttentionRequested += (_, _) => AttentionRequested?.Invoke(this, EventArgs.Empty);
-        editor.OpenFileAtLineRequested += (_, target) => OpenSqlFileAtLine(editor, target.FilePath, target.Line);
+        editor.OpenFileAtLineRequested += async (_, target) => await OpenSqlFileAtLineAsync(editor, target.FilePath, target.Line);
         editor.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(SqlEditorViewModel.Target) && editor == ActiveDocument)
@@ -535,8 +542,35 @@ public sealed partial class ShellViewModel : ObservableObject
         };
     }
 
-    private void OpenSqlFileAtLine(SqlEditorViewModel sourceEditor, string filePath, int line)
+    private async Task OpenSqlFileAtLineAsync(SqlEditorViewModel sourceEditor, string filePath, int line)
     {
+        System.Text.Encoding? encoding = null;
+        if (sourceEditor.IsFileRun)
+        {
+            const long maximumEditorBytes = 16 * 1024 * 1024;
+            try
+            {
+                if (new FileInfo(filePath).Length > maximumEditorBytes)
+                {
+                    sourceEditor.ShowError(Strings.Script_EditorFileTooLarge);
+                    return;
+                }
+                if (sourceEditor.ExecutedInputs?.TryGetValue(filePath, out var saved) == true)
+                {
+                    using var files = new FireStudio.App.Features.Scripts.ScriptRunFiles();
+                    await files.ValidateAsync(new Dictionary<string, FireStudio.App.Features.Scripts.ScriptRunFiles.Revision>
+                    {
+                        [filePath] = saved,
+                    }, CancellationToken.None);
+                    encoding = saved.Encoding;
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                sourceEditor.ShowError(ex.Message);
+                return;
+            }
+        }
         var existing = Documents.OfType<SqlEditorViewModel>()
             .FirstOrDefault(e => string.Equals(e.FilePath, filePath, StringComparison.OrdinalIgnoreCase));
         var editor = existing;
@@ -546,7 +580,7 @@ public sealed partial class ShellViewModel : ObservableObject
             OpenDocument(editor);
             try
             {
-                editor.Load(filePath);
+                editor.Load(filePath, encoding);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -556,6 +590,11 @@ public sealed partial class ShellViewModel : ObservableObject
         }
 
         ActiveDocument = editor;
+        if (sourceEditor.IsFileRun && editor.HasChanges)
+        {
+            editor.ShowError(string.Format(CultureInfo.CurrentCulture, Strings.Script_NavigationChanged, line));
+            return;
+        }
         editor.MoveCaretTo(SqlScript.OffsetOf(editor.Text, Math.Max(1, line), 1));
     }
 
@@ -637,6 +676,8 @@ public sealed partial class ShellViewModel : ObservableObject
         Commands.Register("sql.run", Strings.Command_Run,
             RunCommand,
             new KeyGesture(Key.Enter, ModifierKeys.Control));
+
+        Commands.Register("sql.runScriptFile", Strings.Script_RunFile, RunScriptFileCommand);
 
         Commands.Register("sql.runScript", Strings.Command_RunScript,
             RunScriptCommand,
@@ -743,6 +784,30 @@ public sealed partial class ShellViewModel : ObservableObject
     }
 
     // Opens a .sql file in a new editor on the selected database, or shows the tab that has it.
+    private async Task OpenScriptRunAsync()
+    {
+        if (_explorer.SelectedDatabase is not { IsConnected: true, Active: { } connection } database ||
+            _dialogs.PickFileToOpen(Strings.Script_RunFile, Strings.SqlEditor_FileFilter) is not { } path)
+            return;
+
+        var editor = new SqlEditorViewModel(_connections, connection, database.Name, ++_lastSqlEditorNumber, _dialogs, _scriptDatabases);
+        try
+        {
+            var info = await Task.Run(() =>
+            {
+                using var reader = FireStudio.App.Features.Scripts.ScriptFileEncoding.Open(path, CancellationToken.None);
+                return (reader.CurrentEncoding, reader.BaseStream.Length);
+            });
+            editor.ConfigureFileRun(path, info.CurrentEncoding, info.Length);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            editor.ConfigureFileRun(path, new System.Text.UTF8Encoding(false, true), 0);
+            editor.ShowError(string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_OpenFailed, Path.GetFileName(path), ex.Message));
+        }
+        OpenDocument(editor);
+    }
+
     private void OpenSqlFile()
     {
         if (_explorer.SelectedDatabase is not { IsConnected: true } database

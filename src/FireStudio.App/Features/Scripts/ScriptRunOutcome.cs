@@ -29,6 +29,7 @@ public enum ScriptEndAction
     Committed,
     RolledBack,
     LeftOpen,
+    Unknown,
 }
 
 // What a completed, stopped, cancelled or declined run produced.

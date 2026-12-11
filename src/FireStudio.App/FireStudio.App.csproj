@@ -26,6 +26,11 @@
     <Compile Include="$(IntermediateOutputPath)Strings.g.cs" Visible="false" />
   </ItemGroup>
 
+  <!-- The file-run encoding, reader and output internals are tested directly. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="FireStudio.App.Tests" />
+  </ItemGroup>
+
   <Target Name="GenerateStringsClass"
           BeforeTargets="MarkupCompilePass1;CoreCompile"
           Inputs="Resources\Strings.resx"

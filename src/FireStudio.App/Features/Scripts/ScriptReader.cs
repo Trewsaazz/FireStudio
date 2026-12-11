@@ -25,6 +25,8 @@ public sealed class ScriptReader : IDisposable
     private int _bufferLine;               // And its line and column.
     private int _bufferColumn;
     private string _bufferTerminator;      // The terminator in force at the start of _buffer.
+    private readonly System.Text.Encoding? _encoding;
+    private long _bufferByteOffset;
     private int _readSize;
     private bool _endOfText;
     private bool _finished;
@@ -34,10 +36,15 @@ public sealed class ScriptReader : IDisposable
     // statement to begin with. chunkSize: characters read at a time.
     public ScriptReader(
         TextReader reader, string? file = null, long baseOffset = 0, int baseLine = 1, int baseColumn = 1,
-        string terminator = ";", int chunkSize = DefaultChunkSize)
+        string terminator = ";", int chunkSize = DefaultChunkSize, long skippedBytes = 0)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(chunkSize, 1);
         _reader = reader;
+        if (reader is StreamReader stream)
+        {
+            _encoding = stream.CurrentEncoding;
+            _bufferByteOffset = (reader is ScriptFileEncoding.Reader fileReader ? fileReader.PreambleBytes : 0) + skippedBytes;
+        }
         _file = file;
         _chunkSize = chunkSize;
         _readSize = chunkSize;
@@ -103,16 +110,25 @@ public sealed class ScriptReader : IDisposable
         var at = 0;
         var line = _bufferLine;
         var column = _bufferColumn;
+        var byteCountedTo = 0;
         for (var i = 0; i < statements.Count; i++)
         {
             Advance(_buffer, ref at, statements[i].Start, ref line, ref column);
             var statement = new ScriptStatement(
                 statements[i].Text, _bufferOffset + statements[i].Start, _bufferOffset + statements[i].Stop, line, column, _file);
             Advance(_buffer, ref at, statements[i].Stop, ref line, ref column);
+            if (_encoding is not null)
+            {
+                _bufferByteOffset += _encoding.GetByteCount(_buffer.AsSpan(byteCountedTo, at - byteCountedTo));
+                byteCountedTo = at;
+                statement = statement with { ByteStop = _bufferByteOffset };
+            }
             _ready.Enqueue((statement, terminators[i], line, column));
         }
         Advance(_buffer, ref at, consumed, ref line, ref column);
 
+        if (_encoding is not null)
+            _bufferByteOffset += _encoding.GetByteCount(_buffer.AsSpan(byteCountedTo, consumed - byteCountedTo));
         _bufferOffset += consumed;
         _bufferLine = line;
         _bufferColumn = column;

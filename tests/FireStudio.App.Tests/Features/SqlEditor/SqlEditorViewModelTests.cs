@@ -3,6 +3,7 @@ using System.Text;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.History;
 using FireStudio.App.Features.SqlEditor;
+using FireStudio.App.Resources;
 using FireStudio.App.Tests.Support;
 using FireStudio.Bridge;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -688,6 +689,86 @@ public sealed class SqlEditorViewModelTests : IDisposable
         _editor.Text = "select 2 from rdb$database";
         _editor.Save();
         Assert.Equal([0xEF, 0xBB, 0xBF], File.ReadAllBytes(path)[..3]);
+    }
+
+    [Fact]
+    public void Load_InvalidBytesForTheDetectedEncoding_IsAnIoError_NotAnUncaughtDecoderError()
+    {
+        var path = Path.Combine(_folder, "bad.sql");
+        File.WriteAllBytes(path, [.. "set names utf8;\nselect '"u8.ToArray(), 0xE9, .. "';"u8.ToArray()]);
+
+        var error = Assert.Throws<IOException>(() => _editor.Load(path));
+
+        Assert.Contains("utf-8", error.Message);
+        Assert.Equal(string.Empty, _editor.Text);
+    }
+
+    [Fact]
+    public void Save_KeepsUtf16AndItsByteOrderMark()
+    {
+        var path = Path.Combine(_folder, "wide.sql");
+        File.WriteAllText(path, "select 1 from rdb$database;", Encoding.Unicode);
+        _editor.Load(path);
+
+        _editor.Text = "select 'é' from rdb$database;";
+        Assert.True(_editor.Save());
+
+        Assert.Equal([.. Encoding.Unicode.GetPreamble(), .. Encoding.Unicode.GetBytes("select 'é' from rdb$database;")], File.ReadAllBytes(path));
+    }
+
+    private string WriteWindows1252(string name)
+    {
+        var path = Path.Combine(_folder, name);
+        File.WriteAllBytes(path, [.. "set names win1252;\nselect 'caf"u8.ToArray(), 0xE9, .. "';"u8.ToArray()]);
+        return path;
+    }
+
+    [Fact]
+    public void Save_KeepsAnsiEncoding_WithoutAByteOrderMark()
+    {
+        var path = WriteWindows1252("ansi.sql");
+        _editor.Load(path);
+        Assert.Contains("café", _editor.Text);
+
+        _editor.Text += "\nselect 'ü';";
+        Assert.True(_editor.Save());
+
+        var bytes = File.ReadAllBytes(path);
+        Assert.Equal((byte)'s', bytes[0]); // No byte order mark.
+        Assert.Contains((byte)0xE9, bytes); // é and ü are single Windows-1252 bytes, not UTF-8 pairs.
+        Assert.Contains((byte)0xFC, bytes);
+        Assert.DoesNotContain((byte)0xC3, bytes);
+    }
+
+    [Fact]
+    public void Save_TextTheEncodingCannotHold_AsksAndSavesUtf8WhenAccepted()
+    {
+        var path = WriteWindows1252("ansi.sql");
+        _editor.Load(path);
+        _editor.Text += "\nselect '日本';";
+        _dialogs.ConfirmAnswer = true;
+
+        Assert.True(_editor.Save());
+
+        Assert.Equal([Strings.Script_SaveAsUtf8], _dialogs.ConfirmMessages);
+        Assert.Equal((byte)'s', File.ReadAllBytes(path)[0]); // UTF-8 without a byte order mark.
+        Assert.Equal(_editor.Text, File.ReadAllText(path, new UTF8Encoding(false, true)));
+    }
+
+    [Fact]
+    public void Save_TextTheEncodingCannotHold_Declined_LeavesFileAndEditorUntouched()
+    {
+        var path = WriteWindows1252("ansi.sql");
+        _editor.Load(path);
+        var original = File.ReadAllBytes(path);
+        _editor.Text += "\nselect '日本';";
+        _dialogs.ConfirmAnswer = false;
+
+        Assert.False(_editor.Save());
+
+        Assert.Equal(original, File.ReadAllBytes(path));
+        Assert.True(_editor.HasChanges);
+        Assert.Equal([path], Directory.GetFiles(_folder)); // No temporary file left behind.
     }
 
     [Theory]

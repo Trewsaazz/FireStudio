@@ -58,6 +58,39 @@ public sealed class SqlEditorScriptRunDatabaseTests : IDisposable
         }
     }
 
+    // The same workload as ScriptRunnerDatabaseTests.FileRun_EmbeddedInsertBenchmark, through the Run Script
+    // File document: log rows, progress and result marshalling are attached. Compare the two reports.
+    [Fact]
+    public async Task FileRun_UiAttachedBenchmark()
+    {
+        const int rows = 5000;
+        var token = TestContext.Current.CancellationToken;
+        var editor = await OpenEditorAsync(Path.Combine(_directory, "bench.fdb"));
+        var session = editor.Connection!.Session;
+        await session.ExecuteAsync("create table bench (id integer primary key)", cancellationToken: token);
+        var path = Path.Combine(_directory, "benchmark.sql");
+        await File.WriteAllLinesAsync(path, Enumerable.Range(1, rows).Select(i => $"insert into bench values ({i});"), token);
+        editor.ConfigureFileRun(path, new System.Text.UTF8Encoding(false, true), new FileInfo(path).Length);
+        editor.ScriptMode = ScriptMode.OneTransaction;
+        editor.ScriptAtEnd = ScriptAtEnd.CommitIfNoErrors;
+
+        var allocatedBefore = GC.GetTotalAllocatedBytes(precise: true);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        await editor.RunScriptCommand.ExecuteAsync(null);
+        clock.Stop();
+        var allocated = GC.GetTotalAllocatedBytes(precise: true) - allocatedBefore;
+
+        Assert.Equal(0, editor.ScriptErrorCount);
+        var count = (await session.ExecuteAsync("select count(*) from bench", cancellationToken: token)).Rows.Single();
+        Assert.Equal(rows, Convert.ToInt32(count[0]));
+        var rate = rows / clock.Elapsed.TotalSeconds;
+        var report = $"UI-ATTACHED {rows} inserts; {new FileInfo(path).Length} bytes; analysis + execution + commit {clock.Elapsed.TotalSeconds:F3} s; " +
+            $"{rate:F0} inserts/s; allocated {allocated} bytes ({allocated / rows} per insert); summary: {editor.Summary}";
+        TestContext.Current.TestOutputHelper!.WriteLine(report);
+        if (double.TryParse(Environment.GetEnvironmentVariable("FIRESTUDIO_BENCHMARK_MIN_RATE"), out var minimum))
+            Assert.True(rate >= minimum, report);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

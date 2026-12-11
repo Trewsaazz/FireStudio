@@ -2199,4 +2199,24 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="Command_ContinueScript" xml:space="preserve">
     <value>Co_ntinue Script</value>
   </data>
+  <data name="Script_RunFile" xml:space="preserve"><value>Run Script File...</value></data>
+  <data name="Script_FileEncoding" xml:space="preserve"><value>File encoding</value></data>
+  <data name="Script_FileBytes" xml:space="preserve"><value>{0:N0} bytes</value></data>
+  <data name="Script_SaveAsUtf8" xml:space="preserve"><value>The file encoding cannot represent the edited text. Save it as UTF-8?</value></data>
+  <data name="Script_OutputNeedsBase" xml:space="preserve"><value>Use an absolute OUTPUT path or save the script first.</value></data>
+  <data name="Script_OutputIsInput" xml:space="preserve"><value>The output destination is a script input.</value></data>
+  <data name="Script_OutputDeclined" xml:space="preserve"><value>Output replacement declined.</value></data>
+  <data name="Script_OutputFailed" xml:space="preserve"><value>Writing {0} failed. The file may be incomplete. {1}</value></data>
+  <data name="Script_ReplaceOutput" xml:space="preserve"><value>Replace the existing output file {0}?</value></data>
+  <data name="Script_FileProgress" xml:space="preserve"><value> ({0:N0} / {1:N0} bytes)</value></data>
+  <data name="Script_SourceChanged" xml:space="preserve"><value>The script changed after the previous run: {0}. Start a fresh run.</value></data>
+  <data name="Script_IncludeUnavailable" xml:space="preserve"><value>{0}, line {1}: unable to analyze INPUT {2}. Check the path, permissions and include chain.</value></data>
+  <data name="Script_ResumeUnavailable" xml:space="preserve"><value>The transaction or file encoding changed. Start a fresh run.</value></data>
+  <data name="Script_CredentialsHidden" xml:space="preserve"><value>Database command (credentials hidden)</value></data>
+  <data name="Script_TransactionUnknown" xml:space="preserve"><value>Transaction outcome unknown</value></data>
+  <data name="Script_EditorFileTooLarge" xml:space="preserve"><value>This script is too large to open in the editor. The log shows the statement and its source line.</value></data>
+  <data name="Script_NavigationChanged" xml:space="preserve"><value>The editor has unsaved changes or the source changed after execution. The original source line is {0}.</value></data>
+  <data name="Script_FreshRunRequired" xml:space="preserve"><value>Continue is unavailable for this run.</value></data>
+  <data name="Script_FileNotDecodable" xml:space="preserve"><value>The file contains bytes that are not valid {0} text, so it cannot be opened.</value></data>
+  <data name="Script_OutputChanged" xml:space="preserve"><value>The output file changed since the previous run: {0}.</value></data>
 </root>

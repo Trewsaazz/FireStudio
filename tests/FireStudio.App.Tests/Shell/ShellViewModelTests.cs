@@ -802,6 +802,106 @@ public sealed class ShellViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task RunScriptFileCommand_DetectsEncodingWithoutExecuting_AndStreamsOnRun()
+    {
+        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"firestudio-run-{Guid.NewGuid():N}.sql");
+        const string sql = "insert into t values ('café')";
+        await System.IO.File.WriteAllTextAsync(path, sql + ";", System.Text.Encoding.Unicode, TestContext.Current.CancellationToken);
+        try
+        {
+            var session = new FakeSession();
+            _connections.Add(new FakeSession { Another = session });
+            _dialogs.FileToOpen = path;
+            Assert.True(_commands["sql.runScriptFile"].CanExecute(null));
+
+            await _shell.RunScriptFileCommand.ExecuteAsync(null);
+
+            var document = Assert.IsType<SqlEditorViewModel>(_shell.ActiveDocument);
+            Assert.True(document.IsFileRun);
+            Assert.Equal(path, document.RunFilePath);
+            Assert.Equal("utf-16", document.RunFileEncoding);
+            Assert.Equal(ScriptOnError.Stop, document.ScriptOnError);
+            Assert.Empty(document.Text);
+            Assert.Empty(session.ExecutedSql);
+            Assert.False(_commands["file.save"].CanExecute(null));
+
+            document.ScriptMode = ScriptMode.EachStatement;
+            await document.RunScriptCommand.ExecuteAsync(null);
+            Assert.Equal(new[] { sql }, session.ExecutedSql);
+        }
+        finally
+        {
+            System.IO.File.Delete(path);
+        }
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task RunScriptFile_ContinueAppendsOnlyToVerifiedOutput(bool changeOutput, bool changeSource)
+    {
+        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"firestudio-resume-{Guid.NewGuid():N}.sql");
+        var output = System.IO.Path.ChangeExtension(path, ".csv");
+        var token = TestContext.Current.CancellationToken;
+        var source = $"output '{output.Replace("'", "''")}'; select 1; select 2;";
+        await System.IO.File.WriteAllTextAsync(path, source, token);
+        try
+        {
+            var canReadSecond = false;
+            var session = new FakeSession
+            {
+                Query = (sql, _) => sql == "select 2" && !canReadSecond
+                    ? throw new CoreException("Second result unavailable", CoreErrorKind.Database)
+                    : new QueryResultData
+                    {
+                        Columns = [new ResultColumn { Name = "N" }],
+                        Rows = [[sql == "select 1" ? 1 : 2]],
+                    },
+            };
+            _connections.Add(new FakeSession { Another = session });
+            _dialogs.FileToOpen = path;
+            await _shell.RunScriptFileCommand.ExecuteAsync(null);
+            var document = Assert.IsType<SqlEditorViewModel>(_shell.ActiveDocument);
+            document.ScriptMode = ScriptMode.EachStatement;
+            await document.RunScriptCommand.ExecuteAsync(null);
+
+            Assert.True(document.CanContinue);
+            Assert.Equal(new[] { "N", "1" }, await System.IO.File.ReadAllLinesAsync(output, token));
+            if (changeOutput)
+            {
+                var oldOutput = await System.IO.File.ReadAllTextAsync(output, token);
+                await System.IO.File.WriteAllTextAsync(output, oldOutput.Replace('1', '9'), token);
+            }
+            if (changeSource)
+                await System.IO.File.WriteAllTextAsync(path, source.Replace("select 1", "select 9"), token);
+
+            canReadSecond = true;
+            await document.ContinueCommand.ExecuteAsync(null);
+
+            if (changeOutput || changeSource)
+            {
+                Assert.Contains("changed", document.ErrorMessage);
+                // The refused Continue must not leave the document stuck in a run.
+                Assert.False(document.IsRunning);
+                Assert.True(document.RunScriptCommand.CanExecute(null));
+                Assert.Equal(new[] { "select 1", "select 2" }, session.ExecutedSql);
+                Assert.Equal(new[] { "N", changeOutput ? "9" : "1" }, await System.IO.File.ReadAllLinesAsync(output, token));
+            }
+            else
+            {
+                Assert.Equal(new[] { "select 1", "select 2", "select 2" }, session.ExecutedSql);
+                Assert.Equal(new[] { "N", "1", "N", "2" }, await System.IO.File.ReadAllLinesAsync(output, token));
+            }
+        }
+        finally
+        {
+            System.IO.File.Delete(path);
+            System.IO.File.Delete(output);
+        }
+    }
+
+    [Fact]
     public void Save_SavesTheActiveSqlEditor()
     {
         var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"firestudio-save-{Guid.NewGuid():N}.sql");
@@ -1380,6 +1480,130 @@ public sealed class ShellViewModelTests : IDisposable
         }
     }
 
+    private static string TempScript(string content)
+    {
+        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"firestudio-file-{Guid.NewGuid():N}.sql");
+        System.IO.File.WriteAllText(path, content);
+        return path;
+    }
+
+    private async Task<SqlEditorViewModel> OpenFileRunAsync(string path, FakeSession? session = null)
+    {
+        _connections.Add(new FakeSession { Another = session ?? new FakeSession() });
+        _dialogs.FileToOpen = path;
+        await _shell.RunScriptFileCommand.ExecuteAsync(null);
+        return Assert.IsType<SqlEditorViewModel>(_shell.ActiveDocument);
+    }
+
+    private static ScriptLogRow IncludeRow(string file) => new(
+        new ScriptLogEntry(2, new ScriptStatement("select 1", 0, 8, 1, 1, file), new ScriptCommand.Sql(),
+            ScriptEntryStatus.Succeeded, ScriptEntryOutcome.Rows, 1, null, TimeSpan.FromMilliseconds(1), null, null, null),
+        editorOffset: null);
+
+    [Fact]
+    public async Task FileRunDocument_DisablesSaveAndFormat_AndIsLeftOutOfTheSavedSession()
+    {
+        var path = TempScript("select 1;");
+        try
+        {
+            var document = await OpenFileRunAsync(path);
+            Assert.True(document.IsFileRun);
+            Assert.False(_commands["file.save"].CanExecute(null));
+            Assert.False(_commands["file.saveAs"].CanExecute(null));
+            Assert.False(_commands["sql.format"].CanExecute(null));
+            _shell.SaveSession();
+            Assert.Empty(_temp.Session.Load());
+
+            _commands["sql.new"].Execute(null);
+            Assert.False(((SqlEditorViewModel)_shell.ActiveDocument!).IsFileRun);
+            Assert.True(_commands["file.save"].CanExecute(null));
+            Assert.True(_commands["file.saveAs"].CanExecute(null));
+            Assert.True(_commands["sql.format"].CanExecute(null));
+            _shell.SaveSession();
+            Assert.Single(_temp.Session.Load());
+        }
+        finally
+        {
+            System.IO.File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task OpenIncludeFromFileRun_WithBytesTheEncodingCannotRead_ShowsTheErrorInsteadOfThrowing()
+    {
+        var root = TempScript("select 1;");
+        var include = System.IO.Path.ChangeExtension(root, ".inc.sql");
+        await System.IO.File.WriteAllBytesAsync(include,
+            [.. "set names utf8;\nselect '"u8.ToArray(), 0xE9, .. "';"u8.ToArray()], TestContext.Current.CancellationToken);
+        try
+        {
+            var document = await OpenFileRunAsync(root);
+
+            document.ActivateLogRow(IncludeRow(include));
+
+            var opened = Assert.IsType<SqlEditorViewModel>(_shell.ActiveDocument);
+            Assert.NotSame(document, opened);
+            Assert.Empty(opened.Text);
+            Assert.Contains("utf-8", opened.ErrorMessage);
+        }
+        finally
+        {
+            System.IO.File.Delete(root);
+            System.IO.File.Delete(include);
+        }
+    }
+
+    [Fact]
+    public async Task OpenIncludeFromFileRun_TooLargeForTheEditor_ShowsTheErrorOnTheRun()
+    {
+        var root = TempScript("select 1;");
+        var include = System.IO.Path.ChangeExtension(root, ".big.sql");
+        await using (var stream = new System.IO.FileStream(include, System.IO.FileMode.Create))
+            stream.SetLength(16L * 1024 * 1024 + 1);
+        try
+        {
+            var document = await OpenFileRunAsync(root);
+
+            document.ActivateLogRow(IncludeRow(include));
+
+            Assert.Equal(FireStudio.App.Resources.Strings.Script_EditorFileTooLarge, document.ErrorMessage);
+            Assert.Same(document, _shell.ActiveDocument);
+            Assert.Single(_shell.Documents.OfType<SqlEditorViewModel>());
+        }
+        finally
+        {
+            System.IO.File.Delete(root);
+            System.IO.File.Delete(include);
+        }
+    }
+
+    [Fact]
+    public async Task OpenIncludeFromFileRun_ChangedSinceTheRun_RefusesToOpenIt()
+    {
+        var include = TempScript("select 2;");
+        var root = TempScript($"input '{include}';");
+        try
+        {
+            var document = await OpenFileRunAsync(root, new FakeSession { Query = (_, _) => new QueryResultData { Columns = [], Rows = [] } });
+            document.ScriptMode = ScriptMode.EachStatement;
+            await document.RunScriptCommand.ExecuteAsync(null);
+            Assert.True(document.ExecutedInputs!.ContainsKey(include));
+            await System.IO.File.WriteAllTextAsync(include, "select 3;", TestContext.Current.CancellationToken);
+
+            document.ActivateLogRow(IncludeRow(include));
+
+            // The check reads the file on a pool thread, so the error arrives a moment later.
+            Assert.True(SpinWait.SpinUntil(() => !string.IsNullOrEmpty(document.ErrorMessage), TimeSpan.FromSeconds(10)));
+            Assert.Contains("changed", document.ErrorMessage);
+            Assert.Single(_shell.Documents.OfType<SqlEditorViewModel>());
+        }
+        finally
+        {
+            System.IO.File.Delete(root);
+            System.IO.File.Delete(include);
+        }
+    }
+
     [Fact]
     public async Task ClosingAPausedSqlTab_StopsTheRunCleanlyAndResetsWindowProgress()
     {
@@ -1409,5 +1633,79 @@ public sealed class ShellViewModelTests : IDisposable
 
         Assert.DoesNotContain(editor, _shell.Documents);
         Assert.Equal(WindowProgressState.None, _shell.WindowProgressState);
+    }
+
+    [Fact]
+    public async Task ClosingAFileRunTab_WhileItRunsWithOutputOpen_StopsTheRunAndReleasesTheOutputFile()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var root = TempScript("select 1; select 2;");
+        var output = System.IO.Path.ChangeExtension(root, ".csv");
+        await System.IO.File.WriteAllTextAsync(root, $"output '{output.Replace("'", "''")}'; select 1; select 2;", ct);
+        try
+        {
+            var session = new FakeSession
+            {
+                Pending = new TaskCompletionSource<QueryResultData>(),
+                PendingSql = "select 2",
+                Query = (_, _) => new QueryResultData { Columns = [new ResultColumn { Name = "N" }], Rows = [[1]] },
+            };
+            var document = await OpenFileRunAsync(root, session);
+            document.ScriptMode = ScriptMode.EachStatement;
+
+            var run = document.RunScriptCommand.ExecuteAsync(null);
+            await WaitUntilAsync(() => session.ExecutedSql.Contains("select 2"), ct);
+            Assert.True(System.IO.File.Exists(output));
+
+            _dialogs.ConfirmAnswer = true;
+            await _shell.CloseDocumentAsync(document);
+            await run.WaitAsync(ct);
+
+            Assert.DoesNotContain(document, _shell.Documents);
+            Assert.Equal(WindowProgressState.None, _shell.WindowProgressState);
+            using (new System.IO.FileStream(output, System.IO.FileMode.Open, System.IO.FileAccess.ReadWrite, System.IO.FileShare.None))
+            {
+            }
+        }
+        finally
+        {
+            System.IO.File.Delete(root);
+            System.IO.File.Delete(output);
+        }
+    }
+
+    [Theory]
+    [InlineData("sql.runScript")]
+    [InlineData("sql.runFromCaret")]
+    public async Task RunCommands_OnAFileRunDocument_RunTheFile(string commandId)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var path = TempScript("select 1; select 2;");
+        try
+        {
+            var session = new FakeSession();
+            var document = await OpenFileRunAsync(path, session);
+            document.ScriptMode = ScriptMode.EachStatement;
+            Assert.True(_commands[commandId].CanExecute(null));
+
+            _commands[commandId].Execute(null);
+            await WaitUntilAsync(() => session.ExecutedSql.Count == 2 && !document.IsRunning, ct);
+
+            Assert.Equal(new[] { "select 1", "select 2" }, session.ExecutedSql);
+        }
+        finally
+        {
+            System.IO.File.Delete(path);
+        }
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition, CancellationToken ct)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while (!condition())
+        {
+            Assert.True(DateTime.UtcNow < deadline, "timed out waiting for the run");
+            await Task.Delay(10, ct);
+        }
     }
 }

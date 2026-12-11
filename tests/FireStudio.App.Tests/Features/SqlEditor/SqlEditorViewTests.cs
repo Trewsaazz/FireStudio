@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -112,6 +113,40 @@ public sealed class SqlEditorViewTests
         var expected = (SolidColorBrush)border.FindResource("Brush.Syntax.Keyword");
         Assert.Equal(expected.Color, ((SolidColorBrush)select.TextRunProperties.ForegroundBrush).Color);
         Assert.Equal(4, ((DataGrid)view.FindName("Grid")).Columns.Count);
+    });
+
+    [Fact]
+    public void FileRunDocument_ShowsTheFilePanelInsteadOfTheEditor_WithoutBindingErrors() => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        var connections = new ConnectionManager(NullLogger<ConnectionManager>.Instance);
+        var path = Path.Combine(Path.GetTempPath(), $"firestudio-view-{Guid.NewGuid():N}.sql");
+        File.WriteAllText(path, "select 1 from rdb$database;");
+        try
+        {
+            var editor = new SqlEditorViewModel(connections, connections.Add(new FakeSession { Another = new FakeSession() }), "employee.fdb", 1, new FakeDialogService());
+            editor.ConfigureFileRun(path, new System.Text.UTF8Encoding(false, true), 28);
+            var view = new SqlEditorView { Width = 1000, Height = 760, DataContext = editor };
+            var root = new AdornerDecorator { Child = view };
+            void Flush() => view.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
+
+            root.Measure(new Size(view.Width, view.Height));
+            root.Arrange(new Rect(root.DesiredSize));
+            Flush();
+
+            var encoding = (TextBox)view.FindName("FileEncoding");
+            var text = (SqlTextEditor)view.FindName("Editor");
+            Assert.Equal("utf-8", encoding.Text);
+            Assert.True(encoding.IsEnabled);
+            Assert.True(encoding.Focusable);
+            Assert.Equal(Visibility.Collapsed, ((Border)text.Parent).Visibility);
+            Assert.True(editor.IsEditorReadOnly);
+            Assert.Empty(errors.Messages);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     });
 
     [Fact]

@@ -91,6 +91,9 @@ public static class ScriptAnalyzer
                         case ScriptCommand.Input input:
                             if (await OpenInputAsync(input.Path, feed, feeds, openInput, cancellationToken) is { } opened)
                                 feeds.Push(opened);
+                            else if (source is ScriptSource.File { AnalyzeBeforeRun: true })
+                                throw new IOException(string.Format(FireStudio.App.Resources.Strings.Script_IncludeUnavailable,
+                                    statement.File, statement.Line, input.Path));
                             break;
                         case ScriptCommand.SetAutoDdl set:
                             autoDdl = set.On;

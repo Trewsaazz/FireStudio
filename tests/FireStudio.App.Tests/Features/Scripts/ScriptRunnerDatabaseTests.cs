@@ -125,6 +125,9 @@ public sealed class ScriptRunnerDatabaseTests : IDisposable
             throw new NotSupportedException("Use a host that holds the session for DropDatabaseAsync.");
         }
 
+        public Task<TextWriter?> OpenOutputAsync(string fullPath, CancellationToken ct) =>
+            Task.FromResult<TextWriter?>(File.CreateText(fullPath));
+
         public Task<TextReader> OpenInputAsync(string fullPath, CancellationToken ct) =>
             Task.FromResult<TextReader>(new StreamReader(fullPath));
 
@@ -155,6 +158,87 @@ public sealed class ScriptRunnerDatabaseTests : IDisposable
         using var verify = await _connector.ConnectAsync(SettingsFor(TempDb()), Token);
         var rows = (await verify.ExecuteAsync("select id from t", cancellationToken: Token)).Rows;
         Assert.Equal(1, Convert.ToInt32(Assert.Single(rows)[0]));
+    }
+
+    [Fact]
+    public async Task FileOutput_DrainsCursorAcrossPreviewPages()
+    {
+        var connection = await OpenEngineAsync(false);
+        var path = Path.Combine(_tempDir, "output.sql");
+        await File.WriteAllTextAsync(path, "output rows.csv; select 1 as id from rdb$database union all select 2 from rdb$database order by 1; output;", Token);
+        var runner = new ScriptRunner(new RealScriptHost(_connector, _connections), new ScriptOptions { RowsPerResult = 1 });
+        var result = await runner.RunAsync(connection, new ScriptSource.File(path), null, Token);
+        Assert.Equal(0, result.Failed);
+        Assert.Equal(new[] { "ID", "1", "2" }, await File.ReadAllLinesAsync(Path.Combine(_tempDir, "rows.csv"), Token));
+    }
+
+    [Fact]
+    public async Task FileRun_EmbeddedInsertBenchmark()
+    {
+        const int rows = 5000;
+        var connection = await OpenEngineAsync(false);
+        var host = new RealScriptHost(_connector, _connections);
+        var options = new ScriptOptions { Mode = ScriptMode.OneTransaction, WarnDmlOnNewObjects = false, OnError = ScriptOnError.Stop };
+        var setup = new ScriptRunner(host, options);
+        var ddl = await setup.RunAsync(connection, new ScriptSource.Text("create table bench (id integer primary key);"), null, Token);
+        Assert.Equal(0, ddl.Failed);
+        var path = Path.Combine(_tempDir, "benchmark.sql");
+        await File.WriteAllLinesAsync(path, Enumerable.Range(1, rows).Select(i => $"insert into bench values ({i});"), Token);
+        var source = new ScriptSource.File(path, AnalyzeBeforeRun: true);
+        var runner = new ScriptRunner(host, options);
+        var allocatedBefore = GC.GetTotalAllocatedBytes(precise: true);
+        var result = await runner.RunAsync(connection, source, null, Token);
+        var allocated = GC.GetTotalAllocatedBytes(precise: true) - allocatedBefore;
+        Assert.Equal(0, result.Failed);
+        using var verify = await _connector.ConnectAsync(SettingsFor(TempDb()), Token);
+        var actual = (await verify.ExecuteAsync("select count(*) from bench", cancellationToken: Token)).Rows.Single();
+        Assert.Equal(rows, Convert.ToInt32(actual[0]));
+        var rate = rows / result.Elapsed.TotalSeconds;
+        var report = $"HEADLESS {rows} inserts; {new FileInfo(path).Length} bytes; analysis + execution + commit {result.Elapsed.TotalSeconds:F3} s; " +
+            $"{rate:F0} inserts/s; allocated {allocated} bytes ({allocated / rows} per insert)";
+        TestContext.Current.TestOutputHelper!.WriteLine(report);
+        // Opt-in gate (Release only, quiet machine): FIRESTUDIO_BENCHMARK_MIN_RATE=2000.
+        if (double.TryParse(Environment.GetEnvironmentVariable("FIRESTUDIO_BENCHMARK_MIN_RATE"), out var minimum))
+            Assert.True(rate >= minimum, report);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task FileRun_NestedFailure_PreservesCommittedWork(bool engine12, bool leaveOpen)
+    {
+        var connection = await OpenEngineAsync(engine12);
+        var root = Path.Combine(_tempDir, "root.sql");
+        var child = Path.Combine(_tempDir, "child.sql");
+        await File.WriteAllTextAsync(root,
+            "create table file_rows (id int primary key); insert into file_rows values (1); commit; input child.sql;", Token);
+        await File.WriteAllTextAsync(child,
+            "insert into file_rows values (2);\ninsert into file_rows values (1);", Token);
+
+        var runner = new ScriptRunner(new RealScriptHost(_connector, _connections),
+            new ScriptOptions
+            {
+                OnError = ScriptOnError.Stop,
+                AtEnd = leaveOpen ? ScriptAtEnd.LeaveOpen : ScriptAtEnd.CommitIfNoErrors,
+            });
+        var outcome = await runner.RunAsync(connection, new ScriptSource.File(root), null, Token);
+
+        Assert.Equal(ScriptRunEnd.Stopped, outcome.End);
+        Assert.Equal(child, outcome.FirstFailure?.Statement?.File);
+        Assert.Equal(2, outcome.FirstFailure?.Statement?.Line);
+        Assert.Equal(leaveOpen ? ScriptEndAction.LeftOpen : ScriptEndAction.RolledBack, outcome.EndAction);
+        Assert.Equal(leaveOpen, connection.InTransaction);
+        using var verify = await _connector.ConnectAsync(SettingsFor(TempDb()), Token);
+        var rows = (await verify.ExecuteAsync("select id from file_rows", cancellationToken: Token)).Rows;
+        Assert.Equal(1, Convert.ToInt32(Assert.Single(rows)[0]));
+        if (leaveOpen)
+        {
+            await connection.CommitAsync(false, Token);
+            var committed = (await verify.ExecuteAsync("select id from file_rows order by id", cancellationToken: Token)).Rows;
+            Assert.Equal(new[] { 1, 2 }, committed.Select(row => Convert.ToInt32(row[0])));
+        }
     }
 
     [Theory]
@@ -380,6 +464,9 @@ public sealed class ScriptRunnerDatabaseTests : IDisposable
             await getSession().DropDatabaseAsync(ct);
             return true;
         }
+
+        public Task<TextWriter?> OpenOutputAsync(string fullPath, CancellationToken ct) =>
+            Task.FromResult<TextWriter?>(File.CreateText(fullPath));
 
         public Task<TextReader> OpenInputAsync(string fullPath, CancellationToken ct) =>
             Task.FromResult<TextReader>(new StreamReader(fullPath));

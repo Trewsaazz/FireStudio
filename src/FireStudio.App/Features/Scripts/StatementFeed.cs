@@ -56,11 +56,7 @@ internal abstract class StatementFeed : IDisposable
                     var textReader = await openInput(path, cancellationToken);
                     if (frame is not null)
                     {
-                        await DiscardCharsAsync(textReader, frame.Offset, cancellationToken);
-                        return new ReaderFeed(
-                            new ScriptReader(textReader, path, frame.Offset, frame.Line, frame.Column, frame.Terminator),
-                            path,
-                            Path.GetDirectoryName(path));
+                        return await RestoreFileFeedAsync(textReader, path, frame, cancellationToken);
                     }
                     return OfFile(textReader, path);
                 }
@@ -75,28 +71,39 @@ internal abstract class StatementFeed : IDisposable
     {
         var path = Path.GetFullPath(frame.File ?? throw new InvalidOperationException("Nested script frame has no file."));
         var textReader = await openInput(path, cancellationToken);
-        await DiscardCharsAsync(textReader, frame.Offset, cancellationToken);
-        return new ReaderFeed(
-            new ScriptReader(textReader, path, frame.Offset, frame.Line, frame.Column, frame.Terminator),
-            path,
-            Path.GetDirectoryName(path));
+        return await RestoreFileFeedAsync(textReader, path, frame, cancellationToken);
     }
 
     // The feed for a file's text, read in chunks; its folder is the base for relative INPUTs.
     public static StatementFeed OfFile(TextReader text, string fullPath, string terminator = ";") =>
         new ReaderFeed(new ScriptReader(text, fullPath, terminator: terminator), fullPath, Path.GetDirectoryName(fullPath));
 
-    private static async Task DiscardCharsAsync(TextReader reader, long count, CancellationToken cancellationToken)
+    private static async Task<StatementFeed> RestoreFileFeedAsync(
+        TextReader reader, string path, ScriptFrame frame, CancellationToken token)
     {
-        var remaining = count;
-        var buffer = new char[(int)Math.Min(remaining, 8192)];
-        while (remaining > 0)
+        try
         {
-            var toRead = (int)Math.Min(remaining, buffer.Length);
-            var read = await reader.ReadBlockAsync(buffer.AsMemory(0, toRead), cancellationToken);
-            if (read == 0)
-                break;
-            remaining -= read;
+            var remaining = frame.Offset;
+            var buffer = new char[(int)Math.Min(remaining, 8192)];
+            var encoder = (reader as StreamReader)?.CurrentEncoding.GetEncoder();
+            long skippedBytes = 0;
+            while (remaining > 0)
+            {
+                var toRead = (int)Math.Min(remaining, buffer.Length);
+                var read = await reader.ReadBlockAsync(buffer.AsMemory(0, toRead), token);
+                if (read == 0)
+                    throw new IOException(FireStudio.App.Resources.Strings.Script_ResumeUnavailable);
+                remaining -= read;
+                skippedBytes += encoder?.GetByteCount(buffer, 0, read, flush: remaining == 0) ?? 0;
+            }
+            return new ReaderFeed(
+                new ScriptReader(reader, path, frame.Offset, frame.Line, frame.Column, frame.Terminator, skippedBytes: skippedBytes),
+                path, Path.GetDirectoryName(path));
+        }
+        catch
+        {
+            reader.Dispose();
+            throw;
         }
     }
 }

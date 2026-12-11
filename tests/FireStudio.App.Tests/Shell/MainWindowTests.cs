@@ -220,6 +220,7 @@ public sealed class MainWindowTests
         var boundCommands = queryMenu.Items.OfType<MenuItem>().Select(i => i.Command).ToList();
         Assert.Contains(harness.Shell.Commands["sql.run"], boundCommands);
         Assert.Contains(harness.Shell.Commands["sql.runScript"], boundCommands);
+        Assert.Contains(harness.Shell.Commands["sql.runScriptFile"], boundCommands);
         Assert.Contains(harness.Shell.Commands["sql.runFromCaret"], boundCommands);
         Assert.Contains(harness.Shell.Commands["sql.continueScript"], boundCommands);
         Assert.Contains(harness.Shell.Commands["sql.format"], boundCommands);

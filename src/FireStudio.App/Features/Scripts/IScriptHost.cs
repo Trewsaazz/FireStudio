@@ -70,6 +70,12 @@ public interface IScriptHost
     // Opens a script file for INPUT or a file run. Throws IOException (or UnauthorizedAccessException).
     Task<TextReader> OpenInputAsync(string fullPath, CancellationToken cancellationToken);
 
+    // Null when replacement was declined. The runner owns and closes the writer.
+    Task<TextWriter?> OpenOutputAsync(string fullPath, CancellationToken cancellationToken);
+
+    Task<TextWriter> ResumeOutputAsync(ScriptOutputCheckpoint checkpoint, CancellationToken cancellationToken) =>
+        Task.FromException<TextWriter>(new IOException(checkpoint.Path));
+
     // Called immediately before a statement runs (ordinal is 1-based; the same statement may start
     // again after Pause -> Retry). Default is a no-op for hosts that do not track live starts.
     void OnStatementStarting(int ordinal, ScriptStatement statement) { }

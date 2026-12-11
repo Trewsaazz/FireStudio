@@ -310,7 +310,22 @@ ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDat
 
 ### Scripts
 
-The UI-free script engine lives in `Features/Scripts/`. `ScriptReader` streams statements while
+The UI-free script engine lives in `Features/Scripts/`. Query > Run Script File opens a setup
+document that shares the SQL editor's script controls and result presentation. It owns a separate
+editor connection and passes a file source to the runner. A file run analyzes and executes against
+read-sharing input handles. It stores content fingerprints for in-session Continue and source
+navigation. File encoding detection is shared with the editor and an explicit override applies to
+the root file. Decoding is strict: bytes the detected encoding cannot represent make opening a file in
+the editor fail with an error (never replacement characters), and saving keeps the file's encoding,
+offering UTF-8 when edited text no longer fits it. Progress tracks root-file bytes and statement
+counts independently.
+
+`OUTPUT` redirects result sets to UTF-8 delimited text in bounded cursor batches. If a write fails
+after SQL executes, the runner reports the partial output and settles the transaction without
+replaying the statement. Continue requires intact inputs and a compatible transaction. If output was active, Continue
+validates its file fingerprint and appends to the verified destination.
+
+`ScriptReader` streams statements while
 applying the same terminator, string, comment and PSQL-block rules as `SqlScript`; equivalence tests
 keep the reader and editor splitter aligned. `ScriptAnalyzer` counts statements (optionally starting
 from a `ScriptPosition` for Run from Caret) and can identify

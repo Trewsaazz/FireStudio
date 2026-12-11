@@ -245,6 +245,23 @@ public sealed class SqlEditorTargetTests : IDisposable
     }
 
     [Fact]
+    public void AFileThatExistsButCannotBeDecoded_RestoresWithoutItsPath_SoSaveCannotOverwriteIt()
+    {
+        var path = Path.Combine(_folder, "latin.sql");
+        byte[] original = [.. "set names utf8;\nselect '"u8.ToArray(), 0xE9, .. "';"u8.ToArray()];
+        File.WriteAllBytes(path, original);
+        var state = new SqlTabState { Number = 2, FilePath = path, Draft = null, Target = Employee() };
+
+        var restored = Track(SqlEditorViewModel.Restore(_connections, state, _dialogs));
+
+        Assert.Null(restored.FilePath);
+        Assert.Contains("not valid utf-8", restored.ErrorMessage);
+        _dialogs.FileToSave = null; // Save asks where to put it: cancelled.
+        Assert.False(restored.Save());
+        Assert.Equal(original, File.ReadAllBytes(path));
+    }
+
+    [Fact]
     public void ScriptOptions_TrackDefaultsUntilCustomized_AndRoundTripInSession()
     {
         var connection = _connections.Add(new FakeSession());

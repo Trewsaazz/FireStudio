@@ -96,6 +96,7 @@
                     <MenuItem Header="{x:Static res:Strings.Menu_Query}">
                         <MenuItem Command="{Binding Commands[sql.run]}" />
                         <MenuItem Command="{Binding Commands[sql.runScript]}" />
+                        <MenuItem Command="{Binding Commands[sql.runScriptFile]}" />
                         <MenuItem Command="{Binding Commands[sql.runFromCaret]}" />
                         <MenuItem Command="{Binding Commands[sql.continueScript]}" />
                         <Separator />
