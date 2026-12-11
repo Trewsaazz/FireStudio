@@ -62,5 +62,8 @@ public sealed record SqlTabState
     // The tab's zoom (1 = the Preferences font size).
     public double Zoom { get; init; } = 1.0;
 
+    // Non-null when this tab has customized its script options away from Preferences defaults.
+    public ScriptTabOptions? ScriptOptions { get; init; }
+
     public bool IsActive { get; init; }
 }

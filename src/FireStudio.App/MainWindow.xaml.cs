@@ -4,6 +4,7 @@ using System.Windows.Automation;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Shell;
 using System.Windows.Threading;
 using FireStudio.App.Commands;
 using FireStudio.App.Resources;
@@ -57,6 +58,13 @@ public partial class MainWindow : Window
             _sessionSave.Stop();
             _sessionSave.Start();
         };
+        shell.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(ShellViewModel.WindowProgressState) or nameof(ShellViewModel.WindowProgressValue))
+                SyncTaskbarProgress(shell);
+        };
+        shell.AttentionRequested += (_, _) => FlashIfInactive();
+        SyncTaskbarProgress(shell);
 
         // Open transactions, uncommitted rows and unapplied object changes are not lost without
         // asking (SQL text is kept in the session). Asking may commit (asynchronously), so the first close is cancelled and the
@@ -180,8 +188,50 @@ public partial class MainWindow : Window
         return point.X >= 0 && point.Y >= 0 && point.X < MaximizeButton.ActualWidth && point.Y < MaximizeButton.ActualHeight;
     }
 
+    private void SyncTaskbarProgress(ShellViewModel shell)
+    {
+        TaskbarProgress.ProgressState = shell.WindowProgressState switch
+        {
+            WindowProgressState.Indeterminate => TaskbarItemProgressState.Indeterminate,
+            WindowProgressState.Normal => TaskbarItemProgressState.Normal,
+            WindowProgressState.Paused => TaskbarItemProgressState.Paused,
+            WindowProgressState.Error => TaskbarItemProgressState.Error,
+            _ => TaskbarItemProgressState.None,
+        };
+        TaskbarProgress.ProgressValue = shell.WindowProgressValue;
+    }
+
+    private void FlashIfInactive()
+    {
+        if (IsActive)
+            return;
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero)
+            return;
+        var info = new FLASHWINFO
+        {
+            cbSize = (uint)Marshal.SizeOf<FLASHWINFO>(),
+            hwnd = hwnd,
+            dwFlags = FLASHW_ALL | FLASHW_TIMERNOFG,
+            uCount = 3,
+        };
+        FlashWindowEx(ref info);
+    }
+
     private const uint TME_LEAVE = 0x2;
     private const uint TME_NONCLIENT = 0x10;
+    private const uint FLASHW_ALL = 0x00000003;
+    private const uint FLASHW_TIMERNOFG = 0x0000000C;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct FLASHWINFO
+    {
+        public uint cbSize;
+        public IntPtr hwnd;
+        public uint dwFlags;
+        public uint uCount;
+        public uint dwTimeout;
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct TRACKMOUSEEVENT
@@ -191,6 +241,9 @@ public partial class MainWindow : Window
         public IntPtr hwndTrack;
         public uint dwHoverTime;
     }
+
+    [DllImport("user32.dll")]
+    private static extern bool FlashWindowEx(ref FLASHWINFO pwfi);
 
     [DllImport("user32.dll")]
     private static extern bool TrackMouseEvent(ref TRACKMOUSEEVENT eventTrack);

@@ -42,6 +42,9 @@ public sealed partial class ShellViewModel : ObservableObject
     private int _lastSqlEditorNumber;
     private int _lastQueryBuilderNumber;
     private IRelayCommand? _watchedRun;
+    private IRelayCommand? _watchedRunScript;
+    private IRelayCommand? _watchedRunFromCaret;
+    private IRelayCommand? _watchedContinueScript;
     private SqlEditorViewModel? _watchedEditor;
 
     public ShellViewModel(
@@ -90,6 +93,15 @@ public sealed partial class ShellViewModel : ObservableObject
         RunCommand = new RelayCommand(
             () => ActiveRunCommand?.Execute(null),
             () => ActiveRunCommand?.CanExecute(null) == true);
+        RunScriptCommand = new RelayCommand(
+            () => ActiveSqlEditor?.RunScriptCommand.Execute(null),
+            () => ActiveSqlEditor?.RunScriptCommand.CanExecute(null) == true);
+        RunFromCaretCommand = new RelayCommand(
+            () => ActiveSqlEditor?.RunFromCaretCommand.Execute(null),
+            () => ActiveSqlEditor?.RunFromCaretCommand.CanExecute(null) == true);
+        ContinueScriptCommand = new RelayCommand(
+            () => ActiveSqlEditor?.ContinueCommand.Execute(null),
+            () => ActiveSqlEditor?.ContinueCommand.CanExecute(null) == true);
         FormatCommand = new RelayCommand(() => ActiveSqlEditor?.FormatCommand.Execute(null), () => ActiveSqlEditor is not null);
 
         explorer.OpenDataRequested += (_, node) => OpenTableData(node);
@@ -179,8 +191,22 @@ public sealed partial class ShellViewModel : ObservableObject
     // Query > Run (Ctrl+Enter) in the active SQL editor.
     public RelayCommand RunCommand { get; }
 
+    public RelayCommand RunScriptCommand { get; }
+
+    public RelayCommand RunFromCaretCommand { get; }
+
+    public RelayCommand ContinueScriptCommand { get; }
+
     // Query > Format (Ctrl+Shift+F) in the active SQL editor.
     public RelayCommand FormatCommand { get; }
+
+    [ObservableProperty]
+    public partial WindowProgressState WindowProgressState { get; private set; }
+
+    [ObservableProperty]
+    public partial double WindowProgressValue { get; private set; }
+
+    public event EventHandler? AttentionRequested;
 
     // The tooltip and accessible name of the Preferences gear at the bottom of the activity bar, with the
     // command's shortcut: "Preferences (Ctrl+,)".
@@ -252,10 +278,32 @@ public sealed partial class ShellViewModel : ObservableObject
         if (_watchedRun is not null)
             _watchedRun.CanExecuteChanged += OnEditorRunChanged;
 
+        if (_watchedRunScript is not null)
+            _watchedRunScript.CanExecuteChanged -= OnEditorRunScriptChanged;
+        _watchedRunScript = ActiveSqlEditor?.RunScriptCommand;
+        if (_watchedRunScript is not null)
+            _watchedRunScript.CanExecuteChanged += OnEditorRunScriptChanged;
+
+        if (_watchedRunFromCaret is not null)
+            _watchedRunFromCaret.CanExecuteChanged -= OnEditorRunFromCaretChanged;
+        _watchedRunFromCaret = ActiveSqlEditor?.RunFromCaretCommand;
+        if (_watchedRunFromCaret is not null)
+            _watchedRunFromCaret.CanExecuteChanged += OnEditorRunFromCaretChanged;
+
+        if (_watchedContinueScript is not null)
+            _watchedContinueScript.CanExecuteChanged -= OnEditorContinueScriptChanged;
+        _watchedContinueScript = ActiveSqlEditor?.ContinueCommand;
+        if (_watchedContinueScript is not null)
+            _watchedContinueScript.CanExecuteChanged += OnEditorContinueScriptChanged;
+
         SaveCommand.NotifyCanExecuteChanged();
         SaveAsCommand.NotifyCanExecuteChanged();
         RunCommand.NotifyCanExecuteChanged();
+        RunScriptCommand.NotifyCanExecuteChanged();
+        RunFromCaretCommand.NotifyCanExecuteChanged();
+        ContinueScriptCommand.NotifyCanExecuteChanged();
         FormatCommand.NotifyCanExecuteChanged();
+        UpdateWindowProgress();
     }
 
     private void OnActiveEditorPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -268,10 +316,42 @@ public sealed partial class ShellViewModel : ObservableObject
 
     private void OnEditorRunChanged(object? sender, EventArgs e) => RunCommand.NotifyCanExecuteChanged();
 
+    private void OnEditorRunScriptChanged(object? sender, EventArgs e) => RunScriptCommand.NotifyCanExecuteChanged();
+
+    private void OnEditorRunFromCaretChanged(object? sender, EventArgs e) => RunFromCaretCommand.NotifyCanExecuteChanged();
+
+    private void OnEditorContinueScriptChanged(object? sender, EventArgs e) => ContinueScriptCommand.NotifyCanExecuteChanged();
+
+    private void UpdateWindowProgress()
+    {
+        var source = ActiveSqlEditor is { IsRunning: true } active
+            ? active
+            : Documents.OfType<SqlEditorViewModel>().FirstOrDefault(e => e.IsRunning);
+        if (source is null)
+        {
+            WindowProgressState = WindowProgressState.None;
+            WindowProgressValue = 0;
+            return;
+        }
+
+        WindowProgressValue = Math.Clamp(source.ProgressValue, 0, 1);
+        WindowProgressState = source.IsPaused ? WindowProgressState.Paused
+            : source.IsProgressIndeterminate ? WindowProgressState.Indeterminate
+            : source.ScriptErrorCount > 0 ? WindowProgressState.Error
+            : WindowProgressState.Normal;
+    }
+
     // Asks before quitting when a tab has work that would be lost: open transactions are committed
     // or rolled back as the user says, then unsaved or unapplied changes are confirmed. True to quit.
     public async Task<bool> ConfirmExitAsync()
     {
+        foreach (var running in Documents.OfType<SqlEditorViewModel>().Where(e => e.IsRunning).ToList())
+        {
+            if (running.StopCommand.CanExecute(null))
+                running.StopCommand.Execute(null);
+            await running.WhenRunFinished;
+        }
+
         if (!await EndTransactionsAsync(Documents.OfType<SqlEditorViewModel>().ToList()))
             return false;
 
@@ -408,6 +488,7 @@ public sealed partial class ShellViewModel : ObservableObject
         editor.SuggestCompletions = _settings.Current.SuggestCompletions;
         editor.KeywordCase = _settings.Current.KeywordCase;
         editor.BaseFontSize = _settings.Current.EditorFontSize;
+        editor.ApplyScriptDefaults(_settings.Current);
     }
 
     // Closes the checker connection of every database no SQL tab is on any more (it opens again on
@@ -430,16 +511,52 @@ public sealed partial class ShellViewModel : ObservableObject
             editor.Connection is { } current ? node.Active == current : node.Saved is { } saved && saved.Id == editor.Target.SavedConnectionId,
             () => ConnectAsync(node))).ToList();
         editor.StatementRan += (_, entry) => _history.History.Add(entry);
+        editor.ScriptAttentionRequested += (_, _) => AttentionRequested?.Invoke(this, EventArgs.Empty);
+        editor.OpenFileAtLineRequested += (_, target) => OpenSqlFileAtLine(editor, target.FilePath, target.Line);
         editor.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(SqlEditorViewModel.Target) && editor == ActiveDocument)
                 _history.CurrentTarget = editor.Target;
             if (e.PropertyName == nameof(SqlEditorViewModel.Connection))
                 CloseIdleCheckers();
+            if (e.PropertyName is nameof(SqlEditorViewModel.IsRunning)
+                or nameof(SqlEditorViewModel.IsPaused)
+                or nameof(SqlEditorViewModel.IsProgressIndeterminate)
+                or nameof(SqlEditorViewModel.ProgressValue)
+                or nameof(SqlEditorViewModel.ScriptErrorCount))
+                UpdateWindowProgress();
             if (e.PropertyName is nameof(SqlEditorViewModel.Text) or nameof(SqlEditorViewModel.FilePath) or nameof(SqlEditorViewModel.Target)
-                or nameof(SqlEditorViewModel.AutoCommit) or nameof(SqlEditorViewModel.Isolation) or nameof(SqlEditorViewModel.Zoom))
+                or nameof(SqlEditorViewModel.AutoCommit) or nameof(SqlEditorViewModel.Isolation) or nameof(SqlEditorViewModel.Zoom)
+                or nameof(SqlEditorViewModel.ScriptMode) or nameof(SqlEditorViewModel.ScriptOnError)
+                or nameof(SqlEditorViewModel.ScriptIgnoreHarmlessErrors) or nameof(SqlEditorViewModel.ScriptAtEnd)
+                or nameof(SqlEditorViewModel.ScriptCommitEvery) or nameof(SqlEditorViewModel.ScriptIsolation)
+                or nameof(SqlEditorViewModel.ScriptRowsPerResult) or nameof(SqlEditorViewModel.HasCustomScriptOptions))
                 OnSessionChanged();
         };
+    }
+
+    private void OpenSqlFileAtLine(SqlEditorViewModel sourceEditor, string filePath, int line)
+    {
+        var existing = Documents.OfType<SqlEditorViewModel>()
+            .FirstOrDefault(e => string.Equals(e.FilePath, filePath, StringComparison.OrdinalIgnoreCase));
+        var editor = existing;
+        if (editor is null)
+        {
+            editor = new SqlEditorViewModel(_connections, sourceEditor.Target, ++_lastSqlEditorNumber, _dialogs, _scriptDatabases);
+            OpenDocument(editor);
+            try
+            {
+                editor.Load(filePath);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                editor.ShowError(string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_OpenFailed, Path.GetFileName(filePath), ex.Message));
+                return;
+            }
+        }
+
+        ActiveDocument = editor;
+        editor.MoveCaretTo(SqlScript.OffsetOf(editor.Text, Math.Max(1, line), 1));
     }
 
     private void Follow(QueryBuilderViewModel builder)
@@ -520,6 +637,18 @@ public sealed partial class ShellViewModel : ObservableObject
         Commands.Register("sql.run", Strings.Command_Run,
             RunCommand,
             new KeyGesture(Key.Enter, ModifierKeys.Control));
+
+        Commands.Register("sql.runScript", Strings.Command_RunScript,
+            RunScriptCommand,
+            new KeyGesture(Key.F5));
+
+        Commands.Register("sql.runFromCaret", Strings.Command_RunFromCaret,
+            RunFromCaretCommand,
+            new KeyGesture(Key.F5, ModifierKeys.Shift));
+
+        Commands.Register("sql.continueScript", Strings.Command_ContinueScript,
+            ContinueScriptCommand,
+            new KeyGesture(Key.F5, ModifierKeys.Control));
 
         Commands.Register("sql.format", Strings.Command_Format,
             FormatCommand,
@@ -752,6 +881,13 @@ public sealed partial class ShellViewModel : ObservableObject
     // back as the user says).
     public async Task CloseDocumentAsync(DocumentViewModel document)
     {
+        if (document is SqlEditorViewModel { IsRunning: true } running)
+        {
+            if (running.StopCommand.CanExecute(null))
+                running.StopCommand.Execute(null);
+            await running.WhenRunFinished;
+        }
+
         if (document is SqlEditorViewModel { IsInTransaction: true } transactional)
         {
             var choice = _dialogs.Choose(Strings.SqlEditor_OpenTransactionTitle,
@@ -781,6 +917,9 @@ public sealed partial class ShellViewModel : ObservableObject
         Documents.Remove(document);
         (document as IDisposable)?.Dispose();
         if (document is SqlEditorViewModel)
+        {
             CloseIdleCheckers();
+            UpdateWindowProgress();
+        }
     }
 }

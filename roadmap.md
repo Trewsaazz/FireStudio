@@ -10,7 +10,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 
 ## Where things stand
 
-- **Next up:** the script editor ([Phase 2](#phase-2--sql--development-tools): `feature/script-editor`), with the design system's polish items fitted in between features.
+- **Next up:** Run Script File ([Phase 2](#phase-2--sql--development-tools): `feature/script-files`), with the design system's polish items fitted in between features.
 - **Design system:** step 5 of the [redesign order](#design-system--ui), polish, is the current step. The theme collection and the Preferences gear are done.
 - **Known bugs:** every entry in [known-bugs.md](known-bugs.md) is closed (#10 and #11 included). New bugs are fixed before new features.
   - [x] Fix known runtime bugs ([known-bugs.md](known-bugs.md)) before continuing (#4 was not a bug; #5, the results pane, in `fix/sql-results-pane`)
@@ -102,8 +102,8 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 - [ ] Script executive — run multi-statement DDL/DML scripts as a unit (design: `docs/superpowers/specs/2026-12-07-script-executive-design.md`)
   - [x] Core: Firebird's error codes (GDS codes, SQLCODE, SQLSTATE) and statement type through every layer, DDL in its own transaction (isql's AUTODDL), creating a database with its own default character set; the engine behaviour scripts rely on measured on Engine13 and Engine12 (`feature/script-core`)
   - [x] Engine: isql commands carried out or noted, three transaction modes, on-error policies (pause, stop, continue, ignore harmless errors), INPUT, CREATE DATABASE / CONNECT / DROP DATABASE, streaming reader; the SQL editor's Run goes through the engine (`feature/script-engine`)
-  - [ ] **Next:** SQL editor: Run Script (F5), Run from Caret, Continue, script options, Results tabs and the Log, pause banner, gutter marks, progress (`feature/script-editor`)
-  - [ ] Run Script File: large files streamed from disk, encoding detection, OUTPUT, benchmark (`feature/script-files`)
+  - [x] SQL editor: Run Script (F5), Run from Caret, Continue, script options, Results tabs and the Log, pause banner, gutter marks, progress (`feature/script-editor`)
+  - [ ] **Next:** Run Script File: large files streamed from disk, encoding detection, OUTPUT, benchmark (`feature/script-files`)
 - [ ] Stored procedure & trigger editor with syntax highlighting
 - [ ] Stored procedure/trigger debugger — breakpoints, step-through, variable inspection
 - [ ] Execution plan viewer/analyzer

@@ -7,6 +7,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using FireStudio.App.Connections;
+using FireStudio.App.Features.Scripts;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Tests.Support;
 using FireStudio.App.Tests.Theming;
@@ -540,6 +541,142 @@ public sealed class SqlEditorViewTests
         Theming.PaneAssert.IsInside(pane, view, left: 12, right: 12, bottom: 12);
         Assert.True(pane.ActualHeight >= 96);
 
+        Assert.Empty(errors.Messages);
+    });
+
+    [Theory]
+    [MemberData(nameof(ControlGalleryTests.Themes), MemberType = typeof(ControlGalleryTests))]
+    public void ScriptRun_RendersResultsTabsLogAndGutterMarks_WithoutBindingErrors(AppTheme theme) => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        var connections = new ConnectionManager(NullLogger<ConnectionManager>.Instance);
+        var session = new FakeSession
+        {
+            Query = (sql, _) => sql.Contains("bad", StringComparison.Ordinal)
+                ? throw new CoreException("Table unknown: BAD", CoreErrorKind.Database, [335544580L], -204, "42S02")
+                : new QueryResultData
+                {
+                    Columns = [new ResultColumn { Name = "ID", TypeName = "INTEGER", Kind = ResultColumnKind.Integer }],
+                    Rows = [[1L]],
+                },
+        };
+        using var editor = new SqlEditorViewModel(connections, connections.Add(new FakeSession { Another = session }), "employee.fdb", 1, new FakeDialogService());
+        editor.ScriptMode = ScriptMode.EachStatement;
+        editor.ScriptOnError = ScriptOnError.Continue;
+        editor.Text = "select 1;\nselect * from bad;\nselect 2;";
+
+        var view = new SqlEditorView { Width = 1000, Height = 700, DataContext = editor };
+        var host = new Border { Child = view };
+        host.SetResourceReference(Border.BackgroundProperty, "Brush.Surface.Panel");
+        host.SetResourceReference(TextElement.FontFamilyProperty, "Font.UI");
+        host.SetResourceReference(TextElement.FontSizeProperty, "FontSize.Body");
+        host.SetResourceReference(TextElement.ForegroundProperty, "Brush.Text.Primary");
+        ControlGalleryTests.ApplyTheme(host.Resources, theme);
+
+        editor.RunScriptCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+        view.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
+        host.Measure(new Size(view.Width, view.Height));
+        host.Arrange(new Rect(0, 0, view.Width, view.Height));
+        host.UpdateLayout();
+
+        var tabs = (TabControl)view.FindName("OutputTabsControl");
+        var logGrid = (DataGrid)view.FindName("LogGrid");
+        var textEditor = (SqlTextEditor)view.FindName("Editor");
+        Assert.Equal(3, tabs.Items.Count); // Results 1, Results 2, Log
+        Assert.True(editor.IsLogTabSelected); // Failed run auto-selects Log.
+        Assert.Equal(3, logGrid.Items.Count);
+        Assert.Equal(
+            [(1, StatementMarkKind.Succeeded), (2, StatementMarkKind.Failed), (3, StatementMarkKind.Succeeded)],
+            textEditor.VisibleStatementMarks);
+
+        // Double-clicking the failed row in LogGrid jumps the caret to line 2.
+        logGrid.SelectedIndex = 1;
+        logGrid.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = Control.MouseDoubleClickEvent });
+        Assert.Equal(editor.Text.IndexOf("select * from bad", StringComparison.Ordinal), textEditor.CaretOffset);
+
+        ControlGalleryTests.Save(host, $"{theme}-sql-script-log.png");
+        Assert.Empty(errors.Messages);
+    });
+
+    [Theory]
+    [MemberData(nameof(ControlGalleryTests.Themes), MemberType = typeof(ControlGalleryTests))]
+    public void PauseBanner_RendersAndAllowsEditAndRetry_WithoutBindingErrors(AppTheme theme) => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        var connections = new ConnectionManager(NullLogger<ConnectionManager>.Instance);
+        var session = new FakeSession
+        {
+            Query = (sql, _) => sql.Contains("bad", StringComparison.Ordinal)
+                ? throw new CoreException("Table unknown: BAD", CoreErrorKind.Database, [335544580L], -204, "42S02")
+                : new QueryResultData { Columns = [new ResultColumn { Name = "ID", TypeName = "INTEGER", Kind = ResultColumnKind.Integer }], Rows = [[1L]] },
+        };
+        using var editor = new SqlEditorViewModel(connections, connections.Add(new FakeSession { Another = session }), "employee.fdb", 1, new FakeDialogService());
+        editor.ScriptMode = ScriptMode.EachStatement;
+        editor.ScriptOnError = ScriptOnError.Pause;
+        editor.Text = "select 1;\nselect * from bad;";
+
+        var view = new SqlEditorView { Width = 1000, Height = 640, DataContext = editor };
+        var host = new Border { Child = view };
+        host.SetResourceReference(Border.BackgroundProperty, "Brush.Surface.Panel");
+        host.SetResourceReference(TextElement.FontFamilyProperty, "Font.UI");
+        host.SetResourceReference(TextElement.FontSizeProperty, "FontSize.Body");
+        host.SetResourceReference(TextElement.ForegroundProperty, "Brush.Text.Primary");
+        ControlGalleryTests.ApplyTheme(host.Resources, theme);
+
+        void Flush()
+        {
+            view.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
+            host.Measure(new Size(view.Width, view.Height));
+            host.Arrange(new Rect(0, 0, view.Width, view.Height));
+            host.UpdateLayout();
+        }
+
+        var run = editor.RunScriptCommand.ExecuteAsync(null);
+        Flush();
+
+        var banner = (Border)view.FindName("PauseBanner");
+        var textEditor = (SqlTextEditor)view.FindName("Editor");
+        Assert.True(editor.IsPaused);
+        Assert.Equal(Visibility.Visible, banner.Visibility);
+        Assert.False(textEditor.IsReadOnly);
+        ControlGalleryTests.Save(host, $"{theme}-sql-script-pause.png");
+
+        // Edit directly in the AvalonEdit document and click Retry.
+        var badOffset = textEditor.Text.IndexOf("bad", StringComparison.Ordinal);
+        textEditor.Document.Replace(badOffset, 3, "good");
+        ((Button)view.FindName("RetryButton")).Command.Execute(null);
+        run.GetAwaiter().GetResult();
+        Flush();
+
+        Assert.False(editor.IsPaused);
+        Assert.Equal(Visibility.Collapsed, banner.Visibility);
+        Assert.Equal(0, editor.LogErrorCount);
+        Assert.Empty(errors.Messages);
+    });
+
+    [Fact]
+    public void ScriptOptionsFlyout_AndScriptShortcuts_BindCleanly() => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        var connections = new ConnectionManager(NullLogger<ConnectionManager>.Instance);
+        using var editor = new SqlEditorViewModel(connections, connections.Add(new FakeSession()), "employee.fdb", 1, new FakeDialogService());
+        var view = new SqlEditorView { DataContext = editor };
+        view.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
+
+        ICommand? Bound(Key key, ModifierKeys modifiers) =>
+            view.InputBindings.OfType<KeyBinding>().SingleOrDefault(b => b.Key == key && b.Modifiers == modifiers)?.Command;
+
+        Assert.Same(editor.RunScriptCommand, Bound(Key.F5, ModifierKeys.None));
+        Assert.Same(editor.RunFromCaretCommand, Bound(Key.F5, ModifierKeys.Shift));
+        Assert.Same(editor.ContinueCommand, Bound(Key.F5, ModifierKeys.Control));
+
+        var modeCombo = (ComboBox)view.FindName("ScriptModeCombo");
+        var isolationCombo = (ComboBox)view.FindName("ScriptIsolationCombo");
+        modeCombo.SelectedValue = ScriptMode.EachStatement;
+        view.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
+
+        Assert.Equal(ScriptMode.EachStatement, editor.ScriptMode);
+        Assert.False(isolationCombo.IsEnabled);
         Assert.Empty(errors.Messages);
     });
 }

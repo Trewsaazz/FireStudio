@@ -41,20 +41,34 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     private readonly ConnectionManager _connections;
     private readonly IDialogService _dialogs;
     private readonly IScriptDatabases? _scriptDatabases;
+    private readonly TimeProvider _time;
     private string _savedText = string.Empty;
     private CancellationTokenSource? _stop;
     private bool _writeBom;
     private bool _isDisposed;
 
-    // The open query behind the shown result while it has more rows; null otherwise.
+    // The open query behind the shown result while it has more rows; null otherwise, and which
+    // result tab owns it.
     private IQueryCursor? _cursor;
+    private ScriptResultTab? _cursorTab;
 
-    // Every row of the shown result loaded so far, in the order read, and each row's place in it
-    // (the sort keeps that order for ties, and turning the sort off restores it).
-    private readonly List<object?[]> _loaded = [];
-    private readonly Dictionary<object?[], int> _loadOrder = new(ReferenceEqualityComparer.Instance);
-    private ObservableCollection<object?[]> _visible = [];
-    private ResultComparer? _sort;
+    // Output tabs (0..MaxResults ResultOutputTabs followed by the LogOutputTab).
+    private readonly LogOutputTab _logTab = new();
+    private readonly List<ScriptLogRow> _allLogRows = [];
+    private readonly List<ScriptLogRow> _pendingLogRows = [];
+    private bool _userPickedOutputTab;
+    private bool _suppressOutputTabPick;
+
+    // Active run & pause/continue state.
+    private Task _activeRun = Task.CompletedTask;
+    private TaskCompletionSource<ErrorDecision>? _pauseDecision;
+    private ScriptPosition? _continueAt;
+    private int? _continueSelectionEnd;
+    private int _offsetDelta;
+    private int _pausedTextLength;
+    private int _pausedPrefixLen;
+    private int _pausedSuffixLen;
+    private readonly List<SqlCheckProblem> _scriptFailures = [];
 
     // The tab's open transaction while auto-commit is off, and how many statements ran in it.
     private EditorTransaction? _transaction;
@@ -63,20 +77,22 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     public SqlEditorViewModel(
         ConnectionManager connections, ActiveConnection connection, string databaseName, int number, IDialogService dialogs,
-        IScriptDatabases? scriptDatabases = null)
-        : this(connections, SqlEditorTarget.Of(connection, databaseName), number, dialogs, scriptDatabases)
+        IScriptDatabases? scriptDatabases = null, TimeProvider? time = null)
+        : this(connections, SqlEditorTarget.Of(connection, databaseName), number, dialogs, scriptDatabases, time)
     {
         Connection = connection;
     }
 
     // A tab for a database that may not be connected: it attaches when it is.
     public SqlEditorViewModel(
-        ConnectionManager connections, SqlEditorTarget target, int number, IDialogService dialogs, IScriptDatabases? scriptDatabases = null)
+        ConnectionManager connections, SqlEditorTarget target, int number, IDialogService dialogs,
+        IScriptDatabases? scriptDatabases = null, TimeProvider? time = null)
         : base(ContentIdFor(number), string.Empty)
     {
         _connections = connections;
         _dialogs = dialogs;
         _scriptDatabases = scriptDatabases;
+        _time = time ?? TimeProvider.System;
         Target = target;
         Number = number;
         Connection = connections.Connections.FirstOrDefault(target.Matches);
@@ -98,8 +114,9 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     // The open session statements run on; null while its database is disconnected.
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsConnected), nameof(StatusText), nameof(IsProduction))]
-    [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(LoadMoreCommand), nameof(LoadAllCommand))]
+    [NotifyPropertyChangedFor(nameof(IsConnected), nameof(StatusText), nameof(IsProduction), nameof(CanContinue))]
+    [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(RunScriptCommand), nameof(RunFromCaretCommand),
+        nameof(ContinueCommand), nameof(LoadMoreCommand), nameof(LoadAllCommand))]
     public partial ActiveConnection? Connection { get; private set; }
 
     public bool IsConnected => Connection is not null;
@@ -344,44 +361,241 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     public bool HasChanges => Text != _savedText;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StatusText), nameof(ShowsResultsPlaceholder))]
-    [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(StopCommand), nameof(LoadMoreCommand), nameof(LoadAllCommand),
-        nameof(CommitCommand), nameof(RollbackCommand))]
+    [NotifyPropertyChangedFor(nameof(StatusText), nameof(ShowsResultsPlaceholder), nameof(IsEditorReadOnly), nameof(CanContinue))]
+    [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(RunScriptCommand), nameof(RunFromCaretCommand),
+        nameof(ContinueCommand), nameof(StopCommand), nameof(LoadMoreCommand), nameof(LoadAllCommand),
+        nameof(CommitCommand), nameof(RollbackCommand), nameof(FormatCommand))]
     public partial bool IsRunning { get; private set; }
 
     partial void OnIsRunningChanged(bool value) => MoveChanged();
 
-    // The columns and rows of the last statement that returned rows; empty for none.
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowsResultsPlaceholder))]
-    public partial IReadOnlyList<ResultColumn> ResultColumns { get; private set; } = [];
+    public partial bool IsScriptRun { get; private set; }
 
-    // The rows shown: those loaded so far that pass the filter, in the chosen order. Grows (as an
-    // ObservableCollection) when more rows are loaded; replaced when the sort or filter changes.
     [ObservableProperty]
-    public partial IReadOnlyList<object?[]> ResultRows { get; private set; } = [];
+    [NotifyPropertyChangedFor(nameof(IsEditorReadOnly), nameof(StatusText))]
+    [NotifyCanExecuteChangedFor(nameof(RetryCommand), nameof(SkipCommand), nameof(SkipAllCommand),
+        nameof(StopPausedCommand), nameof(FormatCommand))]
+    public partial bool IsPaused { get; private set; }
 
-    // Whether the shown result has rows not loaded yet.
+    public bool IsEditorReadOnly => IsRunning && !IsPaused;
+
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(FilterStatus))]
+    public partial string? PausedErrorHeader { get; private set; }
+
+    [ObservableProperty]
+    public partial string? PausedErrorDetail { get; private set; }
+
+    [ObservableProperty]
+    public partial bool IsPausedOnExternalFile { get; private set; }
+
+    [ObservableProperty]
+    public partial string PausedExternalSql { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool IsProgressIndeterminate { get; private set; } = true;
+
+    [ObservableProperty]
+    public partial double ProgressValue { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StatusText))]
+    public partial string? ProgressText { get; private set; }
+
+    [ObservableProperty]
+    public partial int ScriptErrorCount { get; private set; }
+
+    public bool CanContinue => !IsRunning && IsConnected && _continueAt is not null;
+
+    public Task WhenRunFinished => _activeRun;
+
+    // ---- Output tabs (Results 1..N + Log) ----
+
+    public ObservableCollection<SqlResultsTabItem> OutputTabs { get; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsLogTabSelected), nameof(HasResultTabSelected),
+        nameof(ResultColumns), nameof(ResultRows), nameof(HasMoreRows),
+        nameof(FilterText), nameof(FilterStatus), nameof(SortColumn), nameof(SortDirection),
+        nameof(ShowsResultsPlaceholder))]
     [NotifyCanExecuteChangedFor(nameof(LoadMoreCommand), nameof(LoadAllCommand))]
-    public partial bool HasMoreRows { get; private set; }
+    public partial SqlResultsTabItem? SelectedOutputTab { get; set; }
+
+    private ScriptResultTab? SelectedResultTab => (SelectedOutputTab as ResultOutputTab)?.Result;
+
+    partial void OnSelectedOutputTabChanged(SqlResultsTabItem? oldValue, SqlResultsTabItem? newValue)
+    {
+        if (!_suppressOutputTabPick && IsRunning)
+            _userPickedOutputTab = true;
+
+        if (oldValue is ResultOutputTab oldResult)
+            oldResult.Result.PropertyChanged -= OnSelectedResultPropertyChanged;
+        if (newValue is ResultOutputTab newResult)
+            newResult.Result.PropertyChanged += OnSelectedResultPropertyChanged;
+    }
+
+    private void OnSelectedResultPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        switch (e.PropertyName)
+        {
+            case nameof(ScriptResultTab.Rows):
+                OnPropertyChanged(nameof(ResultRows));
+                break;
+            case nameof(ScriptResultTab.HasMoreRows):
+                OnPropertyChanged(nameof(HasMoreRows));
+                LoadMoreCommand.NotifyCanExecuteChanged();
+                LoadAllCommand.NotifyCanExecuteChanged();
+                break;
+            case nameof(ScriptResultTab.FilterText):
+                OnPropertyChanged(nameof(FilterText));
+                break;
+            case nameof(ScriptResultTab.FilterStatus):
+                OnPropertyChanged(nameof(FilterStatus));
+                break;
+            case nameof(ScriptResultTab.SortColumn):
+                OnPropertyChanged(nameof(SortColumn));
+                break;
+            case nameof(ScriptResultTab.SortDirection):
+                OnPropertyChanged(nameof(SortDirection));
+                break;
+        }
+    }
+
+    public bool IsLogTabSelected => SelectedOutputTab?.IsLog == true;
+
+    public bool HasResultTabSelected => SelectedOutputTab is ResultOutputTab;
+
+    // The columns and rows of the selected result tab; empty for none.
+    public IReadOnlyList<ResultColumn> ResultColumns => SelectedResultTab?.Columns ?? [];
+
+    public IReadOnlyList<object?[]> ResultRows => SelectedResultTab?.Rows ?? [];
+
+    // Whether the selected result has rows not loaded yet.
+    public bool HasMoreRows => SelectedResultTab?.HasMoreRows == true;
 
     // Shows only rows with a value containing this text (ignoring case); empty shows all.
+    public string FilterText
+    {
+        get => SelectedResultTab?.FilterText ?? _pendingFilterText;
+        set
+        {
+            if (SelectedResultTab is { } tab)
+            {
+                if (tab.FilterText != value)
+                    tab.FilterText = value;
+            }
+            else if (_pendingFilterText != value)
+            {
+                _pendingFilterText = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    private string _pendingFilterText = string.Empty;
+
+    public string? FilterStatus => SelectedResultTab?.FilterStatus;
+
+    public int? SortColumn => SelectedResultTab?.SortColumn;
+
+    public ListSortDirection? SortDirection => SelectedResultTab?.SortDirection;
+
+    // ---- Script Log ----
+
+    public ObservableCollection<ScriptLogRow> FilteredLogRows { get; } = [];
+
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(FilterStatus))]
-    public partial string FilterText { get; set; } = string.Empty;
+    [NotifyPropertyChangedFor(nameof(IsLogFilterAll), nameof(IsLogFilterErrors), nameof(IsLogFilterSkipped))]
+    public partial ScriptLogFilter LogFilter { get; set; } = ScriptLogFilter.All;
 
-    // "37 of 1,000 rows" while a filter is set ("loaded rows" while more remain); null otherwise.
-    public string? FilterStatus => FilterText.Length == 0
+    partial void OnLogFilterChanged(ScriptLogFilter value) => RebuildFilteredLog();
+
+    public bool IsLogFilterAll => LogFilter == ScriptLogFilter.All;
+
+    public bool IsLogFilterErrors => LogFilter == ScriptLogFilter.Errors;
+
+    public bool IsLogFilterSkipped => LogFilter == ScriptLogFilter.Skipped;
+
+    [RelayCommand]
+    private void SetLogFilter(ScriptLogFilter filter) => LogFilter = filter;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsResultsPlaceholder), nameof(LogFilterAllLabel))]
+    [NotifyCanExecuteChangedFor(nameof(SaveLogCommand))]
+    public partial int LogCount { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LogFilterErrorsLabel))]
+    public partial int LogErrorCount { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LogFilterSkippedLabel))]
+    public partial int LogSkippedCount { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LogCappedNotice))]
+    public partial int LogSuccessesNotKept { get; private set; }
+
+    public string LogFilterAllLabel => string.Format(CultureInfo.CurrentCulture, Strings.Script_LogFilterAll, LogCount);
+
+    public string LogFilterErrorsLabel => string.Format(CultureInfo.CurrentCulture, Strings.Script_LogFilterErrors, LogErrorCount);
+
+    public string LogFilterSkippedLabel => string.Format(CultureInfo.CurrentCulture, Strings.Script_LogFilterSkipped, LogSkippedCount);
+
+    public string? LogCappedNotice => LogSuccessesNotKept <= 0
         ? null
-        : string.Format(CultureInfo.CurrentCulture, HasMoreRows ? Strings.SqlEditor_FilterCountLoaded : Strings.SqlEditor_FilterCount,
-            ResultRows.Count, _loaded.Count);
+        : string.Format(CultureInfo.CurrentCulture, Strings.Script_LogSuccessesNotKept, LogSuccessesNotKept);
 
-    // The column the rows are sorted by and how; null when they are in the order read.
-    public int? SortColumn => _sort?.Column;
+    public string CopyLogText(IEnumerable<ScriptLogRow>? selectedRows)
+    {
+        var rows = selectedRows?.ToList();
+        IReadOnlyList<ScriptLogRow> source = rows is { Count: > 0 } ? rows : FilteredLogRows;
+        return ScriptLogExport.ToTsv(source.Select(row => row.Entry));
+    }
 
-    public ListSortDirection? SortDirection => _sort?.Direction;
+    private bool CanSaveLog() => LogCount > 0;
+
+    [RelayCommand(CanExecute = nameof(CanSaveLog))]
+    private void SaveLog()
+    {
+        var baseName = Path.GetFileNameWithoutExtension(Name);
+        var path = _dialogs.PickFileToSave(Strings.Script_SaveLogTitle, $"{baseName}-log.txt", Strings.Script_SaveLogFilter);
+        if (path is null)
+            return;
+
+        var entries = _allLogRows.Select(row => row.Entry);
+        var content = path.EndsWith(".csv", StringComparison.OrdinalIgnoreCase)
+            ? ScriptLogExport.ToCsv(entries)
+            : ScriptLogExport.ToText(entries, Summary);
+        try
+        {
+            File.WriteAllText(path, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ErrorMessage = string.Format(CultureInfo.CurrentCulture, Strings.Script_SaveLogFailed, Path.GetFileName(path), ex.Message);
+        }
+    }
+
+    public void ActivateLogRow(ScriptLogRow? row)
+    {
+        if (row is null)
+            return;
+        if (row.EditorOffset is { } offset)
+        {
+            MoveCaretTo(offset);
+        }
+        else if (row.InputFilePath is { } path && row.InputLine is { } line)
+        {
+            OpenFileAtLineRequested?.Invoke(this, (path, line));
+        }
+    }
+
+    public void MoveCaretTo(int offset)
+    {
+        CaretOffset = Math.Clamp(offset, 0, Text.Length);
+        CaretMoveRequested?.Invoke(this, CaretOffset);
+    }
 
     // What the last run did ("12 rows · 8 ms", "3 rows affected · 2 ms").
     [ObservableProperty]
@@ -395,16 +609,36 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     // True while nothing has run in this tab (or the last result was cleared): the results card then
     // shows its empty state instead of an empty grid.
-    public bool ShowsResultsPlaceholder => !IsRunning && ResultColumns.Count == 0 && Summary is null && ErrorMessage is null;
+    public bool ShowsResultsPlaceholder => !IsRunning && ResultColumns.Count == 0 && Summary is null && ErrorMessage is null && LogCount == 0;
 
-    // The line under the results: running, not connected, the summary or a hint.
+    // The line under the results: running/paused progress, not connected, the summary or a hint.
     public string StatusText =>
-        IsRunning ? Strings.SqlEditor_Running
+        IsRunning ? (ProgressText ?? Strings.SqlEditor_Running)
         : !IsConnected ? string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_NotConnected, DatabaseName)
         : Summary ?? Strings.SqlEditor_Hint;
 
     // Asks the view to put the caret at this offset (where Firebird says a statement went wrong).
     public event EventHandler<int>? ErrorPositionFound;
+
+    // View hooks & events for gutter marks, runtime failure navigation, pause/continue anchors,
+    // external INPUT file jumps, and background window attention.
+    public Func<string?>? ReadPausedStatementText { get; set; }
+
+    public Func<(int Offset, int Line, int Column)?>? ReadContinueAnchor { get; set; }
+
+    public IReadOnlyList<SqlCheckProblem> ScriptFailures => _scriptFailures;
+
+    public event EventHandler<ScriptStatementMarkEventArgs>? StatementMarkUpdated;
+
+    public event EventHandler<IReadOnlyList<SqlCheckProblem>>? ScriptFailuresChanged;
+
+    public event EventHandler<PauseEditRange?>? PauseEditChanged;
+
+    public event EventHandler<int?>? ContinueAnchorChanged;
+
+    public event EventHandler<(string FilePath, int Line)>? OpenFileAtLineRequested;
+
+    public event EventHandler? ScriptAttentionRequested;
 
     partial void OnTextChanged(string value)
     {
@@ -424,7 +658,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     // ---- Loading more rows ----
 
-    private bool CanLoadMore() => HasMoreRows && IsConnected && !IsRunning;
+    private bool CanLoadMore() => _cursorTab is not null && SelectedResultTab == _cursorTab && HasMoreRows && IsConnected && !IsRunning;
 
     // Loads the next MaxRows rows of the shown result.
     [RelayCommand(CanExecute = nameof(CanLoadMore))]
@@ -436,7 +670,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     private async Task FetchAsync(bool all)
     {
-        if (_cursor is not { } cursor)
+        if (_cursor is not { } cursor || _cursorTab is not { } tab)
             return;
 
         ErrorMessage = null;
@@ -449,7 +683,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
             // Stop ends a read early with the rows read so far, and the query stays open.
             do
             {
-                Append(await cursor.FetchAsync(all ? LoadAllBatch : MaxRows, _stop.Token));
+                tab.Append(await cursor.FetchAsync(all ? LoadAllBatch : MaxRows, _stop.Token));
                 stopped = _stop.IsCancellationRequested;
             }
             while (all && !stopped && !cursor.IsFinished);
@@ -473,10 +707,11 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         if (cursor.IsFinished && _cursor == cursor)
             CloseQuery();
 
-        var what = stopped ? string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_LoadStopped, _loaded.Count)
-            : HasMoreRows ? string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_RowsLoadedMore, _loaded.Count)
-            : _loaded.Count == 1 ? Strings.SqlEditor_OneRow
-            : string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_Rows, _loaded.Count);
+        var loadedCount = tab.LoadedCount;
+        var what = stopped ? string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_LoadStopped, loadedCount)
+            : tab.HasMoreRows ? string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_RowsLoadedMore, loadedCount)
+            : loadedCount == 1 ? Strings.SqlEditor_OneRow
+            : string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_Rows, loadedCount);
         Summary = string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_SummaryWithTime, what, FormatElapsed(clock.Elapsed));
     }
 
@@ -485,116 +720,89 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     {
         _cursor?.Dispose();
         _cursor = null;
-        HasMoreRows = false;
+        if (_cursorTab is not null)
+        {
+            _cursorTab.HasMoreRows = false;
+            _cursorTab = null;
+        }
+        OnPropertyChanged(nameof(HasMoreRows));
+        LoadMoreCommand.NotifyCanExecuteChanged();
+        LoadAllCommand.NotifyCanExecuteChanged();
     }
 
     // ---- The rows shown ----
 
-    // Shows a new result (null for none): its first rows, filtered by the current filter, unsorted.
-    private void ShowResult(QueryResultData? result)
+    // Shows a single result (null for none) for plain Run, preserving FilterText across runs while
+    // clearing any previous sort.
+    private void ShowSingleResult(QueryResultData? result)
     {
-        _loaded.Clear();
-        _loadOrder.Clear();
-        _sort = null;
-        ResultColumns = result?.Columns ?? [];
-        foreach (var row in result?.Rows ?? [])
-            AddLoaded(row);
-        Rebuild();
-    }
-
-    private void AddLoaded(object?[] row)
-    {
-        _loadOrder[row] = _loaded.Count;
-        _loaded.Add(row);
-    }
-
-    // Adds rows read after the first ones, keeping the sort and filter, without rebuilding the view
-    // (so the grid keeps its scroll position).
-    private void Append(IReadOnlyList<object?[]> rows)
-    {
-        foreach (var row in rows)
+        var previousFilter = FilterText;
+        ResetOutputTabs();
+        if (result is not null)
         {
-            AddLoaded(row);
-            if (!Matches(row))
-                continue;
-            if (_sort is null)
-                _visible.Add(row);
-            else
-                _visible.Insert(InsertionPoint(row, _sort), row);
+            var tab = new ScriptResultTab(1, Strings.SqlEditor_Results, null, result);
+            if (!string.IsNullOrEmpty(previousFilter))
+                tab.FilterText = previousFilter;
+            var outputTab = new ResultOutputTab(tab);
+            OutputTabs.Insert(0, outputTab);
+            SelectOutputTab(outputTab);
         }
-        OnPropertyChanged(nameof(FilterStatus));
-    }
-
-    // Where a row goes in the sorted view: after every row that sorts before or with it.
-    private int InsertionPoint(object?[] row, ResultComparer sort)
-    {
-        int low = 0, high = _visible.Count;
-        while (low < high)
+        else
         {
-            var middle = (low + high) / 2;
-            if (sort.Compare(_visible[middle], row) <= 0)
-                low = middle + 1;
-            else
-                high = middle;
+            _pendingFilterText = previousFilter;
+            SelectOutputTab(OutputTabs.Count > 0 ? OutputTabs[0] : null);
         }
-        return low;
+        OnPropertyChanged(nameof(ResultColumns));
+        OnPropertyChanged(nameof(ResultRows));
+        OnPropertyChanged(nameof(ShowsResultsPlaceholder));
     }
 
-    // Sorts by a column: ascending, then descending, then back to the order read.
-    public void SortBy(int column)
+    private void ResetOutputTabs()
     {
-        if (column < 0 || column >= ResultColumns.Count)
-            return;
-
-        _sort = _sort?.Column != column ? new ResultComparer(column, ResultColumns[column].Kind, ListSortDirection.Ascending, Order)
-            : _sort.Direction == ListSortDirection.Ascending ? new ResultComparer(column, ResultColumns[column].Kind, ListSortDirection.Descending, Order)
-            : null;
-        Rebuild();
-    }
-
-    private int Order(object?[] row) => _loadOrder[row];
-
-    partial void OnFilterTextChanged(string value) => Rebuild();
-
-    private bool Matches(object?[] row)
-    {
-        var filter = FilterText;
-        if (filter.Length == 0)
-            return true;
-        foreach (var value in row)
+        _suppressOutputTabPick = true;
+        try
         {
-            if (value is not null && ValueFormatter.Format(value).Contains(filter, StringComparison.CurrentCultureIgnoreCase))
-                return true;
+            SelectedOutputTab = null;
+            OutputTabs.Clear();
         }
-        return false;
+        finally
+        {
+            _suppressOutputTabPick = false;
+        }
     }
 
-    private void Rebuild()
+    private void SelectOutputTab(SqlResultsTabItem? tab)
     {
-        var rows = _loaded.Where(Matches).ToList();
-        if (_sort is not null)
-            rows.Sort(_sort.Compare);
-        _visible = new ObservableCollection<object?[]>(rows);
-        ResultRows = _visible;
-        OnPropertyChanged(nameof(SortColumn));
-        OnPropertyChanged(nameof(SortDirection));
-        OnPropertyChanged(nameof(FilterStatus));
+        _suppressOutputTabPick = true;
+        try
+        {
+            SelectedOutputTab = tab;
+        }
+        finally
+        {
+            _suppressOutputTabPick = false;
+        }
     }
+
+    private void RebuildFilteredLog()
+    {
+        FilteredLogRows.Clear();
+        var filter = LogFilter;
+        foreach (var row in _allLogRows)
+        {
+            if (row.Matches(filter))
+                FilteredLogRows.Add(row);
+        }
+    }
+
+    // Sorts the active result tab by a column: ascending, then descending, then back to order read.
+    public void SortBy(int column) => SelectedResultTab?.SortBy(column);
 
     // ---- Copying ----
 
     // The given rows (in that order) as text, with only the given columns (by index, in that order).
-    public string CopyText(ResultCopyFormat format, IEnumerable<object?[]> rows, IReadOnlyList<int> columns)
-    {
-        var picked = columns.Select(i => ResultColumns[i]).ToList();
-        var values = rows.Select(row => columns.Select(i => row[i]).ToArray());
-        return format switch
-        {
-            ResultCopyFormat.Csv => ResultExport.ToCsv(picked, values),
-            ResultCopyFormat.Inserts => ResultExport.ToInserts(picked, values),
-            _ => ResultExport.ToTsv(picked, values),
-        };
-    }
+    public string CopyText(ResultCopyFormat format, IEnumerable<object?[]> rows, IReadOnlyList<int> columns) =>
+        SelectedResultTab?.CopyText(format, rows, columns) ?? string.Empty;
 
     // What a run did: for one statement its rows or rows affected, for several how many ran.
     private static string Describe(int done, QueryResultData? single)
@@ -716,6 +924,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     {
         // The shown result's query belongs to the old database's connection.
         CloseQuery();
+        ClearContinueState();
         Target = SqlEditorTarget.Of(connection, databaseName);
         Connection = connection;
         UpdateTitle();
@@ -732,6 +941,8 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         if (Connection != connection)
             return;
 
+        _stop?.Cancel();
+        ClearContinueState();
         CloseQuery();
         // Closing the connection rolls back the tab's transaction: say so, as its work is gone.
         if (_transaction is { } transaction)
@@ -759,14 +970,144 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     // Completes when the check scheduled last has finished (or was dropped).
     public Task WhenChecked { get; private set; } = Task.CompletedTask;
 
+    // ---- Script options ----
+
+    private AppSettings _scriptDefaults = new();
+    private bool _scriptOptionsCustomized;
+    private bool _applyingScriptDefaults;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ScriptUsesTransaction), nameof(ScriptOptionsSummary))]
+    public partial ScriptMode ScriptMode { get; set; } = ScriptMode.IsqlCompatible;
+
+    public bool ScriptUsesTransaction => ScriptMode != ScriptMode.EachStatement;
+
+    [ObservableProperty]
+    public partial ScriptOnError ScriptOnError { get; set; } = ScriptOnError.Pause;
+
+    [ObservableProperty]
+    public partial bool ScriptIgnoreHarmlessErrors { get; set; } = true;
+
+    [ObservableProperty]
+    public partial ScriptAtEnd ScriptAtEnd { get; set; } = ScriptAtEnd.CommitIfNoErrors;
+
+    [ObservableProperty]
+    public partial int ScriptCommitEvery { get; set; }
+
+    [ObservableProperty]
+    public partial TransactionIsolation ScriptIsolation { get; set; } = TransactionIsolation.Snapshot;
+
+    [ObservableProperty]
+    public partial int ScriptRowsPerResult { get; set; } = AppSettings.DefaultRowsPerResult;
+
+    public string ScriptCommitEveryText
+    {
+        get => ScriptCommitEvery.ToString(CultureInfo.CurrentCulture);
+        set
+        {
+            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.CurrentCulture, out var parsed) && parsed >= 0)
+                ScriptCommitEvery = Math.Clamp(parsed, 0, AppSettings.MaxCommitEvery);
+        }
+    }
+
+    public string ScriptRowsPerResultText
+    {
+        get => ScriptRowsPerResult.ToString(CultureInfo.CurrentCulture);
+        set
+        {
+            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.CurrentCulture, out var parsed) && parsed > 0)
+                ScriptRowsPerResult = Math.Clamp(parsed, AppSettings.MinRowsPerResult, AppSettings.MaxRowsPerResult);
+        }
+    }
+
+    public string ScriptOptionsSummary => ScriptOptionChoices.ShortModeLabel(ScriptMode);
+
+    public bool HasCustomScriptOptions => _scriptOptionsCustomized;
+
+    partial void OnScriptModeChanged(ScriptMode value) => MarkScriptOptionsCustomized();
+    partial void OnScriptOnErrorChanged(ScriptOnError value) => MarkScriptOptionsCustomized();
+    partial void OnScriptIgnoreHarmlessErrorsChanged(bool value) => MarkScriptOptionsCustomized();
+    partial void OnScriptAtEndChanged(ScriptAtEnd value) => MarkScriptOptionsCustomized();
+    partial void OnScriptCommitEveryChanged(int value)
+    {
+        OnPropertyChanged(nameof(ScriptCommitEveryText));
+        MarkScriptOptionsCustomized();
+    }
+    partial void OnScriptIsolationChanged(TransactionIsolation value) => MarkScriptOptionsCustomized();
+    partial void OnScriptRowsPerResultChanged(int value)
+    {
+        OnPropertyChanged(nameof(ScriptRowsPerResultText));
+        MarkScriptOptionsCustomized();
+    }
+
+    private void MarkScriptOptionsCustomized()
+    {
+        if (_applyingScriptDefaults)
+            return;
+        if (!_scriptOptionsCustomized)
+        {
+            _scriptOptionsCustomized = true;
+            OnPropertyChanged(nameof(HasCustomScriptOptions));
+        }
+    }
+
+    // Updates this tab's script options from Preferences unless the user customized them on this tab.
+    public void ApplyScriptDefaults(AppSettings settings)
+    {
+        _scriptDefaults = settings;
+        if (_scriptOptionsCustomized)
+            return;
+        ApplyScriptOptionsCore(settings.ToScriptOptions(), customized: false);
+    }
+
+    [RelayCommand]
+    private void ResetScriptOptions() => ApplyScriptOptionsCore(_scriptDefaults.ToScriptOptions(), customized: false);
+
+    private void ApplyScriptOptionsCore(ScriptOptions options, bool customized)
+    {
+        _applyingScriptDefaults = true;
+        try
+        {
+            ScriptMode = options.Mode;
+            ScriptOnError = options.OnError;
+            ScriptIgnoreHarmlessErrors = options.IgnoreHarmlessErrors;
+            ScriptAtEnd = options.AtEnd;
+            ScriptCommitEvery = options.CommitEvery;
+            ScriptIsolation = options.Isolation;
+            ScriptRowsPerResult = options.RowsPerResult;
+        }
+        finally
+        {
+            _applyingScriptDefaults = false;
+        }
+        if (_scriptOptionsCustomized != customized)
+        {
+            _scriptOptionsCustomized = customized;
+            OnPropertyChanged(nameof(HasCustomScriptOptions));
+        }
+    }
+
+    public ScriptOptions BuildScriptOptions() => new()
+    {
+        Mode = ScriptMode,
+        OnError = ScriptOnError,
+        IgnoreHarmlessErrors = ScriptIgnoreHarmlessErrors,
+        AtEnd = ScriptAtEnd,
+        CommitEvery = Math.Clamp(ScriptCommitEvery, 0, AppSettings.MaxCommitEvery),
+        Isolation = ScriptIsolation,
+        RowsPerResult = Math.Clamp(ScriptRowsPerResult, AppSettings.MinRowsPerResult, AppSettings.MaxRowsPerResult),
+    };
+
     // How Format writes keywords (Preferences).
     public KeywordCase KeywordCase { get; set; } = KeywordCase.Upper;
 
     // ---- Format ----
 
+    private bool CanFormat() => !IsEditorReadOnly;
+
     // Lays out the selection, or the whole text without one (Ctrl+Shift+F), as one undo step; the
     // caret stays by the same code. Text the formatter cannot lay out safely is left as it is.
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanFormat))]
     private void Format()
     {
         var start = SelectionLength > 0 ? Math.Clamp(SelectionStart, 0, Text.Length) : 0;
@@ -973,6 +1314,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         AutoCommit = AutoCommit,
         Isolation = Isolation,
         Zoom = Zoom,
+        ScriptOptions = _scriptOptionsCustomized ? ScriptTabOptions.From(BuildScriptOptions()) : null,
         IsActive = isActive,
     };
 
@@ -1001,6 +1343,8 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         editor.AutoCommit = state.AutoCommit;
         editor.Isolation = state.Isolation;
         editor.Zoom = state.Zoom > 0 ? state.Zoom : 1.0; // Sessions saved before zoom have none.
+        if (state.ScriptOptions is { } scriptOptions)
+            editor.ApplyScriptOptionsCore(scriptOptions.ToScriptOptions(), customized: true);
         editor.ErrorMessage = error;
         editor.UpdateTitle();
         return editor;

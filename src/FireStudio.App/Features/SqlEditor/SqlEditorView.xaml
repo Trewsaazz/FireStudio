@@ -12,6 +12,9 @@
     <UserControl.InputBindings>
         <KeyBinding Key="Enter" Modifiers="Control" Command="{Binding RunCommand}" />
         <KeyBinding Key="F9" Command="{Binding RunCommand}" />
+        <KeyBinding Key="F5" Command="{Binding RunScriptCommand}" />
+        <KeyBinding Key="F5" Modifiers="Shift" Command="{Binding RunFromCaretCommand}" />
+        <KeyBinding Key="F5" Modifiers="Control" Command="{Binding ContinueCommand}" />
         <!-- Ctrl+Break reaches WPF as Key.Cancel. -->
         <KeyBinding Key="Cancel" Modifiers="Control" Command="{Binding StopCommand}" />
         <KeyBinding Key="Enter" Modifiers="Control+Alt" Command="{Binding CommitCommand}" />
@@ -35,6 +38,84 @@
             <Button x:Name="RunButton" DockPanel.Dock="Left" Style="{DynamicResource Button.Primary}" Focusable="False"
                     theming:ButtonIcon.Glyph="{DynamicResource Icon.Play}" Content="{x:Static res:Strings.SqlEditor_Run}"
                     ToolTip="{x:Static res:Strings.SqlEditor_RunTip}" Command="{Binding RunCommand}" />
+            <Button x:Name="RunScriptButton" DockPanel.Dock="Left" Focusable="False" Margin="6,0,0,0"
+                    theming:ButtonIcon.Glyph="{DynamicResource Icon.FileCode}" Content="{x:Static res:Strings.SqlEditor_RunScript}"
+                    ToolTip="{x:Static res:Strings.SqlEditor_RunScriptTip}" Command="{Binding RunScriptCommand}" />
+            <Button x:Name="ScriptOptionsButton" DockPanel.Dock="Left" Style="{DynamicResource Button.Ghost}" Focusable="False"
+                    Margin="4,0,0,0" Click="OnScriptOptionsClick"
+                    IsEnabled="{Binding IsRunning, Converter={x:Static connect:InverseBooleanConverter.Instance}}"
+                    ToolTip="{x:Static res:Strings.SqlEditor_ScriptOptionsTip}">
+                <StackPanel Orientation="Horizontal">
+                    <theming:Icon Glyph="{DynamicResource Icon.Settings}" Foreground="{DynamicResource Brush.Text.Muted}" Margin="0,0,6,0" />
+                    <TextBlock Text="{Binding ScriptOptionsSummary}" VerticalAlignment="Center" />
+                    <theming:Icon Glyph="{DynamicResource Icon.ChevronDown}" Foreground="{DynamicResource Brush.Text.Muted}" Margin="6,0,0,0" />
+                </StackPanel>
+            </Button>
+            <Popup x:Name="ScriptOptionsPopup" StaysOpen="False" AllowsTransparency="True"
+                   PlacementTarget="{Binding ElementName=ScriptOptionsButton}" Placement="Bottom">
+                <Border Style="{DynamicResource Overlay.Panel}" Padding="14" Width="320">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,10">
+                            <Button DockPanel.Dock="Right" Style="{DynamicResource Button.Link}" Focusable="False"
+                                    Content="{x:Static res:Strings.Script_OptionsReset}" Command="{Binding ResetScriptOptionsCommand}" />
+                            <TextBlock Style="{DynamicResource Text.Subtitle}" Text="{x:Static res:Strings.Script_OptionsHeader}" />
+                        </DockPanel>
+
+                        <TextBlock Style="{DynamicResource Text.Caption}" Text="{x:Static res:Strings.Preferences_ScriptMode}" Margin="0,0,0,4" />
+                        <ComboBox x:Name="ScriptModeCombo"
+                                  ItemsSource="{x:Static local:ScriptOptionChoices.Modes}"
+                                  DisplayMemberPath="Label" SelectedValuePath="Value"
+                                  SelectedValue="{Binding ScriptMode}" Margin="0,0,0,8" />
+
+                        <TextBlock Style="{DynamicResource Text.Caption}" Text="{x:Static res:Strings.Preferences_ScriptIsolation}" Margin="0,0,0,4" />
+                        <ComboBox x:Name="ScriptIsolationCombo"
+                                  ItemsSource="{x:Static local:ScriptOptionChoices.Isolations}"
+                                  DisplayMemberPath="Label" SelectedValuePath="Value"
+                                  SelectedValue="{Binding ScriptIsolation}"
+                                  IsEnabled="{Binding ScriptUsesTransaction}" Margin="0,0,0,8" />
+
+                        <TextBlock Style="{DynamicResource Text.Caption}" Text="{x:Static res:Strings.Preferences_ScriptOnError}" Margin="0,0,0,4" />
+                        <ComboBox x:Name="ScriptOnErrorCombo"
+                                  ItemsSource="{x:Static local:ScriptOptionChoices.OnErrors}"
+                                  DisplayMemberPath="Label" SelectedValuePath="Value"
+                                  SelectedValue="{Binding ScriptOnError}" Margin="0,0,0,8" />
+
+                        <CheckBox x:Name="ScriptIgnoreHarmlessCheck"
+                                  Content="{x:Static res:Strings.Preferences_ScriptIgnoreHarmless}"
+                                  IsChecked="{Binding ScriptIgnoreHarmlessErrors}" Margin="0,0,0,8" />
+
+                        <TextBlock Style="{DynamicResource Text.Caption}" Text="{x:Static res:Strings.Preferences_ScriptAtEnd}" Margin="0,0,0,4" />
+                        <ComboBox x:Name="ScriptAtEndCombo"
+                                  ItemsSource="{x:Static local:ScriptOptionChoices.AtEnds}"
+                                  DisplayMemberPath="Label" SelectedValuePath="Value"
+                                  SelectedValue="{Binding ScriptAtEnd}"
+                                  IsEnabled="{Binding ScriptUsesTransaction}" Margin="0,0,0,8" />
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Style="{DynamicResource Text.Caption}" Text="{x:Static res:Strings.Preferences_ScriptCommitEvery}" Margin="0,0,0,4" />
+                                <TextBox x:Name="ScriptCommitEveryInput"
+                                         Text="{Binding ScriptCommitEveryText, UpdateSourceTrigger=PropertyChanged}"
+                                         IsEnabled="{Binding ScriptUsesTransaction}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Style="{DynamicResource Text.Caption}" Text="{x:Static res:Strings.Preferences_ScriptRowsPerResult}" Margin="0,0,0,4" />
+                                <TextBox x:Name="ScriptRowsPerResultInput"
+                                         Text="{Binding ScriptRowsPerResultText, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Popup>
+            <Button x:Name="ContinueButton" DockPanel.Dock="Left" Focusable="False" Margin="6,0,0,0"
+                    theming:ButtonIcon.Glyph="{DynamicResource Icon.Play}" Content="{x:Static res:Strings.SqlEditor_Continue}"
+                    ToolTip="{x:Static res:Strings.SqlEditor_ContinueTip}" Command="{Binding ContinueCommand}"
+                    Visibility="{Binding CanContinue, Converter={StaticResource BoolToVisibility}}" />
             <Button x:Name="StopButton" DockPanel.Dock="Left" Style="{DynamicResource Button.Danger}" Focusable="False"
                     Margin="6,0,0,0"
                     theming:ButtonIcon.Glyph="{DynamicResource Icon.Square}" Content="{x:Static res:Strings.SqlEditor_Stop}"
@@ -141,6 +222,51 @@
                        Text="{Binding FilePath}" TextTrimming="CharacterEllipsis" MaxWidth="480" />
         </DockPanel>
 
+        <!-- Shown while a script is paused on an error: edit the statement and Retry, Skip, or Stop. -->
+        <Border x:Name="PauseBanner" DockPanel.Dock="Top" Margin="12,0,12,8"
+                Background="{DynamicResource Brush.Surface.Overlay}"
+                BorderBrush="{DynamicResource Brush.Border.Default}" BorderThickness="1"
+                CornerRadius="{DynamicResource Radius.Control}"
+                theming:RoundedClip.IsEnabled="True"
+                Visibility="{Binding IsPaused, Converter={StaticResource BoolToVisibility}}">
+            <DockPanel>
+                <Border DockPanel.Dock="Left" Width="3" Background="{DynamicResource Brush.Status.Error}" />
+                <StackPanel Margin="12,8">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                            <Button x:Name="RetryButton" Style="{DynamicResource Button.Primary}" Focusable="False"
+                                    theming:ButtonIcon.Glyph="{DynamicResource Icon.RefreshCw}" Content="{x:Static res:Strings.Script_Retry}"
+                                    ToolTip="{x:Static res:Strings.Script_RetryTip}" Command="{Binding RetryCommand}" />
+                            <Button x:Name="SkipButton" Margin="6,0,0,0" Focusable="False"
+                                    theming:ButtonIcon.Glyph="{DynamicResource Icon.ChevronRight}" Content="{x:Static res:Strings.Script_Skip}"
+                                    ToolTip="{x:Static res:Strings.Script_SkipTip}" Command="{Binding SkipCommand}" />
+                            <Button x:Name="SkipAllButton" Margin="6,0,0,0" Style="{DynamicResource Button.Ghost}" Focusable="False"
+                                    Content="{x:Static res:Strings.Script_SkipAll}"
+                                    ToolTip="{x:Static res:Strings.Script_SkipAllTip}" Command="{Binding SkipAllCommand}" />
+                            <Button x:Name="StopPausedButton" Margin="6,0,0,0" Style="{DynamicResource Button.Danger}" Focusable="False"
+                                    theming:ButtonIcon.Glyph="{DynamicResource Icon.Square}" Content="{x:Static res:Strings.SqlEditor_Stop}"
+                                    Command="{Binding StopPausedCommand}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <theming:Icon Glyph="{DynamicResource Icon.CircleExclamationPoint}" Foreground="{DynamicResource Brush.Status.Error}"
+                                          Margin="0,0,8,0" VerticalAlignment="Center" />
+                            <TextBlock FontWeight="{DynamicResource FontWeight.Medium}" Text="{Binding PausedErrorHeader}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </DockPanel>
+                    <TextBox Style="{DynamicResource TextBox.Value}" Foreground="{DynamicResource Brush.Status.Error}"
+                             Text="{Binding PausedErrorDetail, Mode=OneWay}" MaxHeight="64" Margin="24,4,0,0"
+                             VerticalScrollBarVisibility="Auto"
+                             Visibility="{Binding PausedErrorDetail, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+                    <StackPanel Margin="24,6,0,0" Visibility="{Binding IsPausedOnExternalFile, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Style="{DynamicResource Text.Caption}" Text="{x:Static res:Strings.Script_PausedExternalHint}" Margin="0,0,0,4" />
+                        <TextBox FontFamily="{DynamicResource Font.Code}" FontSize="{DynamicResource FontSize.Code}"
+                                 AcceptsReturn="True" MaxHeight="80" VerticalScrollBarVisibility="Auto"
+                                 Text="{Binding PausedExternalSql, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
         <Grid>
             <Grid.RowDefinitions>
                 <!-- Proportional, so the card never runs past the bottom of a short window. -->
@@ -149,86 +275,264 @@
                 <RowDefinition Height="2*" MinHeight="96" />
             </Grid.RowDefinitions>
 
-            <local:SqlTextEditor x:Name="Editor" FontSize="{Binding EditorFontSize}" SuggestAsYouType="{Binding SuggestCompletions}" />
+            <local:SqlTextEditor x:Name="Editor" FontSize="{Binding EditorFontSize}" SuggestAsYouType="{Binding SuggestCompletions}"
+                                 IsReadOnly="{Binding IsEditorReadOnly}" />
 
             <GridSplitter x:Name="ResultsSplitter" Grid.Row="1" Style="{DynamicResource GridSplitter.Pane}"
                           ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" />
 
-            <!-- The last run: what it did, Firebird's error, and the rows, in a card so the area shows where
-                 it starts and ends. Before anything has run the card says what it is for. -->
+            <!-- The last run: what it did, Firebird's error, and the rows / log, in a card so the area
+                 shows where it starts and ends. Before anything has run the card says what it is for. -->
             <Border x:Name="ResultsPane" Grid.Row="2" Style="{DynamicResource Border.Pane}" Margin="12,0,12,12">
                 <Grid>
                     <DockPanel>
                         <DockPanel DockPanel.Dock="Top" Margin="12,8,12,6">
-                            <ProgressBar DockPanel.Dock="Right" Width="100" Height="4" IsIndeterminate="True" VerticalAlignment="Center"
-                                         Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}" />
+                            <ProgressBar x:Name="RunProgressBar" DockPanel.Dock="Right" Width="140" Height="4"
+                                         Minimum="0" Maximum="1" Value="{Binding ProgressValue, Mode=OneWay}"
+                                         IsIndeterminate="{Binding IsProgressIndeterminate}" VerticalAlignment="Center"
+                                         Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}">
+                                <ProgressBar.Style>
+                                    <Style TargetType="ProgressBar" BasedOn="{StaticResource {x:Type ProgressBar}}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsPaused}" Value="True">
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Warning}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ProgressBar.Style>
+                            </ProgressBar>
                             <TextBlock Style="{DynamicResource Text.Caption}" Text="{x:Static res:Strings.SqlEditor_Results}" Margin="0,0,10,0" />
                             <TextBlock x:Name="StatusLine" Style="{DynamicResource Text.Muted}" Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
                         </DockPanel>
 
-                        <!-- Filter the loaded rows, and load more of them while the query has more. Shown once
-                             there is a result. -->
-                        <DockPanel DockPanel.Dock="Top" Margin="12,0,12,6" LastChildFill="False">
-                            <DockPanel.Style>
-                                <Style TargetType="DockPanel">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ResultColumns.Count}" Value="0">
-                                            <Setter Property="Visibility" Value="Collapsed" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </DockPanel.Style>
-                            <theming:Icon DockPanel.Dock="Left" Glyph="{DynamicResource Icon.Search}" Foreground="{DynamicResource Brush.Text.Muted}"
-                                          Margin="0,0,6,0" VerticalAlignment="Center" />
-                            <TextBox x:Name="FilterBox" DockPanel.Dock="Left" Width="220" VerticalAlignment="Center"
-                                     Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged, Delay=200}"
-                                     theming:Placeholder.Text="{x:Static res:Strings.SqlEditor_FilterPlaceholder}"
-                                     ToolTip="{x:Static res:Strings.SqlEditor_FilterTip}"
-                                     AutomationProperties.Name="{x:Static res:Strings.SqlEditor_FilterPlaceholder}" />
-                            <TextBlock DockPanel.Dock="Left" Margin="8,0,0,0" VerticalAlignment="Center" Style="{DynamicResource Text.Muted}"
-                                       Text="{Binding FilterStatus}" />
-                            <Button x:Name="LoadAllButton" DockPanel.Dock="Right" Margin="6,0,0,0" Focusable="False"
-                                    theming:ButtonIcon.Glyph="{DynamicResource Icon.Download}" Content="{x:Static res:Strings.SqlEditor_LoadAll}"
-                                    ToolTip="{x:Static res:Strings.SqlEditor_LoadAllTip}" Command="{Binding LoadAllCommand}"
-                                    Visibility="{Binding HasMoreRows, Converter={StaticResource BoolToVisibility}}" />
-                            <Button x:Name="LoadMoreButton" DockPanel.Dock="Right" Focusable="False"
-                                    theming:ButtonIcon.Glyph="{DynamicResource Icon.ChevronDown}" Content="{x:Static res:Strings.SqlEditor_LoadMore}"
-                                    ToolTip="{x:Static res:Strings.SqlEditor_LoadMoreTip}" Command="{Binding LoadMoreCommand}"
-                                    Visibility="{Binding HasMoreRows, Converter={StaticResource BoolToVisibility}}" />
+                        <!-- Results 1..N and Log tab strip (empty ContentTemplate so the shared panels sit below). -->
+                        <TabControl x:Name="OutputTabsControl" DockPanel.Dock="Top" Margin="12,0,12,4" Padding="0"
+                                    ItemsSource="{Binding OutputTabs}"
+                                    SelectedItem="{Binding SelectedOutputTab, Mode=TwoWay}"
+                                    Visibility="{Binding ShowsResultsPlaceholder, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}">
+                            <TabControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type local:SqlResultsTabItem}">
+                                    <TextBlock Text="{Binding Header}" ToolTip="{Binding ToolTip}" />
+                                </DataTemplate>
+                            </TabControl.ItemTemplate>
+                            <TabControl.ContentTemplate>
+                                <DataTemplate />
+                            </TabControl.ContentTemplate>
+                        </TabControl>
+
+                        <!-- Active Result panel (shared across Result tabs; preserves Grid/FilterBox/etc. names). -->
+                        <DockPanel Visibility="{Binding IsLogTabSelected, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}">
+                            <!-- Filter the loaded rows, and load more of them while the query has more. Shown once
+                                 there is a result. -->
+                            <DockPanel DockPanel.Dock="Top" Margin="12,0,12,6" LastChildFill="False">
+                                <DockPanel.Style>
+                                    <Style TargetType="DockPanel">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding ResultColumns.Count}" Value="0">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </DockPanel.Style>
+                                <theming:Icon DockPanel.Dock="Left" Glyph="{DynamicResource Icon.Search}" Foreground="{DynamicResource Brush.Text.Muted}"
+                                              Margin="0,0,6,0" VerticalAlignment="Center" />
+                                <TextBox x:Name="FilterBox" DockPanel.Dock="Left" Width="220" VerticalAlignment="Center"
+                                         Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged, Delay=200}"
+                                         theming:Placeholder.Text="{x:Static res:Strings.SqlEditor_FilterPlaceholder}"
+                                         ToolTip="{x:Static res:Strings.SqlEditor_FilterTip}"
+                                         AutomationProperties.Name="{x:Static res:Strings.SqlEditor_FilterPlaceholder}" />
+                                <TextBlock DockPanel.Dock="Left" Margin="8,0,0,0" VerticalAlignment="Center" Style="{DynamicResource Text.Muted}"
+                                           Text="{Binding FilterStatus}" />
+                                <Button x:Name="LoadAllButton" DockPanel.Dock="Right" Margin="6,0,0,0" Focusable="False"
+                                        theming:ButtonIcon.Glyph="{DynamicResource Icon.Download}" Content="{x:Static res:Strings.SqlEditor_LoadAll}"
+                                        ToolTip="{x:Static res:Strings.SqlEditor_LoadAllTip}" Command="{Binding LoadAllCommand}"
+                                        Visibility="{Binding HasMoreRows, Converter={StaticResource BoolToVisibility}}" />
+                                <Button x:Name="LoadMoreButton" DockPanel.Dock="Right" Focusable="False"
+                                        theming:ButtonIcon.Glyph="{DynamicResource Icon.ChevronDown}" Content="{x:Static res:Strings.SqlEditor_LoadMore}"
+                                        ToolTip="{x:Static res:Strings.SqlEditor_LoadMoreTip}" Command="{Binding LoadMoreCommand}"
+                                        Visibility="{Binding HasMoreRows, Converter={StaticResource BoolToVisibility}}" />
+                            </DockPanel>
+
+                            <TextBox x:Name="ErrorText" DockPanel.Dock="Top" Margin="12,0,12,8" Style="{DynamicResource TextBox.Value}"
+                                     Foreground="{DynamicResource Brush.Status.Error}" Text="{Binding ErrorMessage, Mode=OneWay}"
+                                     MaxHeight="120" VerticalScrollBarVisibility="Auto"
+                                     Visibility="{Binding ErrorMessage, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+
+                            <!-- Columns are created in code from the result (see SqlEditorView.xaml.cs). A header click
+                                 sorts the loaded rows (in the view model); copying writes the selected cells. -->
+                            <DataGrid x:Name="Grid"
+                                      ItemsSource="{Binding ResultRows}"
+                                      AutoGenerateColumns="False"
+                                      IsReadOnly="True"
+                                      CanUserAddRows="False"
+                                      CanUserDeleteRows="False"
+                                      CanUserSortColumns="True"
+                                      CanUserReorderColumns="True"
+                                      EnableRowVirtualization="True"
+                                      EnableColumnVirtualization="True"
+                                      VirtualizingPanel.VirtualizationMode="Recycling"
+                                      HeadersVisibility="Column"
+                                      SelectionUnit="CellOrRowHeader"
+                                      Sorting="OnSorting">
+                                <DataGrid.CommandBindings>
+                                    <CommandBinding Command="ApplicationCommands.Copy" Executed="OnCopy" />
+                                </DataGrid.CommandBindings>
+                                <DataGrid.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="{x:Static res:Strings.SqlEditor_Copy}" InputGestureText="Ctrl+C" Click="OnCopyTsv" />
+                                        <MenuItem Header="{x:Static res:Strings.SqlEditor_CopyCsv}" Click="OnCopyCsv" />
+                                        <MenuItem Header="{x:Static res:Strings.SqlEditor_CopyInserts}" Click="OnCopyInserts" />
+                                    </ContextMenu>
+                                </DataGrid.ContextMenu>
+                            </DataGrid>
                         </DockPanel>
 
-                        <TextBox x:Name="ErrorText" DockPanel.Dock="Top" Margin="12,0,12,8" Style="{DynamicResource TextBox.Value}"
-                                 Foreground="{DynamicResource Brush.Status.Error}" Text="{Binding ErrorMessage, Mode=OneWay}"
-                                 MaxHeight="120" VerticalScrollBarVisibility="Auto"
-                                 Visibility="{Binding ErrorMessage, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+                        <!-- Script Log panel (virtualized DataGrid). -->
+                        <DockPanel x:Name="LogPanel" Visibility="{Binding IsLogTabSelected, Converter={StaticResource BoolToVisibility}}">
+                            <DockPanel DockPanel.Dock="Top" Margin="12,2,12,6" LastChildFill="False">
+                                <RadioButton x:Name="LogFilterAllButton" DockPanel.Dock="Left" Style="{DynamicResource ToggleButton.LogFilter}"
+                                             IsChecked="{Binding IsLogFilterAll, Mode=OneWay}"
+                                             Command="{Binding SetLogFilterCommand}" CommandParameter="{x:Static local:ScriptLogFilter.All}"
+                                             Content="{Binding LogFilterAllLabel}" />
+                                <RadioButton x:Name="LogFilterErrorsButton" DockPanel.Dock="Left" Style="{DynamicResource ToggleButton.LogFilter}"
+                                             IsChecked="{Binding IsLogFilterErrors, Mode=OneWay}"
+                                             Command="{Binding SetLogFilterCommand}" CommandParameter="{x:Static local:ScriptLogFilter.Errors}"
+                                             Content="{Binding LogFilterErrorsLabel}" />
+                                <RadioButton x:Name="LogFilterSkippedButton" DockPanel.Dock="Left" Style="{DynamicResource ToggleButton.LogFilter}"
+                                             IsChecked="{Binding IsLogFilterSkipped, Mode=OneWay}"
+                                             Command="{Binding SetLogFilterCommand}" CommandParameter="{x:Static local:ScriptLogFilter.Skipped}"
+                                             Content="{Binding LogFilterSkippedLabel}" />
+                                <TextBlock DockPanel.Dock="Left" Margin="8,0,0,0" VerticalAlignment="Center"
+                                           Style="{DynamicResource Text.Caption}" Text="{Binding LogCappedNotice}"
+                                           Visibility="{Binding LogCappedNotice, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+                                <Button x:Name="SaveLogButton" DockPanel.Dock="Right" Style="{DynamicResource Button.Ghost}" Focusable="False"
+                                        Margin="4,0,0,0" theming:ButtonIcon.Glyph="{DynamicResource Icon.Save}"
+                                        Content="{x:Static res:Strings.Script_SaveLog}" Command="{Binding SaveLogCommand}" />
+                                <Button x:Name="CopyLogButton" DockPanel.Dock="Right" Style="{DynamicResource Button.Ghost}" Focusable="False"
+                                        Content="{x:Static res:Strings.Script_CopyLog}" Click="OnCopyLog" />
+                            </DockPanel>
 
-                        <!-- Columns are created in code from the result (see SqlEditorView.xaml.cs). A header click
-                             sorts the loaded rows (in the view model); copying writes the selected cells. -->
-                        <DataGrid x:Name="Grid"
-                                  ItemsSource="{Binding ResultRows}"
-                                  AutoGenerateColumns="False"
-                                  IsReadOnly="True"
-                                  CanUserAddRows="False"
-                                  CanUserDeleteRows="False"
-                                  CanUserSortColumns="True"
-                                  CanUserReorderColumns="True"
-                                  EnableRowVirtualization="True"
-                                  EnableColumnVirtualization="True"
-                                  VirtualizingPanel.VirtualizationMode="Recycling"
-                                  HeadersVisibility="Column"
-                                  SelectionUnit="CellOrRowHeader"
-                                  Sorting="OnSorting">
-                            <DataGrid.CommandBindings>
-                                <CommandBinding Command="ApplicationCommands.Copy" Executed="OnCopy" />
-                            </DataGrid.CommandBindings>
-                            <DataGrid.ContextMenu>
-                                <ContextMenu>
-                                    <MenuItem Header="{x:Static res:Strings.SqlEditor_Copy}" InputGestureText="Ctrl+C" Click="OnCopyTsv" />
-                                    <MenuItem Header="{x:Static res:Strings.SqlEditor_CopyCsv}" Click="OnCopyCsv" />
-                                    <MenuItem Header="{x:Static res:Strings.SqlEditor_CopyInserts}" Click="OnCopyInserts" />
-                                </ContextMenu>
-                            </DataGrid.ContextMenu>
-                        </DataGrid>
+                            <DataGrid x:Name="LogGrid"
+                                      ItemsSource="{Binding FilteredLogRows}"
+                                      AutoGenerateColumns="False"
+                                      IsReadOnly="True"
+                                      CanUserAddRows="False"
+                                      CanUserDeleteRows="False"
+                                      CanUserSortColumns="False"
+                                      CanUserReorderColumns="False"
+                                      EnableRowVirtualization="True"
+                                      EnableColumnVirtualization="True"
+                                      VirtualizingPanel.VirtualizationMode="Recycling"
+                                      HeadersVisibility="Column"
+                                      SelectionUnit="FullRow"
+                                      SelectionMode="Extended"
+                                      MouseDoubleClick="OnLogGridDoubleClick"
+                                      PreviewKeyDown="OnLogGridKeyDown">
+                                <DataGrid.CommandBindings>
+                                    <CommandBinding Command="ApplicationCommands.Copy" Executed="OnCopyLogExecuted" />
+                                </DataGrid.CommandBindings>
+                                <DataGrid.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="{x:Static res:Strings.Script_CopyLog}" InputGestureText="Ctrl+C" Click="OnCopyLog" />
+                                        <MenuItem Header="{x:Static res:Strings.Script_CopyAllLog}" Click="OnCopyAllLog" />
+                                        <MenuItem Header="{x:Static res:Strings.Script_SaveLog}" Command="{Binding SaveLogCommand}" />
+                                    </ContextMenu>
+                                </DataGrid.ContextMenu>
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="{x:Static res:Strings.Script_LogColNumber}" Binding="{Binding Ordinal}" Width="52">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="HorizontalAlignment" Value="Right" />
+                                                <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Muted}" />
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                    <DataGridTemplateColumn Header="{x:Static res:Strings.Script_LogColStatus}" Width="96">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate DataType="{x:Type local:ScriptLogRow}">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <theming:Icon x:Name="StatusIcon" Size="14" Margin="0,0,6,0" VerticalAlignment="Center"
+                                                                  Glyph="{DynamicResource Icon.Info}" Foreground="{DynamicResource Brush.Text.Muted}" />
+                                                    <TextBlock x:Name="StatusLabel" Text="{Binding StatusText}" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                                <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding Status}" Value="Succeeded">
+                                                        <Setter TargetName="StatusIcon" Property="Glyph" Value="{DynamicResource Icon.Check}" />
+                                                        <Setter TargetName="StatusIcon" Property="Foreground" Value="{DynamicResource Brush.Status.Success}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Status}" Value="Failed">
+                                                        <Setter TargetName="StatusIcon" Property="Glyph" Value="{DynamicResource Icon.CircleExclamationPoint}" />
+                                                        <Setter TargetName="StatusIcon" Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
+                                                        <Setter TargetName="StatusLabel" Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Status}" Value="Skipped">
+                                                        <Setter TargetName="StatusIcon" Property="Glyph" Value="{DynamicResource Icon.TriangleExclamationPoint}" />
+                                                        <Setter TargetName="StatusIcon" Property="Foreground" Value="{DynamicResource Brush.Status.Warning}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Status}" Value="Refused">
+                                                        <Setter TargetName="StatusIcon" Property="Glyph" Value="{DynamicResource Icon.TriangleExclamationPoint}" />
+                                                        <Setter TargetName="StatusIcon" Property="Foreground" Value="{DynamicResource Brush.Status.Warning}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Status}" Value="Ignored">
+                                                        <Setter TargetName="StatusIcon" Property="Glyph" Value="{DynamicResource Icon.Info}" />
+                                                        <Setter TargetName="StatusIcon" Property="Foreground" Value="{DynamicResource Brush.Status.Info}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Status}" Value="Declined">
+                                                        <Setter TargetName="StatusIcon" Property="Glyph" Value="{DynamicResource Icon.X}" />
+                                                        <Setter TargetName="StatusIcon" Property="Foreground" Value="{DynamicResource Brush.Text.Muted}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Status}" Value="Cancelled">
+                                                        <Setter TargetName="StatusIcon" Property="Glyph" Value="{DynamicResource Icon.Square}" />
+                                                        <Setter TargetName="StatusIcon" Property="Foreground" Value="{DynamicResource Brush.Status.Warning}" />
+                                                    </DataTrigger>
+                                                </DataTemplate.Triggers>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="{x:Static res:Strings.Script_LogColLine}" Binding="{Binding Location}" Width="90">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                    <DataGridTextColumn Header="{x:Static res:Strings.Script_LogColStatement}" Binding="{Binding StatementPreview}" Width="2*" MinWidth="160">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="FontFamily" Value="{DynamicResource Font.Code}" />
+                                                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                <Setter Property="ToolTip" Value="{Binding StatementToolTip}" />
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                    <DataGridTextColumn Header="{x:Static res:Strings.Script_LogColOutcome}" Binding="{Binding OutcomeText}" Width="130" />
+                                    <DataGridTextColumn Header="{x:Static res:Strings.Script_LogColTime}" Binding="{Binding ElapsedText}" Width="78">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="HorizontalAlignment" Value="Right" />
+                                                <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Muted}" />
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                    <DataGridTextColumn Header="{x:Static res:Strings.Script_LogColMessage}" Binding="{Binding MessagePreview}" Width="2*" MinWidth="160">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                <Setter Property="ToolTip" Value="{Binding MessageToolTip}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Status}" Value="Failed">
+                                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
                     </DockPanel>
 
                     <!-- Empty state (docs/theme.md, section 9): nothing has run in this tab yet. -->

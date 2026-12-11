@@ -138,4 +138,22 @@ public sealed class SqlScriptTests
 
         Assert.Equal(statement.IndexOf("nope", StringComparison.Ordinal), SqlScript.OffsetOf(statement, 2, 15));
     }
+
+    [Fact]
+    public void FindStartFromCaret_FindsCurrentOrNextStatement_AndPreservesSetTerm()
+    {
+        const string sql = "select 1;\n\nset term ^ ;\ncreate procedure p as\nbegin\nend^\nselect 2^";
+
+        var insideFirst = SqlScript.FindStartFromCaret(sql, 3);
+        Assert.Equal(new CaretScriptStart(0, 1, 1, ";"), insideFirst);
+
+        var afterFirstSemicolon = SqlScript.FindStartFromCaret(sql, sql.IndexOf(';') + 1);
+        Assert.Equal(new CaretScriptStart(sql.IndexOf("create procedure", StringComparison.Ordinal), 4, 1, "^"), afterFirstSemicolon);
+
+        var insideSecond = SqlScript.FindStartFromCaret(sql, sql.IndexOf("begin", StringComparison.Ordinal));
+        Assert.Equal(new CaretScriptStart(sql.IndexOf("create procedure", StringComparison.Ordinal), 4, 1, "^"), insideSecond);
+
+        var atEnd = SqlScript.FindStartFromCaret(sql, sql.Length);
+        Assert.Null(atEnd);
+    }
 }

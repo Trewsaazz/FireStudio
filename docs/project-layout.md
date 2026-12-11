@@ -108,8 +108,8 @@ FireStudio.App/
 │   ├── BlobEditor/                 Value viewer/editor dialog: BlobContent (image detection, hex dump)
 │   ├── Connect/                    Connect dialog (+ shared converters)
 │   ├── DatabaseProperties/         Read-only properties document of an open database (Alt+Enter)
-│   ├── SqlEditor/                  SQL editor tabs: lexer, statement splitter, AvalonEdit control, completion, SqlEditorViewModel.Run.cs adapter, results
-│   ├── Scripts/                    UI-free engine: DatabaseLocation, HarmlessErrors, ScriptAnalyzer, ScriptCommand(s), ScriptLogEntry, ScriptOptions, ScriptReader, ScriptRunOutcome, ScriptRunner, ScriptSource, ScriptStatement, SessionScriptConnection, StatementFeed and IScriptHost/IScriptConnection
+│   ├── SqlEditor/                  SQL editor tabs: lexer, statement splitter, AvalonEdit control, ScriptGutterMargin, completion, SqlEditorViewModel.Run.cs adapter, ScriptOptionChoices, ScriptResultTab, ScriptLogRow, SqlResultsTabItem, ScriptEditorEvents
+│   ├── Scripts/                    UI-free engine: DatabaseLocation, HarmlessErrors, ScriptAnalyzer, ScriptCommand(s), ScriptLogEntry, ScriptLogExport, ScriptOptions, ScriptReader, ScriptRunOutcome, ScriptRunner, ScriptSource, ScriptStatement, ScriptSummaryFormatter, SessionScriptConnection, StatementFeed and IScriptHost/IScriptConnection
 │   ├── QueryBuilder/               Query builder tabs: QueryModel, QuerySql, the canvas (QueryCanvas, JoinLayer), session store
 │   ├── Dependencies/               Bottom panel: what the selected object uses and what uses it
 │   ├── Explorer/                   Database tree: DatabaseNode, ObjectFolderNode, ObjectNode
@@ -119,7 +119,7 @@ FireStudio.App/
 │   └── Welcome/                    Start page: greeting, connect / open file, saved connections, recent, shortcuts, trial and license key
 ├── Licensing/                      ILicenseService (trial, license standing, activation) and LocalLicenseService (license.json) until the backend exists
 ├── Resources/Strings.resx          Every UI string
-├── Shell/                          ShellViewModel, pane base classes, dialogs, pane templates
+├── Shell/                          ShellViewModel, WindowProgressState, pane base classes, dialogs, pane templates
 └── Theming/                        Colours, fonts and base styles (see architecture.md#theming)
     ├── design-tokens.json          The single source of the look: themes (seed colours, overrides) and shared sizes
     ├── Palettes/<Name>.xaml        One per theme (Linen, Merlot, and the collection themes), GENERATED from design-tokens.json; ThemeService swaps between them
@@ -183,8 +183,8 @@ tests/
     ├── Theming/PaneAssert.cs         What a pane and a pane splitter must look like, shared by the view tests
     ├── Theming/DialogChromeTests.cs  Every dialog draws a title bar in the palette, closes from it, follows a theme swap and shows all its content
     ├── Theming/TemplateMotionTests.cs  Templates show their first state at once, transition later changes, snap with reduced motion
-    ├── Features/Scripts/            Reader, analyzer, command, runner and real-engine tests
-    ├── Features/SqlEditor/          Includes SqlEditorRunScriptCommandsTests.cs
+    ├── Features/Scripts/            Reader, analyzer, command, formatter, log export, runner and real-engine tests
+    ├── Features/SqlEditor/          SqlScript, Run Script, gutter/F8 navigation, view and database tests
     ├── Commands/, Connections/, Diagnostics/, Features/, Shell/   Mirrors src/FireStudio.App
     └── *DatabaseTests.cs           Go through the real bridge + embedded engine
 ```

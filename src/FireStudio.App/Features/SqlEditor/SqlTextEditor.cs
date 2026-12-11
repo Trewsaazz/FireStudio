@@ -23,6 +23,11 @@ public sealed class SqlTextEditor : TextEditor
     private List<SqlToken>? _tokens;
     private (int Open, int Close)? _brackets;
     private TextSegmentCollection<ProblemSegment>? _problems;
+    private TextSegmentCollection<ProblemSegment>? _scriptProblems;
+    private ScriptGutterMargin? _gutterMargin;
+    private TextAnchor? _pauseStart;
+    private TextAnchor? _pauseEnd;
+    private TextAnchor? _continueAnchor;
     private readonly ToolTip _problemTip = new() { Placement = System.Windows.Controls.Primitives.PlacementMode.Mouse };
 
     public SqlTextEditor()
@@ -210,7 +215,24 @@ public sealed class SqlTextEditor : TextEditor
         _problemTip.IsOpen = false;
         if (Document is not { } document)
             return;
-        _problems = new TextSegmentCollection<ProblemSegment>(document);
+        _problems = BuildSegments(document, problems);
+        TextArea.TextView.InvalidateLayer(KnownLayer.Selection);
+    }
+
+    // Shows runtime script failures in the editor, kept apart from syntax-check passes so re-checks
+    // do not erase them. F8 / Shift+F8 navigates both.
+    public void ShowScriptProblems(IReadOnlyList<SqlCheckProblem> problems)
+    {
+        _problemTip.IsOpen = false;
+        if (Document is not { } document)
+            return;
+        _scriptProblems = BuildSegments(document, problems);
+        TextArea.TextView.InvalidateLayer(KnownLayer.Selection);
+    }
+
+    private static TextSegmentCollection<ProblemSegment> BuildSegments(TextDocument document, IReadOnlyList<SqlCheckProblem> problems)
+    {
+        var collection = new TextSegmentCollection<ProblemSegment>(document);
         foreach (var problem in problems)
         {
             if (problem.Start < 0 || problem.Start + problem.Length > document.TextLength)
@@ -218,17 +240,92 @@ public sealed class SqlTextEditor : TextEditor
             var start = document.CreateAnchor(Math.Clamp(problem.StatementStart, 0, document.TextLength));
             var end = document.CreateAnchor(Math.Clamp(problem.StatementEnd, 0, document.TextLength));
             end.MovementType = AnchorMovementType.AfterInsertion;
-            _problems.Add(new ProblemSegment(problem, start, end) { StartOffset = problem.Start, Length = problem.Length });
+            collection.Add(new ProblemSegment(problem, start, end) { StartOffset = problem.Start, Length = problem.Length });
         }
-        TextArea.TextView.InvalidateLayer(KnownLayer.Selection);
+        return collection;
     }
 
-    // The problems shown now, in text order, where they are now.
-    public IReadOnlyList<(int Offset, int Length, string Message)> VisibleProblems =>
-        _problems is null
-            ? []
-            : _problems.Where(segment => !segment.IsHidden).OrderBy(segment => segment.StartOffset)
-                .Select(segment => (segment.StartOffset, segment.Length, segment.Problem.Message)).ToList();
+    // The problems shown now (syntax check + runtime script failures), in text order.
+    public IReadOnlyList<(int Offset, int Length, string Message)> VisibleProblems
+    {
+        get
+        {
+            List<ProblemSegment> all = [];
+            if (_problems is not null)
+                all.AddRange(_problems.Where(s => !s.IsHidden));
+            if (_scriptProblems is not null)
+                all.AddRange(_scriptProblems.Where(s => !s.IsHidden));
+
+            if (all.Count == 0)
+                return [];
+
+            return all.OrderBy(s => s.StartOffset)
+                .DistinctBy(s => s.StartOffset)
+                .Select(s => (s.StartOffset, s.Length, s.Problem.Message))
+                .ToList();
+        }
+    }
+
+    // ---- Gutter marks & Pause/Continue anchors ----
+
+    public void ClearStatementMarks() => _gutterMargin?.Clear();
+
+    public void ClearStatementMarksFrom(int offset) => _gutterMargin?.ClearFrom(offset);
+
+    public void SetStatementMark(int offset, StatementMarkKind kind, string? message = null) =>
+        _gutterMargin?.SetMark(offset, kind, message);
+
+    public IReadOnlyList<(int Line, StatementMarkKind Kind)> VisibleStatementMarks =>
+        _gutterMargin?.VisibleMarks ?? [];
+
+    public void BeginPauseEdit(int start, int length)
+    {
+        if (Document is not { } document)
+            return;
+        var clampedStart = Math.Clamp(start, 0, document.TextLength);
+        var clampedEnd = Math.Clamp(clampedStart + Math.Max(0, length), 0, document.TextLength);
+        _pauseStart = document.CreateAnchor(clampedStart);
+        _pauseStart.MovementType = AnchorMovementType.BeforeInsertion;
+        _pauseEnd = document.CreateAnchor(clampedEnd);
+        _pauseEnd.MovementType = AnchorMovementType.AfterInsertion;
+    }
+
+    public string? ReadPausedStatementText()
+    {
+        if (Document is not { } document || _pauseStart is null || _pauseEnd is null
+            || _pauseStart.IsDeleted || _pauseEnd.IsDeleted)
+            return null;
+        var start = Math.Clamp(_pauseStart.Offset, 0, document.TextLength);
+        var end = Math.Clamp(_pauseEnd.Offset, start, document.TextLength);
+        return document.GetText(start, end - start);
+    }
+
+    public void EndPauseEdit()
+    {
+        _pauseStart = null;
+        _pauseEnd = null;
+    }
+
+    public void SetContinueAnchor(int offset)
+    {
+        if (Document is not { } document)
+            return;
+        var anchor = document.CreateAnchor(Math.Clamp(offset, 0, document.TextLength));
+        anchor.SurviveDeletion = false;
+        anchor.MovementType = AnchorMovementType.AfterInsertion;
+        _continueAnchor = anchor;
+    }
+
+    public (int Offset, int Line, int Column)? GetContinuePosition()
+    {
+        if (Document is not { } document || _continueAnchor is not { IsDeleted: false } anchor)
+            return null;
+        var offset = Math.Clamp(anchor.Offset, 0, document.TextLength);
+        var loc = document.GetLocation(offset);
+        return (offset, loc.Line, loc.Column);
+    }
+
+    public void ClearContinueAnchor() => _continueAnchor = null;
 
     // Moves the caret to the next (or previous) problem shown, round to the first (or last).
     public void GoToProblem(bool forward)
@@ -247,10 +344,11 @@ public sealed class SqlTextEditor : TextEditor
 
     private void OnMouseHover(object sender, MouseEventArgs e)
     {
-        if (_problems is null || GetPositionFromPoint(e.GetPosition(this)) is not { } position || Document is null)
+        if ((_problems is null && _scriptProblems is null) || GetPositionFromPoint(e.GetPosition(this)) is not { } position || Document is null)
             return;
         var offset = Document.GetOffset(position.Location);
-        var problem = _problems.FindSegmentsContaining(offset).FirstOrDefault(segment => !segment.IsHidden);
+        var problem = _scriptProblems?.FindSegmentsContaining(offset).FirstOrDefault(segment => !segment.IsHidden)
+            ?? _problems?.FindSegmentsContaining(offset).FirstOrDefault(segment => !segment.IsHidden);
         if (problem is null)
             return;
         _problemTip.PlacementTarget = this;
@@ -261,9 +359,15 @@ public sealed class SqlTextEditor : TextEditor
 
     private void HideEditedProblems(int changeOffset)
     {
-        if (_problems is null)
+        HideIn(_problems, changeOffset);
+        HideIn(_scriptProblems, changeOffset);
+    }
+
+    private static void HideIn(TextSegmentCollection<ProblemSegment>? segments, int changeOffset)
+    {
+        if (segments is null)
             return;
-        foreach (var segment in _problems)
+        foreach (var segment in segments)
         {
             if (!segment.IsHidden && segment.StatementStart.Offset <= changeOffset && changeOffset <= segment.StatementEnd.Offset)
                 segment.IsHidden = true;
@@ -275,10 +379,11 @@ public sealed class SqlTextEditor : TextEditor
     private void ReplaceLineNumberSeparator()
     {
         var margins = TextArea.LeftMargins;
+        _gutterMargin = new ScriptGutterMargin(this);
         for (var i = margins.Count - 1; i >= 0; i--)
         {
             if (margins[i] is System.Windows.Shapes.Line)
-                margins[i] = new FrameworkElement { Width = 12 };
+                margins[i] = _gutterMargin;
         }
         margins.Insert(0, new FrameworkElement { Width = 8 });
     }
@@ -316,6 +421,11 @@ public sealed class SqlTextEditor : TextEditor
         _tokens = null;
         ErrorOffset = null;
         _problems = null;
+        _scriptProblems = null;
+        _pauseStart = null;
+        _pauseEnd = null;
+        _continueAnchor = null;
+        _gutterMargin?.Clear();
         if (Document is not null)
         {
             Document.Changed -= OnDocumentChanged;
@@ -377,6 +487,11 @@ public sealed class SqlTextEditor : TextEditor
         nameof(CaretBrush), typeof(Brush), typeof(SqlTextEditor),
         new PropertyMetadata(null, (d, e) => ((SqlTextEditor)d).TextArea.Caret.CaretBrush = (Brush?)e.NewValue));
 
+    public static readonly DependencyProperty RunningMarkBrushProperty = MarkBrushProperty(nameof(RunningMarkBrush));
+    public static readonly DependencyProperty SuccessMarkBrushProperty = MarkBrushProperty(nameof(SuccessMarkBrush));
+    public static readonly DependencyProperty WarningMarkBrushProperty = MarkBrushProperty(nameof(WarningMarkBrush));
+    public static readonly DependencyProperty ErrorMarkBrushProperty = MarkBrushProperty(nameof(ErrorMarkBrush));
+
     public Brush? KeywordBrush { get => (Brush?)GetValue(KeywordBrushProperty); set => SetValue(KeywordBrushProperty, value); }
     public Brush? TypeBrush { get => (Brush?)GetValue(TypeBrushProperty); set => SetValue(TypeBrushProperty, value); }
     public Brush? FunctionBrush { get => (Brush?)GetValue(FunctionBrushProperty); set => SetValue(FunctionBrushProperty, value); }
@@ -391,10 +506,18 @@ public sealed class SqlTextEditor : TextEditor
     public Brush? CurrentLineBrush { get => (Brush?)GetValue(CurrentLineBrushProperty); set => SetValue(CurrentLineBrushProperty, value); }
     public Brush? SelectionBrush { get => (Brush?)GetValue(SelectionBrushProperty); set => SetValue(SelectionBrushProperty, value); }
     public Brush? CaretBrush { get => (Brush?)GetValue(CaretBrushProperty); set => SetValue(CaretBrushProperty, value); }
+    public Brush? RunningMarkBrush { get => (Brush?)GetValue(RunningMarkBrushProperty); set => SetValue(RunningMarkBrushProperty, value); }
+    public Brush? SuccessMarkBrush { get => (Brush?)GetValue(SuccessMarkBrushProperty); set => SetValue(SuccessMarkBrushProperty, value); }
+    public Brush? WarningMarkBrush { get => (Brush?)GetValue(WarningMarkBrushProperty); set => SetValue(WarningMarkBrushProperty, value); }
+    public Brush? ErrorMarkBrush { get => (Brush?)GetValue(ErrorMarkBrushProperty); set => SetValue(ErrorMarkBrushProperty, value); }
 
     private static DependencyProperty BrushProperty(string name) => DependencyProperty.Register(
         name, typeof(Brush), typeof(SqlTextEditor),
         new PropertyMetadata(null, (d, _) => ((SqlTextEditor)d).TextArea.TextView.Redraw()));
+
+    private static DependencyProperty MarkBrushProperty(string name) => DependencyProperty.Register(
+        name, typeof(Brush), typeof(SqlTextEditor),
+        new PropertyMetadata(null, (d, _) => ((SqlTextEditor)d)._gutterMargin?.InvalidateVisual()));
 
     public Brush? BrushFor(SqlTokenKind kind) => kind switch
     {
@@ -504,6 +627,19 @@ public sealed class SqlTextEditor : TextEditor
                 var pen = new Pen(problemBrush, 1);
                 pen.Freeze();
                 foreach (var problem in problems)
+                {
+                    if (problem.IsHidden || problem.EndOffset > document.TextLength)
+                        continue;
+                    foreach (var rect in BackgroundGeometryBuilder.GetRectsForSegment(textView, problem))
+                        DrawWave(drawingContext, pen, rect.Left, rect.Right, rect.Bottom - 1);
+                }
+            }
+
+            if (editor._scriptProblems is { } scriptProblems && editor.ErrorBrush is { } scriptErrorBrush)
+            {
+                var pen = new Pen(scriptErrorBrush, 1);
+                pen.Freeze();
+                foreach (var problem in scriptProblems)
                 {
                     if (problem.IsHidden || problem.EndOffset > document.TextLength)
                         continue;

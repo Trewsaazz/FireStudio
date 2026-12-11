@@ -86,6 +86,13 @@ public sealed class SettingsStore
             CheckSqlAsYouType = Read(root, "checkSqlAsYouType", defaults.CheckSqlAsYouType),
             SuggestCompletions = Read(root, "suggestCompletions", defaults.SuggestCompletions),
             KeywordCase = Read(root, "keywordCase", defaults.KeywordCase),
+            ScriptMode = Read(root, "scriptMode", defaults.ScriptMode),
+            ScriptOnError = Read(root, "scriptOnError", defaults.ScriptOnError),
+            ScriptIgnoreHarmlessErrors = Read(root, "scriptIgnoreHarmlessErrors", defaults.ScriptIgnoreHarmlessErrors),
+            ScriptAtEnd = Read(root, "scriptAtEnd", defaults.ScriptAtEnd),
+            ScriptCommitEvery = Read(root, "scriptCommitEvery", defaults.ScriptCommitEvery),
+            ScriptIsolation = Read(root, "scriptIsolation", defaults.ScriptIsolation),
+            ScriptRowsPerResult = Read(root, "scriptRowsPerResult", defaults.ScriptRowsPerResult),
         }.Normalized();
     }
 

@@ -1,6 +1,10 @@
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
+using FireStudio.App.Features.Scripts;
+using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Resources;
 using FireStudio.App.Theming;
+using FireStudio.Bridge;
 
 namespace FireStudio.App.Features.Preferences;
 
@@ -24,6 +28,13 @@ public sealed partial class PreferencesViewModel : ObservableObject
         CheckSqlAsYouType = settings.CheckSqlAsYouType;
         SuggestCompletions = settings.SuggestCompletions;
         KeywordCase = KeywordCases.First(choice => choice.Value == settings.KeywordCase);
+        ScriptMode = ScriptModes.First(choice => choice.Value == settings.ScriptMode);
+        ScriptIsolation = ScriptIsolations.First(choice => choice.Value == settings.ScriptIsolation);
+        ScriptOnError = ScriptOnErrors.First(choice => choice.Value == settings.ScriptOnError);
+        ScriptIgnoreHarmlessErrors = settings.ScriptIgnoreHarmlessErrors;
+        ScriptAtEnd = ScriptAtEnds.First(choice => choice.Value == settings.ScriptAtEnd);
+        _scriptCommitEveryText = settings.ScriptCommitEvery.ToString(CultureInfo.CurrentCulture);
+        _scriptRowsPerResultText = settings.ScriptRowsPerResult.ToString(CultureInfo.CurrentCulture);
     }
 
     // Every theme, grouped Dark and Light by the picker.
@@ -38,6 +49,14 @@ public sealed partial class PreferencesViewModel : ObservableObject
         new(Preferences.KeywordCase.Lower, Strings.Preferences_KeywordLower),
         new(Preferences.KeywordCase.AsTyped, Strings.Preferences_KeywordAsTyped),
     ];
+
+    public IReadOnlyList<Choice<ScriptMode>> ScriptModes => ScriptOptionChoices.Modes;
+
+    public IReadOnlyList<Choice<TransactionIsolation>> ScriptIsolations => ScriptOptionChoices.Isolations;
+
+    public IReadOnlyList<Choice<ScriptOnError>> ScriptOnErrors => ScriptOptionChoices.OnErrors;
+
+    public IReadOnlyList<Choice<ScriptAtEnd>> ScriptAtEnds => ScriptOptionChoices.AtEnds;
 
     [ObservableProperty]
     public partial ThemeChoice Theme { get; set; }
@@ -54,6 +73,56 @@ public sealed partial class PreferencesViewModel : ObservableObject
     [ObservableProperty]
     public partial Choice<KeywordCase> KeywordCase { get; set; }
 
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ScriptUsesTransaction))]
+    public partial Choice<ScriptMode> ScriptMode { get; set; }
+
+    public bool ScriptUsesTransaction => ScriptMode.Value != Scripts.ScriptMode.EachStatement;
+
+    [ObservableProperty]
+    public partial Choice<TransactionIsolation> ScriptIsolation { get; set; }
+
+    [ObservableProperty]
+    public partial Choice<ScriptOnError> ScriptOnError { get; set; }
+
+    [ObservableProperty]
+    public partial bool ScriptIgnoreHarmlessErrors { get; set; }
+
+    [ObservableProperty]
+    public partial Choice<ScriptAtEnd> ScriptAtEnd { get; set; }
+
+    private string _scriptCommitEveryText;
+
+    public string ScriptCommitEveryText
+    {
+        get => _scriptCommitEveryText;
+        set
+        {
+            if (_scriptCommitEveryText == value)
+                return;
+            _scriptCommitEveryText = value;
+            OnPropertyChanged();
+            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.CurrentCulture, out var parsed) && parsed >= 0)
+                _store.Update(settings => settings with { ScriptCommitEvery = parsed });
+        }
+    }
+
+    private string _scriptRowsPerResultText;
+
+    public string ScriptRowsPerResultText
+    {
+        get => _scriptRowsPerResultText;
+        set
+        {
+            if (_scriptRowsPerResultText == value)
+                return;
+            _scriptRowsPerResultText = value;
+            OnPropertyChanged();
+            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.CurrentCulture, out var parsed) && parsed > 0)
+                _store.Update(settings => settings with { ScriptRowsPerResult = parsed });
+        }
+    }
+
     partial void OnThemeChanged(ThemeChoice value) => _store.Update(settings => settings with { Theme = value.Value });
 
     partial void OnEditorFontSizeChanged(int value) => _store.Update(settings => settings with { EditorFontSize = value });
@@ -63,4 +132,14 @@ public sealed partial class PreferencesViewModel : ObservableObject
     partial void OnSuggestCompletionsChanged(bool value) => _store.Update(settings => settings with { SuggestCompletions = value });
 
     partial void OnKeywordCaseChanged(Choice<KeywordCase> value) => _store.Update(settings => settings with { KeywordCase = value.Value });
+
+    partial void OnScriptModeChanged(Choice<ScriptMode> value) => _store.Update(settings => settings with { ScriptMode = value.Value });
+
+    partial void OnScriptIsolationChanged(Choice<TransactionIsolation> value) => _store.Update(settings => settings with { ScriptIsolation = value.Value });
+
+    partial void OnScriptOnErrorChanged(Choice<ScriptOnError> value) => _store.Update(settings => settings with { ScriptOnError = value.Value });
+
+    partial void OnScriptIgnoreHarmlessErrorsChanged(bool value) => _store.Update(settings => settings with { ScriptIgnoreHarmlessErrors = value });
+
+    partial void OnScriptAtEndChanged(Choice<ScriptAtEnd> value) => _store.Update(settings => settings with { ScriptAtEnd = value.Value });
 }

@@ -1,6 +1,8 @@
 using System.IO;
 using FireStudio.App.Features.Preferences;
+using FireStudio.App.Features.Scripts;
 using FireStudio.App.Theming;
+using FireStudio.Bridge;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FireStudio.App.Tests.Features.Preferences;
@@ -113,5 +115,30 @@ public sealed class SettingsStoreTests : IDisposable
 
         Assert.Equal(ThemeService.Default, settings.Theme);
         Assert.Equal(18, settings.EditorFontSize);
+    }
+
+    [Fact]
+    public void ScriptSettings_RoundTrip_AndClampOutOfRangeValues()
+    {
+        Open().Update(settings => settings with
+        {
+            ScriptMode = ScriptMode.OneTransaction,
+            ScriptOnError = ScriptOnError.Continue,
+            ScriptIgnoreHarmlessErrors = false,
+            ScriptAtEnd = ScriptAtEnd.LeaveOpen,
+            ScriptCommitEvery = -5,
+            ScriptIsolation = TransactionIsolation.ReadCommitted,
+            ScriptRowsPerResult = 999_999,
+        });
+
+        var loaded = Open().Current;
+
+        Assert.Equal(ScriptMode.OneTransaction, loaded.ScriptMode);
+        Assert.Equal(ScriptOnError.Continue, loaded.ScriptOnError);
+        Assert.False(loaded.ScriptIgnoreHarmlessErrors);
+        Assert.Equal(ScriptAtEnd.LeaveOpen, loaded.ScriptAtEnd);
+        Assert.Equal(0, loaded.ScriptCommitEvery);
+        Assert.Equal(TransactionIsolation.ReadCommitted, loaded.ScriptIsolation);
+        Assert.Equal(AppSettings.MaxRowsPerResult, loaded.ScriptRowsPerResult);
     }
 }

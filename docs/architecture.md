@@ -177,9 +177,9 @@ dispose the provider, which flushes the log files.
 
 - **`ShellViewModel`** owns the two pane collections AvalonDock binds to: `Tools` (Explorer,
   Output, Dependencies, Query History) and `Documents` (the welcome page, SQL editors, query builders, table data, object editors, properties). It opens
-  documents, reuses a tab if the same object is already open, and closes a database's tabs when
+  documents, reuses a tab if the same object is already open (including `INPUT` files opened from a script log at a specific line), and closes a database's tabs when
   it disconnects; SQL editors stay open, keeping their text, and run again once that database is
-  connected again. Quitting asks first when a tab has unsaved, unapplied or uncommitted work.
+  connected again. Closing a running or paused SQL tab stops its run before checking transactions/unsaved changes, and quitting asks first when a tab has unsaved, unapplied or uncommitted work. `WindowProgressState` and `WindowProgressValue` aggregate script progress across active or background SQL tabs for `MainWindow`'s `TaskbarItemInfo`, while `AttentionRequested` triggers Win32 `FlashWindowEx` when the window is inactive.
 - **`PaneViewModel` → `ToolViewModel` / `DocumentViewModel`**: base classes for anything docked.
   `ContentId` is the stable id AvalonDock uses for layouts; documents raise `CloseRequested`.
 - **The title bar** is the app's own (`WindowChrome` in `MainWindow.xaml`): the logo, the menu,
@@ -290,7 +290,7 @@ ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDat
   passwords still decrypt.
 - **The SQL session:** `session.json` (`SqlSessionStore`) keeps the open SQL tabs in order, each as
   a `SqlTabState`: its number, file, text (only when untitled or edited, so an unchanged file is read
-  again), caret, auto-commit, isolation, zoom, whether it was active, and its database as a
+  again), caret, auto-commit, isolation, zoom, optional per-tab `ScriptTabOptions` (only when customized), whether it was active, and its database as a
   `SqlEditorTarget` (the saved connection's id, or else server, port, file and user; never a
   password). The shell saves it 2 s after a tab changes (`SessionChanged`, debounced in
   `MainWindow`) and on quit, and restores it at startup; restored tabs wait disconnected and attach
@@ -300,9 +300,9 @@ ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDat
   (`QueryModelState`: tables with their columns and positions, joins, output rows, DISTINCT and
   FIRST), so a restored builder shows its query before its database is connected.
 - **Preferences:** `settings.json` (`SettingsStore`) holds `AppSettings`: theme, editor font size,
-  checking SQL as you type, suggesting completions as you type and the formatter's keyword case. Each change is saved at once and
+  checking SQL as you type, suggesting completions as you type, the formatter's keyword case, and the 7 default script options (`ScriptMode`, `ScriptOnError`, `ScriptIgnoreHarmlessErrors`, `ScriptAtEnd`, `ScriptCommitEvery`, `ScriptIsolation`, `ScriptRowsPerResult`). Each change is saved at once and
   raises `Changed`. `App` applies the theme (`AppearanceSettings`) and the shell passes the rest to
-  every SQL tab (`ShellViewModel.ApplySettings`), open ones included.
+  every SQL tab (`ShellViewModel.ApplySettings`), open ones included (updating script defaults on tabs without custom per-tab overrides).
 - **Query history:** `history.jsonl` (`QueryHistory`) gets one JSON line per statement a SQL editor
   runs (`SqlEditorViewModel.StatementRan`): its text with passwords hidden (`SqlRedaction`, using the
   lexer), database, time, duration and outcome. Lines are only appended while working; at startup
@@ -312,12 +312,14 @@ ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDat
 
 The UI-free script engine lives in `Features/Scripts/`. `ScriptReader` streams statements while
 applying the same terminator, string, comment and PSQL-block rules as `SqlScript`; equivalence tests
-keep the reader and editor splitter aligned. `ScriptAnalyzer` counts statements and can identify
+keep the reader and editor splitter aligned. `ScriptAnalyzer` counts statements (optionally starting
+from a `ScriptPosition` for Run from Caret) and can identify
 DML that cannot see objects created earlier in a single transaction. It follows INPUT files without
-executing SQL.
+executing SQL. `ScriptSummaryFormatter` and `ScriptLogExport` format progress/location/summary strings
+and export log entries as `.txt` or `.csv` without WPF dependencies.
 
 `ScriptRunner` executes SQL and isql commands through `IScriptConnection`, and asks the host for
-questions, files and database changes through `IScriptHost`. It owns no Firebird connection or WPF
+questions, files, statement-start notifications (`OnStatementStarting`), and database changes through `IScriptHost`. It owns no Firebird connection or WPF
 objects: `SessionScriptConnection` adapts a database session, while the SQL editor supplies an
 adapter around its shared editor connection and its tab's transaction. The runner supports
 `IsqlCompatible` (AUTODDL), `OneTransaction` and `EachStatement` modes; Pause, Stop and Continue
@@ -344,13 +346,13 @@ Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model an
 | `TableData` | A document showing a table's rows: paging, server-side sort and filter, inline editing |
 | `ObjectEditor` | A document per database object: a form, the DDL it will run, Apply and Revert |
 | `BlobEditor` | The value viewer/editor dialog: text, image preview, hex dump, load/save files |
-| `SqlEditor` | SQL editor tabs: `SqlLexer` (Firebird SQL tokens), `SqlScript` (statements, as isql splits them, SET TERM included), `SqlTextEditor` (AvalonEdit with highlighting, bracket matching, indent guides, Ctrl+/), `SqlFormatter` (Format, Ctrl+Shift+F: lays out a statement from its tokens, keeps the text between statements, and refuses if the result would not lex to the same tokens), zoom per tab from the Preferences font size (Ctrl+wheel, Ctrl+Plus / Minus / 0), Run and Stop (Ctrl+Break) through `ScriptRunner` on the editor connection, the result grid, `.sql` files, CONNECT/CREATE/DROP DATABASE and INPUT, the database picker (`MoveToCommand`: a tab can move to another database unless a run or a transaction is in progress), completion (`SqlCompletion` works out from the caret's statement what fits: relations after FROM / JOIN / UPDATE / INTO, columns after `alias.`, package routines after `package.`, procedures after EXECUTE PROCEDURE, otherwise the statement's columns, functions and keywords; `SqlTextEditor` shows it in AvalonEdit's `CompletionWindow` on Ctrl+Space, after "." and at a name's second letter, from the tab's `SchemaCache`) |
-| `Scripts` | UI-free `ScriptReader`, `ScriptAnalyzer`, `ScriptRunner`, isql command parsing and database location handling; adapters `IScriptConnection` / `IScriptHost`; session-backed runs for files and editor-backed runs for the SQL editor |
+| `SqlEditor` | SQL editor tabs: `SqlLexer` (Firebird SQL tokens), `SqlScript` (statements, as isql splits them, SET TERM included, plus `FindStartFromCaret`), `SqlTextEditor` (AvalonEdit with highlighting, bracket matching, indent guides, Ctrl+/, anchored `ScriptGutterMargin` marks and runtime failure `F8`/`Shift+F8` navigation), `SqlFormatter` (Format, Ctrl+Shift+F: lays out a statement from its tokens, keeps the text between statements, and refuses if the result would not lex to the same tokens), zoom per tab from the Preferences font size (Ctrl+wheel, Ctrl+Plus / Minus / 0), Run (`Ctrl+Enter`/`F9`), Run Script (`F5`), Run from Caret (`Shift+F5`), Continue (`Ctrl+F5`), Stop (`Ctrl+Break`), per-tab script options flyout (`ScriptOptionChoices`), `Results 1…N` tabs (`ScriptResultTab`) & virtualized `Log` tab (`ScriptLogRow`), Pause/Edit/Retry banner, and completion (`SqlCompletion` from `SchemaCache`) |
+| `Scripts` | UI-free `ScriptReader`, `ScriptAnalyzer`, `ScriptRunner`, `ScriptSummaryFormatter`, `ScriptLogExport`, isql command parsing and database location handling; adapters `IScriptConnection` / `IScriptHost`; session-backed runs for files and editor-backed runs for the SQL editor |
 | `QueryBuilder` | Query builder tabs (New Query Builder, Ctrl+Shift+N; Open in Query Builder on a table or view): `QueryModel` (tables on the canvas with unique aliases, joins added along foreign keys when a table comes in, output rows with aggregates, sort and criteria), `QuerySql` (the SELECT it makes: FROM follows the joins from the first table, CROSS JOIN for a table joined to none, GROUP BY and HAVING from the aggregates, laid out by `SqlFormatter`), `QueryCanvas` (fixed card geometry, so join ends and hit tests follow from positions alone), `JoinLayer` (draws the joins), and the view: cards moved by their header, a column dragged onto another joins them, tables dropped from the builder's list or the explorer (`DatabaseObjectDrag`, in-process). Run and Open in SQL Editor hand the SQL to a new SQL tab (`SqlRequested`), which runs it with its own grid |
 | `DatabaseProperties` | A read-only document with a database's engine, ODS, size, state and transaction markers |
 | `Output` | The log panel |
 | `Dependencies` | A panel listing what the selected object uses and what uses it |
-| `Preferences` | The Preferences dialog (the activity bar's gear, Ctrl+,): Appearance and Editor pages (a page taller than the window scrolls, and the window can be resized); every change applies at once |
+| `Preferences` | The Preferences dialog (the activity bar's gear, Ctrl+,): Appearance, Editor and Scripts pages (a page taller than the window scrolls, and the window can be resized); every change applies at once |
 | `History` | The Query History panel (`QueryHistoryViewModel`, Ctrl+Alt+H): search, this-database filter, insert into the active tab or open in a new one |
 | `Welcome` | The start page: a greeting by time of day, Connect and Open .fdb (`ConnectionCoordinator.ConnectLocalFile` opens the Connect dialog in local mode on the chosen file), saved connections as cards (local and production badges), recent databases, the main shortcuts read from the `CommandRegistry`, and the license: the free trial's days left, or that it ended, with a key panel until a key is active (see Licensing). It rises in once when FireStudio opens, and a faint glow drifts behind the greeting |
 

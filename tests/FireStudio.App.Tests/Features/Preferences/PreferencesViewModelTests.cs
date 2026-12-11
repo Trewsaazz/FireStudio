@@ -1,7 +1,9 @@
 using System.IO;
 using System.Windows;
 using FireStudio.App.Features.Preferences;
+using FireStudio.App.Features.Scripts;
 using FireStudio.App.Theming;
+using FireStudio.Bridge;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FireStudio.App.Tests.Features.Preferences;
@@ -86,6 +88,30 @@ public sealed class PreferencesViewModelTests : IDisposable
 
         Assert.Equal(AppTheme.Merlot, themes.Current);
         Assert.Equal(14.0, resources["FontSize.Code"]);
+    }
+
+    [Fact]
+    public void ScriptSettings_ApplyAtOnce_AndDisableTransactionOptionsInEachStatementMode()
+    {
+        var preferences = new PreferencesViewModel(_store);
+        Assert.True(preferences.ScriptUsesTransaction);
+
+        preferences.ScriptMode = preferences.ScriptModes.Single(c => c.Value == ScriptMode.EachStatement);
+        preferences.ScriptIsolation = preferences.ScriptIsolations.Single(c => c.Value == TransactionIsolation.ReadCommitted);
+        preferences.ScriptOnError = preferences.ScriptOnErrors.Single(c => c.Value == ScriptOnError.Stop);
+        preferences.ScriptIgnoreHarmlessErrors = false;
+        preferences.ScriptAtEnd = preferences.ScriptAtEnds.Single(c => c.Value == ScriptAtEnd.Ask);
+        preferences.ScriptCommitEveryText = "50";
+        preferences.ScriptRowsPerResultText = "250";
+
+        Assert.False(preferences.ScriptUsesTransaction);
+        Assert.Equal(ScriptMode.EachStatement, _store.Current.ScriptMode);
+        Assert.Equal(TransactionIsolation.ReadCommitted, _store.Current.ScriptIsolation);
+        Assert.Equal(ScriptOnError.Stop, _store.Current.ScriptOnError);
+        Assert.False(_store.Current.ScriptIgnoreHarmlessErrors);
+        Assert.Equal(ScriptAtEnd.Ask, _store.Current.ScriptAtEnd);
+        Assert.Equal(50, _store.Current.ScriptCommitEvery);
+        Assert.Equal(250, _store.Current.ScriptRowsPerResult);
     }
 
     private sealed class RecordingThemes : IThemeService

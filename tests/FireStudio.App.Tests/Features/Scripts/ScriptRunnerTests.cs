@@ -639,4 +639,39 @@ public sealed class ScriptRunnerTests
         Assert.NotNull(outcome.ContinueAt);
         Assert.Equal(0, outcome.ContinueAt!.Frames[0].Offset);
     }
+
+    [Fact]
+    public async Task OnStatementStarting_FiresBeforeEachStatement_AndOnRetry()
+    {
+        var (session, connection) = MakeConnection();
+        session.Query = (sql, _) => sql.Contains("bad", StringComparison.Ordinal)
+            ? throw FirebirdError("bad")
+            : Rows(1);
+        var host = new FakeScriptHost();
+        host.ErrorDecisions.Enqueue(new ErrorDecision.Retry("select 2"));
+        var runner = new ScriptRunner(host, new ScriptOptions { Mode = ScriptMode.EachStatement, OnError = ScriptOnError.Pause });
+
+        var outcome = await runner.RunAsync(connection, new ScriptSource.Text("select 1; bad;"), null, Token);
+
+        Assert.Equal(ScriptRunEnd.Completed, outcome.End);
+        Assert.Equal([(1, "select 1"), (2, "bad"), (2, "select 2")],
+            host.StartedStatements.Select(s => (s.Ordinal, s.Statement.Text)).ToArray());
+    }
+
+    [Fact]
+    public async Task StartAt_ReportsRemainingTotalInOutcomeAndProgress()
+    {
+        var (session, connection) = MakeConnection();
+        session.Query = (_, _) => Rows(1);
+        var host = new FakeScriptHost();
+        const string sql = "select 1; select 2; select 3;";
+        var startAt = new ScriptPosition([new ScriptFrame(null, sql.IndexOf("select 2", StringComparison.Ordinal), 1, 11, ";")]);
+        var runner = new ScriptRunner(host, new ScriptOptions { Mode = ScriptMode.EachStatement });
+
+        var outcome = await runner.RunAsync(connection, new ScriptSource.Text(sql), startAt, Token);
+
+        Assert.Equal(2, outcome.Total);
+        Assert.Equal(2, outcome.Completed);
+        Assert.All(host.ProgressUpdates, p => Assert.Equal(2, p.Total));
+    }
 }

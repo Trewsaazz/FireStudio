@@ -6,6 +6,7 @@ using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Threading;
 using FireStudio.App.Features.Preferences;
+using FireStudio.App.Features.Scripts;
 using FireStudio.App.Tests.Support;
 using FireStudio.App.Tests.Theming;
 using FireStudio.App.Theming;
@@ -140,6 +141,53 @@ public sealed class PreferencesDialogTests : IDisposable
         dialog.UpdateLayout();
         Assert.Equal(0, scroller.VerticalOffset);
     }));
+
+    [Fact]
+    public void ScriptsPage_BindsWithoutErrors_AndEverySettingCanBeReachedAndChanged()
+    {
+        var store = NewStore();
+
+        var messages = Sta.Run(() =>
+        {
+            using var errors = new BindingErrors();
+            Show(store, dialog =>
+            {
+                dialog.ShowPage(2);
+                dialog.UpdateLayout();
+                Assert.Equal(Visibility.Visible, ((FrameworkElement)dialog.FindName("ScriptsPage")).Visibility);
+                var scroller = (ScrollViewer)dialog.FindName("PageScroller");
+
+                string[] names =
+                [
+                    "ScriptModeBox", "ScriptIsolationBox", "ScriptOnErrorBox",
+                    "ScriptIgnoreHarmlessBox", "ScriptAtEndBox", "ScriptCommitEveryBox", "ScriptRowsPerResultBox",
+                ];
+                foreach (var name in names)
+                {
+                    var setting = (FrameworkElement)dialog.FindName(name);
+                    setting.BringIntoView();
+                    dialog.UpdateLayout();
+                    var bounds = setting.TransformToAncestor(scroller).TransformBounds(new Rect(setting.RenderSize));
+                    Assert.True(bounds.Top >= -0.5 && bounds.Bottom <= scroller.ActualHeight + 0.5,
+                        $"{name} is outside the visible page: {bounds} in a {scroller.ActualHeight} px viewport.");
+                }
+
+                ((ComboBox)dialog.FindName("ScriptModeBox")).SelectedIndex = 1; // OneTransaction
+                ((ComboBox)dialog.FindName("ScriptOnErrorBox")).SelectedIndex = 2; // Continue
+                ((CheckBox)dialog.FindName("ScriptIgnoreHarmlessBox")).IsChecked = false;
+                ((TextBox)dialog.FindName("ScriptCommitEveryBox")).Text = "100";
+                ((TextBox)dialog.FindName("ScriptRowsPerResultBox")).Text = "500";
+            });
+            return errors.Messages.ToList();
+        });
+
+        Assert.Empty(messages);
+        Assert.Equal(ScriptMode.OneTransaction, store.Current.ScriptMode);
+        Assert.Equal(ScriptOnError.Continue, store.Current.ScriptOnError);
+        Assert.False(store.Current.ScriptIgnoreHarmlessErrors);
+        Assert.Equal(100, store.Current.ScriptCommitEvery);
+        Assert.Equal(500, store.Current.ScriptRowsPerResult);
+    }
 
     // The theme picker: one tile per theme, listed under Dark and Light, each a swatch drawn from its own
     // palette; choosing a tile saves the theme (the view model applies it).
