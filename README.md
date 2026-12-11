@@ -84,7 +84,7 @@ Free for personal use, study, research and non-profits. Built by the community, 
 ## 🎯 Goals
 
 FireStudio is at the very beginning of its journey. These are the core ideas guiding it. The
-detailed plan lives in the [roadmap](roadmap.md), and this section will grow as features land.
+detailed plan lives in the [roadmap](docs/roadmap.md), and this section will grow as features land.
 
 - 🔌 **Connections**: connect to Firebird servers, or open a local `.fdb` file directly with the built-in engine
 - 🗂️ **Exploration**: browse databases, tables, views, procedures, and other objects at a glance
@@ -128,7 +128,7 @@ detailed plan lives in the [roadmap](roadmap.md), and this section will grow as 
 - **New local databases** are created by the Firebird 5 engine, as ODS 13.1.
 - **Through a server**, the server opens the file, so what it supports applies.
 
-**Developer docs:** [architecture](docs/architecture.md) (layers, threading, errors, logging) ·
+**Developer docs** (all listed in [docs/README.md](docs/README.md)): [architecture](docs/architecture.md) (layers, threading, errors, logging) ·
 [project layout](docs/project-layout.md) (where everything lives) ·
 [adding a feature](docs/adding-a-feature.md) (the layer-by-layer recipe)
 
@@ -191,7 +191,7 @@ ready-to-run build as an artifact.
 > FireStudio is in **early development** and is not ready for use yet. Things will change quickly,
 > and nothing is stable.
 
-Progress is tracked task by task in the [roadmap](roadmap.md). Screenshots and usage guides
+Progress is tracked task by task in the [roadmap](docs/roadmap.md). Screenshots and usage guides
 will be added here as the project takes shape.
 
 ---

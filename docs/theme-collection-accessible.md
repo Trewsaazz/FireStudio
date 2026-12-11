@@ -1,5 +1,10 @@
 # FireStudio — 15 Additional Accessible Themes
 
+> **Status: not implemented yet** (roadmap, "Theme collection", step 6). Part one, already shipped:
+> [theme-collection.md](theme-collection.md). Map these token names onto the real palette keys as
+> [theme.md](theme.md#4-palettes) describes; each theme becomes an entry in
+> `src/FireStudio.App/Theming/design-tokens.json`.
+
 15 additional themes for FireStudio, designed to expand the existing theme collection without replacing Merlot, Linen or the previously proposed themes.
 
 The collection contains **8 dark themes and 7 light themes**. Each theme uses the same token structure so it can be added to the existing theme system without creating separate component styles.

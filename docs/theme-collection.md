@@ -1,13 +1,18 @@
 # FireStudio — Theme Collection
 
-Colección de 15 temas nuevos para FireStudio, pensados para complementar los dos temas existentes (**Merlot** y **Linen**). La colección completa tendría 17 temas.
+> **Status: implemented.** This is the original design draft. All fifteen themes ship; their real
+> values live in `src/FireStudio.App/Theming/design-tokens.json`, which wins wherever it differs from
+> this draft. How a palette is derived from them: [theme.md](theme.md#4-palettes). Part two:
+> [theme-collection-accessible.md](theme-collection-accessible.md).
 
-La idea es que cada tema tenga una identidad visual propia, pero que todos compartan la misma estructura de diseño y los mismos componentes. Los temas deben cambiar los design tokens, no implementar 17 interfaces distintas.
+A collection of 15 new themes for FireStudio, meant to complement the two existing themes (**Merlot** and **Linen**). The full collection has 17 themes.
 
-## Temas existentes
+Each theme has its own visual identity, but all share the same design structure and the same components. Themes change the design tokens; they do not implement 17 different interfaces.
 
-- **Merlot** — Marrón, gris y negro oscuro, con rosa empolvado y blanco.
-- **Linen** — Tema claro con blanco cálido y rosa.
+## Existing themes
+
+- **Merlot** — Dark brown, grey and black, with dusty pink and white.
+- **Linen** — Light theme with warm white and pink.
 
 ## 1. Dark themes
 
@@ -251,7 +256,7 @@ Implement themes as interchangeable resource configurations using the applicatio
 
 A theme should provide token values; shared controls, templates and layouts should consume those tokens. This ensures that improvements to a button, table, editor, dialog or notification automatically apply across every theme.
 
-Before implementation, compare these proposed values with the existing `docs/theme.md` specification and current Merlot/Linen resources. Preserve the established design decisions and adapt token names or values to the real implementation where necessary.
+Before implementation, compare these proposed values with the existing [theme.md](theme.md) specification and current Merlot/Linen resources. Preserve the established design decisions and adapt token names or values to the real implementation where necessary.
 
 The palette values are starting points, not proof of accessibility. Verify contrast and readability in the actual application, including SQL syntax highlighting, data grids, selection states, disabled controls and overlays.
 

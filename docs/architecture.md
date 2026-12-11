@@ -3,7 +3,11 @@
 This document explains how FireStudio is put together: the three layers, how a request travels
 through them, and the rules each layer follows. For where individual files live, see
 [project-layout.md](project-layout.md). For a step-by-step recipe, see
-[adding-a-feature.md](adding-a-feature.md).
+[adding-a-feature.md](adding-a-feature.md). Every doc is listed in [README.md](README.md).
+
+> **Agents:** to find a type, member or file, use the code graph first (`graphify def NAME`,
+> `graphify outline FILE`, `graphify query "..."`), then read the source it points to.
+> See [README.md](README.md#the-code-graph).
 
 ## The three layers
 
@@ -29,7 +33,7 @@ through them, and the rules each layer follows. For where individual files live,
 
 - **Core in native C++** keeps the hot paths (fetching and converting rows, reading BLOBs) fast
   and makes the database logic testable on its own, with no .NET runtime involved. It could be
-  reused by a command-line tool later (see Phase 7 of the [roadmap](../roadmap.md)).
+  reused by a command-line tool later (see Phase 7 of the [roadmap](roadmap.md)).
 - **A thin bridge** confines C++/CLI, which is awkward to write and debug, to data conversion.
   It contains no logic of its own: if a bridge function does more than convert arguments, call
   the core and convert the result, that logic belongs in the core.

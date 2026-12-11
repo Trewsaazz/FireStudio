@@ -1,14 +1,27 @@
 # Project layout
 
 Where everything lives. For how the parts work together, see [architecture.md](architecture.md).
+To find a single type or member, `graphify def NAME` is faster than this page
+(see [README.md](README.md#the-code-graph)).
 
 ```
 FireStudio/
 ├── FireStudio.sln                      Solution: 3 products + 1 tool + 2 test projects, x64 only
 ├── global.json                     Pins the .NET SDK
-├── roadmap.md                      What's done and what's next, phase by phase
-├── known-bugs.md                   Runtime bugs found while testing; fixed before new features
-├── docs/                           You are here
+├── README.md                       What FireStudio is, building, running the tests
+├── AGENTS.md                       Rules for AI coding agents (start there, then docs/README.md)
+├── LICENSE                         PolyForm Noncommercial 1.0.0
+├── .graphifyignore                 What the local code graph skips (graphify-out/, not checked in)
+├── docs/                           Every project document; the index is docs/README.md
+│   ├── README.md                   Index: which doc answers what, and how to use the code graph
+│   ├── architecture.md             How the layers work together, threading, errors, logging, tests
+│   ├── project-layout.md           This file
+│   ├── adding-a-feature.md         The layer-by-layer recipe
+│   ├── theme.md                    Design specification (code comments cite its sections by number)
+│   ├── theme-collection.md         Draft of the fifteen collection themes (implemented)
+│   ├── theme-collection-accessible.md  Draft of the fifteen accessible themes (not implemented yet)
+│   ├── roadmap.md                  What's done and what's next, phase by phase
+│   └── known-bugs.md               Runtime bugs found while testing; fixed before new features
 ├── eng/                            Build and test tooling
 │   ├── FireStudio.Cpp.props            Shared C++ settings (C++20, /W4, warnings as errors)
 │   ├── Firebird.props              Pinned Firebird kits (5 and 3.0), URLs, SHA-256, shipped runtime files
