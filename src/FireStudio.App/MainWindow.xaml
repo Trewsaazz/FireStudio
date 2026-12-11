@@ -164,9 +164,21 @@
                                Foreground="{DynamicResource Brush.Status.Warning}" />
                 </StackPanel>
             </StatusBarItem>
-            <StatusBarItem HorizontalAlignment="Right"
-                           Content="{Binding CoreVersion}"
-                           ContentStringFormat="{x:Static res:Strings.App_CoreVersion}" />
+            <StatusBarItem HorizontalAlignment="Right">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="StatusQueryText"
+                               Text="{Binding StatusQueryText}"
+                               Typography.NumeralAlignment="Tabular"
+                               Margin="0,0,14,0"
+                               Visibility="{Binding StatusQueryText, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+                    <TextBlock x:Name="StatusCursorText"
+                               Text="{Binding StatusCursorText}"
+                               Typography.NumeralAlignment="Tabular"
+                               Margin="0,0,14,0"
+                               Visibility="{Binding StatusCursorText, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+                    <TextBlock Text="{Binding CoreVersion, StringFormat={x:Static res:Strings.App_CoreVersion}}" />
+                </StackPanel>
+            </StatusBarItem>
         </StatusBar>
 
         <!-- The theme is set from code (see MainWindow.xaml.cs) so it follows the palette. -->

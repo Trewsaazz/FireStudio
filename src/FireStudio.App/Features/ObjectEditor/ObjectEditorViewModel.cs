@@ -15,6 +15,7 @@ namespace FireStudio.App.Features.ObjectEditor;
 public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDatabaseDocument
 {
     private string? _lastApplied;
+    private string? _cursorStatus;
 
     protected ObjectEditorViewModel(ActiveConnection connection, string databaseName, DatabaseObjectType type, string? name)
         : base(ContentIdFor(connection, type, name), TitleFor(databaseName, type, name))
@@ -30,6 +31,35 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
     public string DatabaseName { get; }
 
     public DatabaseObjectType Type { get; }
+
+    public override DocumentIcon Icon => Type switch
+    {
+        DatabaseObjectType.Table => DocumentIcon.Table,
+        DatabaseObjectType.View => DocumentIcon.View,
+        DatabaseObjectType.Procedure => DocumentIcon.Procedure,
+        DatabaseObjectType.Function => DocumentIcon.Function,
+        DatabaseObjectType.Package => DocumentIcon.Package,
+        DatabaseObjectType.Trigger => DocumentIcon.Trigger,
+        DatabaseObjectType.Generator => DocumentIcon.Generator,
+        DatabaseObjectType.Domain => DocumentIcon.Domain,
+        DatabaseObjectType.Exception => DocumentIcon.Exception,
+        DatabaseObjectType.Role => DocumentIcon.Role,
+        DatabaseObjectType.Index => DocumentIcon.Index,
+        _ => DocumentIcon.None,
+    };
+
+    public override bool HasUnsavedChanges => HasChanges;
+
+    public override string? StatusCursorText => _cursorStatus;
+
+    internal void UpdateCursor(int line, int column, int selectionLength)
+    {
+        var next = FormatCursorStatus(Math.Max(1, line), Math.Max(1, column), Math.Max(0, selectionLength));
+        if (_cursorStatus == next)
+            return;
+        _cursorStatus = next;
+        OnPropertyChanged(nameof(StatusCursorText));
+    }
 
     // The object's stored name; null until a new object has been created.
     [ObservableProperty]
@@ -161,6 +191,7 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
     protected void FormChanged()
     {
         OnPropertyChanged(nameof(HasChanges));
+        OnPropertyChanged(nameof(HasUnsavedChanges));
         OnPropertyChanged(nameof(Script));
         ApplyCommand.NotifyCanExecuteChanged();
         RevertCommand.NotifyCanExecuteChanged();

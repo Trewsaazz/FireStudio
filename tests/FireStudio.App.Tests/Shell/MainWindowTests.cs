@@ -1,7 +1,11 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Shapes;
 using System.Windows.Shell;
 using System.Windows.Threading;
+using AvalonDock;
+using AvalonDock.Controls;
 using FireStudio.App.Commands;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.Dependencies;
@@ -9,6 +13,7 @@ using FireStudio.App.Features.Explorer;
 using FireStudio.App.Features.Output;
 using FireStudio.App.Features.Scripts;
 using FireStudio.App.Features.SqlEditor;
+using FireStudio.App.Features.TableData;
 using FireStudio.App.Shell;
 using FireStudio.App.Tests.Support;
 using FireStudio.App.Tests.Theming;
@@ -264,4 +269,118 @@ public sealed class MainWindowTests
         Assert.Equal(TaskbarItemProgressState.None, taskbar.ProgressState);
         Assert.Empty(errors.Messages);
     });
+
+    [Fact]
+    public void DocumentTabs_ShowIcons_AndDirtyDotWhenModified() => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        using var harness = new Harness();
+        var session = new FakeSession("C:/data/one.fdb")
+        {
+            Query = (_, _) => new QueryResultData
+            {
+                Columns = [new() { Name = "ID", Kind = ResultColumnKind.Integer, TypeName = "INTEGER" }],
+                Rows = [[1L]],
+            },
+        };
+        var active = harness.Connections.Add(session);
+
+        // Open a dirty SQL editor and a clean TableData tab, then activate Welcome so the SQL tab is inactive too.
+        harness.Shell.Commands["sql.new"].Execute(null);
+        var sql = Assert.IsType<SqlEditorViewModel>(harness.Shell.ActiveDocument);
+        sql.Text = "select 1";
+
+        var table = new TableDataViewModel(active, "one.fdb", "CUSTOMERS", harness.Dialogs);
+        harness.Shell.Documents.Add(table);
+        harness.Shell.ActiveDocument = table;
+        harness.Render();
+        harness.Window.UpdateLayout();
+
+        var dock = Assert.IsType<DockingManager>(harness.Window.FindName("Dock"));
+        var tabs = FindVisualChildren<LayoutDocumentTabItem>(dock).ToList();
+        Assert.True(tabs.Count >= 3);
+
+        LayoutDocumentTabItem TabFor(DocumentViewModel doc) =>
+            tabs.Single(t => ReferenceEquals(t.Model?.Content, doc));
+
+        var welcomeTab = TabFor(harness.Shell.Documents[0]);
+        var sqlTab = TabFor(sql);
+        var tableTab = TabFor(table);
+
+        var welcomeIcon = Assert.IsType<Icon>(welcomeTab.Template.FindName("DocumentIcon", welcomeTab));
+        var sqlIcon = Assert.IsType<Icon>(sqlTab.Template.FindName("DocumentIcon", sqlTab));
+        var tableIcon = Assert.IsType<Icon>(tableTab.Template.FindName("DocumentIcon", tableTab));
+        Assert.Same(harness.Window.FindResource("Icon.Flame"), welcomeIcon.Glyph);
+        Assert.Same(harness.Window.FindResource("Icon.FileCode"), sqlIcon.Glyph);
+        Assert.Same(harness.Window.FindResource("Icon.Table"), tableIcon.Glyph);
+
+        // Clean active tab shows close button, no dirty dot.
+        var tableClose = Assert.IsType<Button>(tableTab.Template.FindName("CloseButton", tableTab));
+        var tableDot = Assert.IsType<Ellipse>(tableTab.Template.FindName("DirtyDot", tableTab));
+        Assert.Equal(Visibility.Visible, tableClose.Visibility);
+        Assert.Equal(Visibility.Collapsed, tableDot.Visibility);
+
+        // Dirty tab shows dirty dot instead of close button.
+        var sqlClose = Assert.IsType<Button>(sqlTab.Template.FindName("CloseButton", sqlTab));
+        var sqlDot = Assert.IsType<Ellipse>(sqlTab.Template.FindName("DirtyDot", sqlTab));
+        Assert.Equal(Visibility.Visible, sqlDot.Visibility);
+        Assert.Equal(Visibility.Hidden, sqlClose.Visibility);
+
+        Assert.Empty(errors.Messages);
+    });
+
+    [Fact]
+    public void StatusBar_ShowsCursorAndQueryTelemetry_ForActiveSqlEditor() => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        using var harness = new Harness();
+        harness.Connections.Add(new FakeSession("C:/data/one.fdb")
+        {
+            Another = new FakeSession("C:/data/one.fdb")
+            {
+                Query = (_, _) => new QueryResultData
+                {
+                    Columns = [new() { Name = "N", Kind = ResultColumnKind.Integer, TypeName = "INTEGER" }],
+                    Rows = [[1L], [2L]],
+                },
+            },
+        });
+        harness.Shell.Commands["sql.new"].Execute(null);
+        var sql = Assert.IsType<SqlEditorViewModel>(harness.Shell.ActiveDocument);
+        sql.Text = "select 1 from rdb$database";
+        sql.UpdateCursor(10, 3, 7, 10, 0);
+        sql.RunCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+        harness.Render();
+        harness.Window.UpdateLayout();
+
+        var cursorText = Assert.IsType<TextBlock>(harness.Window.FindName("StatusCursorText"));
+        var queryText = Assert.IsType<TextBlock>(harness.Window.FindName("StatusQueryText"));
+        Assert.Equal(Visibility.Visible, cursorText.Visibility);
+        Assert.Equal("Ln 3, Col 7", cursorText.Text);
+        Assert.Equal(Visibility.Visible, queryText.Visibility);
+        Assert.Contains("2 rows", queryText.Text);
+
+        sql.UpdateCursor(10, 3, 7, 10, 5);
+        harness.Window.UpdateLayout();
+        Assert.Equal("Ln 3, Col 7 (5 sel)", cursorText.Text);
+
+        // Switching to Welcome clears telemetry.
+        harness.Shell.ActiveDocument = harness.Shell.Documents[0];
+        harness.Window.UpdateLayout();
+        Assert.Equal(Visibility.Collapsed, cursorText.Visibility);
+        Assert.Equal(Visibility.Collapsed, queryText.Visibility);
+        Assert.Empty(errors.Messages);
+    });
+
+    private static IEnumerable<T> FindVisualChildren<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T typed)
+                yield return typed;
+            foreach (var grandChild in FindVisualChildren<T>(child))
+                yield return grandChild;
+        }
+    }
 }

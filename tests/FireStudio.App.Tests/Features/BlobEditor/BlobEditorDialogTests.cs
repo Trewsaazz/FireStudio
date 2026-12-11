@@ -3,7 +3,9 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using FireStudio.App.Features.BlobEditor;
+using FireStudio.App.Resources;
 using FireStudio.App.Tests.Support;
+using FireStudio.App.Theming;
 using FireStudio.Bridge;
 
 namespace FireStudio.App.Tests.Features.BlobEditor;
@@ -50,5 +52,53 @@ public class BlobEditorDialogTests
         byte[] notReallyPng = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0xFF, 0xFF];
 
         Assert.Null(BytesToImageConverter.Instance.Convert(notReallyPng, typeof(ImageSource), null, null!));
+    });
+
+    [Fact]
+    public void Placeholders_ReflectNullAndEditableState() => Sta.Run(() =>
+    {
+        var textColumn = new ResultColumn { Name = "NOTES", TypeName = "BLOB SUB_TYPE TEXT", Kind = ResultColumnKind.Text, IsNullable = true };
+        var viewModel = new BlobEditorViewModel(new FakeDialogService(), textColumn, null, canEdit: true);
+        var dialog = new BlobEditorDialog(viewModel) { ShowActivated = false, Left = -10000, Top = -10000 };
+        try
+        {
+            dialog.Show();
+            dialog.UpdateLayout();
+            var textEditor = Assert.IsType<TextBox>(dialog.FindName("TextEditor"));
+
+            Assert.Equal(Strings.Blob_TextPlaceholderNull, Placeholder.GetText(textEditor));
+            Assert.True(Placeholder.GetIsVisible(textEditor));
+
+            textEditor.Text = "hello";
+            Assert.False(Placeholder.GetIsVisible(textEditor));
+
+            viewModel.SetNullCommand.Execute(null);
+            dialog.UpdateLayout();
+            Assert.Equal(Strings.Blob_TextPlaceholderNull, Placeholder.GetText(textEditor));
+            Assert.True(Placeholder.GetIsVisible(textEditor));
+        }
+        finally
+        {
+            dialog.Close();
+        }
+
+        var binaryDialog = new BlobEditorDialog(new BlobEditorViewModel(new FakeDialogService(), Binary, null, canEdit: false))
+        {
+            ShowActivated = false,
+            Left = -10000,
+            Top = -10000,
+        };
+        try
+        {
+            binaryDialog.Show();
+            binaryDialog.UpdateLayout();
+            var hexEditor = Assert.IsType<TextBox>(binaryDialog.FindName("HexEditor"));
+            Assert.Equal(Strings.Blob_Null, Placeholder.GetText(hexEditor));
+            Assert.True(Placeholder.GetIsVisible(hexEditor));
+        }
+        finally
+        {
+            binaryDialog.Close();
+        }
     });
 }

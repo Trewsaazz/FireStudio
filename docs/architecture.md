@@ -185,7 +185,7 @@ dispose the provider, which flushes the log files.
   it disconnects; SQL editors stay open, keeping their text, and run again once that database is
   connected again. Closing a running or paused SQL tab stops its run before checking transactions/unsaved changes, and quitting asks first when a tab has unsaved, unapplied or uncommitted work. `WindowProgressState` and `WindowProgressValue` aggregate script progress across active or background SQL tabs for `MainWindow`'s `TaskbarItemInfo`, while `AttentionRequested` triggers Win32 `FlashWindowEx` when the window is inactive.
 - **`PaneViewModel` → `ToolViewModel` / `DocumentViewModel`**: base classes for anything docked.
-  `ContentId` is the stable id AvalonDock uses for layouts; documents raise `CloseRequested`.
+  `ContentId` is the stable id AvalonDock uses for layouts; documents raise `CloseRequested` and expose `Icon` (`DocumentIcon`), `HasUnsavedChanges` (shown as a dirty dot in `Docking.xaml` instead of the close button), `StatusCursorText`, and `StatusQueryText`.
 - **The title bar** is the app's own (`WindowChrome` in `MainWindow.xaml`): the logo, the menu,
   a chip with `ShellViewModel.ActiveConnectionName` and the window buttons (`Button.Caption` in
   `Theming/Controls/Window.xaml`). `MainWindow.xaml.cs` keeps what the standard frame did for free:
@@ -200,8 +200,9 @@ dispose the provider, which flushes the log files.
   menu entry; the Tools menu went with it, and a later feature can bring it back when it has items.
 - **The status bar** follows the same database as the title bar chip: a dot (neutral, or success
   while connected) and `ShellViewModel.StatusText` (name, server version, ODS and character set, or
-  Ready), and a warning-coloured "Transaction open" while the active SQL editor holds an open
-  transaction (`IsActiveTransactionOpen`, kept up to date by watching that editor's `IsInTransaction`).
+  Ready), a warning-coloured "Transaction open" while the active SQL editor holds an open
+  transaction (`IsActiveTransactionOpen`, kept up to date by watching that editor's `IsInTransaction`),
+  and right-aligned cursor/query telemetry (`StatusQueryText`, `StatusCursorText`) from the active document alongside `CoreVersion`.
 - **`PaneTemplates.xaml`** maps each view model type to its view with implicit `DataTemplate`s,
   so view models never reference views.
 - **`IDialogService`** is how view models open dialogs (Connect, confirmations) without touching

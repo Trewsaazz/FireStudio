@@ -646,7 +646,8 @@ public sealed class ShellViewModelTests : IDisposable
 
         var editor = Assert.IsType<SqlEditorViewModel>(_shell.ActiveDocument);
         Assert.Equal(builder.Sql, editor.Text);
-        Assert.Equal("SQL 1* (shop.fdb)", editor.Title);
+        Assert.Equal("SQL 1 (shop.fdb)", editor.Title);
+        Assert.True(editor.HasUnsavedChanges);
         Assert.Equal([builder.Sql], editorSession.ExecutedSql);
 
         builder.OpenInSqlEditorCommand.Execute(null);
@@ -1697,6 +1698,75 @@ public sealed class ShellViewModelTests : IDisposable
         {
             System.IO.File.Delete(path);
         }
+    }
+
+    [Fact]
+    public async Task StatusTelemetry_FollowsActiveDocument_AndActiveConnectionIncludesObjectEditors()
+    {
+        var one = new FakeSession("C:/data/one.fdb")
+        {
+            Another = new FakeSession("C:/data/one.fdb")
+            {
+                Query = (_, _) => new QueryResultData
+                {
+                    Columns = [new() { Name = "ID", Kind = ResultColumnKind.Integer, TypeName = "INTEGER" }],
+                    Rows = [[1L], [2L]],
+                },
+            },
+            Query = (_, _) => new QueryResultData
+            {
+                Columns = [new() { Name = "ID", Kind = ResultColumnKind.Integer, TypeName = "INTEGER" }],
+                Rows = [[1L]],
+            },
+        };
+        var two = new FakeSession("C:/data/two.fdb");
+        var connOne = _connections.Add(one);
+
+        // SQL editor on connOne.
+        _commands["sql.new"].Execute(null);
+        var sql = Assert.IsType<SqlEditorViewModel>(_shell.ActiveDocument);
+
+        // Welcome with 2 open databases: ambiguous.
+        _connections.Add(two);
+        _shell.ActiveDocument = _shell.Documents[0];
+        Assert.Null(_shell.ActiveConnectionName);
+        Assert.Null(_shell.StatusCursorText);
+        Assert.Null(_shell.StatusQueryText);
+
+        // SQL editor cursor and query telemetry.
+        _shell.ActiveDocument = sql;
+        Assert.Equal("Ln 1, Col 1", _shell.StatusCursorText);
+        sql.UpdateCursor(5, 4, 9, 2, 3);
+        Assert.Equal("Ln 4, Col 9 (3 sel)", _shell.StatusCursorText);
+        sql.UpdateCursor(0, 1, 1, 0, 0);
+        sql.Text = "select 1";
+        await sql.RunCommand.ExecuteAsync(null);
+        Assert.NotNull(_shell.StatusQueryText);
+        Assert.Contains("2 rows", _shell.StatusQueryText);
+
+        // TableData query telemetry.
+        var table = new TableDataViewModel(connOne, "one.fdb", "CUSTOMERS", _dialogs);
+        _shell.Documents.Add(table);
+        _shell.ActiveDocument = table;
+        Assert.Null(_shell.StatusCursorText);
+        await table.LoadAsync();
+        Assert.NotNull(_shell.StatusQueryText);
+        Assert.Contains("1 rows", _shell.StatusQueryText);
+
+        // ObjectEditor active connection and cursor telemetry.
+        var proc = new ProcedureEditorViewModel(connOne, "one.fdb", null);
+        _shell.Documents.Add(proc);
+        _shell.ActiveDocument = proc;
+        Assert.Equal("one.fdb", _shell.ActiveConnectionName);
+        proc.UpdateCursor(2, 5, 0);
+        Assert.Equal("Ln 2, Col 5", _shell.StatusCursorText);
+        Assert.Null(_shell.StatusQueryText);
+
+        // DatabaseProperties active connection.
+        var props = new DatabasePropertiesViewModel(connOne, "one.fdb");
+        _shell.Documents.Add(props);
+        _shell.ActiveDocument = props;
+        Assert.Equal("one.fdb", _shell.ActiveConnectionName);
     }
 
     private static async Task WaitUntilAsync(Func<bool> condition, CancellationToken ct)

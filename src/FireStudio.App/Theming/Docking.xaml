@@ -12,6 +12,7 @@
                     xmlns:avalonDockControls="clr-namespace:AvalonDock.Controls;assembly=AvalonDock"
                     xmlns:avalonDockConverters="clr-namespace:AvalonDock.Converters;assembly=AvalonDock"
                     xmlns:avalonDockProperties="clr-namespace:AvalonDock.Properties;assembly=AvalonDock"
+                    xmlns:shell="clr-namespace:FireStudio.App.Shell"
                     xmlns:theming="clr-namespace:FireStudio.App.Theming">
 
     <!-- Small icon buttons in pane headers: close a tab, pin, the pane menu. -->
@@ -147,7 +148,7 @@
         </Setter>
     </Style>
 
-    <!-- A document tab's header: its title and a close button, shown on hover and on the selected tab. -->
+    <!-- A document tab's header: document icon, title, and a close button (or dirty dot when modified). -->
     <Style TargetType="avalonDockControls:LayoutDocumentTabItem">
         <Setter Property="Template">
             <Setter.Value>
@@ -158,28 +159,105 @@
                         Style="{DynamicResource DropDownControlArea}">
                         <Grid Background="Transparent">
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <ContentPresenter VerticalAlignment="Center"
+                            <theming:Icon x:Name="DocumentIcon" Grid.Column="0" Size="14" Margin="0,0,6,0" VerticalAlignment="Center">
+                                <theming:Icon.Style>
+                                    <Style TargetType="theming:Icon">
+                                        <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Content.Icon, FallbackValue={x:Static shell:DocumentIcon.None}, TargetNullValue={x:Static shell:DocumentIcon.None}}" Value="{x:Static shell:DocumentIcon.None}">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Content.Icon, FallbackValue={x:Static shell:DocumentIcon.None}, TargetNullValue={x:Static shell:DocumentIcon.None}}" Value="{x:Static shell:DocumentIcon.Welcome}">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.Flame}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Content.Icon, FallbackValue={x:Static shell:DocumentIcon.None}, TargetNullValue={x:Static shell:DocumentIcon.None}}" Value="{x:Static shell:DocumentIcon.Sql}">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.FileCode}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Content.Icon, FallbackValue={x:Static shell:DocumentIcon.None}, TargetNullValue={x:Static shell:DocumentIcon.None}}" Value="{x:Static shell:DocumentIcon.ScriptFile}">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.Terminal}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Content.Icon, FallbackValue={x:Static shell:DocumentIcon.None}, TargetNullValue={x:Static shell:DocumentIcon.None}}" Value="{x:Static shell:DocumentIcon.QueryBuilder}">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.Workflow}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Content.Icon, FallbackValue={x:Static shell:DocumentIcon.None}, TargetNullValue={x:Static shell:DocumentIcon.None}}" Value="{x:Static shell:DocumentIcon.Properties}">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.Info}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Content.Icon, FallbackValue={x:Static shell:DocumentIcon.None}, TargetNullValue={x:Static shell:DocumentIcon.None}}" Value="{x:Static shell:DocumentIcon.Table}">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.Table}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Object.Table}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Content.Icon, FallbackValue={x:Static shell:DocumentIcon.None}, TargetNullValue={x:Static shell:DocumentIcon.None}}" Value="{x:Static shell:DocumentIcon.View}">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.Eye}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Object.View}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Content.Icon, FallbackValue={x:Static shell:DocumentIcon.None}, TargetNullValue={x:Static shell:DocumentIcon.None}}" Value="{x:Static shell:DocumentIcon.Procedure}">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.SquareFunction}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Object.Routine}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Content.Icon, FallbackValue={x:Static shell:DocumentIcon.None}, TargetNullValue={x:Static shell:DocumentIcon.None}}" Value="{x:Static shell:DocumentIcon.Function}">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.Parentheses}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Object.Routine}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Content.Icon, FallbackValue={x:Static shell:DocumentIcon.None}, TargetNullValue={x:Static shell:DocumentIcon.None}}" Value="{x:Static shell:DocumentIcon.Package}">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.Package}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Object.Routine}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Content.Icon, FallbackValue={x:Static shell:DocumentIcon.None}, TargetNullValue={x:Static shell:DocumentIcon.None}}" Value="{x:Static shell:DocumentIcon.Trigger}">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.Zap}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Object.Trigger}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Content.Icon, FallbackValue={x:Static shell:DocumentIcon.None}, TargetNullValue={x:Static shell:DocumentIcon.None}}" Value="{x:Static shell:DocumentIcon.Generator}">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.Hash}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Object.Generator}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Content.Icon, FallbackValue={x:Static shell:DocumentIcon.None}, TargetNullValue={x:Static shell:DocumentIcon.None}}" Value="{x:Static shell:DocumentIcon.Domain}">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.Shapes}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Content.Icon, FallbackValue={x:Static shell:DocumentIcon.None}, TargetNullValue={x:Static shell:DocumentIcon.None}}" Value="{x:Static shell:DocumentIcon.Exception}">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.TriangleExclamationPoint}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Content.Icon, FallbackValue={x:Static shell:DocumentIcon.None}, TargetNullValue={x:Static shell:DocumentIcon.None}}" Value="{x:Static shell:DocumentIcon.Role}">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.ShieldCheck}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Content.Icon, FallbackValue={x:Static shell:DocumentIcon.None}, TargetNullValue={x:Static shell:DocumentIcon.None}}" Value="{x:Static shell:DocumentIcon.Index}">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.ArrowDownAZ}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </theming:Icon.Style>
+                            </theming:Icon>
+                            <ContentPresenter Grid.Column="1" VerticalAlignment="Center"
                                               Content="{Binding Model, RelativeSource={RelativeSource TemplatedParent}}"
                                               ContentTemplate="{Binding DocumentHeaderTemplate, RelativeSource={RelativeSource AncestorType=avalonDock:DockingManager}}"
                                               ContentTemplateSelector="{Binding DocumentHeaderTemplateSelector, RelativeSource={RelativeSource AncestorType=avalonDock:DockingManager}}"
                                               TextBlock.Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
-                            <Button x:Name="CloseButton" Grid.Column="1" Margin="6,0,0,0" Width="18" Height="18"
-                                    Style="{StaticResource Dock.IconButton}" Visibility="Hidden"
-                                    Command="{Binding LayoutItem.CloseCommand, RelativeSource={RelativeSource TemplatedParent}}"
-                                    ToolTip="{x:Static avalonDockProperties:Resources.Document_Close}">
-                                <theming:Icon Glyph="{DynamicResource Icon.X}" Size="12" />
-                            </Button>
+                            <Grid x:Name="CloseArea" Grid.Column="2" Margin="6,0,0,0" Width="18" Height="18">
+                                <Ellipse x:Name="DirtyDot" Width="7" Height="7" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                         Fill="{DynamicResource Brush.Accent.Indicator}" Visibility="Collapsed" IsHitTestVisible="False" />
+                                <Button x:Name="CloseButton" Width="18" Height="18"
+                                        Style="{StaticResource Dock.IconButton}" Visibility="Hidden"
+                                        Command="{Binding LayoutItem.CloseCommand, RelativeSource={RelativeSource TemplatedParent}}"
+                                        ToolTip="{x:Static avalonDockProperties:Resources.Document_Close}">
+                                    <theming:Icon Glyph="{DynamicResource Icon.X}" Size="12" />
+                                </Button>
+                            </Grid>
                         </Grid>
                     </avalonDockControls:DropDownControlArea>
                     <ControlTemplate.Triggers>
                         <DataTrigger Binding="{Binding IsSelected}" Value="True">
                             <Setter TargetName="CloseButton" Property="Visibility" Value="Visible" />
                         </DataTrigger>
+                        <DataTrigger Binding="{Binding Content.HasUnsavedChanges, FallbackValue=False, TargetNullValue=False}" Value="True">
+                            <Setter TargetName="DirtyDot" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="CloseButton" Property="Visibility" Value="Hidden" />
+                        </DataTrigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="CloseButton" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="DirtyDot" Property="Visibility" Value="Collapsed" />
                         </Trigger>
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
@@ -194,7 +272,7 @@
                                 <Condition Binding="{Binding CanClose}" Value="False" />
                                 <Condition Binding="{Binding CanHide}" Value="False" />
                             </MultiDataTrigger.Conditions>
-                            <Setter TargetName="CloseButton" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="CloseArea" Property="Visibility" Value="Collapsed" />
                         </MultiDataTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

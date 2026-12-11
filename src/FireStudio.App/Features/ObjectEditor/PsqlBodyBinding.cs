@@ -55,6 +55,8 @@ internal sealed class PsqlBodyBinding<TViewModel> where TViewModel : ObjectEdito
         _getTriggerRelation = getTriggerRelation;
 
         _editor.TextChanged += OnEditorTextChanged;
+        _editor.TextArea.Caret.PositionChanged += (_, _) => PushCaret();
+        _editor.TextArea.SelectionChanged += (_, _) => PushCaret();
         _editor.PreviewMouseWheel += OnEditorMouseWheel;
     }
 
@@ -91,8 +93,16 @@ internal sealed class PsqlBodyBinding<TViewModel> where TViewModel : ObjectEdito
         }
 
         ApplyProperties();
+        PushCaret();
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         _subscribeError(viewModel, OnErrorPositionFound);
+    }
+
+    private void PushCaret()
+    {
+        if (_viewModel is null || _syncing)
+            return;
+        _viewModel.UpdateCursor(_editor.TextArea.Caret.Line, _editor.TextArea.Caret.Column, _editor.SelectionLength);
     }
 
     private void ApplyProperties()

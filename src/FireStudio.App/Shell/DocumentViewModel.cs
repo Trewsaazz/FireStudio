@@ -1,6 +1,29 @@
+using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
+using FireStudio.App.Resources;
 
 namespace FireStudio.App.Shell;
+
+public enum DocumentIcon
+{
+    None,
+    Welcome,
+    Sql,
+    ScriptFile,
+    QueryBuilder,
+    Properties,
+    Table,
+    View,
+    Procedure,
+    Function,
+    Package,
+    Trigger,
+    Generator,
+    Domain,
+    Exception,
+    Role,
+    Index,
+}
 
 // A document tab in the central area (welcome page, SQL editors, table views, ...).
 public abstract partial class DocumentViewModel : PaneViewModel
@@ -10,7 +33,20 @@ public abstract partial class DocumentViewModel : PaneViewModel
     {
     }
 
+    public virtual DocumentIcon Icon => DocumentIcon.None;
+
+    public virtual bool HasUnsavedChanges => false;
+
+    public virtual string? StatusCursorText => null;
+
+    public virtual string? StatusQueryText => null;
+
     public event EventHandler? CloseRequested;
+
+    protected static string FormatCursorStatus(int line, int column, int selectionLength) =>
+        selectionLength > 0
+            ? string.Format(CultureInfo.CurrentCulture, Strings.Status_CursorSelection, line, column, selectionLength)
+            : string.Format(CultureInfo.CurrentCulture, Strings.Status_Cursor, line, column);
 
     [RelayCommand]
     private void Close() => CloseRequested?.Invoke(this, EventArgs.Empty);

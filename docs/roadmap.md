@@ -200,11 +200,11 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 - [x] Dialogs draw their own title bar in the palette (`Window.Dialog`), dark in Merlot instead of Windows' light one (known-bugs #9)
 - [x] Themed confirmations: route `DialogService.Confirm` through `ChoiceDialog` instead of OS `MessageBox.Show`
 - [x] Panes and splitters: a secondary area of a document (SQL results, the object editor's DDL preview, the query builder's lower tabs) is a framed card under a splitter with an always-visible handle (known-bugs #5, `fix/sql-results-pane`)
-- [ ] Document tabs: an icon for the document type, and a dot instead of the close button while the document has unsaved changes (e.g. staged edits in the data grid)
+- [x] Document tabs: an icon for the document type, and a dot instead of the close button while the document has unsaved changes (e.g. staged edits in the data grid)
 - [ ] Own shapes for the docking indicators (rounded, Lucide-style), and a check by hand while dragging a panel
-- [ ] Status bar with connection, transaction and query information (incremental: active connection + open transaction state first; cursor/query telemetry later)
+- [x] Status bar with connection, transaction and query information (incremental: active connection + open transaction state first; cursor/query telemetry later)
   - [x] Active connection and open transaction state in the status bar
-  - [ ] Cursor and query telemetry
+  - [x] Cursor and query telemetry
 - [ ] Command palette (Ctrl+K) over the command registry, with fuzzy search of commands, objects and connections; it brings the search pill in the centre of the title bar
 - [ ] Toast notifications (`IToastService` + bottom-right overlay stack above status bar, max 3 stacked, 5 s auto-dismiss except errors) for background events
 - [ ] Overlay dialogs for short dialogs (scrim + scale/fade in `MainWindow` overlay host)
@@ -212,9 +212,9 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 ### Screens and dialogs
 
 - [x] Welcome page redesign — hero greeting, slow drifting burgundy glow (off with reduced motion), primary/secondary large buttons (Connect, Open .fdb), saved connections as cards, recent databases, keyboard shortcuts
-- [ ] Connect and blob editor dialogs on the new components (placeholder inputs, dialog entrance motion)
+- [x] Connect and blob editor dialogs on the new components (placeholder inputs, dialog entrance motion)
   - [x] Dialog entrance (`Window.Dialog`)
-  - [ ] Placeholder inputs where a field needs a hint
+  - [x] Placeholder inputs where a field needs a hint
 - [ ] Connection colours and the "Production" flag (warning chip, confirmation before Commit) — the Production flag, its chip in the SQL editor and the confirmation came with SQL editor transaction control; connection colours remain
 - The license panel and the free trial on the welcome page: see [Licensing](#licensing) under Release
 

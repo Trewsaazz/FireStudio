@@ -59,6 +59,8 @@ public sealed partial class WelcomeViewModel : Shell.DocumentViewModel
 
     public string CoreVersion { get; }
 
+    public override Shell.DocumentIcon Icon => Shell.DocumentIcon.Welcome;
+
     public string Greeting { get; }
 
     public RecentConnections Recent { get; }

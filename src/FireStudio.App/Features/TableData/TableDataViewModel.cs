@@ -1,9 +1,11 @@
 using System.Collections;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Globalization;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.BlobEditor;
+using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Resources;
 using FireStudio.App.Shell;
 using FireStudio.Bridge;
@@ -21,6 +23,7 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
 
     private readonly IDialogService _dialogs;
     private bool _keysLoaded;
+    private TimeSpan? _lastElapsed;
 
     public TableDataViewModel(ActiveConnection connection, string databaseName, string table, IDialogService dialogs)
         : base(ContentIdFor(connection, table), $"{table} ({databaseName})")
@@ -35,6 +38,10 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
     public ActiveConnection Connection { get; }
 
     public string Table { get; }
+
+    public override DocumentIcon Icon => DocumentIcon.Table;
+
+    public override bool HasUnsavedChanges => HasChanges;
 
     // Column descriptions from the last load; the view builds its grid columns from these.
     [ObservableProperty]
@@ -72,16 +79,17 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(LoadMoreCommand), nameof(RefreshCommand), nameof(ApplyFilterCommand), nameof(SortByCommand),
         nameof(AddNewRowCommand), nameof(DeleteRowsCommand), nameof(CommitCommand), nameof(RollbackCommand))]
+    [NotifyPropertyChangedFor(nameof(StatusQueryText))]
     public partial bool IsLoading { get; private set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(LoadMoreCommand))]
-    [NotifyPropertyChangedFor(nameof(StatusText))]
+    [NotifyPropertyChangedFor(nameof(StatusText), nameof(StatusQueryText))]
     public partial bool HasMoreRows { get; private set; }
 
     // Rows with staged inserts, edits or deletes, not yet committed.
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasChanges), nameof(StatusText))]
+    [NotifyPropertyChangedFor(nameof(HasChanges), nameof(HasUnsavedChanges), nameof(StatusText))]
     [NotifyCanExecuteChangedFor(nameof(RefreshCommand), nameof(ApplyFilterCommand), nameof(SortByCommand),
         nameof(CommitCommand), nameof(RollbackCommand))]
     public partial int PendingChanges { get; private set; }
@@ -102,6 +110,21 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
             return HasChanges
                 ? rows + " · " + string.Format(CultureInfo.CurrentCulture, Strings.TableData_PendingChanges, PendingChanges)
                 : rows;
+        }
+    }
+
+    public override string? StatusQueryText
+    {
+        get
+        {
+            if (IsLoading)
+                return Strings.Explorer_Loading;
+            if (_lastElapsed is not { } elapsed)
+                return null;
+            var rows = string.Format(CultureInfo.CurrentCulture,
+                HasMoreRows ? Strings.TableData_RowsMore : Strings.TableData_Rows, Rows.Count(r => !r.IsNew));
+            return string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_SummaryWithTime,
+                rows, SqlEditorViewModel.FormatElapsed(elapsed));
         }
     }
 
@@ -256,7 +279,9 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
 
             var skip = reset ? 0 : Rows.Count(r => !r.IsNew);
             var sql = TableQuery.Build(Table, AppliedFilter, SortColumn, SortDescending, skip, PageSize);
+            var clock = Stopwatch.StartNew();
             var result = await Connection.Session.ExecuteAsync(sql, maxRows: PageSize);
+            _lastElapsed = clock.Elapsed;
 
             if (reset)
             {
@@ -288,6 +313,7 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
         {
             IsLoading = false;
             OnPropertyChanged(nameof(StatusText));
+            OnPropertyChanged(nameof(StatusQueryText));
         }
     }
 
