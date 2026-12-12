@@ -5,6 +5,7 @@ A fast Windows desktop client for Firebird SQL 3.0+.
 Built with a native C++20 core, a thin C++/CLI bridge, and a WPF (.NET 10) UI. Local `.fdb` files open directly with bundled Firebird 5 and Firebird 3 engines — no server install required, and no silent ODS upgrades.
 
 ![Status](https://img.shields.io/badge/status-0.x%20preview-orange)
+![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)
 ![Platform](https://img.shields.io/badge/platform-Windows%20x64-0078D6)
 ![Stack](https://img.shields.io/badge/C%2B%2B20%20%7C%20C%2B%2B%2FCLI%20%7C%20WPF%20.NET%2010-512BD4)
 ![Firebird](https://img.shields.io/badge/Firebird-3.0%20--%205.0-F40F02)
