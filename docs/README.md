@@ -37,6 +37,7 @@ instead of a dozen greps. It is gitignored, so it may be missing on a fresh clon
 | [theme-collection-accessible.md](theme-collection-accessible.md) | The ten accessible themes (implemented; `design-tokens.json` holds the real values) |
 | [roadmap.md](roadmap.md) | What is done, what is next, and the order of work |
 | [known-bugs.md](known-bugs.md) | Runtime bugs found while testing. Code comments cite them as "known-bugs #N" |
+| [plans/execution-plan-viewer.md](plans/execution-plan-viewer.md) | Implementation plan for debugger bug #12 and the estimated execution plan viewer |
 
 ## Quick jumps
 

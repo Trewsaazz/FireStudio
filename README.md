@@ -1,225 +1,109 @@
-<div align="center">
-
 # FireStudio
 
-### A modern, lightweight desktop client for Firebird SQL
+A fast Windows desktop client for Firebird SQL 3.0+.
 
-*Work with your Firebird databases the way it should feel: fast, clear, and effortless, like a breeze.*
+Built with a native C++20 core, a thin C++/CLI bridge, and a WPF (.NET 10) UI. Local `.fdb` files open directly with bundled Firebird 5 and Firebird 3 engines — no server install required, and no silent ODS upgrades.
 
-<br>
+![Status](https://img.shields.io/badge/status-0.x%20preview-orange)
+![Platform](https://img.shields.io/badge/platform-Windows%20x64-0078D6)
+![Stack](https://img.shields.io/badge/C%2B%2B20%20%7C%20C%2B%2B%2FCLI%20%7C%20WPF%20.NET%2010-512BD4)
+![Firebird](https://img.shields.io/badge/Firebird-3.0%20--%205.0-F40F02)
 
-![Status](https://img.shields.io/badge/status-early%20development-orange?style=for-the-badge)
-![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue?style=for-the-badge)
-![Platform](https://img.shields.io/badge/platform-Windows-0078D6?style=for-the-badge&logo=windows&logoColor=white)
-<br>
-![C++](https://img.shields.io/badge/C++-00599C?style=for-the-badge&logo=cplusplus&logoColor=white)
-![WPF](https://img.shields.io/badge/WPF-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)
-![Firebird](https://img.shields.io/badge/Firebird%20SQL-F40F02?style=for-the-badge&logo=firebird&logoColor=white)
+## What it does today
 
-<br>
+- **Connections:** Connect to Firebird servers or open local `.fdb` files directly. Multiple simultaneous connections, saved connections with Windows DPAPI password encryption, recent connections, and a `Production` flag that confirms before committing.
+- **Explorer & metadata:** Object tree for tables, views, procedures, functions, packages, triggers, generators, domains, exceptions, roles, and indices. Dependencies viewer, database properties viewer, **Search in Metadata**, and full database or single-object DDL extraction with **Copy Object DDL**.
+- **Data grid:** Browse, sort, filter, and edit rows inline with staged changes and commit/rollback. Keeps empty strings distinct from `NULL` (`Ctrl+0` sets `NULL`), and includes a BLOB viewer/editor (text, image, binary).
+- **Object editors:** Visual editors with live DDL preview for tables (columns, PK, CHECK, UNIQUE, FK), views, indices (including expression indices), domains, generators, exceptions, stored procedures, and triggers.
+- **SQL editor:** AvalonEdit-based editor with a custom Firebird lexer, syntax check as you type, autocomplete (including `NEW.`/`OLD.` trigger columns and package members), SQL formatter, explicit transaction control (`Read Committed` / `Snapshot` / `Snapshot Table Stability`), query cancellation, incremental result loading, CSV/TSV/`INSERT` copy, session restore, and query history.
+- **Scripts:** Multi-statement script runner with `isql` command handling, transaction modes, on-error policies, `INPUT`, and streaming execution for large script files.
+- **Visual query builder:** Drag tables in, wire joins from foreign keys or columns, configure criteria/grouping/sorting, and open the generated SQL.
+- **PSQL debugger:** Step through stored procedures, functions, package routines, and triggers with breakpoints (conditional, hit count, logpoints), watches, context variables, time travel (`Step back`, `Re-run to here`, `Set value`), and DDL trigger / multi-trigger chain support.
+- **Execution plan viewer:** `Query → Explain Plan` shows detailed and compact Firebird plans with full table scan, index operation, and full index scan counts.
+- **UI & themes:** Island-based dockable shell (AvalonDock), custom title bars, bundled Inter and JetBrains Mono fonts, Lucide icons, and 27 themes (Merlot default, Linen, 15 collection themes, and 10 accessible themes) checked against WCAG AA contrast rules.
 
-[About](#-about) •
-[Why FireStudio](#-why-firestudio) •
-[Goals](#-goals) •
-[Tech Stack](#%EF%B8%8F-tech-stack) •
-[Building](#-building) •
-[Status](#-project-status) •
-[Contributing](#-contributing) •
-[License](#-license)
+Still missing for 1.0: Windows installer/code signing, database & data comparer, admin tools (users/grants/backup-restore), CSV import/export, command palette, toasts, and backend license validation. Progress is tracked in [docs/roadmap.md](docs/roadmap.md).
 
-</div>
+## Database compatibility
 
----
+| Database version | ODS | Local `.fdb` (bundled engine) | Through a server |
+| --- | --- | --- | --- |
+| Firebird 5.0 | 13.1 | Supported (`Engine13`, Firebird 5.0.4) | Supported |
+| Firebird 4.0 | 13.0 | Supported (`Engine13`, Firebird 5.0.4) | Supported |
+| Firebird 3.0 | 12.0 | Supported (`Engine12`, Firebird 3.0.14) | Supported |
+| Firebird 2.5 and older | 11.x and older | Not supported | Not supported |
 
-## 📖 About
+- Local files open with the bundled Firebird 5 engine first. Only if it rejects a file for its ODS does FireStudio fall back to the bundled Firebird 3.0 engine.
+- **FireStudio never upgrades a database's ODS.** A Firebird 3.0 file stays ODS 12.0.
+- New local databases are created by the Firebird 5 engine (ODS 13.1).
+- For server connections, the server handles the file format.
 
-**FireStudio** is a source-available desktop client for [Firebird SQL](https://firebirdsql.org/), free for non-commercial use.
-
-Firebird is a powerful, mature, and reliable relational database that has quietly powered
-countless businesses and applications for decades. Its tooling, however, hasn't always kept
-pace with what developers and database administrators expect today. FireStudio aims to close that
-gap with a clean, responsive, and approachable interface for everyday database work.
-
-> [!NOTE]
-> FireStudio exists for one reason: **to help people.** It's free for personal use, study, research
-> and non-profits. No telemetry, just a useful tool, built in the open.
-
----
-
-## 💡 Why FireStudio?
-
-<table>
-<tr>
-<td width="50%" valign="top">
-
-### ⚡ Fast by design
-A native C++ core keeps things snappy, even when working with large databases and result sets.
-
-</td>
-<td width="50%" valign="top">
-
-### 🎨 Modern and clean
-A polished WPF interface that feels at home on today's desktops. No clutter, no dated dialogs.
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-
-### 🧭 Approachable
-Friendly to newcomers learning Firebird, while still giving experienced DBAs the depth they need.
-
-</td>
-<td width="50%" valign="top">
-
-### 💚 Free for non-commercial use
-Free for personal use, study, research and non-profits. Built by the community, for the community.
-
-</td>
-</tr>
-</table>
-
----
-
-## 🎯 Goals
-
-FireStudio is at the very beginning of its journey. These are the core ideas guiding it. The
-detailed plan lives in the [roadmap](docs/roadmap.md), and this section will grow as features land.
-
-- 🔌 **Connections**: connect to Firebird servers, or open a local `.fdb` file directly with the built-in engine
-- 🗂️ **Exploration**: browse databases, tables, views, procedures, and other objects at a glance
-- ✍️ **Querying**: a comfortable SQL editor for writing and running queries
-- 📊 **Results**: clear, fast presentation of query results
-- 🛠️ **Administration**: everyday database tasks made simple
-
----
-
-## 🛠️ Tech Stack
-
-| Layer          | Technology                                              |
-| -------------- | ------------------------------------------------------- |
-| **Core**       | Native C++20: all database logic, no .NET dependencies  |
-| **Bridge**     | C++/CLI: a thin managed wrapper around the core         |
-| **UI**         | WPF on .NET 10                                          |
-| **Database**   | Firebird SQL 3.0 and newer ([compatibility](#%EF%B8%8F-database-compatibility)) |
-| **Build**      | Visual Studio 2026 / MSBuild, GitHub Actions CI         |
+## Architecture
 
 ```
-┌──────────────────┐     ┌──────────────────┐     ┌──────────────────┐
-│  FireStudio.App  │ ──▶ │ FireStudio.Bridge│ ──▶ │  FireStudio.Core │ ──▶  Firebird
-│   WPF · C#       │     │  C++/CLI         │     │   native C++20   │
-└──────────────────┘     └──────────────────┘     └──────────────────┘
+FireStudio.App (WPF · C# · .NET 10)
+        │
+        ▼
+FireStudio.Bridge (C++/CLI)
+        │
+        ▼
+FireStudio.Core (native C++20, no .NET dependencies) ──▶ Firebird OO API
 ```
 
-### 🗄️ Database compatibility
+Developer docs are indexed in [docs/README.md](docs/README.md):
+- [docs/architecture.md](docs/architecture.md) — layers, threading, errors, logging, theming
+- [docs/project-layout.md](docs/project-layout.md) — where everything lives
+- [docs/adding-a-feature.md](docs/adding-a-feature.md) — layer-by-layer checklist for new features
+- [docs/roadmap.md](docs/roadmap.md) — completed work and what's next
 
-| Database made by | On-disk structure (ODS) | Local `.fdb` files (built-in engine) | Through a server |
-| ---------------- | ----------------------- | ------------------------------------ | ---------------- |
-| Firebird 5.0     | 13.1                    | ✅ Engine13 (Firebird 5.0.4)          | ✅ Firebird 3.0 or newer server that can open it |
-| Firebird 4.0     | 13.0                    | ✅ Engine13 (Firebird 5.0.4)          | ✅ |
-| Firebird 3.0     | 12.0                    | ✅ Engine12 (Firebird 3.0.14), bundled | ✅ |
-| Firebird 2.5 and older | 11.x and older    | ❌ not supported                      | ❌ FireStudio needs a Firebird 3.0+ server |
+## Building
 
-- **Local files** open with the engines that ship inside FireStudio, so no Firebird installation is needed.
-  Firebird 5's engine opens ODS 13.x. Only when it turns a file down because of its on-disk structure does
-  FireStudio try the bundled Firebird 3.0 engine, which opens ODS 12.0 files.
-- **FireStudio never upgrades or rewrites a database's ODS.** A Firebird 3.0 database stays a Firebird 3.0
-  database and can still be opened by Firebird 3.0 afterwards.
-- **New local databases** are created by the Firebird 5 engine, as ODS 13.1.
-- **Through a server**, the server opens the file, so what it supports applies.
-
-**Developer docs** (all listed in [docs/README.md](docs/README.md)): [architecture](docs/architecture.md) (layers, threading, errors, logging) ·
-[project layout](docs/project-layout.md) (where everything lives) ·
-[adding a feature](docs/adding-a-feature.md) (the layer-by-layer recipe)
-
----
-
-## 🔨 Building
-
-> [!IMPORTANT]
-> WPF and C++/CLI are Windows-only, so FireStudio builds and runs on **Windows 10/11 (x64)**.
+WPF and C++/CLI are Windows-only, so FireStudio builds and runs on **Windows 10/11 (x64)**.
 
 **Requirements**
 
-- [Visual Studio 2026](https://visualstudio.microsoft.com/) with these workloads:
-  - *Desktop development with C++*, plus the **C++/CLI support** component
+- Visual Studio 2026 with:
+  - *Desktop development with C++* + **C++/CLI support**
   - *.NET desktop development*
 - .NET 10 SDK (included with Visual Studio)
 
 **Build**
 
-Open `FireStudio.sln` in Visual Studio, select the `x64` platform, and press <kbd>F5</kbd>.
-
-The first build downloads two official Firebird kits and checks their SHA-256:
-
-- **Firebird 5.0.4** (about 25 MB) into `third_party/firebird/`. FireStudio uses its headers and ships its
-  client library, `fbclient.dll`, and its embedded engine.
-- **Firebird 3.0.14** (about 14 MB) into `third_party/firebird-engine12/`. FireStudio takes only its engine
-  (`engine12.dll`, with ICU 52 and the Visual C++ 2010 runtime it needs), so local Firebird 3.0 databases open.
-
-Or build from a *Developer PowerShell for VS 2026*:
+Open `FireStudio.sln` in Visual Studio, select `x64`, and press `F5`, or build from a *Developer PowerShell for VS 2026*:
 
 ```powershell
 msbuild FireStudio.sln -restore -p:Configuration=Release -p:Platform=x64
 ```
 
-**Run the tests**
+The first build downloads and SHA-256-verifies two official Firebird kits:
+- **Firebird 5.0.4** (~25 MB) into `third_party/firebird/` (`fbclient.dll`, headers, and `Engine13`).
+- **Firebird 3.0.14** (~14 MB) into `third_party/firebird-engine12/` (`engine12.dll`, ICU 52, and the VC++ 2010 runtime).
+
+**Tests**
 
 ```powershell
 ./eng/run-tests.ps1 -Configuration Release
 ```
 
 | Suite | Framework | Covers |
-| ----- | --------- | ------ |
-| `tests/FireStudio.Core.Tests` | [doctest](https://github.com/doctest/doctest) | Native C++ core, including real databases through Firebird's embedded engines, and Firebird 3.0 and 4.0 databases from `tests/fixtures` |
-| `tests/FireStudio.App.Tests` | [xUnit v3](https://xunit.net/) | View models and commands, plus the C++/CLI bridge end to end |
+| --- | --- | --- |
+| `tests/FireStudio.Core.Tests` | doctest | Native C++ core against embedded Firebird 3 & 5 engines and fixtures in `tests/fixtures` |
+| `tests/FireStudio.App.Tests` | xUnit v3 | View models, commands, UI/theme rules, and the C++/CLI bridge end to end |
 
-Network tests against a real server run when `FIRESTUDIO_TEST_SERVER` is set:
-`./eng/start-test-server.ps1` starts one from the kit (CI always does this).
+To include remote server tests, set `FIRESTUDIO_TEST_SERVER` (or run `./eng/start-test-server.ps1`). GitHub Actions runs build and tests on every push via [.github/workflows/build.yml](.github/workflows/build.yml).
 
-The xUnit suite also shows up in Visual Studio's Test Explorer. The doctest suite is a plain
-executable (`x64\<Configuration>\FireStudio.Core.Tests.exe`), so set it as the startup project to debug it.
+## Licensing
 
-Every push is built and tested by [GitHub Actions](.github/workflows/build.yml), which uploads a
-ready-to-run build as an artifact.
+Every installation includes a **14-day free trial** starting from first launch.
 
----
+After the trial, FireStudio is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE):
+- **Free for non-commercial use** (personal use, hobby projects, study, research, non-profits, education, and public bodies) — request a free license.
+- **Paid for commercial use** (including internal use inside a company) — requires a commercial license.
 
-## 🚧 Project Status
+To request either license, [open an issue](https://github.com/Trewsaazz/FireStudio/issues).
 
-> [!WARNING]
-> FireStudio is in **early development** and is not ready for use yet. Things will change quickly,
-> and nothing is stable.
+> License key generation/validation and trial enforcement are not wired up yet (planned before 1.0).
 
-Progress is tracked task by task in the [roadmap](docs/roadmap.md). Screenshots and usage guides
-will be added here as the project takes shape.
+## Contributing
 
----
-
-## 🤝 Contributing
-
-FireStudio is built to help people, and help building it is always welcome. Whether it's code,
-ideas, bug reports, documentation, or simply sharing the project, every contribution counts.
-
-Contribution guidelines are coming soon. In the meantime, feel free to open an issue to start
-a conversation.
-
----
-
-## 📄 License
-
-FireStudio is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE).
-
-- **Free for non-commercial use:** personal use, hobby projects, study, research, and use by
-  non-profits, educational institutions and public bodies.
-- **Commercial use requires a commercial license.** This includes internal use inside a
-  company. To get one, [open an issue](https://github.com/Trewsaazz/FireStudio/issues) and
-  we'll be in touch.
-
-Versions released before this change remain under their original license.
-
----
-
-<div align="center">
-
-</div>
+Issues, bug reports, and pull requests are welcome. Open an issue before starting large changes so we can agree on scope.
