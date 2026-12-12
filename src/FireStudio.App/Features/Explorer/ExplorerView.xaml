@@ -51,6 +51,13 @@
                     <theming:Icon Glyph="{DynamicResource Icon.Info}" />
                 </MenuItem.Icon>
             </MenuItem>
+            <MenuItem Header="{x:Static res:Strings.Metadata_Extract}"
+                      Command="{Binding PlacementTarget.Tag.ExtractMetadataCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding}">
+                <MenuItem.Icon>
+                    <theming:Icon Glyph="{DynamicResource Icon.FileCode}" />
+                </MenuItem.Icon>
+            </MenuItem>
             <Separator />
             <MenuItem Header="{x:Static res:Strings.Command_Production}" IsCheckable="False"
                       IsChecked="{Binding IsProduction, Mode=OneWay}"
@@ -111,6 +118,14 @@
                       CommandParameter="{Binding}">
                 <MenuItem.Icon>
                     <theming:Icon Glyph="{DynamicResource Icon.Link}" />
+                </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="{x:Static res:Strings.Metadata_Extract}"
+                      Command="{Binding PlacementTarget.Tag.ExtractMetadataCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding}"
+                      Visibility="{Binding CanExtractMetadata, Converter={StaticResource BoolToVisibility}}">
+                <MenuItem.Icon>
+                    <theming:Icon Glyph="{DynamicResource Icon.FileCode}" />
                 </MenuItem.Icon>
             </MenuItem>
             <Separator Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibility}}" />

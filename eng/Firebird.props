@@ -14,6 +14,7 @@
     <FirebirdKitSha256>01E844FCE4D5F53272A76205DBC3A1BA4B782AB8E8EADCD808CDBCCD9CE13B72</FirebirdKitSha256>
     <FirebirdKitDir>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)..\third_party\firebird\$(FirebirdVersion)'))</FirebirdKitDir>
     <FirebirdIncludeDir>$(FirebirdKitDir)include\</FirebirdIncludeDir>
+    <FirebirdToolsDir>$([MSBuild]::NormalizeDirectory('$(FirebirdKitDir)..\tools\$(FirebirdVersion)'))</FirebirdToolsDir>
 
     <FirebirdLegacyVersion>3.0.14.33856</FirebirdLegacyVersion>
     <FirebirdLegacyKitUrl>https://github.com/FirebirdSQL/firebird/releases/download/v3.0.14/Firebird-3.0.14.33856-0-x64.zip</FirebirdLegacyKitUrl>
@@ -34,6 +35,7 @@
   -->
   <ItemGroup>
     <FirebirdRuntimeFile Include="$(FirebirdKitDir)fbclient.dll" Link="fbclient.dll" />
+    <FirebirdRuntimeFile Include="$(FirebirdToolsDir)isql.exe" Link="isql.exe" />
     <FirebirdRuntimeFile Include="$(FirebirdKitDir)firebird.msg" Link="firebird.msg" />
     <FirebirdRuntimeFile Include="$(MSBuildThisFileDirectory)firebird.conf" Link="firebird.conf" />
     <FirebirdRuntimeFile Include="$(FirebirdKitDir)zlib1.dll" Link="zlib1.dll" />

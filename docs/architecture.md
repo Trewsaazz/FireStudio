@@ -371,6 +371,7 @@ Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model an
 | ------- | ---------- |
 | `Connect` | The Connect dialog (server or local file, save, remember password) |
 | `Explorer` | The database tree: databases → object folders → objects, loaded lazily |
+| `Metadata` | Extract Metadata from an Explorer database or object. `MetadataViewModel` owns the preview and UTF-8 Save As, and `MetadataScript` isolates the selected object's statements. |
 | `TableData` | A document showing a table's rows: paging, server-side sort and filter, inline editing |
 | `ObjectEditor` | A document per database object: a form (and PSQL `SqlTextEditor` via `PsqlBodyBinding` for procedures and triggers), the DDL it will run, Apply and Revert |
 | `BlobEditor` | The value viewer/editor dialog: text, image preview, hex dump, load/save files |
@@ -467,6 +468,22 @@ Every object editor derives from `ObjectEditorViewModel`, which does the shared 
   names as typed).
 - Documents tied to a database implement `Shell/IDatabaseDocument`, so the shell closes them when
   the connection goes away. Closing an editor with unapplied changes asks first.
+
+#### Metadata extraction
+
+- Explorer routes **Extract Metadata** to `ShellViewModel`. `IDatabaseSession.ExtractMetadataAsync`
+  starts the bundled Firebird `isql -extract` through `FirebirdMetadata`. The utility opens its own
+  attachment using the target's connection settings and suppresses database triggers. The password
+  is passed through the child process environment. The login needs permission to suppress database
+  triggers. FireStudio shows extraction errors in the preview and ends the child process on cancellation.
+- A database export keeps Firebird's generated schema script, including its dialect, dependency
+  order, grants, comments and routine terminators. For an object export, `MetadataScript` uses the SQL
+  splitter and lexer to keep the selected definition and its associated statements. Objects it
+  refers to are prerequisites. Firebird's constraint-owned indexes are exported with their table.
+  Run the script against a destination database created for the schema.
+- The read-only preview can save the script as UTF-8. Saving writes a temporary file beside the
+  destination before replacing it. Closing the preview or disconnecting its database cancels the
+  request and discards late results.
 
 #### Example: the dependencies panel
 
@@ -619,14 +636,18 @@ level, release builds at Information.
   (versions pinned, SHA-256 checked), one target run per `@(FirebirdKit)`:
   - **Firebird 5** into `third_party/firebird/<version>/`. Its headers compile the core, and its client
     plus the **embedded engine** (`plugins/engine13.dll`, ICU 63, `intl/`, `tzdata/`, …) are copied next
-    to `FireStudio.exe`, so local `.fdb` files open without a server.
+    to `FireStudio.exe`, so local `.fdb` files open without a server. The build also copies `isql.exe`
+    from this kit and adds a UTF-8 process manifest so the extractor receives Unicode arguments.
   - **Firebird 3.0** into `third_party/firebird-engine12/<version>/`, outside `third_party/firebird` so the
     scripts that pick the kit there never choose it. Only its engine is shipped: `plugins/engine12.dll`,
     with `plugins/msvcr100.dll` beside it (Firebird loads plugins with their own folder as the search
     path), and ICU 52 with `msvcp100.dll` in the root folder. Engine12 runs on Firebird 5's `fbclient`
     (it imports it by ordinal, and those have not changed since 3.0) and Firebird 5's `intl/`.
 - `eng/firebird.conf`: FireStudio's own Firebird configuration, shipped instead of the kit's. It sets
-  only `Providers = Remote, Engine13, Engine12, Loopback`.
+  `Providers = Remote, Engine13, Engine12, Loopback` and `ServerMode = SuperClassic`. The shared mode
+  lets FireStudio and the extractor open the same embedded database concurrently, using the same
+  Firebird lock directory. Each attachment has its own page cache. Remote connections use the mode
+  configured on their server.
 
 ### Embedded engines
 

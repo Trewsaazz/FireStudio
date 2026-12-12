@@ -1,0 +1,26 @@
+<Window x:Class="FireStudio.App.Features.Metadata.MetadataDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:connect="clr-namespace:FireStudio.App.Features.Connect"
+        xmlns:res="clr-namespace:FireStudio.App.Resources"
+        Title="{Binding Title}" Width="720" Height="520" MinWidth="420" MinHeight="280"
+        ResizeMode="CanResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        Style="{DynamicResource Window.Dialog}">
+    <DockPanel Margin="12">
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="SaveButton" Content="{x:Static res:Strings.Metadata_SaveAs}" Command="{Binding SaveAsCommand}" />
+            <Button Margin="6,0,0,0" IsCancel="True" Content="{x:Static res:Strings.Dialog_Close}" Click="OnClose" />
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8" Text="{Binding Status}" TextWrapping="Wrap"
+                   Visibility="{Binding Status, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+        <ScrollViewer DockPanel.Dock="Top" MaxHeight="120" VerticalScrollBarVisibility="Auto"
+                      Visibility="{Binding Error, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}">
+            <TextBlock Style="{DynamicResource Text.Error}" Text="{Binding Error}" TextWrapping="Wrap" />
+        </ScrollViewer>
+        <TextBox x:Name="SqlBox" Text="{Binding Sql, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True"
+                 FontFamily="{DynamicResource Font.Code}" FontSize="{DynamicResource FontSize.Grid}" TextWrapping="NoWrap"
+                 VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                 Visibility="{Binding Sql, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}"
+                 AutomationProperties.Name="{x:Static res:Strings.Metadata_Extract}" />
+    </DockPanel>
+</Window>

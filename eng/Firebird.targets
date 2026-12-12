@@ -33,4 +33,17 @@
     <Touch Condition="$(_FirebirdKitMissing)" Files="$(_FirebirdKitDir).complete" AlwaysCreate="true" />
     <Delete Condition="$(_FirebirdKitMissing)" Files="$(_FirebirdKitArchive)" />
   </Target>
+
+  <!-- isql receives connection arguments through the Windows ANSI code page. Use UTF-8 for paths and credentials. -->
+  <Target Name="PrepareFirebirdIsql" BeforeTargets="PrepareForBuild" DependsOnTargets="FetchFirebirdKit"
+          Inputs="$(FirebirdKitDir)isql.exe;$(MSBuildThisFileDirectory)isql-utf8.manifest"
+          Outputs="$(FirebirdToolsDir)isql.exe">
+    <PropertyGroup>
+      <FirebirdManifestTool>$(WindowsSDK_ExecutablePath_x64.Split(';')[0])\mt.exe</FirebirdManifestTool>
+    </PropertyGroup>
+    <MakeDir Directories="$(FirebirdToolsDir)" />
+    <Copy SourceFiles="$(FirebirdKitDir)isql.exe" DestinationFiles="$(FirebirdToolsDir)isql.exe.tmp" />
+    <Exec Command="&quot;$(FirebirdManifestTool)&quot; -nologo &quot;-inputresource:$(FirebirdToolsDir)isql.exe.tmp;#1&quot; -manifest &quot;$(MSBuildThisFileDirectory)isql-utf8.manifest&quot; &quot;-outputresource:$(FirebirdToolsDir)isql.exe.tmp;#1&quot;" />
+    <Move SourceFiles="$(FirebirdToolsDir)isql.exe.tmp" DestinationFiles="$(FirebirdToolsDir)isql.exe" />
+  </Target>
 </Project>

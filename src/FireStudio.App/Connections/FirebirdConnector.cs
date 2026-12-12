@@ -37,6 +37,9 @@ public sealed class FirebirdConnector : IDatabaseConnector
             DatabaseObjectType type, bool includeSystem = false, CancellationToken cancellationToken = default) =>
             Task.Run(() => connection.ListObjects(type, includeSystem), cancellationToken);
 
+        public Task<string> ExtractMetadataAsync(CancellationToken cancellationToken = default) =>
+            FirebirdMetadata.ExtractAsync(Settings, AppContext.BaseDirectory, cancellationToken);
+
         public Task<QueryResultData> ExecuteAsync(
             string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default) =>
             Task.Run(() => Cancellable(() => connection.Execute(sql, parameters?.ToList() ?? [], maxRows, cancellationToken), cancellationToken),

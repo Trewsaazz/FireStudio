@@ -39,11 +39,12 @@ public sealed partial class ExplorerViewModel : ToolViewModel
 
     // The node selected in the tree (set by the view).
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ExtractMetadataCommand))]
     public partial ExplorerNode? SelectedNode { get; set; }
 
     // The database the selection belongs to; the target of Connect, Disconnect, ...
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(DisconnectCommand), nameof(RemoveCommand), nameof(ForgetPasswordCommand), nameof(ToggleProductionCommand), nameof(ShowPropertiesCommand), nameof(NewSqlEditorCommand), nameof(NewQueryBuilderCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(DisconnectCommand), nameof(RemoveCommand), nameof(ForgetPasswordCommand), nameof(ToggleProductionCommand), nameof(ShowPropertiesCommand), nameof(NewSqlEditorCommand), nameof(NewQueryBuilderCommand), nameof(ExtractMetadataCommand))]
     public partial DatabaseNodeViewModel? SelectedDatabase { get; set; }
 
     partial void OnSelectedNodeChanged(ExplorerNode? value)
@@ -74,6 +75,20 @@ public sealed partial class ExplorerViewModel : ToolViewModel
     {
         if ((node ?? SelectedNode as ObjectNode) is { Database.IsConnected: true } target)
             ShowDependenciesRequested?.Invoke(this, target);
+    }
+
+    public event EventHandler<ExplorerNode>? ExtractMetadataRequested;
+
+    private bool CanExtractMetadata(ExplorerNode? node) =>
+        (node ?? SelectedNode ?? SelectedDatabase) is { Database.Active: { } active } target &&
+        target is DatabaseNodeViewModel or ObjectNode { CanExtractMetadata: true } && _connections.Connections.Contains(active);
+
+    [RelayCommand(CanExecute = nameof(CanExtractMetadata))]
+    private void ExtractMetadata(ExplorerNode? node)
+    {
+        var target = node ?? SelectedNode ?? SelectedDatabase;
+        if (target is not null && CanExtractMetadata(target))
+            ExtractMetadataRequested?.Invoke(this, target);
     }
 
     // Raised when the user asks to drop an object; the shell confirms and drops it.
@@ -311,5 +326,6 @@ public sealed partial class ExplorerViewModel : ToolViewModel
         ShowPropertiesCommand.NotifyCanExecuteChanged();
         NewSqlEditorCommand.NotifyCanExecuteChanged();
         NewQueryBuilderCommand.NotifyCanExecuteChanged();
+        ExtractMetadataCommand.NotifyCanExecuteChanged();
     }
 }

@@ -1,6 +1,7 @@
 using FireStudio.App.Connections;
 using FireStudio.App.Features.BlobEditor;
 using FireStudio.App.Features.Debugger;
+using FireStudio.App.Features.Metadata;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.SqlEditor;
 
@@ -57,6 +58,8 @@ public interface IDialogService
     void ShowGeneratedSql(string title, string sql) { }
 
     void ShowExecutionPlan(ExecutionPlanViewModel plan);
+
+    void ShowMetadata(MetadataViewModel preview);
 
     // Shows the blob viewer/editor. True when closed with OK after a change.
     bool ShowBlobEditor(BlobEditorViewModel editor);

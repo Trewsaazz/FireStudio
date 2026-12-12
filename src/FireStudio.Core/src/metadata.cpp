@@ -95,11 +95,12 @@ ObjectQuery query_for(ObjectType type)
             {}};
     case ObjectType::Index:
         return {R"(
-            select rdb$index_name, rdb$relation_name, rdb$description, coalesce(rdb$system_flag, 0),
-                   iif(rdb$index_inactive = 1, 1, 0), iif(rdb$unique_flag = 1, 1, 0)
-            from rdb$indices
+            select idx.rdb$index_name, idx.rdb$relation_name, idx.rdb$description, coalesce(idx.rdb$system_flag, 0),
+                   iif(idx.rdb$index_inactive = 1, 1, 0), iif(idx.rdb$unique_flag = 1, 1, 0),
+                   iif(exists(select 1 from rdb$relation_constraints con where con.rdb$index_name = idx.rdb$index_name), 1, 0)
+            from rdb$indices idx
             order by 1)",
-            {"inactive", "unique"}};
+            {"inactive", "unique", "constraint"}};
     }
     return {"", {}};
 }

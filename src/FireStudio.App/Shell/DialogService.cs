@@ -3,6 +3,7 @@ using FireStudio.App.Connections;
 using FireStudio.App.Features.BlobEditor;
 using FireStudio.App.Features.Connect;
 using FireStudio.App.Features.Debugger;
+using FireStudio.App.Features.Metadata;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Resources;
@@ -50,6 +51,9 @@ public sealed class DialogService(IDatabaseConnector connector, ICredentialProte
     public void ShowExecutionPlan(ExecutionPlanViewModel plan) =>
         new ExecutionPlanDialog(plan) { Owner = Application.Current?.MainWindow }.ShowDialog();
 
+    public void ShowMetadata(MetadataViewModel preview) =>
+        new MetadataDialog(preview) { Owner = Application.Current?.MainWindow }.ShowDialog();
+
     public bool ShowBlobEditor(BlobEditorViewModel editor) =>
         new BlobEditorDialog(editor) { Owner = Application.Current.MainWindow }.ShowDialog() == true;
 
@@ -62,7 +66,8 @@ public sealed class DialogService(IDatabaseConnector connector, ICredentialProte
     public string? PickFileToSave(string title, string suggestedName, string? filter = null)
     {
         var dialog = new SaveFileDialog { Title = title, Filter = filter ?? Strings.Blob_FileFilter, FileName = suggestedName };
-        return dialog.ShowDialog(Application.Current.MainWindow) == true ? dialog.FileName : null;
+        var owner = Application.Current.Windows.OfType<Window>().FirstOrDefault(window => window.IsActive) ?? Application.Current.MainWindow;
+        return dialog.ShowDialog(owner) == true ? dialog.FileName : null;
     }
 
     public int? Choose(string title, string message, params IReadOnlyList<DialogChoice> choices)

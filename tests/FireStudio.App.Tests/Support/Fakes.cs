@@ -3,6 +3,7 @@ using FireStudio.App.Connections;
 using FireStudio.App.Features.BlobEditor;
 using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.History;
+using FireStudio.App.Features.Metadata;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Shell;
@@ -145,6 +146,11 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
     }
 
     public Func<string, CancellationToken, Task<ExecutionPlanData>>? EstimatePlan { get; set; }
+
+    public Func<CancellationToken, Task<string>>? ExtractMetadata { get; set; }
+
+    public Task<string> ExtractMetadataAsync(CancellationToken cancellationToken = default) =>
+        ExtractMetadata?.Invoke(cancellationToken) ?? Task.FromResult(string.Empty);
 
     public Task<ExecutionPlanData> GetExecutionPlanAsync(string sql, CancellationToken cancellationToken = default) =>
         EstimatePlan?.Invoke(sql, cancellationToken) ?? Task.FromResult(new ExecutionPlanData { Detailed = "", Compact = "" });
@@ -596,6 +602,10 @@ public sealed class FakeDialogService : IDialogService
         ExecutionPlans.Add(plan);
         ExecutionPlanHandler?.Invoke(plan);
     }
+
+    public Action<MetadataViewModel>? MetadataHandler { get; set; }
+
+    public void ShowMetadata(MetadataViewModel preview) => MetadataHandler?.Invoke(preview);
 
     // What Confirm answers.
     public bool ConfirmAnswer { get; set; }

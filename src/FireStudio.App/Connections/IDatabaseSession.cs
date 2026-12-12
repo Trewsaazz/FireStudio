@@ -13,6 +13,9 @@ public interface IDatabaseSession : IDisposable
     Task<IReadOnlyList<DatabaseObjectInfo>> ListObjectsAsync(
         DatabaseObjectType type, bool includeSystem = false, CancellationToken cancellationToken = default);
 
+    // Extracts the database's schema through a separate attachment. Throws IOException on extraction failure.
+    Task<string> ExtractMetadataAsync(CancellationToken cancellationToken = default);
+
     // Runs one SQL statement without blocking the UI (see DatabaseConnection.Execute). Parameters
     // are strings (converted by Firebird), byte arrays (BLOB/OCTETS values) or null.
     // Cancelling the token stops the statement in Firebird; the task then ends with

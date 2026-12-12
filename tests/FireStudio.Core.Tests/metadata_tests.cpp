@@ -110,9 +110,10 @@ TEST_CASE("objects carry their parent, flags and description")
     const auto by_name = find(indices, "IX_CUSTOMERS_NAME");
     CHECK(by_name.parent == "CUSTOMERS");
     CHECK(has_flag(by_name, "unique"));
+    CHECK_FALSE(has_flag(by_name, "constraint"));
     // The primary key's index is created by Firebird but belongs to the user's table.
     CHECK(std::any_of(indices.begin(), indices.end(), [](const DatabaseObject& o) {
-        return o.parent == "CUSTOMERS" && o.name.rfind("RDB$PRIMARY", 0) == 0;
+        return o.parent == "CUSTOMERS" && o.name.rfind("RDB$PRIMARY", 0) == 0 && has_flag(o, "constraint");
     }));
 }
 

@@ -770,6 +770,52 @@ public sealed class ShellViewModelTests : IDisposable
         Assert.False(explain.CanExecute(null));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ExplorerExtractMetadata_UsesTheTargetConnectionAndCancelsOnDisconnect(bool objectTarget)
+    {
+        var pending = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken extractionToken = default;
+        var session = new FakeSession
+        {
+            ExtractMetadata = token =>
+            {
+                extractionToken = token;
+                return pending.Task;
+            },
+        };
+        var active = _connections.Add(session);
+        var database = Assert.Single(_explorer.Databases);
+        var other = _connections.Add(new FakeSession("other.fdb"));
+        var index = new ObjectNode(database, new DatabaseObjectInfo { Type = DatabaseObjectType.Index, Name = "PK", Flags = ["constraint"] });
+        var table = new ObjectNode(database, new DatabaseObjectInfo { Type = DatabaseObjectType.Table, Name = "CUSTOMER", Flags = [] });
+        ExplorerNode target = objectTarget ? table : database;
+        var command = _explorer.ExtractMetadataCommand;
+        Assert.False(command.CanExecute(index));
+        Assert.True(command.CanExecute(target));
+
+        var shown = false;
+        _dialogs.MetadataHandler = preview =>
+        {
+            shown = true;
+            Assert.EndsWith(objectTarget ? table.Name : database.Name, preview.Title);
+            Assert.True(extractionToken.CanBeCanceled);
+            Assert.False(extractionToken.IsCancellationRequested);
+            _connections.Disconnect(other);
+            Assert.False(extractionToken.IsCancellationRequested);
+            _connections.Disconnect(active);
+            Assert.True(extractionToken.IsCancellationRequested);
+            Assert.False(preview.SaveAsCommand.CanExecute(null));
+            pending.SetResult("CREATE TABLE CUSTOMER (ID INTEGER);");
+        };
+
+        command.Execute(target);
+
+        Assert.True(shown);
+        Assert.False(command.CanExecute(target));
+    }
+
     [Fact]
     public void Disconnecting_KeepsSqlEditorsOpen_AndRunWaits()
     {

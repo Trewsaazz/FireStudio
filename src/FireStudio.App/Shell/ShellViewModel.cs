@@ -11,6 +11,7 @@ using FireStudio.App.Features.Debugger.Psql;
 using FireStudio.App.Features.Dependencies;
 using FireStudio.App.Features.Explorer;
 using FireStudio.App.Features.History;
+using FireStudio.App.Features.Metadata;
 using FireStudio.App.Features.ObjectEditor;
 using FireStudio.App.Features.Output;
 using FireStudio.App.Features.Preferences;
@@ -129,6 +130,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         explorer.NewObjectRequested += (_, folder) => OpenEditor(folder.Database, folder.Type, name: null);
         explorer.DropObjectRequested += (_, node) => _ = DropObjectAsync(node.Database, node.Type, node.Name);
         explorer.ShowDependenciesRequested += (_, node) => ShowDependencies(dependencies, node);
+        explorer.ExtractMetadataRequested += (_, node) => _ = ExtractMetadataAsync(node);
         explorer.ShowPropertiesRequested += (_, database) => OpenProperties(database);
         explorer.NewSqlEditorRequested += (_, database) => NewSqlEditor(database);
         explorer.NewQueryBuilderRequested += (_, database) => NewQueryBuilder(database);
@@ -826,6 +828,33 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         // Shown first, so opening the panel does not load what the explorer selected before.
         _ = dependencies.ShowAsync(subject);
         dependencies.Show();
+    }
+
+    private async Task ExtractMetadataAsync(ExplorerNode node)
+    {
+        if (node.Database.Active is not { } active || !_connections.Connections.Contains(active))
+            return;
+
+        var obj = node as ObjectNode;
+        using var preview = new MetadataViewModel(_dialogs, active.Session, obj?.Name ?? node.Database.Name, obj?.Type);
+        _connections.Removed += OnRemoved;
+        var load = preview.LoadAsync();
+        try
+        {
+            _dialogs.ShowMetadata(preview);
+        }
+        finally
+        {
+            _connections.Removed -= OnRemoved;
+            preview.Cancel();
+            await load;
+        }
+
+        void OnRemoved(object? sender, ActiveConnection removed)
+        {
+            if (ReferenceEquals(removed, active))
+                preview.Cancel();
+        }
     }
 
     private void Connect(ExplorerViewModel explorer)
