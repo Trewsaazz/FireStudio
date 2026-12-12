@@ -1,8 +1,10 @@
 #include <firestudio/core/metadata.h>
 
 #include <firestudio/core/connection.h>
+#include <firestudio/core/error.h>
 
 #include <algorithm>
+#include <limits>
 #include <string>
 
 namespace firestudio::core {
@@ -117,6 +119,126 @@ bool is_set(const Value& value)
     return number && *number != 0;
 }
 
+struct CatalogText
+{
+    MetadataField field;
+    std::string_view content;
+    std::string_view joins;
+    std::string_view member = "cast(null as varchar(63))";
+};
+
+std::vector<CatalogText> definition_text(ObjectType type, bool has_index_conditions)
+{
+    using enum MetadataField;
+    constexpr auto relations = " join rdb$relations r on r.rdb$relation_name = o.object_name";
+    constexpr auto procedures = " join rdb$procedures p on p.rdb$procedure_name = o.object_name and p.rdb$package_name is null";
+    constexpr auto procedure_parameters = " join rdb$procedure_parameters p on p.rdb$procedure_name = o.object_name and p.rdb$package_name is null";
+    constexpr auto functions = " join rdb$functions f on f.rdb$function_name = o.object_name and f.rdb$package_name is null";
+    constexpr auto function_parameters = " join rdb$function_arguments a on a.rdb$function_name = o.object_name and a.rdb$package_name is null";
+    constexpr auto packages = " join rdb$packages p on p.rdb$package_name = o.object_name";
+    constexpr auto fields = " join rdb$fields f on f.rdb$field_name = o.object_name";
+    constexpr auto indices = " join rdb$indices i on i.rdb$index_name = o.object_name";
+    constexpr auto index_segments = " join rdb$index_segments s on s.rdb$index_name = o.object_name";
+    constexpr auto columns = " join rdb$relation_fields rf on rf.rdb$relation_name = o.object_name";
+    constexpr auto column_fields = " join rdb$relation_fields rf on rf.rdb$relation_name = o.object_name"
+        " join rdb$fields f on f.rdb$field_name = rf.rdb$field_source";
+    constexpr auto constraints = " join rdb$relation_constraints rc on rc.rdb$relation_name = o.object_name";
+
+    switch (type)
+    {
+    case ObjectType::Table:
+    case ObjectType::View:
+    {
+        std::vector<CatalogText> result{
+            {Column, "trim(trailing from rf.rdb$field_name)", columns, "rf.rdb$field_name"},
+            {Description, "rf.rdb$description", columns, "rf.rdb$field_name"},
+            {DefaultValue, "coalesce(rf.rdb$default_source, f.rdb$default_source)", column_fields, "rf.rdb$field_name"},
+            {Expression, "f.rdb$computed_source", column_fields, "rf.rdb$field_name"},
+        };
+        if (type == ObjectType::View)
+            result.push_back({Definition, "r.rdb$view_source", relations});
+        else
+        {
+            result.push_back({Definition, "r.rdb$external_file", relations});
+            result.push_back({Constraint, "trim(trailing from rc.rdb$constraint_name)", constraints, "rc.rdb$constraint_name"});
+            result.push_back({Constraint, "t.rdb$trigger_source",
+                " join rdb$relation_constraints rc on rc.rdb$relation_name = o.object_name and rc.rdb$constraint_type = 'CHECK'"
+                " join rdb$check_constraints cc on cc.rdb$constraint_name = rc.rdb$constraint_name"
+                " join rdb$triggers t on t.rdb$trigger_name = cc.rdb$trigger_name", "rc.rdb$constraint_name"});
+        }
+        return result;
+    }
+    case ObjectType::Procedure:
+        return {{Definition, "p.rdb$procedure_source", procedures}, {Definition, "p.rdb$entrypoint", procedures},
+            {Parameter, "trim(trailing from p.rdb$parameter_name)", procedure_parameters, "p.rdb$parameter_name"},
+            {DefaultValue, "p.rdb$default_source", procedure_parameters, "p.rdb$parameter_name"},
+            {Description, "p.rdb$description", procedure_parameters, "p.rdb$parameter_name"}};
+    case ObjectType::Function:
+        return {{Definition, "f.rdb$function_source", functions}, {Definition, "f.rdb$entrypoint", functions},
+            {Definition, "f.rdb$module_name", functions},
+            {Parameter, "trim(trailing from a.rdb$argument_name)", function_parameters, "a.rdb$argument_name"},
+            {DefaultValue, "a.rdb$default_source", function_parameters, "a.rdb$argument_name"},
+            {Description, "a.rdb$description", function_parameters, "a.rdb$argument_name"}};
+    case ObjectType::Package:
+        return {{Definition, "p.rdb$package_header_source", packages}, {Definition, "p.rdb$package_body_source", packages},
+            {Description, "p.rdb$description", " join rdb$procedures p on p.rdb$package_name = o.object_name", "p.rdb$procedure_name"},
+            {Description, "f.rdb$description", " join rdb$functions f on f.rdb$package_name = o.object_name", "f.rdb$function_name"}};
+    case ObjectType::Trigger:
+        return {{Definition, "t.rdb$trigger_source", " join rdb$triggers t on t.rdb$trigger_name = o.object_name"}};
+    case ObjectType::Index:
+    {
+        std::vector<CatalogText> result{{Expression, "i.rdb$expression_source", indices},
+            {Column, "trim(trailing from s.rdb$field_name)", index_segments, "s.rdb$field_name"}};
+        if (has_index_conditions)
+            result.push_back({Expression, "i.rdb$condition_source", indices});
+        return result;
+    }
+    case ObjectType::Domain:
+        return {{DefaultValue, "f.rdb$default_source", fields}, {Constraint, "f.rdb$validation_source", fields}};
+    case ObjectType::Exception:
+        return {{Definition, "e.rdb$message", " join rdb$exceptions e on e.rdb$exception_name = o.object_name"}};
+    default:
+        return {};
+    }
+}
+
+std::string metadata_search_sql(ObjectType type, bool has_index_conditions)
+{
+    const auto objects = query_for(type);
+    std::string sql = "with objects (object_name, parent_name, description, system_flag";
+    for (std::size_t i = 0; i < objects.flag_names.size(); ++i)
+        sql += ", flag_" + std::to_string(i);
+    sql += ") as (";
+    sql += objects.sql;
+    sql += "), candidates (object_name, parent_name, member_name, field_no, content) as (";
+
+    auto append = [&](const CatalogText& text) {
+        sql += "select o.object_name, o.parent_name, " + std::string(text.member) + ", "
+            + std::to_string(static_cast<int>(text.field)) + ", cast(" + std::string(text.content)
+            + " as blob sub_type text character set utf8) from objects o" + std::string(text.joins)
+            + " where o.system_flag = 0";
+    };
+    append({MetadataField::Name, "trim(trailing from o.object_name)", ""});
+    sql += " union all ";
+    append({MetadataField::Description, "o.description", ""});
+    for (const auto& text : definition_text(type, has_index_conditions))
+    {
+        sql += " union all ";
+        append(text);
+    }
+
+    sql += R"(), term (needle) as (select cast(? as varchar(512) character set utf8) from rdb$database),
+        located as (
+            select c.object_name, c.parent_name, c.member_name, c.field_no, c.content,
+                   position(upper(t.needle) in upper(c.content)) as hit_at
+            from candidates c cross join term t where c.content containing t.needle
+        )
+        select first (?) object_name, trim(trailing from parent_name), trim(trailing from member_name), field_no,
+               cast(substring(content from iif(hit_at > 40, hit_at - 40, 1) for 160) as varchar(160) character set utf8)
+        from located order by object_name, field_no, member_name, 5)";
+    return sql;
+}
+
 } // namespace
 
 std::vector<DatabaseObject> list_objects(Connection& connection, ObjectType type, bool include_system)
@@ -149,6 +271,39 @@ std::vector<DatabaseObject> list_objects(Connection& connection, ObjectType type
     }
 
     return objects;
+}
+
+MetadataSearchResult search_metadata(Connection& connection, std::string_view text, std::size_t limit,
+    const std::atomic<bool>* stop)
+{
+    MetadataSearchResult result;
+    if (text.empty())
+        return result;
+    if (limit == 0 || limit >= static_cast<std::size_t>((std::numeric_limits<int>::max)()))
+        throw Error(ErrorKind::InvalidArgument, "The metadata search limit is out of range.");
+    if (stop && stop->load())
+        throw Error(ErrorKind::Cancelled, "operation was cancelled");
+
+    const auto info = connection.info();
+    const bool has_index_conditions = info.ods_major > 13 || (info.ods_major == 13 && info.ods_minor >= 1);
+    for (const auto type : {ObjectType::Table, ObjectType::View, ObjectType::Procedure, ObjectType::Function,
+             ObjectType::Package, ObjectType::Trigger, ObjectType::Generator, ObjectType::Domain,
+             ObjectType::Exception, ObjectType::Role, ObjectType::Index})
+    {
+        const auto rows = connection.execute(metadata_search_sql(type, has_index_conditions),
+            {std::string(text), std::to_string(limit - result.matches.size() + 1)}, {}, stop);
+        for (const auto& row : rows.rows)
+        {
+            if (result.matches.size() == limit)
+            {
+                result.has_more = true;
+                return result;
+            }
+            result.matches.push_back({type, text_of(row[0]), text_of(row[1]), text_of(row[2]),
+                static_cast<MetadataField>(std::get<std::int64_t>(row[3])), text_of(row[4])});
+        }
+    }
+    return result;
 }
 
 std::vector<std::string> get_primary_key_columns(Connection& connection, std::string_view table)

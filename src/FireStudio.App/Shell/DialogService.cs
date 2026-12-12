@@ -54,6 +54,9 @@ public sealed class DialogService(IDatabaseConnector connector, ICredentialProte
     public void ShowMetadata(MetadataViewModel preview) =>
         new MetadataDialog(preview) { Owner = Application.Current?.MainWindow }.ShowDialog();
 
+    public void ShowMetadataSearch(MetadataSearchViewModel search) =>
+        new MetadataSearchDialog(search) { Owner = Application.Current?.MainWindow }.ShowDialog();
+
     public bool ShowBlobEditor(BlobEditorViewModel editor) =>
         new BlobEditorDialog(editor) { Owner = Application.Current.MainWindow }.ShowDialog() == true;
 

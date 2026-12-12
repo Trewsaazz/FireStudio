@@ -1256,6 +1256,25 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Metadata_Saved" xml:space="preserve">
     <value>Metadata script saved.</value>
   </data>
+  <data name="MetadataSearch_Title" xml:space="preserve"><value>Search in Metadata</value></data>
+  <data name="MetadataSearch_DatabaseTitle" xml:space="preserve"><value>Search in Metadata · {0}</value></data>
+  <data name="MetadataSearch_Search" xml:space="preserve"><value>Search</value></data>
+  <data name="MetadataSearch_Hint" xml:space="preserve"><value>Search object names, comments and definitions</value></data>
+  <data name="MetadataSearch_Searching" xml:space="preserve"><value>Searching metadata…</value></data>
+  <data name="MetadataSearch_Results" xml:space="preserve"><value>Metadata search results</value></data>
+  <data name="MetadataSearch_Reveal" xml:space="preserve"><value>Reveal in Explorer</value></data>
+  <data name="MetadataSearch_Empty" xml:space="preserve"><value>No metadata matches this text.</value></data>
+  <data name="MetadataSearch_Limited" xml:space="preserve"><value>Showing the first {0:N0} matches. Refine the search to narrow the results.</value></data>
+  <data name="MetadataSearch_Disconnected" xml:space="preserve"><value>The database was disconnected.</value></data>
+  <data name="MetadataSearch_Missing" xml:space="preserve"><value>“{0}” could not be found in Explorer. It may have been renamed or removed.</value></data>
+  <data name="MetadataSearch_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="MetadataSearch_Description" xml:space="preserve"><value>Comment</value></data>
+  <data name="MetadataSearch_Definition" xml:space="preserve"><value>Definition</value></data>
+  <data name="MetadataSearch_Column" xml:space="preserve"><value>Column</value></data>
+  <data name="MetadataSearch_DefaultValue" xml:space="preserve"><value>Default</value></data>
+  <data name="MetadataSearch_Expression" xml:space="preserve"><value>Expression</value></data>
+  <data name="MetadataSearch_Constraint" xml:space="preserve"><value>Constraint</value></data>
+  <data name="MetadataSearch_Parameter" xml:space="preserve"><value>Parameter</value></data>
   <data name="SqlPlan_Title" xml:space="preserve">
     <value>Estimated Execution Plan</value>
   </data>

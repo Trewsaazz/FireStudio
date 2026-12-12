@@ -69,7 +69,7 @@ public sealed partial class ObjectFolderNode : ExplorerNode
     protected override void OnExpanded()
     {
         if (!_loaded && !IsLoading)
-            _ = LoadAsync();
+            LoadCommand.Execute(null);
     }
 
     // Reloads the objects, e.g. after they were changed elsewhere.

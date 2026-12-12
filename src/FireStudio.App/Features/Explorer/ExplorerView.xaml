@@ -58,6 +58,13 @@
                     <theming:Icon Glyph="{DynamicResource Icon.FileCode}" />
                 </MenuItem.Icon>
             </MenuItem>
+            <MenuItem Header="{x:Static res:Strings.MetadataSearch_Title}"
+                      Command="{Binding PlacementTarget.Tag.SearchMetadataCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding}">
+                <MenuItem.Icon>
+                    <theming:Icon Glyph="{DynamicResource Icon.Search}" />
+                </MenuItem.Icon>
+            </MenuItem>
             <Separator />
             <MenuItem Header="{x:Static res:Strings.Command_Production}" IsCheckable="False"
                       IsChecked="{Binding IsProduction, Mode=OneWay}"
@@ -261,6 +268,7 @@
                 <Style TargetType="TreeViewItem" BasedOn="{StaticResource {x:Type TreeViewItem}}">
                     <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
                     <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
+                    <EventSetter Event="Selected" Handler="OnTreeItemSelected" />
                 </Style>
             </TreeView.ItemContainerStyle>
         </TreeView>

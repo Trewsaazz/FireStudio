@@ -131,6 +131,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         explorer.DropObjectRequested += (_, node) => _ = DropObjectAsync(node.Database, node.Type, node.Name);
         explorer.ShowDependenciesRequested += (_, node) => ShowDependencies(dependencies, node);
         explorer.ExtractMetadataRequested += (_, node) => _ = ExtractMetadataAsync(node);
+        explorer.SearchMetadataRequested += (_, node) => SearchMetadata(node);
         explorer.ShowPropertiesRequested += (_, database) => OpenProperties(database);
         explorer.NewSqlEditorRequested += (_, database) => NewSqlEditor(database);
         explorer.NewQueryBuilderRequested += (_, database) => NewQueryBuilder(database);
@@ -854,6 +855,30 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         {
             if (ReferenceEquals(removed, active))
                 preview.Cancel();
+        }
+    }
+
+    private void SearchMetadata(DatabaseNodeViewModel database)
+    {
+        if (database.Active is not { } active || !_connections.Connections.Contains(active))
+            return;
+
+        using var search = new MetadataSearchViewModel(database.Name, active.Checker,
+            (match, token) => _explorer.RevealObjectAsync(database, active, match.Type, match.Name, token));
+        _connections.Removed += OnRemoved;
+        try
+        {
+            _dialogs.ShowMetadataSearch(search);
+        }
+        finally
+        {
+            _connections.Removed -= OnRemoved;
+        }
+
+        void OnRemoved(object? sender, ActiveConnection removed)
+        {
+            if (ReferenceEquals(removed, active))
+                search.Disconnect();
         }
     }
 

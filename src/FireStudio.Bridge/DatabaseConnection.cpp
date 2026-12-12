@@ -310,6 +310,55 @@ System::Collections::Generic::IReadOnlyList<DatabaseObjectInfo^>^ DatabaseConnec
     }
 }
 
+MetadataSearchData^ DatabaseConnection::SearchMetadata(System::String^ text, int limit,
+    System::Threading::CancellationToken cancellationToken)
+{
+    if (_connection == nullptr)
+        throw gcnew System::ObjectDisposedException("DatabaseConnection");
+    if (text == nullptr)
+        throw gcnew System::ArgumentNullException("text");
+    if (limit < 1)
+        throw gcnew System::ArgumentOutOfRangeException("limit");
+
+    auto relay = gcnew StopRelay(gcnew System::Action(this, &DatabaseConnection::Cancel));
+    System::Threading::CancellationTokenRegistration registration;
+    if (cancellationToken.CanBeCanceled)
+        registration = cancellationToken.Register(gcnew System::Action(relay, &StopRelay::Fire));
+    try
+    {
+        try
+        {
+            const auto search = firestudio::core::search_metadata(*_connection, Interop::ToNative(text),
+                static_cast<std::size_t>(limit), relay->Flag());
+            auto matches = gcnew System::Collections::Generic::List<MetadataMatchData^>(static_cast<int>(search.matches.size()));
+            for (const auto& match : search.matches)
+            {
+                auto item = gcnew MetadataMatchData();
+                item->Type = static_cast<DatabaseObjectType>(static_cast<int>(match.type));
+                item->Name = Interop::ToManaged(match.name);
+                item->Parent = Interop::ToManaged(match.parent);
+                item->Member = Interop::ToManaged(match.member);
+                item->Field = static_cast<MetadataField>(static_cast<int>(match.field));
+                item->Excerpt = Interop::ToManaged(match.excerpt);
+                matches->Add(item);
+            }
+            auto result = gcnew MetadataSearchData();
+            result->Matches = matches->AsReadOnly();
+            result->HasMore = search.has_more;
+            return result;
+        }
+        catch (const std::exception& e)
+        {
+            throw ToManagedException(e);
+        }
+    }
+    finally
+    {
+        delete static_cast<System::IDisposable^>(registration);
+        delete relay;
+    }
+}
+
 void DatabaseConnection::Cancel()
 {
     if (auto* connection = _connection)

@@ -65,7 +65,7 @@ FireStudio.Core/
 ├── include/firestudio/core/            Public API: the only headers the bridge may include
 │   ├── connection.h                ConnectionParameters, Connection, Transaction, DatabaseInfo
 │   ├── query.h                     Value, ColumnKind, Column, QueryResult, QueryOptions, Parameters
-│   ├── metadata.h                  ObjectType, DatabaseObject, list_objects, get_primary/foreign_key_columns
+│   ├── metadata.h                  ObjectType, DatabaseObject, list_objects, search_metadata, get_primary/foreign_key_columns
 │   ├── schema.h                    describe_* for the object editors, get_schema_outline for completion and the query builder
 │   ├── properties.h                DatabaseProperties, get_database_properties
 │   ├── runtime.h                   initialize()
@@ -111,7 +111,7 @@ FireStudio.App/
 │   ├── FirebirdMetadata.cs         Runs the bundled isql extractor with the session's connection settings
 │   ├── ScriptDatabases.cs          CONNECT, CREATE DATABASE and typed-confirmation DROP for scripts
 │   ├── ConnectionManager.cs        ActiveConnection, ConnectionManager (all open sessions)
-│   ├── CheckerConnection.cs        Shared prepare-only attachment for SQL checks and estimated plans
+│   ├── CheckerConnection.cs        Shared attachment for SQL checks, estimated plans and metadata searches
 │   ├── SchemaCache.cs              A database's schema outline for SQL completion, kept until DDL
 │   ├── ConnectionCoordinator.cs    Connect workflows (new, saved, recent, a local .fdb file)
 │   ├── SavedConnection(s).cs       Saved connections list
@@ -130,7 +130,7 @@ FireStudio.App/
 │   ├── Debugger/                   Stored procedure, function, package & trigger debugger: Psql/ (PsqlParser, PsqlAst, PsqlExpressions, PsqlScopes), Instrumentation/ (PsqlInstrumenter, RoutineSource, TypeResolver, SideEffectScanner, SourceMap, InstrumentedBlock), Trace/ (DebugTrace, DebugValue, TraceEvent, TraceComparison), Triggers/ (TriggerFiringPlanner), DebugSession, DebuggerService, DebuggerViewModel/View, DebugTarget, DebugErrorExplainer, ExpressionEvaluator, DebugLaunchViewModel/Dialog, BreakpointDialog, SetValueDialog, GeneratedSqlDialog, BreakpointStore/Resolver/Margin, PsqlSourceDocumentViewModel/PsqlSourceView, IDebuggableDocument
 │   ├── Dependencies/               Bottom panel: what the selected object uses and what uses it
 │   ├── Explorer/                   Database tree: DatabaseNode, ObjectFolderNode, ObjectNode
-│   ├── Metadata/                   Extract Metadata preview, object DDL selection and UTF-8 Save As
+│   ├── Metadata/                   DDL extraction and Save As, metadata search and result navigation
 │   ├── ObjectEditor/               Object editors: ObjectEditorViewModel (base), one view model + form per type (including ProcedureEditorViewModel/ProcedureForm, TriggerEditorViewModel/TriggerForm, PsqlBodyBinding), Ddl
 │   ├── TableData/                  Table grid: TableQuery, TableRow, TableEdit, ValueFormatter, ValueParser
 │   ├── Output/                     Log panel
@@ -203,7 +203,7 @@ tests/
     ├── Theming/TemplateMotionTests.cs  Templates show their first state at once, transition later changes, snap with reduced motion
     ├── Features/Scripts/            Reader, analyzer, command, formatter, log export, runner and real-engine tests
     ├── Features/SqlEditor/          SqlScript, Run Script, Explain Plan, gutter/F8 navigation, view and database tests
-    ├── Features/Metadata/           DDL round trips, object selection, cancellation, preview and save tests
+    ├── Features/Metadata/           DDL round trips, search, cancellation, preview and save tests
     ├── Commands/, Connections/, Diagnostics/, Features/, Shell/   Mirrors src/FireStudio.App
     └── *DatabaseTests.cs           Go through the real bridge + embedded engine
 ```

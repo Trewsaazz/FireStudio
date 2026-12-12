@@ -40,6 +40,9 @@ public sealed class FirebirdConnector : IDatabaseConnector
         public Task<string> ExtractMetadataAsync(CancellationToken cancellationToken = default) =>
             FirebirdMetadata.ExtractAsync(Settings, AppContext.BaseDirectory, cancellationToken);
 
+        public Task<MetadataSearchData> SearchMetadataAsync(string text, int limit, CancellationToken cancellationToken = default) =>
+            Task.Run(() => Cancellable(() => connection.SearchMetadata(text, limit, cancellationToken), cancellationToken), cancellationToken);
+
         public Task<QueryResultData> ExecuteAsync(
             string sql, IReadOnlyList<object?>? parameters = null, int maxRows = 0, CancellationToken cancellationToken = default) =>
             Task.Run(() => Cancellable(() => connection.Execute(sql, parameters?.ToList() ?? [], maxRows, cancellationToken), cancellationToken),

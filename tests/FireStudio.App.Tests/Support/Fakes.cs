@@ -152,6 +152,11 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
     public Task<string> ExtractMetadataAsync(CancellationToken cancellationToken = default) =>
         ExtractMetadata?.Invoke(cancellationToken) ?? Task.FromResult(string.Empty);
 
+    public Func<string, int, CancellationToken, Task<MetadataSearchData>>? SearchMetadata { get; set; }
+
+    public Task<MetadataSearchData> SearchMetadataAsync(string text, int limit, CancellationToken cancellationToken = default) =>
+        SearchMetadata?.Invoke(text, limit, cancellationToken) ?? Task.FromResult(new MetadataSearchData { Matches = [] });
+
     public Task<ExecutionPlanData> GetExecutionPlanAsync(string sql, CancellationToken cancellationToken = default) =>
         EstimatePlan?.Invoke(sql, cancellationToken) ?? Task.FromResult(new ExecutionPlanData { Detailed = "", Compact = "" });
 
@@ -606,6 +611,10 @@ public sealed class FakeDialogService : IDialogService
     public Action<MetadataViewModel>? MetadataHandler { get; set; }
 
     public void ShowMetadata(MetadataViewModel preview) => MetadataHandler?.Invoke(preview);
+
+    public Action<MetadataSearchViewModel>? MetadataSearchHandler { get; set; }
+
+    public void ShowMetadataSearch(MetadataSearchViewModel search) => MetadataSearchHandler?.Invoke(search);
 
     // What Confirm answers.
     public bool ConfirmAnswer { get; set; }

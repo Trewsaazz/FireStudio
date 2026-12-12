@@ -48,7 +48,7 @@ Static library in `src/FireStudio.Core`. Public API in `include/firestudio/core/
 | `runtime.h` | `initialize()`: loads `fbclient.dll` once at startup |
 | `connection.h` | `Connection` (attach, create, drop, `info()`, `execute()`, `get_execution_plan()`), `Transaction` (multi-statement; `TransactionOptions` has isolation, read-only and a lock wait in seconds) |
 | `query.h` | `Value` (a `std::variant` of every value kind), `Column` (with its character set id, which the debugger reads to type a variable), `QueryResult`, `Parameters`, `QueryOptions::exact_reads` (no read-ahead: the cursor fetches only the rows asked for, so a client that stops fetching stops the engine; the debugger pauses a run this way) |
-| `metadata.h` | `list_objects()` for the explorer, `get_primary_key_columns()`, `get_foreign_key_columns()` |
+| `metadata.h` | `list_objects()` for the Explorer, `search_metadata()` for catalog text, `get_primary_key_columns()`, `get_foreign_key_columns()` |
 | `schema.h` | `describe_table()`, `describe_procedure()`, `describe_trigger()` and the other `describe_*()` for the object editors; `get_schema_outline()` for SQL completion and the query builder: every relation with its columns and primary key, every callable routine (package members included) with its parameters, the packages and every foreign key, in six queries |
 | `dependencies.h` | `get_dependencies()`: what an object uses and what uses it, for the Dependencies panel |
 | `properties.h` | `get_database_properties()`: engine, ODS, character set, size, state and transaction markers, for the properties document (Firebird 4+ only fields are optional) |
@@ -272,8 +272,8 @@ ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDat
   SELECT ... WITH LOCK never stays open (its row locks would stay held). Sorting, filtering and copying work on
   the rows loaded (`ResultComparer`, `ResultExport`).
 - **`CheckerConnection`** (`ActiveConnection.Checker`) opens a separate attachment on first use and
-  serializes syntax checks and estimated plan requests. Explain Plan uses `SqlScript` to pick one
-  selected statement or the statement at the caret. `GetExecutionPlanAsync` calls through the bridge
+  serializes syntax checks, estimated plan requests and metadata searches. Explain Plan uses `SqlScript`
+  to pick one selected statement or the statement at the caret. `GetExecutionPlanAsync` calls through the bridge
   to Core, which prepares in a read-only transaction, copies both Firebird plan strings, frees the
   statement and rolls back. The editor keeps its transaction and results. The dialog shows the detailed
   plan and scan counts when available and lets the user view and copy either format. Closing the
@@ -371,7 +371,7 @@ Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model an
 | ------- | ---------- |
 | `Connect` | The Connect dialog (server or local file, save, remember password) |
 | `Explorer` | The database tree: databases → object folders → objects, loaded lazily |
-| `Metadata` | Extract Metadata from an Explorer database or object. `MetadataViewModel` owns the preview and UTF-8 Save As, and `MetadataScript` isolates the selected object's statements. |
+| `Metadata` | Extract Metadata previews and saves database or object DDL. Search in Metadata finds names, comments and definitions and reveals the matching object in Explorer. |
 | `TableData` | A document showing a table's rows: paging, server-side sort and filter, inline editing |
 | `ObjectEditor` | A document per database object: a form (and PSQL `SqlTextEditor` via `PsqlBodyBinding` for procedures and triggers), the DDL it will run, Apply and Revert |
 | `BlobEditor` | The value viewer/editor dialog: text, image preview, hex dump, load/save files |
@@ -484,6 +484,17 @@ Every object editor derives from `ObjectEditorViewModel`, which does the shared 
 - The read-only preview can save the script as UTF-8. Saving writes a temporary file beside the
   destination before replacing it. Closing the preview or disconnecting its database cancels the
   request and discards late results.
+
+#### Metadata search
+
+- Explorer routes **Search in Metadata** to `ShellViewModel`. `MetadataSearchViewModel` queries the
+  active database on its checker attachment using the same login. Core's `search_metadata` reads the
+  committed catalog in batches by object type. It binds a literal case-insensitive substring, returns
+  short excerpts and indicates when more matches exist than the dialog's 500-row limit.
+- Results carry the Explorer object's exact type and name. Related metadata, such as a column or
+  parameter, also has a member name. **Reveal in Explorer** refreshes the matching folder and selects
+  the object on the originating database. Closing the dialog, disconnecting, or changing the search
+  text cancels pending work.
 
 #### Example: the dependencies panel
 

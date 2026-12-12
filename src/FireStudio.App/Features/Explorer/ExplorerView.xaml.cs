@@ -54,6 +54,12 @@ public partial class ExplorerView : UserControl
             viewModel.SelectedNode = e.NewValue as ExplorerNode;
     }
 
+    private void OnTreeItemSelected(object sender, RoutedEventArgs e)
+    {
+        if (ReferenceEquals(sender, e.OriginalSource) && sender is TreeViewItem { DataContext: ObjectNode } item)
+            item.BringIntoView();
+    }
+
     // Double-click: connects a disconnected database, opens a table's or view's data.
     private void OnMouseDoubleClick(object sender, MouseButtonEventArgs e)
     {

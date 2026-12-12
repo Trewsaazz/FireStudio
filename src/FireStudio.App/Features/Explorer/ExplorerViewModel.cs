@@ -44,7 +44,7 @@ public sealed partial class ExplorerViewModel : ToolViewModel
 
     // The database the selection belongs to; the target of Connect, Disconnect, ...
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(DisconnectCommand), nameof(RemoveCommand), nameof(ForgetPasswordCommand), nameof(ToggleProductionCommand), nameof(ShowPropertiesCommand), nameof(NewSqlEditorCommand), nameof(NewQueryBuilderCommand), nameof(ExtractMetadataCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(DisconnectCommand), nameof(RemoveCommand), nameof(ForgetPasswordCommand), nameof(ToggleProductionCommand), nameof(ShowPropertiesCommand), nameof(NewSqlEditorCommand), nameof(NewQueryBuilderCommand), nameof(ExtractMetadataCommand), nameof(SearchMetadataCommand))]
     public partial DatabaseNodeViewModel? SelectedDatabase { get; set; }
 
     partial void OnSelectedNodeChanged(ExplorerNode? value)
@@ -89,6 +89,45 @@ public sealed partial class ExplorerViewModel : ToolViewModel
         var target = node ?? SelectedNode ?? SelectedDatabase;
         if (target is not null && CanExtractMetadata(target))
             ExtractMetadataRequested?.Invoke(this, target);
+    }
+
+    public event EventHandler<DatabaseNodeViewModel>? SearchMetadataRequested;
+
+    private bool CanSearchMetadata(DatabaseNodeViewModel? node) => Target(node)?.Active is { } active && _connections.Connections.Contains(active);
+
+    [RelayCommand(CanExecute = nameof(CanSearchMetadata))]
+    private void SearchMetadata(DatabaseNodeViewModel? node)
+    {
+        if (Target(node) is { } target && CanSearchMetadata(target))
+            SearchMetadataRequested?.Invoke(this, target);
+    }
+
+    internal async Task<bool> RevealObjectAsync(DatabaseNodeViewModel database, ActiveConnection active,
+        DatabaseObjectType type, string name, CancellationToken token)
+    {
+        if (token.IsCancellationRequested || !ReferenceEquals(database.Active, active) || !_connections.Connections.Contains(active))
+            return false;
+        var folder = database.Children.OfType<ObjectFolderNode>().FirstOrDefault(candidate => candidate.Type == type);
+        if (folder is null)
+            return false;
+
+        if (folder.LoadCommand.IsRunning && folder.LoadCommand.ExecutionTask is { } loading)
+            await loading;
+        else
+            await folder.LoadCommand.ExecuteAsync(null);
+
+        if (token.IsCancellationRequested || !ReferenceEquals(database.Active, active) || !_connections.Connections.Contains(active) ||
+            folder.Children.OfType<ObjectNode>().FirstOrDefault(item => item.Name == name) is not { } target)
+            return false;
+
+        Show();
+        database.IsExpanded = true;
+        folder.IsExpanded = true;
+        if (SelectedNode is { } previous && !ReferenceEquals(previous, target))
+            previous.IsSelected = false;
+        target.IsSelected = true;
+        SelectedNode = target;
+        return true;
     }
 
     // Raised when the user asks to drop an object; the shell confirms and drops it.
@@ -327,5 +366,6 @@ public sealed partial class ExplorerViewModel : ToolViewModel
         NewSqlEditorCommand.NotifyCanExecuteChanged();
         NewQueryBuilderCommand.NotifyCanExecuteChanged();
         ExtractMetadataCommand.NotifyCanExecuteChanged();
+        SearchMetadataCommand.NotifyCanExecuteChanged();
     }
 }

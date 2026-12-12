@@ -61,6 +61,8 @@ public interface IDialogService
 
     void ShowMetadata(MetadataViewModel preview);
 
+    void ShowMetadataSearch(MetadataSearchViewModel search);
+
     // Shows the blob viewer/editor. True when closed with OK after a change.
     bool ShowBlobEditor(BlobEditorViewModel editor);
 

@@ -126,6 +126,43 @@ public sealed class MetadataDatabaseTests : IDisposable
         Assert.Contains("CREATE TABLE CUSTOMERS", sql);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SearchMetadata_UsesTheSamePermissionsAndPreservesOpenWork(bool legacy)
+    {
+        var settings = new ConnectionSettings { Database = Path.Combine(_directory, "search.fdb"), User = "SYSDBA" };
+        if (legacy)
+            File.Copy(Path.Combine(AppContext.BaseDirectory, "fixtures", "fb3-ods12.fdb"), settings.Database);
+        using var session = legacy ? await _connector.ConnectAsync(settings, Token)
+            : await _connector.CreateDatabaseAsync(settings, 8192, "UTF8", Token);
+        await session.ExecuteAsync("create table SEARCH_ITEM (n integer)", cancellationToken: Token);
+        await session.ExecuteAsync("insert into SEARCH_ITEM values (1)", cancellationToken: Token);
+        await session.ExecuteAsync("comment on table SEARCH_ITEM is 'Customer note'", cancellationToken: Token);
+
+        using var pending = await session.BeginTransactionAsync(Token);
+        await pending.ExecuteAsync("update SEARCH_ITEM set n = 2", cancellationToken: Token);
+        await pending.ExecuteAsync("create table SEARCH_UNCOMMITTED (n integer)", cancellationToken: Token);
+        using var checker = new CheckerConnection(session);
+        try
+        {
+            var search = await checker.SearchMetadataAsync("customer NOTE", 5, Token);
+            var hit = Assert.Single(search.Matches);
+            Assert.Equal("SEARCH_ITEM", hit.Name);
+            Assert.Equal(MetadataField.Description, hit.Field);
+            Assert.Equal("Customer note", hit.Excerpt);
+            Assert.Empty((await checker.SearchMetadataAsync("SEARCH_UNCOMMITTED", 5, Token)).Matches);
+            Assert.Equal(2L, Assert.Single((await pending.ExecuteAsync("select n from SEARCH_ITEM", cancellationToken: Token)).Rows)[0]);
+        }
+        finally
+        {
+            checker.Dispose();
+            await checker.WhenClosed;
+        }
+        await pending.RollbackAsync(Token);
+        Assert.Equal(1L, Assert.Single((await session.ExecuteAsync("select n from SEARCH_ITEM", cancellationToken: Token)).Rows)[0]);
+    }
+
     [Fact]
     public async Task ExtractMetadata_ReportsAMissingRuntimeAndHonorsCancellation()
     {

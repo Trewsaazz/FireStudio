@@ -68,6 +68,26 @@ public:
     property System::Collections::Generic::IReadOnlyList<System::String^>^ Flags;
 };
 
+public enum class MetadataField { Name, Description, Definition, Column, DefaultValue, Expression, Constraint, Parameter };
+
+public ref class MetadataMatchData sealed
+{
+public:
+    property DatabaseObjectType Type;
+    property System::String^ Name;
+    property System::String^ Parent;
+    property System::String^ Member;
+    property MetadataField Field;
+    property System::String^ Excerpt;
+};
+
+public ref class MetadataSearchData sealed
+{
+public:
+    property System::Collections::Generic::IReadOnlyList<MetadataMatchData^>^ Matches;
+    property bool HasMore;
+};
+
 // How one object depends on another, read from the dependent's side. Mirrors
 // firestudio::core::DependencyKind.
 public enum class DependencyKind
@@ -288,6 +308,8 @@ public:
 
     // Lists the objects of one type, ordered by name; system objects only if asked for.
     System::Collections::Generic::IReadOnlyList<DatabaseObjectInfo^>^ ListObjects(DatabaseObjectType type, bool includeSystem);
+
+    MetadataSearchData^ SearchMetadata(System::String^ text, int limit, System::Threading::CancellationToken cancellationToken);
 
     // Runs one SQL statement in its own transaction (committed on success). "?" placeholders take
     // the parameters in order: strings as text, byte arrays as raw bytes (BLOB and OCTETS

@@ -2,10 +2,10 @@ using FireStudio.Bridge;
 
 namespace FireStudio.App.Connections;
 
-// The connection shared by syntax checking and Explain Plan: another session with the same settings,
-// opened on the first check and closed when no SQL tab on the database is left (Close) or on
+// The connection shared by syntax checking, Explain Plan and metadata searches: another session with the same settings,
+// opened on first use and closed when no SQL tab on the database is left (Close) or on
 // disconnect (Dispose). Being separate, checking never waits behind a running query and never
-// touches a tab's transaction. One check at a time; a check only prepares, so it is quick.
+// touches a tab's transaction. One operation at a time, so cancellation applies to its own request.
 //
 // When the session cannot be opened (a server that allows no more connections, say), the checker
 // is unavailable: checks fail at once, without trying again, until Close or a minute has passed.
@@ -45,12 +45,15 @@ public sealed class CheckerConnection(IDatabaseSession main) : IDisposable
     // (then it is closed, and the next check opens another), OperationCanceledException when
     // cancelled while waiting its turn.
     public Task<SqlProblem?> CheckAsync(string sql, CancellationToken cancellationToken) =>
-        PrepareAsync(sql, static (session, text, token) => session.CheckAsync(text, token), cancellationToken);
+        UseAsync(sql, static (session, text, token) => session.CheckAsync(text, token), cancellationToken);
 
     public Task<ExecutionPlanData> GetExecutionPlanAsync(string sql, CancellationToken cancellationToken) =>
-        PrepareAsync(sql, static (session, text, token) => session.GetExecutionPlanAsync(text, token), cancellationToken);
+        UseAsync(sql, static (session, text, token) => session.GetExecutionPlanAsync(text, token), cancellationToken);
 
-    private async Task<T> PrepareAsync<T>(string sql, Func<IDatabaseSession, string, CancellationToken, Task<T>> prepare,
+    public Task<MetadataSearchData> SearchMetadataAsync(string text, int limit, CancellationToken cancellationToken) =>
+        UseAsync(text, (session, term, token) => session.SearchMetadataAsync(term, limit, token), cancellationToken);
+
+    private async Task<T> UseAsync<T>(string text, Func<IDatabaseSession, string, CancellationToken, Task<T>> operation,
         CancellationToken cancellationToken)
     {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -96,7 +99,7 @@ public sealed class CheckerConnection(IDatabaseSession main) : IDisposable
             try
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                return await prepare(session, sql, cancellationToken).ConfigureAwait(false);
+                return await operation(session, text, cancellationToken).ConfigureAwait(false);
             }
             catch (CoreException ex) when (ex.Kind is not CoreErrorKind.Database)
             {

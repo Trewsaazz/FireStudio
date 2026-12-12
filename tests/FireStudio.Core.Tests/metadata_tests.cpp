@@ -1,4 +1,5 @@
 #include <firestudio/core/connection.h>
+#include <firestudio/core/error.h>
 #include <firestudio/core/metadata.h>
 
 #include "test_support.h"
@@ -115,6 +116,69 @@ TEST_CASE("objects carry their parent, flags and description")
     CHECK(std::any_of(indices.begin(), indices.end(), [](const DatabaseObject& o) {
         return o.parent == "CUSTOMERS" && o.name.rfind("RDB$PRIMARY", 0) == 0 && has_flag(o, "constraint");
     }));
+}
+
+TEST_CASE("metadata search finds committed text and preserves its object identity")
+{
+    const auto verify = [](Connection& db) {
+        db.execute(R"(create table "MixÉd Search" ("FindColumn" integer default 7612, computed_label computed by ('computed Needle')))");
+        db.execute(R"(comment on table "MixÉd Search" is 'A %_ ''search comment')");
+        db.execute(R"(alter table "MixÉd Search" add constraint FIND_CHECK check ("FindColumn" > 4321))");
+        db.execute("create procedure find_source (arg_needle integer = 3547) returns (v integer) as begin /* " + std::string(4096, 'z')
+            + " end_needle */ v = 1; suspend; end");
+        db.execute("create package find_package as begin function f returns integer; end");
+        db.execute("create package body find_package as begin function f returns integer as begin /* body_needle */ return 1; end end");
+        db.execute("comment on function find_package.f is 'pkg_member_comment'");
+
+        const auto find_one = [&](std::string_view text, ObjectType type, MetadataField field, std::string_view name) {
+            const auto result = search_metadata(db, text, 20);
+            CHECK_FALSE(result.has_more);
+            const auto match = std::find_if(result.matches.begin(), result.matches.end(), [&](const MetadataMatch& item) {
+                return item.type == type && item.field == field && item.name == name;
+            });
+            REQUIRE_MESSAGE(match != result.matches.end(), text, " did not match ", name);
+            return *match;
+        };
+
+        CHECK(find_one("mixéd", ObjectType::Table, MetadataField::Name, "MixÉd Search").excerpt == "MixÉd Search");
+        CHECK(find_one("%_ '", ObjectType::Table, MetadataField::Description, "MixÉd Search").excerpt.find("%_") != std::string::npos);
+        CHECK(find_one("findcolumn", ObjectType::Table, MetadataField::Column, "MixÉd Search").member == "FindColumn");
+        CHECK(find_one("7612", ObjectType::Table, MetadataField::DefaultValue, "MixÉd Search").member == "FindColumn");
+        CHECK(find_one("computed needle", ObjectType::Table, MetadataField::Expression, "MixÉd Search").member == "COMPUTED_LABEL");
+        CHECK(find_one("4321", ObjectType::Table, MetadataField::Constraint, "MixÉd Search").member == "FIND_CHECK");
+        CHECK(find_one("END_NEEDLE", ObjectType::Procedure, MetadataField::Definition, "FIND_SOURCE").excerpt.find("end_needle") != std::string::npos);
+        CHECK(find_one("arg_needle", ObjectType::Procedure, MetadataField::Parameter, "FIND_SOURCE").member == "ARG_NEEDLE");
+        CHECK(find_one("3547", ObjectType::Procedure, MetadataField::DefaultValue, "FIND_SOURCE").member == "ARG_NEEDLE");
+        CHECK(find_one("body_needle", ObjectType::Package, MetadataField::Definition, "FIND_PACKAGE").name == "FIND_PACKAGE");
+        CHECK(find_one("pkg_member_comment", ObjectType::Package, MetadataField::Description, "FIND_PACKAGE").member == "F");
+        CHECK(search_metadata(db, "RDB$RELATIONS", 20).matches.empty());
+        CHECK(search_metadata(db, "absent_needle", 20).matches.empty());
+
+        const auto all = search_metadata(db, "find", 20);
+        const auto first = search_metadata(db, "find", 1);
+        REQUIRE(first.matches.size() == 1);
+        REQUIRE(all.matches.size() > 1);
+        CHECK(first.has_more);
+        CHECK(first.matches[0].excerpt == all.matches[0].excerpt);
+        std::atomic<bool> stop{true};
+        CHECK_THROWS_WITH_AS((void)search_metadata(db, "find", 20, &stop), "operation was cancelled", Error);
+    };
+
+    SUBCASE("Firebird 5")
+    {
+        SampleDatabase db;
+        verify(*db.connection);
+    }
+    SUBCASE("Firebird 3")
+    {
+        test_support::initialize_core();
+        test_support::FixtureCopy file("fb3-ods12.fdb");
+        ConnectionParameters parameters;
+        parameters.user = "SYSDBA";
+        parameters.database = file.path();
+        auto db = Connection::open(parameters);
+        verify(*db);
+    }
 }
 
 TEST_CASE("system objects are hidden unless requested")

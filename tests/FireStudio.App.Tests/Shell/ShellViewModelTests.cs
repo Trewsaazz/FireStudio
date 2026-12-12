@@ -817,6 +817,45 @@ public sealed class ShellViewModelTests : IDisposable
     }
 
     [Fact]
+    public void ExplorerSearchMetadata_RevealsTheExactObjectOnTheQueriedDatabase()
+    {
+        var browsing = new FakeSession("catalog.fdb").WithObjects(DatabaseObjectType.Table, "ORDERS", "Orders");
+        browsing.Another = new FakeSession
+        {
+            SearchMetadata = (_, _, _) => Task.FromResult(new MetadataSearchData
+            {
+                Matches = [new MetadataMatchData { Type = DatabaseObjectType.Table, Name = "Orders", Field = MetadataField.Name }],
+            }),
+        };
+        var active = _connections.Add(browsing);
+        var target = Assert.Single(_explorer.Databases);
+        _connections.Add(new FakeSession("another.fdb").WithObjects(DatabaseObjectType.Table, "Orders"));
+        var command = _explorer.SearchMetadataCommand;
+        Assert.True(command.CanExecute(target));
+
+        var closed = false;
+        _dialogs.MetadataSearchHandler = search =>
+        {
+            search.CloseRequested += (_, _) => closed = true;
+            search.SearchText = "Orders";
+            search.SearchCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+            search.SelectedMatch = Assert.Single(search.Results);
+            search.RevealCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+        };
+        command.Execute(target);
+
+        Assert.True(closed);
+        var selected = Assert.IsType<ObjectNode>(_explorer.SelectedNode);
+        Assert.Same(target, selected.Database);
+        Assert.Equal("Orders", selected.Name);
+        Assert.True(selected.IsSelected);
+        Assert.True(_explorer.IsVisible);
+        Assert.Equal(1, browsing.OpenAnotherCalls);
+        _connections.Disconnect(active);
+        Assert.False(command.CanExecute(target));
+    }
+
+    [Fact]
     public void Disconnecting_KeepsSqlEditorsOpen_AndRunWaits()
     {
         _connections.Add(new FakeSession());
