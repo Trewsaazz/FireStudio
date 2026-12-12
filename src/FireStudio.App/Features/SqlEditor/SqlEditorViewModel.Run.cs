@@ -349,13 +349,16 @@ public sealed partial class SqlEditorViewModel
 
         var runTcs = new TaskCompletionSource();
         _activeRun = runTcs.Task;
-        using var inputs = IsFileRun ? new ScriptRunFiles() : null;
+        var inputs = IsFileRun ? new ScriptRunFiles() : null;
         host.Inputs = inputs;
         try
         {
-            if (isContinue && inputs is not null && resumeInputs is { } expected)
-                await inputs.ValidateAsync(expected, _stop.Token);
-            outcome = await runner.RunAsync(scriptConnection, source, startAt, _stop.Token);
+            using (inputs)
+            {
+                if (isContinue && inputs is not null && resumeInputs is { } expected)
+                    await inputs.ValidateAsync(expected, _stop.Token);
+                outcome = await runner.RunAsync(scriptConnection, source, startAt, _stop.Token);
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OperationCanceledException)
         {

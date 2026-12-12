@@ -1717,10 +1717,25 @@ public sealed class ShellViewModelTests : IDisposable
             document.ScriptMode = ScriptMode.EachStatement;
             Assert.True(_commands[commandId].CanExecute(null));
 
+            var inputReleased = false;
+            document.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(SqlEditorViewModel.IsRunning) && !document.IsRunning)
+                {
+                    inputReleased = Record.Exception(() =>
+                    {
+                        using var input = System.IO.File.Open(path, System.IO.FileMode.Open, System.IO.FileAccess.Read,
+                            System.IO.FileShare.None);
+                    }) is null;
+                }
+            };
+
             _commands[commandId].Execute(null);
-            await WaitUntilAsync(() => session.ExecutedSql.Count == 2 && !document.IsRunning, ct);
+            var run = commandId == "sql.runScript" ? document.RunScriptCommand : document.RunFromCaretCommand;
+            await Assert.IsAssignableFrom<Task>(run.ExecutionTask).WaitAsync(ct);
 
             Assert.Equal(new[] { "select 1", "select 2" }, session.ExecutedSql);
+            Assert.True(inputReleased, "The script input was still open when the editor stopped running.");
         }
         finally
         {
