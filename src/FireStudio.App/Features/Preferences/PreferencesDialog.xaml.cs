@@ -19,16 +19,17 @@ public partial class PreferencesDialog : Window
         ThemeTiles.ItemsSource = themes;
     }
 
-    // Shows the page at this index (0 Appearance, 1 Editor, 2 Scripts).
+    // Shows the page at this index (0 Appearance, 1 Editor, 2 Scripts, 3 Debugger).
     public void ShowPage(int index) => Pages.SelectedIndex = index;
 
     private void OnPageChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (AppearancePage is null || EditorPage is null || ScriptsPage is null)
+        if (AppearancePage is null || EditorPage is null || ScriptsPage is null || DebuggerPage is null)
             return;
         AppearancePage.Visibility = Pages.SelectedIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
         EditorPage.Visibility = Pages.SelectedIndex == 1 ? Visibility.Visible : Visibility.Collapsed;
         ScriptsPage.Visibility = Pages.SelectedIndex == 2 ? Visibility.Visible : Visibility.Collapsed;
+        DebuggerPage.Visibility = Pages.SelectedIndex == 3 ? Visibility.Visible : Visibility.Collapsed;
         PageScroller.ScrollToTop();
     }
 

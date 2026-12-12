@@ -45,6 +45,9 @@ public:
     property System::String^ TypeName;
     property ResultColumnKind Kind;
     property bool IsNullable;
+
+    // Firebird's id of the character set of a CHAR, VARCHAR or text BLOB column (0 NONE, 1 OCTETS, 4 UTF8, ...).
+    property int CharacterSetId;
 };
 
 // The rows of a query. Each row has one value per column; SQL NULL is null.

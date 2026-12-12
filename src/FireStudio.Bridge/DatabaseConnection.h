@@ -325,6 +325,10 @@ public:
     ExceptionDefinition^ DescribeException(System::String^ name);
     GeneratorDefinition^ DescribeGenerator(System::String^ name);
     ProcedureDefinition^ DescribeProcedure(System::String^ name);
+    ProcedureDefinition^ DescribeProcedure(System::String^ name, System::String^ package);
+    FunctionDefinition^ DescribeFunction(System::String^ name);
+    FunctionDefinition^ DescribeFunction(System::String^ name, System::String^ package);
+    PackageDefinition^ DescribePackage(System::String^ name);
     TriggerDefinition^ DescribeTrigger(System::String^ name);
 
     // Begins a multi-statement transaction: run statements with DatabaseTransaction.Execute, then
@@ -335,6 +339,10 @@ public:
     // Its statements wait for no locks: one that meets another transaction's uncommitted change
     // fails at once.
     DatabaseTransaction^ BeginTransaction(TransactionIsolation isolation, bool readOnly);
+
+    // As above, but a statement that meets another transaction's lock waits for it, lockWaitSeconds
+    // long (0 for as long as it takes) instead of failing at once. A negative value waits for nothing.
+    DatabaseTransaction^ BeginTransaction(TransactionIsolation isolation, bool readOnly, int lockWaitSeconds);
 
     // Prepares a statement without running it: the problem Firebird finds with it, or null when it
     // prepares. Throws CoreException (Connection) when the check could not be done.

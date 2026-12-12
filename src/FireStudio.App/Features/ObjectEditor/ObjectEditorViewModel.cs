@@ -2,6 +2,7 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FireStudio.App.Connections;
+using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Resources;
 using FireStudio.App.Shell;
@@ -52,8 +53,83 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
 
     public override string? StatusCursorText => _cursorStatus;
 
+    // 1-based line of the caret, for the editors that have a code body.
+    public int CaretLine { get; private set; } = 1;
+
+    // What the debugger shows in an editor with a code body (IDebuggableDocument, implemented by the procedure and
+    // trigger editors): the statements of a paused run, the breakpoint lines, the hover lookup and scrolling.
+    [ObservableProperty]
+    public partial DebugPresentation? Presentation { get; set; }
+
+    private IReadOnlyList<Breakpoint> _breakpoints = [];
+    private bool _syncingBreakpoints;
+
+    public IReadOnlyList<Breakpoint> Breakpoints
+    {
+        get => _breakpoints;
+        set
+        {
+            var normalized = value.Where(b => b.Line >= 1).GroupBy(b => b.Line).Select(g => g.Last()).OrderBy(b => b.Line).ToArray();
+            if (_breakpoints.SequenceEqual(normalized))
+                return;
+            _breakpoints = normalized;
+            if (!_syncingBreakpoints)
+            {
+                _syncingBreakpoints = true;
+                try
+                {
+                    BreakpointLines = [.. normalized.Select(b => b.Line)];
+                }
+                finally
+                {
+                    _syncingBreakpoints = false;
+                }
+            }
+            OnPropertyChanged();
+        }
+    }
+
+    [ObservableProperty]
+    public partial IReadOnlyList<int> BreakpointLines { get; set; } = [];
+
+    partial void OnBreakpointLinesChanged(IReadOnlyList<int> value)
+    {
+        if (_syncingBreakpoints)
+            return;
+        _syncingBreakpoints = true;
+        try
+        {
+            var existing = _breakpoints.ToDictionary(b => b.Line);
+            _breakpoints = [.. value.Where(l => l >= 1).Distinct().Order()
+                .Select(l => existing.TryGetValue(l, out var kept) ? kept : new Breakpoint(l))];
+            OnPropertyChanged(nameof(Breakpoints));
+        }
+        finally
+        {
+            _syncingBreakpoints = false;
+        }
+    }
+
+    public event EventHandler<(int Line, string Mode)>? BreakpointEditRequested;
+
+    public void RequestBreakpointEdit(int line, string mode = "edit") => BreakpointEditRequested?.Invoke(this, (line, mode));
+
+    public Func<string, string?>? ValueLookup { get; set; }
+
+    public event EventHandler<int>? RevealRequested;
+
+    public void Reveal(int offset) => RevealRequested?.Invoke(this, offset);
+
+    // A debug run's marks arrived or left: the body is read-only while they show.
+    protected virtual void OnDebugPresentationChanged()
+    {
+    }
+
+    partial void OnPresentationChanged(DebugPresentation? value) => OnDebugPresentationChanged();
+
     internal void UpdateCursor(int line, int column, int selectionLength)
     {
+        CaretLine = Math.Max(1, line);
         var next = FormatCursorStatus(Math.Max(1, line), Math.Max(1, column), Math.Max(0, selectionLength));
         if (_cursorStatus == next)
             return;

@@ -1,0 +1,126 @@
+<Window x:Class="FireStudio.App.Features.Debugger.DebugLaunchDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:FireStudio.App.Features.Debugger"
+        xmlns:connect="clr-namespace:FireStudio.App.Features.Connect"
+        xmlns:res="clr-namespace:FireStudio.App.Resources"
+        xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance local:DebugLaunchViewModel}"
+        Title="{x:Static res:Strings.Debug_LaunchTitle}"
+        Width="680" Height="620" MinWidth="520" MinHeight="420"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Style="{DynamicResource Window.Dialog}">
+
+    <Window.Resources>
+        <!-- Dialogs use the larger control height. -->
+        <sys:Double x:Key="Height.Control">32</sys:Double>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="MinWidth" Value="88" />
+        </Style>
+    </Window.Resources>
+
+    <DockPanel Margin="12">
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" LastChildFill="False">
+            <Button DockPanel.Dock="Right" Margin="6,0,0,0" IsCancel="True" Content="{x:Static res:Strings.Debug_Cancel}" />
+            <Button DockPanel.Dock="Right" IsDefault="True" Click="OnStart" IsEnabled="{Binding CanStart}"
+                    Content="{x:Static res:Strings.Debug_Start}" />
+        </DockPanel>
+
+        <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8" Style="{DynamicResource Text.Warning}" TextWrapping="Wrap"
+                   Text="{Binding Banner}"
+                   Visibility="{Binding Banner, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+        <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8" Style="{DynamicResource Text.Error}" TextWrapping="Wrap"
+                   Text="{Binding Problem}"
+                   Visibility="{Binding Problem, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel>
+                <!-- A trigger: the event it runs for, and a row to start from -->
+                <StackPanel Visibility="{Binding IsTrigger, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6" Visibility="{Binding HasEventChoice, Converter={StaticResource BoolToVisibility}}">
+                        <Label Padding="0" VerticalAlignment="Center" Target="{Binding ElementName=EventBox}" Content="{x:Static res:Strings.Debug_TriggerEvent}" />
+                        <ComboBox x:Name="EventBox" Margin="8,0,0,0" Width="140" ItemsSource="{Binding Events}" SelectedItem="{Binding SelectedEvent}" />
+                    </StackPanel>
+                    <TextBlock Margin="0,0,0,8" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap" Text="{x:Static res:Strings.Debug_TriggerNote}" />
+                    <CheckBox Margin="0,0,0,8" IsChecked="{Binding FireAllTriggers}" Content="{x:Static res:Strings.Debug_FireAllTriggers}"
+                              Visibility="{Binding IsDmlTrigger, Converter={StaticResource BoolToVisibility}}" />
+                    <StackPanel Margin="0,0,0,8" Visibility="{Binding CanParseDml, Converter={StaticResource BoolToVisibility}}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Margin="6,0,0,0" Command="{Binding ParseDmlCommand}" Content="{x:Static res:Strings.Debug_ParseDml}" />
+                            <Label DockPanel.Dock="Left" Padding="0,0,8,0" VerticalAlignment="Center" Target="{Binding ElementName=DmlBox}" Content="{x:Static res:Strings.Debug_FromDml}" />
+                            <TextBox x:Name="DmlBox" Style="{DynamicResource TextBox.Code}" Text="{Binding DmlStatement, UpdateSourceTrigger=PropertyChanged}" />
+                        </DockPanel>
+                        <ComboBox Margin="0,4,0,0" ItemsSource="{Binding DmlRows}" SelectedItem="{Binding SelectedDmlRow}" DisplayMemberPath="Label"
+                                  Visibility="{Binding HasMultipleDmlRows, Converter={StaticResource BoolToVisibility}}" />
+                        <TextBlock Margin="0,2,0,0" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap" Text="{Binding DmlMessage}"
+                                   Visibility="{Binding DmlMessage, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,0,8" Visibility="{Binding CanLoadRow, Converter={StaticResource BoolToVisibility}}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Margin="6,0,0,0" Command="{Binding LoadRowCommand}" Content="{x:Static res:Strings.Debug_LoadRow}" />
+                            <Label DockPanel.Dock="Left" Padding="0,0,8,0" VerticalAlignment="Center" Target="{Binding ElementName=RowFilterBox}" Content="{x:Static res:Strings.Debug_LoadRowWhere}" />
+                            <TextBox x:Name="RowFilterBox" Style="{DynamicResource TextBox.Code}" Text="{Binding RowFilter, UpdateSourceTrigger=PropertyChanged}" />
+                        </DockPanel>
+                        <TextBlock Margin="0,4,0,0" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap" Text="{x:Static res:Strings.Debug_LoadRowHint}" />
+                        <TextBlock Margin="0,2,0,0" Style="{DynamicResource Text.Error}" TextWrapping="Wrap" Text="{Binding RowMessage}"
+                                   Visibility="{Binding RowMessage, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Parameters -->
+                <TextBlock Margin="0,0,0,6" FontWeight="{DynamicResource FontWeight.Strong}" Text="{Binding ParametersHeader}" />
+                <ItemsControl ItemsSource="{Binding Inputs}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type local:DebugInputRow}">
+                            <Grid Margin="0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="140" />
+                                    <ColumnDefinition Width="150" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" FontFamily="{DynamicResource Font.Code}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                                <TextBlock Grid.Column="1" Margin="6,0" VerticalAlignment="Center" Style="{DynamicResource Text.Caption}" Text="{Binding DataType}" TextTrimming="CharacterEllipsis" ToolTip="{Binding DataType}" />
+                                <TextBox Grid.Column="2" Style="{DynamicResource TextBox.Code}" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                         IsEnabled="{Binding CanEditValue}" AutomationProperties.Name="{Binding Name}" />
+                                <CheckBox Grid.Column="3" Margin="10,0,0,0" VerticalAlignment="Center" IsChecked="{Binding IsNull}" Content="{x:Static res:Strings.Debug_ParamNull}" />
+                                <CheckBox Grid.Column="4" Margin="10,0,0,0" VerticalAlignment="Center" IsChecked="{Binding UseDefault}" Content="{x:Static res:Strings.Debug_ParamDefault}"
+                                          Visibility="{Binding HasDefault, Converter={StaticResource BoolToVisibility}}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- What a rollback cannot undo -->
+                <TextBlock Margin="0,16,0,6" FontWeight="{DynamicResource FontWeight.Strong}" Text="{Binding FindingsHeader}" TextWrapping="Wrap" />
+                <ItemsControl ItemsSource="{Binding Findings}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type local:DebugFinding}">
+                            <TextBlock Margin="0,2" TextWrapping="Wrap" Text="{Binding Message}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Options -->
+                <TextBlock Margin="0,16,0,6" FontWeight="{DynamicResource FontWeight.Strong}" Text="{x:Static res:Strings.Debug_Options}" />
+                <CheckBox Margin="0,2" IsChecked="{Binding ReadOnlyTransaction}" Content="{x:Static res:Strings.Debug_OptReadOnly}" />
+                <TextBlock Margin="22,0,0,4" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap" Text="{x:Static res:Strings.Debug_OptReadOnlyHint}"
+                           Visibility="{Binding IsProduction, Converter={StaticResource BoolToVisibility}}" />
+                <CheckBox Margin="0,2" IsChecked="{Binding ContainAutonomous}" Content="{x:Static res:Strings.Debug_OptContainAutonomous}" />
+                <CheckBox Margin="0,2" IsChecked="{Binding BreakOnHandled}" Content="{x:Static res:Strings.Debug_OptBreakHandled}" />
+                <CheckBox Margin="0,2" IsChecked="{Binding BreakAtEntry}" Content="{x:Static res:Strings.Debug_OptBreakAtEntry}" />
+                <StackPanel Margin="0,6,0,0" Orientation="Horizontal">
+                    <Label Padding="0" VerticalAlignment="Center" Target="{Binding ElementName=LockWait}" Content="{x:Static res:Strings.Debug_OptLockWait}" />
+                    <TextBox x:Name="LockWait" Margin="8,0,0,0" Width="64" Style="{DynamicResource TextBox.Code}"
+                             Text="{Binding LockWaitSeconds, UpdateSourceTrigger=PropertyChanged}" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

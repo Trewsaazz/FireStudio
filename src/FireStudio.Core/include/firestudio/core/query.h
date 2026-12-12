@@ -77,6 +77,10 @@ struct Column
     std::string type;     // SQL type as shown to users, e.g. "VARCHAR(40)", "NUMERIC(18,2)"
     ColumnKind kind = ColumnKind::Unknown;
     bool nullable = true;
+
+    // Firebird's id of the character set of a CHAR, VARCHAR or text BLOB column: 0 NONE, 1 OCTETS, 4 UTF8, ...
+    // 0 for other types.
+    unsigned charset_id = 0;
 };
 
 // What kind of statement ran, as Firebird reports it when preparing it. The bridge mirrors these
@@ -126,6 +130,12 @@ struct QueryOptions
     // ON, and the explicit transaction is left as it was. Connection's own calls ignore it: every
     // statement there has its own transaction anyway.
     bool ddl_in_own_transaction = false;
+
+    // A read returns exactly the rows asked for and never fetches one more to learn whether the
+    // cursor ended, so a selectable procedure or EXECUTE BLOCK runs no further than the rows handed
+    // out (the debugger pauses a block by not fetching). The end then shows only on the read that
+    // finds no row, and until then the query counts as truncated.
+    bool exact_reads = false;
 };
 
 // Parameters for "?" placeholders, as text; Firebird converts each to its parameter's real type.

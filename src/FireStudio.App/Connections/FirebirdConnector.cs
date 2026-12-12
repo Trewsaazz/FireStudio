@@ -90,6 +90,15 @@ public sealed class FirebirdConnector : IDatabaseConnector
         public Task<ProcedureDefinition> DescribeProcedureAsync(string name, CancellationToken cancellationToken = default) =>
             Task.Run(() => connection.DescribeProcedure(name), cancellationToken);
 
+        public Task<ProcedureDefinition> DescribeProcedureAsync(string name, string? package, CancellationToken cancellationToken = default) =>
+            Task.Run(() => connection.DescribeProcedure(name, package), cancellationToken);
+
+        public Task<FunctionDefinition> DescribeFunctionAsync(string name, string? package = null, CancellationToken cancellationToken = default) =>
+            Task.Run(() => connection.DescribeFunction(name, package), cancellationToken);
+
+        public Task<PackageDefinition> DescribePackageAsync(string name, CancellationToken cancellationToken = default) =>
+            Task.Run(() => connection.DescribePackage(name), cancellationToken);
+
         public Task<TriggerDefinition> DescribeTriggerAsync(string name, CancellationToken cancellationToken = default) =>
             Task.Run(() => connection.DescribeTrigger(name), cancellationToken);
 
@@ -98,6 +107,38 @@ public sealed class FirebirdConnector : IDatabaseConnector
 
         public Task<IDatabaseTransaction> BeginTransactionAsync(TransactionIsolation isolation, CancellationToken cancellationToken = default) =>
             Task.Run<IDatabaseTransaction>(() => new Transaction(connection.BeginTransaction(isolation, readOnly: false)), cancellationToken);
+
+        public Task<IDebugRun> StartDebugRunAsync(
+            string blockSql, IReadOnlyList<object?> parameters, DebugRunOptions options, CancellationToken cancellationToken = default) =>
+            Task.Run<IDebugRun>(() =>
+            {
+                // A connection of its own: no editor, grid or explorer shares it, and nothing that commits (the
+                // session's own execute and query paths) can reach the debug transaction.
+                var debugConnection = DatabaseConnection.Open(Settings);
+                DatabaseTransaction? transaction = null;
+                try
+                {
+                    if (Details.OdsMajor >= 13) // Firebird 3.0 has no such timeouts and would refuse the statements.
+                    {
+                        debugConnection.Execute("set statement timeout 0", [], 0);
+                        debugConnection.Execute("set session idle timeout 0", [], 0);
+                    }
+
+                    var runAhead = 0;
+                    if (!string.IsNullOrWhiteSpace(Settings.Host))
+                        runAhead = ProbeRunAhead(debugConnection, cancellationToken);
+
+                    transaction = debugConnection.BeginTransaction(options.Isolation, options.ReadOnly, options.LockWaitSeconds ?? -1);
+                    var cursor = Cancellable(() => transaction.OpenPausedQuery(blockSql, parameters.ToList(), cancellationToken), cancellationToken);
+                    return new DebugRun(debugConnection, transaction, cursor, runAhead);
+                }
+                catch
+                {
+                    transaction?.Dispose(); // Rolls back.
+                    debugConnection.Dispose();
+                    throw;
+                }
+            }, cancellationToken);
 
         public Task DropDatabaseAsync(CancellationToken cancellationToken = default) =>
             Task.Run(connection.Drop, cancellationToken);
@@ -117,6 +158,132 @@ public sealed class FirebirdConnector : IDatabaseConnector
         catch (CoreException ex) when (ex.Kind == CoreErrorKind.Cancelled && cancellationToken.IsCancellationRequested)
         {
             throw new OperationCanceledException(ex.Message, ex, cancellationToken);
+        }
+    }
+
+    private static int ProbeRunAhead(DatabaseConnection connection, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var probeTx = connection.BeginTransaction(TransactionIsolation.ReadCommitted, readOnly: true, -1);
+            using var probeCursor = Cancellable(() => probeTx.OpenPausedQuery(
+                "execute block returns (k integer) as declare i integer = 1; declare d integer; begin "
+                + "while (i <= 5) do begin d = rdb$set_context('USER_TRANSACTION', 'FS$PROBE', i); k = i; suspend; i = i + 1; end end",
+                [], cancellationToken), cancellationToken);
+            var batch = probeCursor.Fetch(1, CancellationToken.None);
+            if (batch.Count == 0)
+                return 0;
+            var check = probeTx.Execute("select cast(rdb$get_context('USER_TRANSACTION', 'FS$PROBE') as integer) from rdb$database", [], 0, cancellationToken);
+            if (check.Rows.Count == 0 || check.Rows[0][0] is null)
+                return 0;
+            return Math.Max(0, Convert.ToInt32(check.Rows[0][0]) - 1);
+        }
+        catch (CoreException)
+        {
+            return 0;
+        }
+    }
+
+    // A debug run: the block's cursor on its own transaction on its own connection. There is no commit
+    // here; Dispose ends it all with a rollback.
+    private sealed class DebugRun(DatabaseConnection connection, DatabaseTransaction transaction, QueryCursor cursor, int runAhead) : IDebugRun
+    {
+        private readonly object _gate = new(); // One read or control statement at a time; Dispose waits for it.
+        private volatile bool _disposing;
+        private bool _disposed;
+        private object? _transactionId;
+
+        public IReadOnlyList<ResultColumn> Columns => cursor.First.Columns;
+
+        public bool IsEnded => cursor.IsFinished;
+
+        public int RunAhead { get; } = runAhead;
+
+        public Task<DebugRead> ReadAsync(Func<object?[], bool>? stopAfter, int maxRows, CancellationToken pause)
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThan(maxRows, 1);
+            return Task.Run(() =>
+            {
+                lock (_gate)
+                {
+                    var rows = new List<object?[]>();
+                    try
+                    {
+                        while (rows.Count < maxRows && !pause.IsCancellationRequested && !_disposing && !cursor.IsFinished)
+                        {
+                            var batch = cursor.Fetch(1, CancellationToken.None);
+                            if (batch.Count == 0)
+                                break; // Only this read finds the end: reads are exact, never one ahead.
+                            rows.Add(batch[0]);
+                            if (stopAfter?.Invoke(batch[0]) == true)
+                                break;
+                        }
+                        return new DebugRead(rows, cursor.IsFinished, null);
+                    }
+                    catch (CoreException ex)
+                    {
+                        // The rows before the error are the trace up to it; the transaction is still usable.
+                        return new DebugRead(rows, true, ex);
+                    }
+                }
+            });
+        }
+
+        public Task<QueryResultData> ControlAsync(string sql, CancellationToken cancellationToken = default) =>
+            Task.Run(() =>
+            {
+                lock (_gate)
+                    return Cancellable(() => transaction.Execute(sql, [], 0, cancellationToken), cancellationToken);
+            }, cancellationToken);
+
+        public Task<QueryResultData> ReadContextVariablesAsync(CancellationToken cancellationToken = default) =>
+            Task.Run(() =>
+            {
+                lock (_gate)
+                {
+                    if (_transactionId is null)
+                    {
+                        var tx = Cancellable(() => transaction.Execute("select current_transaction from rdb$database", [], 0, cancellationToken), cancellationToken);
+                        if (tx.Rows.Count > 0 && tx.Rows[0][0] is not null)
+                            _transactionId = Convert.ToString(tx.Rows[0][0], System.Globalization.CultureInfo.InvariantCulture);
+                    }
+
+                    // A fresh read-only transaction takes a current MON$ snapshot instead of the debug transaction's frozen one.
+                    using var snapshot = connection.BeginTransaction(TransactionIsolation.ReadCommitted, readOnly: true, -1);
+                    return Cancellable(() => snapshot.Execute(
+                        "select case when mon$transaction_id is null then 'USER_SESSION' else 'USER_TRANSACTION' end, "
+                        + "mon$variable_name, mon$variable_value "
+                        + "from mon$context_variables "
+                        + "where (mon$attachment_id = current_connection and mon$transaction_id is null) "
+                        + "or mon$transaction_id = ? "
+                        + "order by mon$transaction_id nulls first, mon$variable_name",
+                        [_transactionId], 0, cancellationToken), cancellationToken);
+                }
+            }, cancellationToken);
+
+        public void Stop() => connection.Cancel();
+
+        public void Dispose()
+        {
+            _disposing = true;
+            connection.Cancel(); // A statement the engine is running at this moment ends now.
+            lock (_gate)
+            {
+                if (_disposed)
+                    return;
+                _disposed = true;
+                cursor.Dispose();
+                try
+                {
+                    transaction.Rollback();
+                }
+                catch (CoreException)
+                {
+                    // Disposing it below rolls back all the same.
+                }
+                transaction.Dispose();
+                connection.Dispose();
+            }
         }
     }
 

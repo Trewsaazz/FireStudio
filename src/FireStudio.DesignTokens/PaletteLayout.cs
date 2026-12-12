@@ -39,6 +39,8 @@ public static class PaletteLayout
             B("Brush.Syntax.Function"), B("Brush.Syntax.Parameter"), B("Brush.Syntax.Operator"), B("Brush.Syntax.Error")),
         S("SQL editor chrome (docs/theme.md, section 11): the caret's line, the bracket pair at the\n         caret, indent guides, search matches (amber, apart from the selection).",
             B("Brush.Editor.CurrentLine"), B("Brush.Editor.BracketMatch"), B("Brush.Editor.IndentGuide"), B("Brush.Editor.SearchMatch")),
+        S("Debugger (docs/theme.md, section 11): the statement a debug run is paused at, and the statements of the callers waiting for it.\n         Both are a faint wash of the accent over the panel; the arrow in the gutter is Accent.Indicator.",
+            B("Brush.Debug.CurrentStatement"), B("Brush.Debug.CallerStatement")),
         S("Tooltips are inverted against the theme.", B("Brush.Tooltip.Background"), B("Brush.Tooltip.Text")),
         S("Scrollbar thumb: muted text at 40 %, 70 % on hover.", B("Brush.Scrollbar.Thumb"), B("Brush.Scrollbar.ThumbHover")),
         new("Shadow of floating elements. On dark, elevation is mostly shown by a lighter surface.",

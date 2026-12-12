@@ -102,11 +102,26 @@
                         <Separator />
                         <MenuItem Command="{Binding Commands[sql.format]}" />
                     </MenuItem>
+                    <MenuItem Header="{x:Static res:Strings.Menu_Debug}">
+                        <MenuItem Command="{Binding Commands[debug.start]}" />
+                        <MenuItem Command="{Binding Commands[debug.pause]}" />
+                        <MenuItem Command="{Binding Commands[debug.stop]}" />
+                        <MenuItem Command="{Binding Commands[debug.restart]}" />
+                        <Separator />
+                        <MenuItem Command="{Binding Commands[debug.stepOver]}" />
+                        <MenuItem Command="{Binding Commands[debug.stepInto]}" />
+                        <MenuItem Command="{Binding Commands[debug.stepOut]}" />
+                        <MenuItem Command="{Binding Commands[debug.stepBack]}" />
+                        <MenuItem Command="{Binding Commands[debug.runToCursor]}" />
+                        <Separator />
+                        <MenuItem Command="{Binding Commands[debug.toggleBreakpoint]}" />
+                    </MenuItem>
                     <MenuItem Header="{x:Static res:Strings.Menu_View}">
                         <MenuItem Command="{Binding Commands[view.explorer]}" />
                         <MenuItem Command="{Binding Commands[view.output]}" />
                         <MenuItem Command="{Binding Commands[view.dependencies]}" />
                         <MenuItem Command="{Binding Commands[view.history]}" />
+                        <MenuItem Command="{Binding Commands[view.debug]}" />
                         <Separator />
                         <MenuItem Command="{Binding Commands[view.welcome]}" />
                     </MenuItem>
@@ -154,6 +169,15 @@
                         </Ellipse.Style>
                     </Ellipse>
                     <TextBlock Text="{Binding StatusText}" />
+                </StackPanel>
+            </StatusBarItem>
+            <StatusBarItem Visibility="{Binding Debugger.IsSessionActive, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                    <Ellipse Width="7" Height="7" Margin="0,1,6,0" VerticalAlignment="Center"
+                             Fill="{DynamicResource Brush.Accent.Indicator}" />
+                    <TextBlock Text="{Binding Debugger.StatusText}" />
+                    <TextBlock Margin="8,0,0,0" Text="{Binding Debugger.ElapsedText}" Typography.NumeralAlignment="Tabular"
+                               Visibility="{Binding Debugger.ElapsedText, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
                 </StackPanel>
             </StatusBarItem>
             <StatusBarItem Visibility="{Binding IsActiveTransactionOpen, Converter={StaticResource BoolToVisibility}}">
@@ -210,6 +234,9 @@
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding ContentId}" Value="history">
                                                 <Setter Property="Glyph" Value="{DynamicResource Icon.Clock}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding ContentId}" Value="debug">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.Bug}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>

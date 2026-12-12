@@ -1,6 +1,7 @@
 using FireStudio.App.Commands;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.DatabaseProperties;
+using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.Dependencies;
 using FireStudio.App.Features.Explorer;
 using FireStudio.App.Features.History;
@@ -38,7 +39,8 @@ public sealed class ShellViewModelTests : IDisposable
     // A shell as the app starts one (it restores the SQL tabs of the last session). A restarted
     // shell gets its own command registry, as a new process would.
     private ShellViewModel NewShell(CommandRegistry? commands = null) =>
-        new(commands ?? _commands, _coordinator, _connections, _temp.CreateRecent(_connections), _explorer, _output, _dependencies, _dialogs,
+        new(commands ?? _commands, _coordinator, _connections, _temp.CreateRecent(_connections), _explorer, _output, _dependencies,
+            new DebuggerViewModel(new DebuggerService(), _dialogs, new BreakpointStore(null), _temp.Settings), _dialogs,
             _temp.History, _temp.Session, _temp.Builders, _temp.Settings, _temp.Saved, _temp.License(), TimeProvider.System,
             _loggerFactory.CreateLogger<ShellViewModel>());
 
@@ -72,9 +74,10 @@ public sealed class ShellViewModelTests : IDisposable
     }
 
     [Fact]
-    public void Startup_HostsExplorerOutputDependenciesAndHistoryPanels()
+    public void Startup_HostsExplorerOutputDependenciesHistoryAndDebugPanels()
     {
-        Assert.Equal(new ToolViewModel[] { _explorer, _output, _dependencies, _temp.History }, _shell.Tools);
+        Assert.Equal(new ToolViewModel[] { _explorer, _output, _dependencies, _temp.History, _shell.Debugger }, _shell.Tools);
+        Assert.False(_shell.Debugger.IsVisible);
     }
 
     [Fact]
@@ -1769,6 +1772,78 @@ public sealed class ShellViewModelTests : IDisposable
         Assert.Equal("one.fdb", _shell.ActiveConnectionName);
     }
 
+    [Fact]
+    public async Task ConfirmExit_CancellingSqlTransactionPrompt_DoesNotStopActiveDebugRun()
+    {
+        var (_, _, connection) = await TabInATransactionAsync();
+        var session = (FakeSession)connection.Session;
+        var debugRun = new FakeDebugRun(
+        [
+            [1, 0, 0, 0, null, null, null, null],
+            [2, 0, 1, 0, null, null, null, null],
+            [4, 0, 2, 0, null, null, null, null],
+        ]);
+        session.DebugRuns.Enqueue(debugRun);
+        session.Definitions["SP"] = new ProcedureDefinition
+        {
+            Name = "SP", Description = string.Empty, Inputs = [], Outputs = [],
+            Source = "begin\n  exit;\nend", EngineName = string.Empty, Entrypoint = string.Empty, SqlSecurity = string.Empty,
+        };
+        var proc = new ProcedureEditorViewModel(connection, "employee.fdb", "SP");
+        await proc.LoadAsync();
+        _shell.OpenDocument(proc);
+        _shell.Debugger.Attach(proc);
+        await _shell.Debugger.StepIntoCommand.ExecuteAsync(null);
+        Assert.True(_shell.Debugger.IsSessionActive);
+
+        // User confirms stopping the debug run, then cancels the SQL transaction prompt -> debug run stays active.
+        _dialogs.ConfirmAnswer = true;
+        Assert.False(await _shell.ConfirmExitAsync());
+        Assert.True(_shell.Debugger.IsSessionActive);
+        Assert.Equal(0, debugRun.StopCount);
+
+        // Now confirm both -> debug run stops and exits.
+        _dialogs.ChooseAnswers.Enqueue("Roll Back All");
+        Assert.True(await _shell.ConfirmExitAsync());
+        Assert.False(_shell.Debugger.IsSessionActive);
+    }
+
+    [Fact]
+    public async Task Disconnect_CancellingSqlTransactionPrompt_DoesNotStopActiveDebugRun()
+    {
+        var (_, _, connection) = await TabInATransactionAsync();
+        var session = (FakeSession)connection.Session;
+        var debugRun = new FakeDebugRun(
+        [
+            [1, 0, 0, 0, null, null, null, null],
+            [2, 0, 1, 0, null, null, null, null],
+            [4, 0, 2, 0, null, null, null, null],
+        ]);
+        session.DebugRuns.Enqueue(debugRun);
+        session.Definitions["SP"] = new ProcedureDefinition
+        {
+            Name = "SP", Description = string.Empty, Inputs = [], Outputs = [],
+            Source = "begin\n  exit;\nend", EngineName = string.Empty, Entrypoint = string.Empty, SqlSecurity = string.Empty,
+        };
+        var proc = new ProcedureEditorViewModel(connection, "employee.fdb", "SP");
+        await proc.LoadAsync();
+        _shell.OpenDocument(proc);
+        _shell.Debugger.Attach(proc);
+        await _shell.Debugger.StepIntoCommand.ExecuteAsync(null);
+        Assert.True(_shell.Debugger.IsSessionActive);
+
+        var node = _explorer.Databases.Single(n => n.Active == connection);
+        _dialogs.ConfirmAnswer = true;
+        await _explorer.DisconnectCommand.ExecuteAsync(node);
+        Assert.Contains(connection, _connections.Connections);
+        Assert.True(_shell.Debugger.IsSessionActive);
+        Assert.Equal(0, debugRun.StopCount);
+
+        _dialogs.ChooseAnswers.Enqueue("Roll Back All");
+        await _explorer.DisconnectCommand.ExecuteAsync(node);
+        Assert.DoesNotContain(connection, _connections.Connections);
+        Assert.False(_shell.Debugger.IsSessionActive);
+    }
     private static async Task WaitUntilAsync(Func<bool> condition, CancellationToken ct)
     {
         var deadline = DateTime.UtcNow.AddSeconds(15);

@@ -185,14 +185,36 @@ struct ProcedureParameter
 struct ProcedureDefinition
 {
     std::string name;
+    std::string package;
     std::string description;
     std::vector<ProcedureParameter> inputs;
     std::vector<ProcedureParameter> outputs;
 
-    // PSQL body after AS; empty for external (UDR) procedures.
+    // PSQL body after AS; empty for external (UDR) or packaged procedures (see describe_package).
     std::string source;
     std::string engine_name;
     std::string entrypoint;
+
+    // Firebird 4+ SQL SECURITY: "DEFINER", "INVOKER", or empty (default / Firebird 3.0).
+    std::string sql_security;
+};
+
+struct FunctionDefinition
+{
+    std::string name;
+    std::string package;
+    std::string description;
+    std::vector<ProcedureParameter> inputs;
+    std::string return_type;
+    bool return_not_null = false;
+    bool deterministic = false;
+
+    // PSQL body after AS; empty for external/legacy UDFs or packaged functions (see describe_package).
+    std::string source;
+    std::string engine_name;
+    std::string entrypoint;
+    std::string module_name;
+    bool legacy = false;
 
     // Firebird 4+ SQL SECURITY: "DEFINER", "INVOKER", or empty (default / Firebird 3.0).
     std::string sql_security;
@@ -293,6 +315,31 @@ struct OutlinePackage
     bool is_system = false;
 };
 
+struct PackageRoutine
+{
+    RoutineKind kind = RoutineKind::Procedure;
+    std::string name;
+    bool is_private = false;
+    bool selectable = false;
+    std::string engine_name;
+    std::string entrypoint;
+};
+
+struct PackageDefinition
+{
+    std::string name;
+    std::string description;
+    std::string header_source;
+    std::string body_source;
+    bool valid_body = false;
+
+    // Firebird 4+ SQL SECURITY: "DEFINER", "INVOKER", or empty (default / Firebird 3.0).
+    std::string sql_security;
+
+    // All procedures and functions declared or implemented in the package (including private ones).
+    std::vector<PackageRoutine> routines;
+};
+
 // A FOREIGN KEY of `table`: its columns and the referenced table's columns, matching one to one.
 struct OutlineForeignKey
 {
@@ -326,7 +373,9 @@ struct SchemaOutline
 [[nodiscard]] DomainDefinition describe_domain(Connection& connection, std::string_view name);
 [[nodiscard]] ExceptionDefinition describe_exception(Connection& connection, std::string_view name);
 [[nodiscard]] GeneratorDefinition describe_generator(Connection& connection, std::string_view name);
-[[nodiscard]] ProcedureDefinition describe_procedure(Connection& connection, std::string_view name);
+[[nodiscard]] ProcedureDefinition describe_procedure(Connection& connection, std::string_view name, std::string_view package = {});
+[[nodiscard]] FunctionDefinition describe_function(Connection& connection, std::string_view name, std::string_view package = {});
+[[nodiscard]] PackageDefinition describe_package(Connection& connection, std::string_view name);
 [[nodiscard]] TriggerDefinition describe_trigger(Connection& connection, std::string_view name);
 
 } // namespace firestudio::core

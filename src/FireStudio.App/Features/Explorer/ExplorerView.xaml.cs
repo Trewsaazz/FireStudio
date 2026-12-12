@@ -90,6 +90,9 @@ public partial class ExplorerView : UserControl
             case ObjectNode { CanEdit: true } node:
                 viewModel.EditObjectCommand.Execute(node);
                 return true;
+            case ObjectNode { CanViewSource: true } node:
+                viewModel.ViewSourceCommand.Execute(node);
+                return true;
             default:
                 return false;
         }

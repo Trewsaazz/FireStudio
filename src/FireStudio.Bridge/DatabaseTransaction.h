@@ -46,6 +46,14 @@ public:
     QueryCursor^ OpenQuery(System::String^ sql, System::Collections::Generic::IList<System::Object^>^ parameters,
         int maxRows, bool ddlInOwnTransaction, System::Threading::CancellationToken cancellationToken);
 
+    // Opens a selectable statement (an EXECUTE BLOCK) the way the debugger runs it: no first batch,
+    // and every Fetch returns exactly the rows asked for, never one more, so the statement runs no
+    // further than the rows handed out and stands paused between fetches. Statements run on this
+    // transaction in between see everything the paused statement has done. Reading it to the end
+    // commits nothing; Commit or Rollback ends it, and the debugger only ever calls Rollback.
+    QueryCursor^ OpenPausedQuery(System::String^ sql, System::Collections::Generic::IList<System::Object^>^ parameters,
+        System::Threading::CancellationToken cancellationToken);
+
     // Ends the open queries and commits everything run so far.
     void Commit();
 
@@ -58,6 +66,9 @@ internal:
     DatabaseTransaction(firestudio::core::Transaction* transaction, DatabaseConnection^ owner);
 
 private:
+    QueryCursor^ OpenWith(System::String^ sql, System::Collections::Generic::IList<System::Object^>^ parameters,
+        int maxRows, bool ddlInOwnTransaction, bool exactReads, System::Threading::CancellationToken cancellationToken);
+
     firestudio::core::Transaction* _transaction;
     DatabaseConnection^ _owner;
 };

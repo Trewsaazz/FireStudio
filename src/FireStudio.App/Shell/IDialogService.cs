@@ -1,5 +1,6 @@
 using FireStudio.App.Connections;
 using FireStudio.App.Features.BlobEditor;
+using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.Preferences;
 
 namespace FireStudio.App.Shell;
@@ -40,6 +41,19 @@ public interface IDialogService
 
     // Shows the Preferences window (its changes apply as they are made).
     void ShowPreferences(PreferencesViewModel preferences);
+
+    // Shows the dialog that starts a debug run: parameter values, what a rollback cannot undo, options. True when the
+    // user chose Start.
+    bool ShowDebugLaunch(DebugLaunchViewModel launch);
+
+    // Edits a breakpoint's enabled state, condition, hit count and log message. Null when cancelled.
+    Breakpoint? EditBreakpoint(Breakpoint current, int line) => null;
+
+    // Asks for a replacement variable value to re-run with at the given hit and line. Null when cancelled.
+    (string Value, bool IsNull)? PromptSetValue(string variableName, string typeName, string currentValue, int hitNumber, int line) => null;
+
+    // Shows the generated instrumented EXECUTE BLOCK SQL in a read-only copyable dialog.
+    void ShowGeneratedSql(string title, string sql) { }
 
     // Shows the blob viewer/editor. True when closed with OK after a change.
     bool ShowBlobEditor(BlobEditorViewModel editor);

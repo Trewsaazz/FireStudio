@@ -68,6 +68,15 @@ public interface IDatabaseSession : IDisposable
 
     Task<ProcedureDefinition> DescribeProcedureAsync(string name, CancellationToken cancellationToken = default);
 
+    Task<ProcedureDefinition> DescribeProcedureAsync(string name, string? package, CancellationToken cancellationToken = default) =>
+        DescribeProcedureAsync(name, cancellationToken);
+
+    Task<FunctionDefinition> DescribeFunctionAsync(string name, string? package = null, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("DescribeFunctionAsync is not implemented by this session.");
+
+    Task<PackageDefinition> DescribePackageAsync(string name, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("DescribePackageAsync is not implemented by this session.");
+
     Task<TriggerDefinition> DescribeTriggerAsync(string name, CancellationToken cancellationToken = default);
 
     // Begins a multi-statement transaction without blocking the UI. Throws CoreException on
@@ -81,6 +90,14 @@ public interface IDatabaseSession : IDisposable
     // Opens another connection to the same database with the same settings, without blocking the
     // UI. The caller owns it. Throws CoreException if it cannot.
     Task<IDatabaseSession> OpenAnotherAsync(CancellationToken cancellationToken = default);
+
+    // Starts a debug run of a selectable EXECUTE BLOCK (its `?` inputs bound to `parameters`, in order) on a connection of its own, in a transaction that
+    // is never committed (see IDebugRun), without blocking the UI. On Firebird 4+ the statement and
+    // session idle timeouts are switched off on that connection first, as a paused block would be killed
+    // by them. The caller owns the run: Dispose rolls everything back. Throws CoreException when the
+    // block does not prepare, or the connection or transaction cannot be had.
+    Task<IDebugRun> StartDebugRunAsync(
+        string blockSql, IReadOnlyList<object?> parameters, DebugRunOptions options, CancellationToken cancellationToken = default);
 
     // Drops the database this session is attached to and closes the session (like DROP DATABASE in
     // isql), without blocking the UI. Throws CoreException when Firebird refuses, e.g. while another

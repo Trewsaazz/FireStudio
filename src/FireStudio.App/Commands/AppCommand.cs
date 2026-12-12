@@ -10,12 +10,13 @@ public sealed partial class AppCommand : ObservableObject, ICommand
 {
     private readonly ICommand _inner;
 
-    public AppCommand(string id, string text, ICommand inner, KeyGesture? gesture = null)
+    public AppCommand(string id, string text, ICommand inner, KeyGesture? gesture = null, string? localGestureText = null)
     {
         Id = id;
         Text = text;
         _inner = inner;
         Gesture = gesture;
+        LocalGestureText = localGestureText;
     }
 
     // Stable identifier, e.g. "view.output". Used for lookups and, later, for saved shortcut overrides.
@@ -28,7 +29,11 @@ public sealed partial class AppCommand : ObservableObject, ICommand
     [NotifyPropertyChangedFor(nameof(GestureText))]
     public partial KeyGesture? Gesture { get; set; }
 
-    public string GestureText => Gesture?.GetDisplayStringForCulture(CultureInfo.CurrentUICulture) ?? string.Empty;
+    // The shortcut a view binds itself (F5 in the editor of a routine), shown in menus when the command has no global one.
+    // Display only: nothing is bound from it.
+    public string? LocalGestureText { get; }
+
+    public string GestureText => Gesture?.GetDisplayStringForCulture(CultureInfo.CurrentUICulture) ?? LocalGestureText ?? string.Empty;
 
     public event EventHandler? CanExecuteChanged
     {

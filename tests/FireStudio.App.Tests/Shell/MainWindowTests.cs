@@ -8,6 +8,7 @@ using AvalonDock;
 using AvalonDock.Controls;
 using FireStudio.App.Commands;
 using FireStudio.App.Connections;
+using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.Dependencies;
 using FireStudio.App.Features.Explorer;
 using FireStudio.App.Features.Output;
@@ -19,6 +20,7 @@ using FireStudio.App.Tests.Support;
 using FireStudio.App.Tests.Theming;
 using FireStudio.App.Theming;
 using FireStudio.Bridge;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace FireStudio.App.Tests.Shell;
@@ -52,6 +54,7 @@ public sealed class MainWindowTests
                 explorer,
                 output,
                 dependencies,
+                new DebuggerViewModel(new DebuggerService(), Dialogs, new BreakpointStore(null), _temp.Settings),
                 Dialogs,
                 _temp.History,
                 _temp.Session,
@@ -370,6 +373,27 @@ public sealed class MainWindowTests
         Assert.Equal(Visibility.Collapsed, cursorText.Visibility);
         Assert.Equal(Visibility.Collapsed, queryText.Visibility);
         Assert.Empty(errors.Messages);
+    });
+
+    [Fact]
+    public void ServiceProvider_ValidatesAndResolvesDebuggerAndShell() => Sta.Run(() =>
+    {
+        using var temp = new TempSavedConnections();
+        using var provider = FireStudio.App.App.ConfigureServices(services =>
+        {
+            services.AddSingleton<IThemeService>(_ => new ThemeService(new ResourceDictionary()));
+            services.AddSingleton(_ => new BreakpointStore(null));
+            services.AddSingleton(_ => temp.Settings);
+            services.AddSingleton(_ => temp.Saved);
+            services.AddSingleton(_ => temp.Session);
+            services.AddSingleton(_ => temp.Builders);
+            services.AddSingleton(_ => temp.History);
+            services.AddSingleton<FireStudio.App.Licensing.ILicenseService>(_ => temp.License());
+        });
+
+        Assert.NotNull(provider.GetRequiredService<DebuggerService>());
+        Assert.NotNull(provider.GetRequiredService<DebuggerViewModel>());
+        Assert.NotNull(provider.GetRequiredService<ShellViewModel>());
     });
 
     private static IEnumerable<T> FindVisualChildren<T>(DependencyObject root) where T : DependencyObject

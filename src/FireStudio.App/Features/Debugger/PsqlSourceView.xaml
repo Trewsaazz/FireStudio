@@ -1,0 +1,35 @@
+<UserControl x:Class="FireStudio.App.Features.Debugger.PsqlSourceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:local="clr-namespace:FireStudio.App.Features.Debugger"
+             xmlns:connect="clr-namespace:FireStudio.App.Features.Connect"
+             xmlns:sql="clr-namespace:FireStudio.App.Features.SqlEditor"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance local:PsqlSourceDocumentViewModel}">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </UserControl.Resources>
+
+    <DockPanel Margin="12">
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <TextBlock Style="{DynamicResource Text.Caption}" Text="{Binding Caption}" />
+            <DockPanel Margin="0,2,0,0">
+                <ComboBox DockPanel.Dock="Right" Width="260" Margin="12,0,0,0"
+                          ItemsSource="{Binding Routines}" SelectedItem="{Binding SelectedRoutine, Mode=TwoWay}"
+                          DisplayMemberPath="Label"
+                          Visibility="{Binding IsPackage, Converter={StaticResource BoolToVisibility}}" />
+                <TextBlock Style="{DynamicResource Text.Subtitle}" Text="{Binding ObjectName}" VerticalAlignment="Center" />
+            </DockPanel>
+            <TextBlock Margin="0,4,0,0" Style="{DynamicResource Text.Caption}" FontFamily="{DynamicResource Font.Code}"
+                       Text="{Binding SignatureSummary}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SignatureSummary}" />
+            <TextBlock Margin="0,4,0,0" Style="{DynamicResource Text.Error}" TextWrapping="Wrap" Text="{Binding ErrorMessage}"
+                       Visibility="{Binding ErrorMessage, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+        </StackPanel>
+
+        <Border Style="{DynamicResource Border.Pane}">
+            <sql:SqlTextEditor x:Name="SourceEditor" IsReadOnly="True" ShowBreakpoints="True" />
+        </Border>
+    </DockPanel>
+</UserControl>

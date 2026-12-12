@@ -48,6 +48,7 @@
             <ListBoxItem Content="{x:Static res:Strings.Preferences_Appearance}" />
             <ListBoxItem Content="{x:Static res:Strings.Preferences_Editor}" />
             <ListBoxItem Content="{x:Static res:Strings.Preferences_Scripts}" />
+            <ListBoxItem Content="{x:Static res:Strings.Preferences_Debugger}" />
         </ListBox>
 
         <!-- A page taller than the window scrolls (known-bugs #8); the hints keep wrapping. -->
@@ -137,6 +138,44 @@
                     <Label Target="{Binding ElementName=ScriptRowsPerResultBox}" Content="{x:Static res:Strings.Preferences_ScriptRowsPerResult}" />
                     <TextBox x:Name="ScriptRowsPerResultBox" Width="100" HorizontalAlignment="Left" Margin="0,4,0,0"
                              Text="{Binding ScriptRowsPerResultText, UpdateSourceTrigger=PropertyChanged}" />
+                </StackPanel>
+
+                <StackPanel x:Name="DebuggerPage" Visibility="Collapsed">
+                    <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="0,0,0,12" Text="{x:Static res:Strings.Preferences_Debugger}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,8" Text="{x:Static res:Strings.Preferences_DebuggerHint}" />
+
+                    <CheckBox x:Name="DebugContainAutonomousBox" Content="{x:Static res:Strings.Preferences_DebugContainAutonomous}"
+                              IsChecked="{Binding DebugContainAutonomous}" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.Preferences_DebugContainAutonomousHint}" />
+
+                    <CheckBox x:Name="DebugBreakOnHandledBox" Margin="0,6,0,0" Content="{x:Static res:Strings.Preferences_DebugBreakOnHandled}"
+                              IsChecked="{Binding DebugBreakOnHandled}" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.Preferences_DebugBreakOnHandledHint}" />
+
+                    <Label Target="{Binding ElementName=DebugLockWaitBox}" Margin="0,4,0,0" Content="{x:Static res:Strings.Preferences_DebugLockWait}" />
+                    <TextBox x:Name="DebugLockWaitBox" Width="100" HorizontalAlignment="Left" Margin="0,4,0,0"
+                             Text="{Binding DebugLockWaitText, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,8" Text="{x:Static res:Strings.Preferences_DebugLockWaitHint}" />
+
+                    <Label Target="{Binding ElementName=DebugMaxValueLengthBox}" Content="{x:Static res:Strings.Preferences_DebugMaxValueLength}" />
+                    <TextBox x:Name="DebugMaxValueLengthBox" Width="100" HorizontalAlignment="Left" Margin="0,4,0,0"
+                             Text="{Binding DebugMaxValueLengthText, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,8" Text="{x:Static res:Strings.Preferences_DebugMaxValueLengthHint}" />
+
+                    <Label Target="{Binding ElementName=DebugMaxEventsBox}" Content="{x:Static res:Strings.Preferences_DebugMaxEvents}" />
+                    <TextBox x:Name="DebugMaxEventsBox" Width="100" HorizontalAlignment="Left" Margin="0,4,0,0"
+                             Text="{Binding DebugMaxEventsText, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,8" Text="{x:Static res:Strings.Preferences_DebugMaxEventsHint}" />
+
+                    <Label Target="{Binding ElementName=DebugT2BufferCapBox}" Content="{x:Static res:Strings.Preferences_DebugT2BufferCap}" />
+                    <TextBox x:Name="DebugT2BufferCapBox" Width="100" HorizontalAlignment="Left" Margin="0,4,0,0"
+                             Text="{Binding DebugT2BufferCapText, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,8" Text="{x:Static res:Strings.Preferences_DebugT2BufferCapHint}" />
+
+                    <Label Target="{Binding ElementName=DebugAutoStopIdleMinutesBox}" Content="{x:Static res:Strings.Preferences_DebugAutoStopIdleMinutes}" />
+                    <TextBox x:Name="DebugAutoStopIdleMinutesBox" Width="100" HorizontalAlignment="Left" Margin="0,4,0,0"
+                             Text="{Binding DebugAutoStopIdleMinutesText, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0" Text="{x:Static res:Strings.Preferences_DebugAutoStopIdleMinutesHint}" />
                 </StackPanel>
             </Grid>
         </ScrollViewer>

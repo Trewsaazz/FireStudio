@@ -14,6 +14,8 @@ DomainDefinition^ ToManaged(const firestudio::core::DomainDefinition& domain);
 ExceptionDefinition^ ToManaged(const firestudio::core::ExceptionDefinition& exception);
 GeneratorDefinition^ ToManaged(const firestudio::core::GeneratorDefinition& generator);
 ProcedureDefinition^ ToManaged(const firestudio::core::ProcedureDefinition& procedure);
+FunctionDefinition^ ToManaged(const firestudio::core::FunctionDefinition& function);
+PackageDefinition^ ToManaged(const firestudio::core::PackageDefinition& package);
 TriggerDefinition^ ToManaged(const firestudio::core::TriggerDefinition& trigger);
 SchemaOutline^ ToManaged(const firestudio::core::SchemaOutline& outline);
 

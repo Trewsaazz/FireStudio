@@ -98,6 +98,14 @@
                     <theming:Icon Glyph="{DynamicResource Icon.Pencil}" />
                 </MenuItem.Icon>
             </MenuItem>
+            <MenuItem Header="{x:Static res:Strings.Command_ViewSource}"
+                      Command="{Binding PlacementTarget.Tag.ViewSourceCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding}"
+                      Visibility="{Binding CanViewSource, Converter={StaticResource BoolToVisibility}}">
+                <MenuItem.Icon>
+                    <theming:Icon Glyph="{DynamicResource Icon.FileCode}" />
+                </MenuItem.Icon>
+            </MenuItem>
             <MenuItem Header="{x:Static res:Strings.Command_ShowDependencies}"
                       Command="{Binding PlacementTarget.Tag.ShowDependenciesCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                       CommandParameter="{Binding}">

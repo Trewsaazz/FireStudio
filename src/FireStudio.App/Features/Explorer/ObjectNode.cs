@@ -27,6 +27,9 @@ public sealed class ObjectNode(DatabaseNodeViewModel database, DatabaseObjectInf
     // Objects of a type with an editor can be opened in it.
     public bool CanEdit => ObjectEditors.Supports(Info.Type);
 
+    // Functions and packages can be viewed in the read-only PSQL source viewer (and debugged).
+    public bool CanViewSource => Info.Type is DatabaseObjectType.Function or DatabaseObjectType.Package;
+
     // Tables and views have rows to show in a data grid.
     public bool HasData => Info.Type is DatabaseObjectType.Table or DatabaseObjectType.View;
 

@@ -67,6 +67,7 @@ QueryResultData^ ToManagedQueryResult(const firestudio::core::QueryResult& resul
         managed->TypeName = Interop::ToManaged(column.type);
         managed->Kind = static_cast<ResultColumnKind>(static_cast<int>(column.kind));
         managed->IsNullable = column.nullable;
+        managed->CharacterSetId = static_cast<int>(column.charset_id);
         columns->Add(managed);
     }
 

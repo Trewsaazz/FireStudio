@@ -48,6 +48,28 @@ public static class PaletteDeriver
 
         private Rgba C(string key) => Get(key).Colour;
 
+        // The accent washed over the panel for a statement of a paused run: the share asked for, or less where a syntax
+        // colour (Comment, often) would stop reading on it at 4.5:1.
+        private Rgba StatementWash(double wanted)
+        {
+            var panel = C("Brush.Surface.Panel");
+            var accent = C("Brush.Accent.Indicator");
+            var texts = SyntaxKeys.Select(C).Append(C("Brush.Text.Primary")).ToList();
+            for (var share = wanted; share > 0; share -= 0.005)
+            {
+                var wash = ColorMath.Mix(panel, accent, share);
+                if (texts.All(text => ColorMath.Contrast(text, wash) >= TextTarget))
+                    return wash;
+            }
+            return panel;
+        }
+
+        private static readonly string[] SyntaxKeys =
+        [
+            "Brush.Syntax.Keyword", "Brush.Syntax.String", "Brush.Syntax.Number", "Brush.Syntax.Comment", "Brush.Syntax.Type",
+            "Brush.Syntax.Function", "Brush.Syntax.Parameter", "Brush.Syntax.Operator", "Brush.Syntax.Error",
+        ];
+
         private static TokenValue B(Rgba colour) => TokenValue.Brush(colour);
 
         private Rgba Pick(Rgba against, Rgba a, Rgba b) => ColorMath.Contrast(a, against) >= ColorMath.Contrast(b, against) ? a : b;
@@ -179,6 +201,10 @@ public static class PaletteDeriver
                 case "Brush.Editor.BracketMatch": return B(ColorMath.WithAlpha(Seeds.Muted, 0.3));
                 case "Brush.Editor.IndentGuide": return B(C("Brush.Border.Subtle"));
                 case "Brush.Editor.SearchMatch": return B(ColorMath.WithAlpha(Amber, Dark ? 0.35 : 0.4));
+
+                // Debugger: the paused statement and the statements of the callers waiting for it
+                case "Brush.Debug.CurrentStatement": return B(StatementWash(0.14));
+                case "Brush.Debug.CallerStatement": return B(StatementWash(0.07));
 
                 // Tooltips are inverted against the theme.
                 case "Brush.Tooltip.Background": return B(Dark ? ColorMath.Mix(Seeds.Text, C("Brush.Surface.Window"), 0.06) : ColorMath.Mix(Seeds.Text, C("Brush.Surface.Panel"), 0.05));

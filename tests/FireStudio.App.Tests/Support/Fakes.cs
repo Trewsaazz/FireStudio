@@ -1,6 +1,7 @@
 using System.IO;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.BlobEditor;
+using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.History;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.SqlEditor;
@@ -287,6 +288,15 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
     public Task<ProcedureDefinition> DescribeProcedureAsync(string name, CancellationToken cancellationToken = default) =>
         Describe<ProcedureDefinition>(name, "Procedure");
 
+    public Task<ProcedureDefinition> DescribeProcedureAsync(string name, string? package, CancellationToken cancellationToken = default) =>
+        Describe<ProcedureDefinition>(string.IsNullOrEmpty(package) ? name : $"{package}.{name}", "Procedure");
+
+    public Task<FunctionDefinition> DescribeFunctionAsync(string name, string? package = null, CancellationToken cancellationToken = default) =>
+        Describe<FunctionDefinition>(string.IsNullOrEmpty(package) ? name : $"{package}.{name}", "Function");
+
+    public Task<PackageDefinition> DescribePackageAsync(string name, CancellationToken cancellationToken = default) =>
+        Describe<PackageDefinition>(name, "Package");
+
     public Task<TriggerDefinition> DescribeTriggerAsync(string name, CancellationToken cancellationToken = default) =>
         Describe<TriggerDefinition>(name, "Trigger");
 
@@ -372,6 +382,20 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
         return OpenAnotherFailure is not null
             ? Task.FromException<IDatabaseSession>(OpenAnotherFailure)
             : Task.FromResult<IDatabaseSession>(Another ?? new FakeSession(Settings.Database, Settings.Host));
+    }
+
+    // The debug runs the next StartDebugRunAsync calls hand out, in order; each start is recorded.
+    public Queue<FakeDebugRun> DebugRuns { get; } = new();
+
+    public List<(string Sql, IReadOnlyList<object?> Parameters, DebugRunOptions Options)> StartedDebugRuns { get; } = [];
+
+    public Task<IDebugRun> StartDebugRunAsync(
+        string blockSql, IReadOnlyList<object?> parameters, DebugRunOptions options, CancellationToken cancellationToken = default)
+    {
+        StartedDebugRuns.Add((blockSql, parameters, options));
+        return DebugRuns.TryDequeue(out var run)
+            ? Task.FromResult<IDebugRun>(run)
+            : Task.FromException<IDebugRun>(new InvalidOperationException("No fake debug run was queued."));
     }
 
     // When set, DropDatabaseAsync fails with this (the session stays open).
@@ -538,6 +562,27 @@ public sealed class FakeDialogService : IDialogService
         ConnectDialogPrefillIsSaved.Add(prefillIsSaved);
         return ConnectResult;
     }
+
+    // The launch dialogs shown, and what each "does": the handler may edit the view model (type values, change options)
+    // and returns whether the user chose Start. Without a handler the dialog is accepted as it opened.
+    public List<DebugLaunchViewModel> DebugLaunches { get; } = [];
+
+    public Func<DebugLaunchViewModel, bool>? DebugLaunchHandler { get; set; }
+
+    public bool ShowDebugLaunch(DebugLaunchViewModel launch)
+    {
+        DebugLaunches.Add(launch);
+        return DebugLaunchHandler?.Invoke(launch) ?? true;
+    }
+
+    public Func<Breakpoint, int, Breakpoint?>? EditBreakpointHandler { get; set; }
+
+    public Breakpoint? EditBreakpoint(Breakpoint current, int line) => EditBreakpointHandler?.Invoke(current, line);
+
+    public Func<string, string, string, int, int, (string Value, bool IsNull)?>? PromptSetValueHandler { get; set; }
+
+    public (string Value, bool IsNull)? PromptSetValue(string variableName, string typeName, string currentValue, int hitNumber, int line) =>
+        PromptSetValueHandler?.Invoke(variableName, typeName, currentValue, hitNumber, line);
 
     // What Confirm answers.
     public bool ConfirmAnswer { get; set; }
@@ -750,4 +795,69 @@ public sealed class FakeQueryCursor(QueryResultData first, IReadOnlyList<object?
         DisposeCount++;
         IsFinished = true;
     }
+}
+
+// A debug run that hands out scripted rows, one at a time like the real one, then ends, or fails with
+// `ErrorAfterRows` once they are read. Control statements are answered by `Control`.
+public sealed class FakeDebugRun(IEnumerable<object?[]> rows, CoreException? errorAfterRows = null) : IDebugRun
+{
+    private readonly Queue<object?[]> _rows = new(rows);
+    private bool _ended;
+
+    public IReadOnlyList<ResultColumn> Columns { get; init; } = [];
+
+    public bool IsEnded => _ended;
+
+    // Every row ReadAsync handed out, and every control statement, in order.
+    public List<object?[]> RowsRead { get; } = [];
+
+    public List<string> ControlSql { get; } = [];
+
+    // What ControlAsync answers for a statement; by default one row with one NULL.
+    public Func<string, QueryResultData> Control { get; set; } = _ => new QueryResultData { Columns = [], Rows = [[null]] };
+
+    // When set, ControlAsync fails with this.
+    public Exception? ControlFailure { get; set; }
+
+    public int RunAhead { get; set; }
+
+    // What ReadContextVariablesAsync answers; empty by default.
+    public Func<QueryResultData>? ContextVariables { get; set; }
+
+    public Task<QueryResultData> ReadContextVariablesAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(ContextVariables?.Invoke() ?? new QueryResultData { Columns = [], Rows = [] });
+
+    public int StopCount { get; private set; }
+
+    public bool Disposed { get; private set; }
+
+    public Task<DebugRead> ReadAsync(Func<object?[], bool>? stopAfter, int maxRows, CancellationToken pause)
+    {
+        var read = new List<object?[]>();
+        while (read.Count < maxRows && !pause.IsCancellationRequested && !_ended)
+        {
+            if (!_rows.TryDequeue(out var row))
+            {
+                _ended = true;
+                return Task.FromResult(new DebugRead(read, true, errorAfterRows));
+            }
+
+            read.Add(row);
+            RowsRead.Add(row);
+            if (stopAfter?.Invoke(row) == true)
+                break;
+        }
+
+        return Task.FromResult(new DebugRead(read, _ended, null));
+    }
+
+    public Task<QueryResultData> ControlAsync(string sql, CancellationToken cancellationToken = default)
+    {
+        ControlSql.Add(sql);
+        return ControlFailure is not null ? Task.FromException<QueryResultData>(ControlFailure) : Task.FromResult(Control(sql));
+    }
+
+    public void Stop() => StopCount++;
+
+    public void Dispose() => Disposed = true;
 }

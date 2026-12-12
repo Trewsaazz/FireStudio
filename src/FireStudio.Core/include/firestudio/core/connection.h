@@ -69,6 +69,11 @@ struct TransactionOptions
 {
     Isolation isolation = Isolation::ReadCommitted;
     bool read_only = false;
+
+    // How long a statement waits for another transaction's lock, in seconds (0 waits as long as it
+    // takes). Empty, the default, waits for nothing: a statement that meets another transaction's
+    // uncommitted change fails at once.
+    std::optional<int> lock_timeout_seconds;
 };
 
 // What Connection::check found wrong with a statement.
