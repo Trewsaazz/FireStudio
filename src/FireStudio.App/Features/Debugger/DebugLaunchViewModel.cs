@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FireStudio.App.Features.Debugger.Instrumentation;
 using FireStudio.App.Features.Debugger.Psql;
+using FireStudio.App.Features.Debugger.Triggers;
 using FireStudio.App.Resources;
 using FireStudio.Bridge;
 
@@ -45,7 +46,8 @@ public sealed record RememberedInput(string Name, string Value, bool IsNull, boo
 
 public sealed record DebugLaunchChoices(
     IReadOnlyList<RememberedInput> Inputs,
-    bool ReadOnlyTransaction, int LockWaitSeconds, bool ContainAutonomous, bool BreakOnHandled, bool BreakAtEntry, string? TriggerEvent = null);
+    bool ReadOnlyTransaction, int LockWaitSeconds, bool ContainAutonomous, bool BreakOnHandled, bool BreakAtEntry,
+    string? TriggerEvent = null, bool FireAllTriggers = false);
 
 // The dialog that starts a debug run (plan section 5, step 4): parameter values, what the run cannot roll back, and
 // the options. Start is allowed once the body has been read.
@@ -53,14 +55,19 @@ public sealed partial class DebugLaunchViewModel : ObservableObject
 {
     private readonly PsqlSource? _source;
     private readonly IReadOnlyList<SideEffect> _effects = [];
+    private readonly IReadOnlyList<DebugFinding> _extraFindings;
     private readonly List<DebugInputRow> _rows = [];
 
-    public DebugLaunchViewModel(DebugTarget target, bool differsFromDatabase, bool isProduction, DebugLaunchChoices? previous = null)
+    public DebugLaunchViewModel(
+        DebugTarget target, bool differsFromDatabase, bool isProduction, DebugLaunchChoices? previous = null,
+        IReadOnlyList<DebugFinding>? extraFindings = null)
     {
         Target = target;
         IsProduction = isProduction;
+        _extraFindings = extraFindings ?? [];
         Banner = differsFromDatabase ? Strings.Debug_UnappliedBanner : null;
 
+        var ddlDefaults = target.IsDdlTrigger ? DebugTarget.ParseDdlDefaults(target.DdlEvents) : null;
         foreach (var parameter in target.Inputs)
         {
             var row = new DebugInputRow(parameter.Name, parameter.DataType, parameter.Default);
@@ -69,6 +76,12 @@ public sealed partial class DebugLaunchViewModel : ObservableObject
                 row.Value = remembered.Value;
                 row.IsNull = remembered.IsNull;
                 row.UseDefault = remembered.UseDefault && row.HasDefault;
+            }
+            else if (ddlDefaults is not null && parameter.Name.StartsWith("DDL.", StringComparison.Ordinal)
+                && ddlDefaults.TryGetValue(parameter.Name[4..], out var ddlVal))
+            {
+                row.Value = ddlVal;
+                row.IsNull = false;
             }
             else if (row.HasDefault)
             {
@@ -106,6 +119,7 @@ public sealed partial class DebugLaunchViewModel : ObservableObject
         ContainAutonomous = previous?.ContainAutonomous ?? true;
         BreakOnHandled = previous?.BreakOnHandled ?? false;
         BreakAtEntry = previous?.BreakAtEntry ?? false;
+        FireAllTriggers = previous?.FireAllTriggers ?? false;
         RebuildFindings();
     }
 
@@ -126,6 +140,11 @@ public sealed partial class DebugLaunchViewModel : ObservableObject
 
     public bool IsTrigger => Target.Kind == PsqlRoutineKind.Trigger;
 
+    public bool IsDmlTrigger => IsTrigger && !Target.IsDdlTrigger && !string.IsNullOrEmpty(Target.Table);
+
+    [ObservableProperty]
+    public partial bool FireAllTriggers { get; set; }
+
     [ObservableProperty]
     public partial string? SelectedEvent { get; set; }
 
@@ -135,7 +154,7 @@ public sealed partial class DebugLaunchViewModel : ObservableObject
         OnPropertyChanged(nameof(CanLoadRow));
     }
 
-    private bool IsShown(DebugInputRow row) => !IsTrigger || (row.Name.StartsWith("OLD.", StringComparison.Ordinal)
+    private bool IsShown(DebugInputRow row) => !IsTrigger || Target.IsDdlTrigger || (row.Name.StartsWith("OLD.", StringComparison.Ordinal)
         ? SelectedEvent is "UPDATE" or "DELETE"
         : SelectedEvent is "INSERT" or "UPDATE");
 
@@ -192,6 +211,75 @@ public sealed partial class DebugLaunchViewModel : ObservableObject
         }
     }
 
+    // ---- From a DML statement (INSERT / UPDATE / DELETE) ----
+
+    public Func<string, Task<DmlPlanResult>>? DmlPlanner { get; set; }
+
+    public bool CanParseDml => DmlPlanner is not null && IsDmlTrigger;
+
+    [ObservableProperty]
+    public partial string DmlStatement { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string? DmlMessage { get; private set; }
+
+    public ObservableCollection<PlannedTriggerRow> DmlRows { get; } = [];
+
+    public bool HasMultipleDmlRows => DmlRows.Count > 1;
+
+    [ObservableProperty]
+    public partial PlannedTriggerRow? SelectedDmlRow { get; set; }
+
+    partial void OnSelectedDmlRowChanged(PlannedTriggerRow? value)
+    {
+        if (value is not null)
+            ApplyPlannedRow(value);
+    }
+
+    [RelayCommand]
+    private async Task ParseDmlAsync()
+    {
+        if (DmlPlanner is null || string.IsNullOrWhiteSpace(DmlStatement))
+            return;
+        try
+        {
+            var result = await DmlPlanner(DmlStatement.Trim());
+            DmlRows.Clear();
+            foreach (var row in result.Rows)
+                DmlRows.Add(row);
+            OnPropertyChanged(nameof(HasMultipleDmlRows));
+            SelectedDmlRow = DmlRows.FirstOrDefault();
+            if (DmlRows.Count == 0)
+                DmlMessage = Strings.Debug_LoadRowNone;
+            else if (result.Notes.Count > 0)
+                DmlMessage = string.Join(" ", result.Notes);
+            else
+                DmlMessage = null;
+        }
+        catch (Exception ex) when (ex is CoreException or FormatException)
+        {
+            DmlMessage = ex.Message;
+        }
+    }
+
+    private void ApplyPlannedRow(PlannedTriggerRow row)
+    {
+        foreach (var input in _rows)
+        {
+            if (!IsShown(input))
+                continue;
+            var dot = input.Name.IndexOf('.');
+            if (dot < 0)
+                continue;
+            var col = input.Name[(dot + 1)..];
+            var source = input.Name.StartsWith("OLD.", StringComparison.Ordinal) ? row.OldValues : row.NewValues;
+            if (!source.TryGetValue(col, out var value))
+                continue;
+            input.IsNull = value is null;
+            input.Value = value ?? string.Empty;
+        }
+    }
+
     public ObservableCollection<DebugFinding> Findings { get; } = [];
 
     // Why the routine cannot be debugged (its text is not PSQL FireStudio reads); null when it can.
@@ -235,29 +323,31 @@ public sealed partial class DebugLaunchViewModel : ObservableObject
 
     public DebugLaunchChoices ToChoices() => new(
         [.. _rows.Select(r => new RememberedInput(r.Name, r.Value, r.IsNull, r.UseDefault))],
-        ReadOnlyTransaction, LockWaitSeconds, ContainAutonomous, BreakOnHandled, BreakAtEntry, SelectedEvent);
+        ReadOnlyTransaction, LockWaitSeconds, ContainAutonomous, BreakOnHandled, BreakAtEntry, SelectedEvent, FireAllTriggers);
 
     // The options the service starts the run with (the session's own are set by the caller).
-    public DebugLaunchOptions ToOptions(DebugSessionOptions session, int maxValueLength) => new(
+    public DebugLaunchOptions ToOptions(DebugSessionOptions session, int maxValueLength, int t2BufferCap = 900) => new(
         ReadOnly: ReadOnlyTransaction,
         LockWaitSeconds: LockWaitSeconds > 0 ? LockWaitSeconds : null,
         ContainAutonomous: ContainAutonomous,
         MaxValueLength: maxValueLength,
-        Session: session with { BreakOnHandled = BreakOnHandled });
+        Session: session with { BreakOnHandled = BreakOnHandled },
+        T2BufferCap: t2BufferCap,
+        FireAllTriggers: FireAllTriggers);
 
     private void RebuildFindings()
     {
         Findings.Clear();
-        if (_source is null)
+        if (_source is not null)
         {
-            OnPropertyChanged(nameof(FindingsHeader));
-            return;
+            foreach (var effect in _effects)
+            {
+                var line = _source.Lines.LineOf(effect.Span.Start);
+                Findings.Add(new DebugFinding(effect.Kind, line, Describe(effect, line)));
+            }
         }
-        foreach (var effect in _effects)
-        {
-            var line = _source.Lines.LineOf(effect.Span.Start);
-            Findings.Add(new DebugFinding(effect.Kind, line, Describe(effect, line)));
-        }
+        foreach (var extra in _extraFindings)
+            Findings.Add(extra);
         OnPropertyChanged(nameof(FindingsHeader));
     }
 

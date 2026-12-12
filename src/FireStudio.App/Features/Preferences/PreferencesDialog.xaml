@@ -165,7 +165,17 @@
                     <Label Target="{Binding ElementName=DebugMaxEventsBox}" Content="{x:Static res:Strings.Preferences_DebugMaxEvents}" />
                     <TextBox x:Name="DebugMaxEventsBox" Width="100" HorizontalAlignment="Left" Margin="0,4,0,0"
                              Text="{Binding DebugMaxEventsText, UpdateSourceTrigger=PropertyChanged}" />
-                    <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0" Text="{x:Static res:Strings.Preferences_DebugMaxEventsHint}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,8" Text="{x:Static res:Strings.Preferences_DebugMaxEventsHint}" />
+
+                    <Label Target="{Binding ElementName=DebugT2BufferCapBox}" Content="{x:Static res:Strings.Preferences_DebugT2BufferCap}" />
+                    <TextBox x:Name="DebugT2BufferCapBox" Width="100" HorizontalAlignment="Left" Margin="0,4,0,0"
+                             Text="{Binding DebugT2BufferCapText, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,8" Text="{x:Static res:Strings.Preferences_DebugT2BufferCapHint}" />
+
+                    <Label Target="{Binding ElementName=DebugAutoStopIdleMinutesBox}" Content="{x:Static res:Strings.Preferences_DebugAutoStopIdleMinutes}" />
+                    <TextBox x:Name="DebugAutoStopIdleMinutesBox" Width="100" HorizontalAlignment="Left" Margin="0,4,0,0"
+                             Text="{Binding DebugAutoStopIdleMinutesText, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0" Text="{x:Static res:Strings.Preferences_DebugAutoStopIdleMinutesHint}" />
                 </StackPanel>
             </Grid>
         </ScrollViewer>

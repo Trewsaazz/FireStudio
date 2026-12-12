@@ -154,7 +154,6 @@ public sealed partial class TriggerEditorViewModel : ObjectEditorViewModel, IDeb
         IsNew ? Strings.Debug_WhyNewTrigger
         : IsExternal ? Strings.Debug_WhyExternalTrigger
         : string.IsNullOrWhiteSpace(Body) ? Strings.Debug_WhyNoBodyTrigger
-        : IsDdlKind ? Strings.Debug_WhyDdlTrigger
         : IsDmlKind && string.IsNullOrEmpty(Table) ? Strings.Debug_WhyNoTable
         : IsDmlKind && !(OnInsert || OnUpdate || OnDelete) ? Strings.Debug_WhyNoEvent
         : IsDmlKind && Columns is null ? Strings.Debug_WhyColumns
@@ -183,6 +182,9 @@ public sealed partial class TriggerEditorViewModel : ObjectEditorViewModel, IDeb
         {
             if (WhyNotDebuggable is not null || Name is null)
                 return null;
+            if (IsDdlKind)
+                return DebugTarget.FromDdlTrigger(Name, DdlEvents, Body);
+
             var events = new List<string>();
             if (IsDmlKind)
             {
@@ -194,7 +196,8 @@ public sealed partial class TriggerEditorViewModel : ObjectEditorViewModel, IDeb
                     events.Add("DELETE");
             }
 
-            return DebugTarget.FromTrigger(Name, IsDmlKind ? Table : null, Timing == TriggerTiming.Before, events, IsDmlKind ? Columns! : [], Body);
+            long.TryParse(PositionText.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var position);
+            return DebugTarget.FromTrigger(Name, IsDmlKind ? Table : null, Timing == TriggerTiming.Before, events, IsDmlKind ? Columns! : [], Body, position: position);
         }
     }
 

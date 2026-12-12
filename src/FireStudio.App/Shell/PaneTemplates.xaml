@@ -59,4 +59,8 @@
         <objectEditor:ObjectEditorView />
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type debugger:PsqlSourceDocumentViewModel}">
+        <debugger:PsqlSourceView />
+    </DataTemplate>
+
 </ResourceDictionary>

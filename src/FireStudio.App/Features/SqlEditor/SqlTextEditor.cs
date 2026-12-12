@@ -412,6 +412,7 @@ public sealed class SqlTextEditor : TextEditor
         // The breakpoint strip, left of the line numbers; it takes room only in the editors of routines.
         _breakpointMargin = new BreakpointMargin(this) { Visibility = Visibility.Collapsed };
         _breakpointMargin.ToggleRequested += (_, line) => BreakpointToggleRequested?.Invoke(this, line);
+        _breakpointMargin.EditRequested += (_, request) => BreakpointEditRequested?.Invoke(this, request);
         _breakpointMargin.LinesChanged += (_, _) => BreakpointLinesChanged?.Invoke(this, EventArgs.Empty);
         margins.Insert(1, _breakpointMargin);
     }
@@ -438,10 +439,20 @@ public sealed class SqlTextEditor : TextEditor
         set => _breakpointMargin?.SetLines(value);
     }
 
+    // The full breakpoint records (enabled, condition, hit count, log message).
+    public IReadOnlyList<Breakpoint> Breakpoints
+    {
+        get => _breakpointMargin?.Breakpoints ?? [];
+        set => _breakpointMargin?.SetBreakpoints(value);
+    }
+
     public event EventHandler? BreakpointLinesChanged;
 
     // The gutter was clicked on a line: the owner decides where the breakpoint lands and sets BreakpointLines.
     public event EventHandler<int>? BreakpointToggleRequested;
+
+    // The gutter context menu asked to add/edit a conditional breakpoint or logpoint.
+    public event EventHandler<(int Line, string Mode)>? BreakpointEditRequested;
 
     // The statements a debug run marks: the one it is at and the callers'. Null when there is no run.
     public DebugPresentation? Presentation

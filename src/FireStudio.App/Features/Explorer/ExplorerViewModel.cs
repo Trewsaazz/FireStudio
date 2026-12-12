@@ -61,6 +61,9 @@ public sealed partial class ExplorerViewModel : ToolViewModel
     // an editor.
     public event EventHandler<ObjectNode>? EditObjectRequested;
 
+    // Raised when the user asks to view a function or package in the read-only PSQL source viewer.
+    public event EventHandler<ObjectNode>? ViewSourceRequested;
+
     public event EventHandler<ObjectFolderNode>? NewObjectRequested;
 
     // Raised when the user asks to see what an object uses and what uses it.
@@ -88,6 +91,13 @@ public sealed partial class ExplorerViewModel : ToolViewModel
     {
         if ((node ?? SelectedNode as ObjectNode) is { CanEdit: true, Database.IsConnected: true } target)
             EditObjectRequested?.Invoke(this, target);
+    }
+
+    [RelayCommand]
+    private void ViewSource(ObjectNode? node)
+    {
+        if ((node ?? SelectedNode as ObjectNode) is { CanViewSource: true, Database.IsConnected: true } target)
+            ViewSourceRequested?.Invoke(this, target);
     }
 
     [RelayCommand]

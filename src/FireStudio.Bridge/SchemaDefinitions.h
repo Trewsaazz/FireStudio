@@ -176,12 +176,32 @@ public ref class ProcedureDefinition sealed
 {
 public:
     property System::String^ Name;
+    property System::String^ Package;
     property System::String^ Description;
     property System::Collections::Generic::IReadOnlyList<ProcedureParameter^>^ Inputs;
     property System::Collections::Generic::IReadOnlyList<ProcedureParameter^>^ Outputs;
     property System::String^ Source;
     property System::String^ EngineName;
     property System::String^ Entrypoint;
+    property System::String^ SqlSecurity;
+};
+
+// Mirrors firestudio::core::FunctionDefinition.
+public ref class FunctionDefinition sealed
+{
+public:
+    property System::String^ Name;
+    property System::String^ Package;
+    property System::String^ Description;
+    property System::Collections::Generic::IReadOnlyList<ProcedureParameter^>^ Inputs;
+    property System::String^ ReturnType;
+    property bool ReturnNotNull;
+    property bool Deterministic;
+    property System::String^ Source;
+    property System::String^ EngineName;
+    property System::String^ Entrypoint;
+    property System::String^ ModuleName;
+    property bool Legacy;
     property System::String^ SqlSecurity;
 };
 
@@ -269,6 +289,31 @@ public ref class OutlinePackage sealed
 public:
     property System::String^ Name;
     property bool IsSystem;
+};
+
+// Mirrors firestudio::core::PackageRoutine.
+public ref class PackageRoutineInfo sealed
+{
+public:
+    property OutlineRoutineKind Kind;
+    property System::String^ Name;
+    property bool IsPrivate;
+    property bool Selectable;
+    property System::String^ EngineName;
+    property System::String^ Entrypoint;
+};
+
+// Mirrors firestudio::core::PackageDefinition.
+public ref class PackageDefinition sealed
+{
+public:
+    property System::String^ Name;
+    property System::String^ Description;
+    property System::String^ HeaderSource;
+    property System::String^ BodySource;
+    property bool ValidBody;
+    property System::String^ SqlSecurity;
+    property System::Collections::Generic::IReadOnlyList<PackageRoutineInfo^>^ Routines;
 };
 
 // Mirrors firestudio::core::OutlineForeignKey.

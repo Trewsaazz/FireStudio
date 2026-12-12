@@ -325,6 +325,10 @@ public:
     ExceptionDefinition^ DescribeException(System::String^ name);
     GeneratorDefinition^ DescribeGenerator(System::String^ name);
     ProcedureDefinition^ DescribeProcedure(System::String^ name);
+    ProcedureDefinition^ DescribeProcedure(System::String^ name, System::String^ package);
+    FunctionDefinition^ DescribeFunction(System::String^ name);
+    FunctionDefinition^ DescribeFunction(System::String^ name, System::String^ package);
+    PackageDefinition^ DescribePackage(System::String^ name);
     TriggerDefinition^ DescribeTrigger(System::String^ name);
 
     // Begins a multi-statement transaction: run statements with DatabaseTransaction.Execute, then

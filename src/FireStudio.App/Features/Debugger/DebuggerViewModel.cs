@@ -22,12 +22,54 @@ public interface IDebugDocumentHost
 
     IDebuggableDocument? Find(ActiveConnection connection, string routineKey);
 
-    Task<IDebuggableDocument?> ShowAsync(ActiveConnection connection, string routineName);
+    Task<IDebuggableDocument?> ShowAsync(ActiveConnection connection, PsqlRoutineKind kind, string? package, string routineName);
 }
 
 public sealed record VariableRow(string Name, string Type, string Value, bool Changed, VariableRole Role);
 
 public sealed record StackRow(int Depth, string Routine, int Line, bool IsCurrent);
+
+public sealed partial class BreakpointListRow : ObservableObject
+{
+    private readonly Action<BreakpointListRow, bool> _onToggle;
+
+    public BreakpointListRow(ActiveConnection connection, string routineKey, string routineName, Breakpoint breakpoint, Action<BreakpointListRow, bool> onToggle)
+    {
+        Connection = connection;
+        RoutineKey = routineKey;
+        RoutineName = routineName;
+        Breakpoint = breakpoint;
+        _enabled = breakpoint.Enabled;
+        _onToggle = onToggle;
+    }
+
+    public ActiveConnection Connection { get; }
+
+    public string RoutineKey { get; }
+
+    public string RoutineName { get; }
+
+    public Breakpoint Breakpoint { get; }
+
+    public int Line => Breakpoint.Line;
+
+    public string Details => Breakpoint.Summary();
+
+    private bool _enabled;
+
+    public bool Enabled
+    {
+        get => _enabled;
+        set
+        {
+            if (_enabled == value)
+                return;
+            _enabled = value;
+            OnPropertyChanged();
+            _onToggle(this, value);
+        }
+    }
+}
 
 // An expression the user watches: its value at the step the run is paused at, or why it has none.
 public sealed partial class WatchRow(string expression) : ObservableObject
@@ -54,6 +96,7 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
     private readonly IDialogService _dialogs;
     private readonly BreakpointStore _breakpoints;
     private readonly SettingsStore _settings;
+    private readonly TimeProvider _clock;
     private readonly Dictionary<string, DebugLaunchChoices> _remembered = [];
     private readonly HashSet<IDebuggableDocument> _attached = [];
     private readonly HashSet<IDebuggableDocument> _marked = [];
@@ -69,16 +112,29 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
     private DebugLaunchOptions? _options;
     private bool _breakAtEntry;
     private int _loggedEvents;
+    private int _loggedMessages;
     private int _shownDepth = -1;
     private bool _starting;
+    private int _timelineStep;
+    private int _timelineMax;
+    private bool _syncingTimeline;
+    private TraceSnapshot? _viewedSnapshot;
+    private List<ValueOverride> _overrides = [];
+    private string? _lastGeneratedSql;
+    private bool _truncationLogged;
+    private DateTimeOffset? _sessionStartedAt;
+    private DateTimeOffset? _pausedSince;
+    private ITimer? _timer;
+    private SynchronizationContext? _syncContext;
 
-    public DebuggerViewModel(DebuggerService service, IDialogService dialogs, BreakpointStore breakpoints, SettingsStore settings)
+    public DebuggerViewModel(DebuggerService service, IDialogService dialogs, BreakpointStore breakpoints, SettingsStore settings, TimeProvider? clock = null)
         : base("debug", Strings.Debug_Title, ToolLocation.Bottom)
     {
         _service = service;
         _dialogs = dialogs;
         _breakpoints = breakpoints;
         _settings = settings;
+        _clock = clock ?? TimeProvider.System;
         // Out of the way until a run starts.
         IsVisible = false;
     }
@@ -92,7 +148,8 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
 
         public IDebuggableDocument? Find(ActiveConnection connection, string routineKey) => null;
 
-        public Task<IDebuggableDocument?> ShowAsync(ActiveConnection connection, string routineName) => Task.FromResult<IDebuggableDocument?>(null);
+        public Task<IDebuggableDocument?> ShowAsync(ActiveConnection connection, PsqlRoutineKind kind, string? package, string routineName) =>
+            Task.FromResult<IDebuggableDocument?>(null);
     }
 
     public ObservableCollection<VariableRow> Variables { get; } = [];
@@ -107,6 +164,12 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
     // The expressions watched; they stay across runs and are evaluated at every pause, in the frame selected in the stack.
     public ObservableCollection<WatchRow> Watches { get; } = [];
 
+    // All breakpoints currently shown in the Breakpoints tab.
+    public ObservableCollection<BreakpointListRow> Breakpoints { get; } = [];
+
+    // The user's USER_SESSION and USER_TRANSACTION context variables, refreshed on request.
+    public ObservableCollection<ContextVariableRow> ContextVariables { get; } = [];
+
     [ObservableProperty]
     public partial string NewWatch { get; set; } = string.Empty;
 
@@ -115,6 +178,18 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
 
     [ObservableProperty]
     public partial string StatusText { get; private set; } = Strings.Debug_StatusIdle;
+
+    [ObservableProperty]
+    public partial string ElapsedText { get; private set; } = string.Empty;
+
+    public bool HasGeneratedSql => !string.IsNullOrEmpty(_lastGeneratedSql);
+
+    [RelayCommand(CanExecute = nameof(HasGeneratedSql))]
+    private void ShowGeneratedSql()
+    {
+        if (!string.IsNullOrEmpty(_lastGeneratedSql))
+            _dialogs.ShowGeneratedSql(Strings.Debug_GeneratedSqlTitle, _lastGeneratedSql);
+    }
 
     // A command is waiting for the run (it can be paused or stopped meanwhile).
     [ObservableProperty]
@@ -125,6 +200,57 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
     public bool IsSessionActive => _session is { IsActive: true } || _starting;
 
     public bool IsPaused => !IsRunning && _session is { State: DebugState.Paused };
+
+    // Time-travel timeline state: 1-based step index into the trace (TimelineMax is the live step).
+    public int TimelineStep
+    {
+        get => _timelineStep;
+        set
+        {
+            var clamped = _timelineMax > 0 ? Math.Clamp(value, 1, _timelineMax) : 0;
+            if (_timelineStep == clamped)
+                return;
+            _timelineStep = clamped;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(TimelineText));
+            OnPropertyChanged(nameof(IsViewingPast));
+            StepBackCommand.NotifyCanExecuteChanged();
+            RerunToHereCommand.NotifyCanExecuteChanged();
+            if (!_syncingTimeline && _session is not null)
+                _ = ShowViewedStepAsync();
+        }
+    }
+
+    public int TimelineMax
+    {
+        get => _timelineMax;
+        private set
+        {
+            if (_timelineMax == value)
+                return;
+            _timelineMax = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasTimeline));
+            OnPropertyChanged(nameof(TimelineText));
+            OnPropertyChanged(nameof(IsViewingPast));
+            StepBackCommand.NotifyCanExecuteChanged();
+            RerunToHereCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    public bool HasTimeline => _timelineMax > 1;
+
+    public bool IsViewingPast => _timelineMax > 0 && _timelineStep < _timelineMax;
+
+    public bool IsRingBuffer => _session?.Trace.IsRingBuffer == true;
+
+    public string TimelineText => _timelineMax > 0
+        ? string.Format(CultureInfo.CurrentCulture, Strings.Debug_TimelineLabel, _timelineStep, _timelineMax)
+            + (IsRingBuffer ? " " + Strings.Debug_RingBufferNote : string.Empty)
+        : string.Empty;
+
+    [ObservableProperty]
+    public partial VariableRow? SelectedVariable { get; set; }
 
     // Whether the Start commands have a routine to run: the editor the user is in, if it can be debugged.
     // A routine editor that cannot be debugged still takes the key: the log says why.
@@ -160,6 +286,80 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
             Watches.Remove(row);
     }
 
+    [RelayCommand]
+    private async Task RefreshContextAsync()
+    {
+        if (_session is not { } session || session.State is not (DebugState.Paused or DebugState.Ended or DebugState.EndedWithError))
+        {
+            ContextVariables.Clear();
+            return;
+        }
+
+        try
+        {
+            var rows = await session.ReadContextVariablesAsync();
+            ContextVariables.Clear();
+            foreach (var row in rows)
+                ContextVariables.Add(row);
+        }
+        catch (Exception ex) when (ex is CoreException or InvalidOperationException or ObjectDisposedException)
+        {
+            Warn(ex.Message);
+        }
+    }
+
+    [RelayCommand]
+    private void EditBreakpointRow(BreakpointListRow? row)
+    {
+        if (row is null)
+            return;
+        if (_dialogs.EditBreakpoint(row.Breakpoint, row.Line) is not { } updated)
+            return;
+        UpdateStoredBreakpoint(row.Connection, row.RoutineKey, updated);
+    }
+
+    [RelayCommand]
+    private void RemoveBreakpointRow(BreakpointListRow? row)
+    {
+        if (row is null)
+            return;
+        var next = _breakpoints.GetBreakpoints(row.Connection, row.RoutineKey).Where(b => b.Line != row.Line).ToList();
+        _breakpoints.SetBreakpoints(row.Connection, row.RoutineKey, next);
+        if (Host.Find(row.Connection, row.RoutineKey) is { } doc)
+            doc.Breakpoints = next;
+        ApplyBreakpoints();
+        RefreshBreakpointList();
+    }
+
+    private void OnToggleBreakpointRow(BreakpointListRow row, bool enabled)
+    {
+        UpdateStoredBreakpoint(row.Connection, row.RoutineKey, row.Breakpoint with { Enabled = enabled });
+    }
+
+    private void UpdateStoredBreakpoint(ActiveConnection connection, string routineKey, Breakpoint updated)
+    {
+        var next = _breakpoints.GetBreakpoints(connection, routineKey)
+            .Where(b => b.Line != updated.Line).Append(updated).OrderBy(b => b.Line).ToList();
+        _breakpoints.SetBreakpoints(connection, routineKey, next);
+        if (Host.Find(connection, routineKey) is { } doc)
+            doc.Breakpoints = next;
+        ApplyBreakpoints();
+        RefreshBreakpointList();
+    }
+
+    private void RefreshBreakpointList()
+    {
+        Breakpoints.Clear();
+        foreach (var doc in _attached)
+        {
+            if (doc.RoutineKey is not { } key)
+                continue;
+            var name = doc.RoutineName ?? key;
+            foreach (var bp in doc.Breakpoints)
+                Breakpoints.Add(new BreakpointListRow(doc.Connection, key, name, bp, OnToggleBreakpointRow));
+        }
+    }
+
     // Every watch at the step of the selected frame; an expression that fails shows the reason in its row.
     private Task EvaluateWatchesAsync() => _watching = EvaluateAfter(_watching);
 
@@ -168,7 +368,9 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
         await previous;
         var session = _session;
         var depth = SelectedFrame?.Depth ?? -1;
-        var canEvaluate = session is { State: DebugState.Paused } && depth >= 0 && depth < session.Trace.Stack.Count;
+        var snapshot = _viewedSnapshot;
+        var stack = snapshot?.Stack ?? session?.Trace.Stack;
+        var canEvaluate = session is { State: DebugState.Paused } && stack is not null && depth >= 0 && depth < stack.Count;
         foreach (var row in Watches.ToList())
         {
             row.IsError = false;
@@ -180,7 +382,16 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
 
             try
             {
-                row.Value = await ExpressionEvaluator.EvaluateAsync(session!, depth, row.Expression);
+                var frame = stack![depth].Template;
+                Func<VariableInfo, DebugValue> valueOf = snapshot is not null
+                    ? v => snapshot.ValueOf(depth, v.Index)
+                    : v => session!.Trace.ValueOf(depth, v.Index);
+                var (value, touchesDatabase) = await ExpressionEvaluator.EvaluateAsync(session!, frame, valueOf, row.Expression);
+                if (touchesDatabase && IsViewingPast)
+                    value += Strings.Debug_DataAsOfNow;
+                else if (touchesDatabase && !IsViewingPast && session!.RunAhead > 0)
+                    value += string.Format(CultureInfo.CurrentCulture, Strings.Debug_ServerRanAhead, session.RunAhead);
+                row.Value = value;
             }
             catch (Exception ex) when (ex is EvaluationException or InvalidOperationException or ObjectDisposedException)
             {
@@ -195,14 +406,16 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
 
     // ---- Breakpoints ----
 
-    // Brings an editor under the debugger: its breakpoint lines come from the store and its changes go back to it.
+    // Brings an editor under the debugger: its breakpoints come from the store and its changes go back to it.
     public void Attach(IDebuggableDocument document)
     {
         if (!_attached.Add(document))
             return;
         if (document.RoutineKey is { } key)
-            document.BreakpointLines = _breakpoints.Get(document.Connection, key);
+            document.Breakpoints = _breakpoints.GetBreakpoints(document.Connection, key);
         document.PropertyChanged += OnDocumentChanged;
+        document.BreakpointEditRequested += OnBreakpointEditRequested;
+        RefreshBreakpointList();
     }
 
     public void Detach(IDebuggableDocument document)
@@ -210,23 +423,61 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
         if (!_attached.Remove(document))
             return;
         document.PropertyChanged -= OnDocumentChanged;
+        document.BreakpointEditRequested -= OnBreakpointEditRequested;
         _marked.Remove(document);
+        RefreshBreakpointList();
+    }
+
+    private void OnBreakpointEditRequested(object? sender, (int Line, string Mode) request)
+    {
+        if (sender is not IDebuggableDocument document)
+            return;
+        var (landed, reason) = BreakpointResolver.Resolve(document.DebugBody, request.Line, document.DebugTarget?.Kind ?? PsqlRoutineKind.Procedure);
+        if (landed is not { } targetLine)
+        {
+            if (reason is not null)
+                Warn(reason);
+            return;
+        }
+
+        var existing = document.Breakpoints.FirstOrDefault(b => b.Line == targetLine) ?? new Breakpoint(targetLine);
+        if (request.Mode == "toggle-enabled")
+        {
+            document.SetBreakpoint(existing with { Enabled = !existing.Enabled });
+            return;
+        }
+
+        var seed = request.Mode switch
+        {
+            "condition" => existing with { Condition = existing.Condition ?? string.Empty },
+            "logpoint" => existing with { LogMessage = existing.LogMessage ?? string.Empty },
+            _ => existing,
+        };
+        if (_dialogs.EditBreakpoint(seed, targetLine) is { } updated)
+            document.SetBreakpoint(updated);
     }
 
     private void OnDocumentChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (sender is not IDebuggableDocument document)
             return;
-        if (e.PropertyName == nameof(IDebuggableDocument.BreakpointLines))
+        if (e.PropertyName is nameof(IDebuggableDocument.Breakpoints) or nameof(IDebuggableDocument.BreakpointLines))
         {
             if (document.RoutineKey is { } key)
-                _breakpoints.Set(document.Connection, key, document.BreakpointLines);
+                _breakpoints.SetBreakpoints(document.Connection, key, document.Breakpoints);
             ApplyBreakpoints();
+            RefreshBreakpointList();
+        }
+        else if (e.PropertyName == nameof(IDebuggableDocument.RoutineKey) && document.RoutineKey is { } switchedKey)
+        {
+            document.Breakpoints = _breakpoints.GetBreakpoints(document.Connection, switchedKey);
+            RefreshBreakpointList();
         }
         else if (e.PropertyName == "Name" && document.RoutineKey is { } created)
         {
             // A new routine got its name: the dots set before are kept under it.
-            _breakpoints.Set(document.Connection, created, document.BreakpointLines);
+            _breakpoints.SetBreakpoints(document.Connection, created, document.Breakpoints);
+            RefreshBreakpointList();
         }
     }
 
@@ -239,27 +490,36 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
             Warn(reason);
     }
 
-    // Tells the running session where its breakpoints are: the editor's lines for the entry routine, the stored lines
-    // for every callee. A line with no statement moves down to the next one, as the dot does.
+    // Tells the running session where its breakpoints are: the editor's breakpoints for the entry routine, the stored
+    // breakpoints for every callee. A line with no statement moves down to the next one, as the dot does.
     private void ApplyBreakpoints()
     {
         if (_session is not { IsActive: true } session || _connection is not { } connection)
             return;
 
-        var ids = new List<int>();
+        var map = new Dictionary<int, Breakpoint>();
         foreach (var frame in session.Block.Frames)
         {
-            var lines = frame.Id == 0 && _entryDocument is { } entry
-                ? entry.BreakpointLines
-                : _breakpoints.Get(connection, BreakpointStore.KeyOf("PROCEDURE", frame.Name));
-            foreach (var line in lines)
+            var items = _entryDocument is { } entry && entry.RoutineKey == frame.Target.StoreKey
+                ? entry.Breakpoints
+                : _breakpoints.GetBreakpoints(connection, frame.Target.StoreKey);
+            foreach (var bp in items)
             {
-                if (session.Block.Table.ForBreakpointAtLine(frame.Routine.Source, line) is { Routine.Length: 0 } found)
-                    ids.Add(found.Id);
+                if (!bp.Enabled)
+                    continue;
+                if (session.Block.Table.ForBreakpointAtLine(frame.Routine.Source, bp.Line) is { Routine.Length: 0 } found)
+                    map[found.Id] = bp;
             }
         }
-        session.SetBreakpoints(ids);
+        session.SetBreakpoints(map);
     }
+
+    private static string FrameStoreKey(FrameTemplate frame) => frame.Target.Kind switch
+    {
+        PsqlRoutineKind.Trigger => BreakpointStore.KeyOf("TRIGGER", frame.Target.Name),
+        PsqlRoutineKind.Function => BreakpointStore.KeyOf("FUNCTION", frame.Target.Name, frame.Target.Package),
+        _ => BreakpointStore.KeyOf("PROCEDURE", frame.Target.Name, frame.Target.Package),
+    };
 
     // ---- Commands ----
 
@@ -290,6 +550,117 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
     [RelayCommand(CanExecute = nameof(CanContinue))]
     private Task StepOut() => Command(s => s.StepAsync(StepKind.Out));
 
+    // Ctrl+Shift+F11: moves the timeline one step back into the recorded trace.
+    [RelayCommand(CanExecute = nameof(CanStepBack))]
+    private void StepBack()
+    {
+        if (CanStepBack())
+            TimelineStep--;
+    }
+
+    private bool CanStepBack() => !IsRunning && _timelineStep > 1;
+
+    // Restarts the run with the same inputs and overrides, stopping at the currently viewed step with live DB data.
+    [RelayCommand(CanExecute = nameof(CanRerunToHere))]
+    private Task RerunToHereAsync() => RerunToStepAsync(_timelineStep - 1, _overrides);
+
+    private bool CanRerunToHere() => IsViewingPast && !IsRunning && _target is not null && _options is not null && _entryDocument is not null;
+
+    // Right-click on a variable: re-runs with an overridden value at the current statement hit (plan section 7.9).
+    [RelayCommand]
+    private async Task SetValueAsync(VariableRow? variable)
+    {
+        var row = variable ?? SelectedVariable;
+        if (row is null || _session is not { } session || _target is null || _options is null || _entryDocument is null
+            || SelectedFrame is not { } frame)
+            return;
+
+        var stepIndex = Math.Max(0, _timelineStep - 1);
+        var snapshot = _viewedSnapshot ?? session.Trace.CurrentSnapshot();
+        if (frame.Depth >= snapshot.Stack.Count)
+            return;
+        var frameState = snapshot.Stack[frame.Depth];
+        var statementId = frameState.Statement;
+        var info = frameState.Template.Variables.FirstOrDefault(v => v.Name == row.Name);
+        if (info is null || statementId <= 0)
+            return;
+
+        var hitNumber = session.Trace.HitCountAtStep(stepIndex);
+        var line = session.Block.Table.ById(statementId)?.Line ?? 0;
+        if (_dialogs.PromptSetValue(row.Name, row.Type, row.Value, hitNumber, line) is not var (newText, isNull))
+            return;
+
+        string literal;
+        try
+        {
+            literal = ExpressionEvaluator.BuildTypedLiteral(info.Type, newText, isNull);
+        }
+        catch (EvaluationException ex)
+        {
+            Warn(ex.Message);
+            return;
+        }
+
+        var nextOverrides = _overrides
+            .Where(o => !(o.StatementId == statementId && o.HitNumber == hitNumber && o.VariableName == info.Name))
+            .Append(new ValueOverride(statementId, hitNumber, info.Name, literal))
+            .ToList();
+        await RerunToStepAsync(stepIndex, nextOverrides);
+    }
+
+    private async Task RerunToStepAsync(int targetStepIndex, List<ValueOverride> overrides)
+    {
+        if (_session is not { } previousSession || _target is not { } target || _options is null || _entryDocument is not { } document)
+            return;
+
+        var originalTrace = previousSession.Trace;
+        var options = _options with { Overrides = overrides.Count > 0 ? overrides : null };
+        var inputs = _inputs;
+        await previousSession.StopAsync();
+
+        _starting = true;
+        _overrides = overrides;
+        _viewedSnapshot = null;
+        ClearRun();
+        Write(string.Format(CultureInfo.CurrentCulture, Strings.Debug_Starting, target.Name));
+        NotifyCommands();
+
+        DebugSession? session = null;
+        Exception? failure = null;
+        try
+        {
+            session = await _service.StartAsync(document.Connection.Session, target, inputs, options);
+        }
+        catch (Exception ex) when (ex is PsqlSyntaxException or InstrumentationException or DebugStartException or CoreException or InvalidOperationException)
+        {
+            failure = ex;
+        }
+        finally
+        {
+            _starting = false;
+            NotifyCommands();
+        }
+
+        if (session is null)
+        {
+            ReportStartFailure(document, failure!);
+            return;
+        }
+
+        (_session, _entryDocument, _connection, _target, _inputs, _options) = (session, document, document.Connection, target, inputs, options);
+        _lastGeneratedSql = session.Block.Sql;
+        StartTimer();
+        Mark(document);
+        ApplyBreakpoints();
+        if (targetStepIndex > 0)
+            await Command(s => s.RunToStepIndexAsync(originalTrace.LiveStepsUpTo(targetStepIndex)));
+        else
+            await RefreshAsync();
+
+        if (TraceComparison.FindFirstDivergence(originalTrace, session.Trace, targetStepIndex) is { } divergedStep)
+            Warn(string.Format(CultureInfo.CurrentCulture, Strings.Debug_RerunDiverged, divergedStep));
+    }
+
     // Ctrl+F10: runs to the statement at the caret of the editor in front (a breakpoint stops it earlier).
     [RelayCommand(CanExecute = nameof(CanContinue))]
     private Task RunToCursor()
@@ -299,7 +670,7 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
 
         foreach (var frame in session.Block.Frames)
         {
-            if (BreakpointStore.KeyOf("PROCEDURE", frame.Name) != key)
+            if (frame.Target.StoreKey != key)
                 continue;
             if (session.Block.Table.ForBreakpointAtLine(frame.Routine.Source, document.CaretLine) is { Routine.Length: 0 } target)
                 return Command(s => s.RunToStatementAsync(target.Id));
@@ -331,7 +702,8 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
     {
         if (_target is null || _options is null || _connection is null || _entryDocument is not { } document)
             return;
-        var (target, inputs, options, breakAtEntry) = (_target, _inputs, _options, _breakAtEntry);
+        var (target, inputs, options, breakAtEntry) = (_target, _inputs, _options with { Overrides = null }, _breakAtEntry);
+        _overrides = [];
         if (_session is not null)
         {
             await _session.StopAsync();
@@ -361,14 +733,19 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
 
         var key = document.RoutineKey ?? target.Name;
         var defaults = _settings.Current;
+        var extraFindings = await CollectSchemaFindingsAsync(connection, target);
         var launch = new DebugLaunchViewModel(
             target, document.DiffersFromDatabase, connection.IsProduction,
             _remembered.GetValueOrDefault(key) ?? new DebugLaunchChoices(
-                [], connection.IsProduction, defaults.DebugLockWaitSeconds, defaults.DebugContainAutonomous, defaults.DebugBreakOnHandled, BreakAtEntry: false));
+                [], connection.IsProduction, defaults.DebugLockWaitSeconds, defaults.DebugContainAutonomous, defaults.DebugBreakOnHandled, BreakAtEntry: false),
+            extraFindings);
         if (breakAtEntry)
             launch.BreakAtEntry = true;
-        if (target.Kind == PsqlRoutineKind.Trigger && target.Table is { } table)
+        if (target.Kind == PsqlRoutineKind.Trigger && !target.IsDdlTrigger && target.Table is { } table)
+        {
             launch.RowLoader = filter => LoadRowAsync(connection, table, filter);
+            launch.DmlPlanner = sql => Triggers.TriggerFiringPlanner.PlanDmlAsync(connection.Session, sql);
+        }
         if (!_dialogs.ShowDebugLaunch(launch))
             return;
         if (!launch.CanStart)
@@ -379,8 +756,67 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
         }
 
         _remembered[key] = launch.ToChoices();
-        var options = launch.ToOptions(new DebugSessionOptions(MaxEvents: defaults.DebugMaxEvents), defaults.DebugMaxValueLength);
+        var options = launch.ToOptions(new DebugSessionOptions(MaxEvents: defaults.DebugMaxEvents), defaults.DebugMaxValueLength, defaults.DebugT2BufferCap);
         await RunAsync(document, launch.ToTarget(), launch.ToInputs(), options, launch.BreakAtEntry);
+    }
+
+    // Best-effort schema-aware findings (plan section 9.3): active DB triggers, DML triggers on written tables, and
+    // external/legacy UDF routines referenced by the routine.
+    private static async Task<IReadOnlyList<DebugFinding>> CollectSchemaFindingsAsync(ActiveConnection connection, DebugTarget target)
+    {
+        var findings = new List<DebugFinding>();
+        try
+        {
+            var triggers = await connection.Session.ListObjectsAsync(DatabaseObjectType.Trigger);
+            var activeTriggers = triggers.Where(t => !t.Flags.Contains("inactive")).ToList();
+
+            PsqlRoutine? parsed = null;
+            try
+            {
+                parsed = PsqlParser.ParseBody(target.Body, target.Kind);
+            }
+            catch (PsqlSyntaxException)
+            {
+            }
+
+            var writtenTables = parsed is null ? [] : SideEffectScanner.FindWrittenTables(parsed);
+            foreach (var obj in activeTriggers)
+            {
+                if (string.IsNullOrEmpty(obj.Parent))
+                {
+                    var def = await connection.Session.DescribeTriggerAsync(obj.Name);
+                    if (def.Kind == TriggerKind.Database && def.DatabaseEvent is "CONNECT" or "TRANSACTION START" or "TRANSACTION ROLLBACK")
+                        findings.Add(new DebugFinding(SideEffectKind.DatabaseTrigger, 0,
+                            string.Format(CultureInfo.CurrentCulture, Strings.Debug_FindingDbTrigger, def.Name, def.DatabaseEvent)));
+                }
+                else if (writtenTables.Contains(obj.Parent, StringComparer.Ordinal))
+                {
+                    findings.Add(new DebugFinding(SideEffectKind.TableTrigger, 0,
+                        string.Format(CultureInfo.CurrentCulture, Strings.Debug_FindingTableTrigger, obj.Name, obj.Parent)));
+                }
+            }
+
+            if (parsed is not null)
+            {
+                var funcs = await connection.Session.ListObjectsAsync(DatabaseObjectType.Function);
+                var legacy = funcs.Where(f => f.Flags.Contains("legacy UDF")).Select(f => f.Name).ToHashSet(StringComparer.Ordinal);
+                foreach (var call in PsqlExpressions.FindCalls(parsed.Source, parsed.Span))
+                {
+                    if (call.Qualifier is null && legacy.Contains(call.Name))
+                    {
+                        var line = parsed.Source.Lines.LineOf(call.Span.Start);
+                        if (!findings.Any(f => f.Kind == SideEffectKind.ExternalRoutine && f.Message.Contains(call.Name, StringComparison.Ordinal)))
+                            findings.Add(new DebugFinding(SideEffectKind.ExternalRoutine, line,
+                                string.Format(CultureInfo.CurrentCulture, Strings.Debug_FindingExternalRoutine, call.Name, line)));
+                    }
+                }
+            }
+        }
+        catch (CoreException)
+        {
+            // Minimal fakes or restricted metadata connections still launch cleanly.
+        }
+        return findings;
     }
 
     // The first row of the trigger's table that matches the WHERE text, as column -> text (NULL as null). A read on the
@@ -438,6 +874,8 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
         }
 
         (_session, _entryDocument, _connection, _target, _inputs, _options, _breakAtEntry) = (session, document, document.Connection, target, inputs, options, breakAtEntry);
+        _lastGeneratedSql = session.Block.Sql;
+        StartTimer();
         Mark(document);
         ApplyBreakpoints();
         if (!breakAtEntry)
@@ -463,10 +901,18 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
             case DebugStartException { ErrorSource: { } source } start when source.Text == document.DebugBody:
                 document.ShowProblem(start.Offset);
                 break;
+            case DebugStartException { GeneratedSql: { } generated }:
+                _lastGeneratedSql = generated;
+                break;
         }
 
         Warn(message);
+        if (ex is DebugStartException { InnerException: CoreException startCore } && DebugErrorExplainer.Explain(startCore) is { } startHint)
+            Write(startHint);
+        else if (ex is CoreException core && DebugErrorExplainer.Explain(core) is { } hint)
+            Write(hint);
         StatusText = Strings.Debug_StatusFailedToStart;
+        NotifyCommands();
     }
 
     // Runs one command of the session and shows where it stopped.
@@ -503,6 +949,19 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
         }
 
         var trace = session.Trace;
+        _viewedSnapshot = null;
+        _syncingTimeline = true;
+        try
+        {
+            TimelineMax = trace.StepCount;
+            TimelineStep = trace.StepCount;
+            OnPropertyChanged(nameof(IsRingBuffer));
+            OnPropertyChanged(nameof(TimelineText));
+        }
+        finally
+        {
+            _syncingTimeline = false;
+        }
         TakeSnapshot(session);
         LogNewEvents(session);
         _refreshing = true;
@@ -534,7 +993,41 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
         };
 
         if (session.State is DebugState.Ended or DebugState.EndedWithError or DebugState.Stopped)
+        {
+            StopTimer();
             WriteEnd(session);
+        }
+        else if (session.State == DebugState.Paused)
+        {
+            _pausedSince = _clock.GetUtcNow();
+            if (session.PauseReason == PauseCause.TraceBudget && !session.Trace.IsRingBuffer)
+            {
+                var mb = Math.Max(1, session.Trace.EstimatedBytes / (1024 * 1024));
+                var choice = _dialogs.Choose(
+                    Strings.Debug_BudgetTitle,
+                    string.Format(CultureInfo.CurrentCulture, Strings.Debug_BudgetPrompt, session.Trace.Events.Count, mb),
+                    new DialogChoice(Strings.Debug_BudgetContinueNoHistory, DialogChoiceKind.Primary),
+                    new DialogChoice(Strings.Debug_BudgetStop));
+                if (choice == 0)
+                {
+                    session.SwitchToRingBuffer();
+                    Write(Strings.Debug_BudgetRingBufferNotice);
+                    OnPropertyChanged(nameof(IsRingBuffer));
+                    OnPropertyChanged(nameof(TimelineText));
+                    await Command(s => s.ContinueAsync());
+                    return;
+                }
+                if (choice == 1)
+                {
+                    await StopAsync();
+                    return;
+                }
+            }
+        }
+        else
+        {
+            _pausedSince = null;
+        }
         NotifyCommands();
     }
 
@@ -542,17 +1035,23 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
     {
         var frame = session.Trace.Stack[^1];
         var line = session.Block.Table.ById(frame.Statement)?.Line ?? 0;
-        return string.Format(CultureInfo.CurrentCulture, Strings.Debug_AtLine, frame.Template.Name, line);
+        return string.Format(CultureInfo.CurrentCulture, Strings.Debug_AtLine, frame.Template.Target.QualifiedName, line);
     }
 
     private void ShowStack(DebugTrace trace)
     {
+        ShowStack(_viewedSnapshot?.Stack ?? trace.Stack);
+    }
+
+    private void ShowStack(IReadOnlyList<FrameState> stack)
+    {
         var table = _session!.Block.Table;
         CallStack.Clear();
-        for (var depth = trace.Stack.Count - 1; depth >= 0; depth--)
+        for (var depth = stack.Count - 1; depth >= 0; depth--)
         {
-            var frame = trace.Stack[depth];
-            CallStack.Add(new StackRow(depth, frame.Template.Name, table.ById(frame.Statement)?.Line ?? 0, depth == trace.Stack.Count - 1));
+            var frame = stack[depth];
+            var label = frame.Template.Target.QualifiedName + (frame.IsRecorded ? " " + Strings.Debug_RecordedTag : string.Empty);
+            CallStack.Add(new StackRow(depth, label, table.ById(frame.Statement)?.Line ?? 0, depth == stack.Count - 1));
         }
         SelectedFrame = CallStack.FirstOrDefault();
         ShowVariables();
@@ -562,17 +1061,43 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
     private void ShowVariables()
     {
         Variables.Clear();
-        if (_session is not { } session || SelectedFrame is not { } selected || selected.Depth >= session.Trace.Stack.Count)
+        if (_session is not { } session || SelectedFrame is not { } selected)
             return;
 
-        var trace = session.Trace;
-        foreach (var variable in trace.Stack[selected.Depth].Template.Variables)
+        var snapshot = _viewedSnapshot;
+        var stack = snapshot?.Stack ?? session.Trace.Stack;
+        if (selected.Depth >= stack.Count)
+            return;
+
+        foreach (var variable in stack[selected.Depth].Template.Variables)
         {
             var key = (selected.Depth, variable.Index);
-            var shown = _currentValues.TryGetValue(key, out var now) ? now : trace.ValueOf(selected.Depth, variable.Index).Display();
-            var changed = _previousValues.TryGetValue(key, out var before) && before != shown;
+            var shown = snapshot is not null
+                ? snapshot.ValueOf(selected.Depth, variable.Index).Display()
+                : _currentValues.TryGetValue(key, out var now) ? now : session.Trace.ValueOf(selected.Depth, variable.Index).Display();
+            var changed = snapshot is null && _previousValues.TryGetValue(key, out var before) && before != shown;
             Variables.Add(new VariableRow(variable.Name, variable.Type.Display, shown, changed, variable.Role));
         }
+    }
+
+    private async Task ShowViewedStepAsync()
+    {
+        if (_session is not { } session)
+            return;
+        _viewedSnapshot = IsViewingPast ? session.Trace.StateAtStep(_timelineStep - 1) : null;
+        var stack = _viewedSnapshot?.Stack ?? session.Trace.Stack;
+        _refreshing = true;
+        try
+        {
+            ShowStack(stack);
+        }
+        finally
+        {
+            _refreshing = false;
+        }
+        await EvaluateWatchesAsync();
+        if (session.IsActive)
+            await MarkEditorsAsync(session, depthChanged: false, stackOverride: stack);
     }
 
     // The values of every live frame now; the ones of the pause before become the reference for "changed".
@@ -615,9 +1140,21 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
                     Write(string.Format(CultureInfo.CurrentCulture, Strings.Debug_Handled, e.Length, e.Text, line));
                     break;
                 case TraceKind.CallUninstrumented when !string.IsNullOrEmpty(e.Text):
-                    Write(string.Format(CultureInfo.CurrentCulture, Strings.Debug_NotSteppedInto, e.Text, line));
+                    Write(e.Statement == 0
+                        ? e.Text
+                        : string.Format(CultureInfo.CurrentCulture, Strings.Debug_NotSteppedInto, e.Text, line));
                     break;
             }
+        }
+
+        var messages = session.Messages;
+        for (; _loggedMessages < messages.Count; _loggedMessages++)
+            Write(messages[_loggedMessages].Text);
+
+        if (session.Trace.RecordingTruncated && !_truncationLogged)
+        {
+            _truncationLogged = true;
+            Write(Strings.Debug_RecordingTruncated);
         }
     }
 
@@ -634,6 +1171,8 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
             case DebugState.EndedWithError:
                 var line = session.Block.Table.ById(session.Trace.CurrentStatement)?.Line ?? 0;
                 Write(string.Format(CultureInfo.CurrentCulture, Strings.Debug_LogError, session.Error?.Message, line));
+                if (DebugErrorExplainer.Explain(session.Error) is { } explanation)
+                    Write(explanation);
                 break;
             default:
                 Write(Strings.Debug_LogStopped);
@@ -649,25 +1188,35 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
 
     // Gives every editor a frame is in its marks: the current statement in the top frame's, the waiting statements of
     // the callers in theirs. A callee's editor opens (and comes to the front) when the run steps into it.
-    private async Task MarkEditorsAsync(DebugSession session, bool depthChanged)
+    private async Task MarkEditorsAsync(DebugSession session, bool depthChanged, IReadOnlyList<FrameState>? stackOverride = null)
     {
         if (_connection is not { } connection || _entryDocument is not { } entry)
             return;
 
-        var trace = session.Trace;
+        var stack = stackOverride ?? session.Trace.Stack;
         var table = session.Block.Table;
-        var top = trace.Stack.Count - 1;
+        var top = stack.Count - 1;
         var perDocument = new Dictionary<IDebuggableDocument, (TextSpan? Current, List<TextSpan> Callers)>();
         IDebuggableDocument? topDocument = null;
 
+        // Open/switch the top callee frame's document BEFORE collecting spans so a Package viewer switching routines
+        // never mixes the caller's spans with the callee's text. When returning to frame 0 from a callee, bring it forward.
+        IDebuggableDocument? shownTop = null;
+        if (depthChanged && (top > 0 || _shownDepth > 0))
+        {
+            var topTarget = stack[top].Template.Target;
+            shownTop = await Host.ShowAsync(connection, topTarget.Kind, topTarget.Package, topTarget.Name);
+        }
+
         for (var depth = 0; depth <= top; depth++)
         {
-            var frame = trace.Stack[depth];
-            // The frame the run is in comes to the front when it changed (an editor that is not open yet opens).
-            var shown = depth == top && depthChanged ? await Host.ShowAsync(connection, frame.Template.Name) : null;
-            var document = depth == 0
-                ? entry
-                : shown ?? Host.Find(connection, BreakpointStore.KeyOf("PROCEDURE", frame.Template.Name));
+            var frame = stack[depth];
+            var target = frame.Template.Target;
+            var document = depth == top && shownTop is not null
+                ? shownTop
+                : depth == 0 && entry.RoutineKey == target.StoreKey
+                    ? entry
+                    : Host.Find(connection, target.StoreKey);
             if (document is null)
                 continue;
 
@@ -702,7 +1251,7 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
             document.Presentation = new DebugPresentation(marks.Current, marks.Callers);
         }
 
-        if (topDocument is not null && table.ById(trace.CurrentStatement) is { } current)
+        if (topDocument is not null && top >= 0 && table.ById(stack[top].Statement) is { } current)
             topDocument.Reveal(current.Span.Start);
     }
 
@@ -736,7 +1285,7 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
         for (var depth = trace.Stack.Count - 1; depth >= 0; depth--)
         {
             var template = trace.Stack[depth].Template;
-            if (BreakpointStore.KeyOf("PROCEDURE", template.Name) != document.RoutineKey)
+            if (template.Target.StoreKey != document.RoutineKey)
                 continue;
             var variable = template.Variables.FirstOrDefault(v => string.Equals(v.Name, name, StringComparison.OrdinalIgnoreCase));
             return variable is null ? null : trace.ValueOf(depth, variable.Index).Display();
@@ -755,9 +1304,24 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
         Log.Clear();
         _previousValues = [];
         _currentValues = [];
+        ContextVariables.Clear();
+        _viewedSnapshot = null;
+        _syncingTimeline = true;
+        try
+        {
+            TimelineMax = 0;
+            TimelineStep = 0;
+        }
+        finally
+        {
+            _syncingTimeline = false;
+        }
         _loggedEvents = 0;
+        _loggedMessages = 0;
+        _truncationLogged = false;
         _shownDepth = -1;
         _endWritten = false;
+        StopTimer();
         _session = null;
     }
 
@@ -781,23 +1345,88 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
         StepIntoCommand.NotifyCanExecuteChanged();
         StepOverCommand.NotifyCanExecuteChanged();
         StepOutCommand.NotifyCanExecuteChanged();
+        StepBackCommand.NotifyCanExecuteChanged();
+        RerunToHereCommand.NotifyCanExecuteChanged();
         RunToCursorCommand.NotifyCanExecuteChanged();
         PauseCommand.NotifyCanExecuteChanged();
         StopCommand.NotifyCanExecuteChanged();
         RestartCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(HasGeneratedSql));
+        ShowGeneratedSqlCommand.NotifyCanExecuteChanged();
+    }
+
+    private void StartTimer()
+    {
+        StopTimer();
+        _sessionStartedAt = _clock.GetUtcNow();
+        _pausedSince = null;
+        ElapsedText = "00:00";
+        _syncContext = SynchronizationContext.Current;
+        _timer = _clock.CreateTimer(_ => OnTimerTick(), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
+    }
+
+    private void StopTimer()
+    {
+        _timer?.Dispose();
+        _timer = null;
+        _sessionStartedAt = null;
+        _pausedSince = null;
+        ElapsedText = string.Empty;
+    }
+
+    private void OnTimerTick()
+    {
+        void Tick()
+        {
+            if (_sessionStartedAt is not { } started || _session is not { IsActive: true } session)
+                return;
+            var elapsed = _clock.GetUtcNow() - started;
+            ElapsedText = elapsed.TotalHours >= 1
+                ? $"{(int)elapsed.TotalHours}:{elapsed.Minutes:00}:{elapsed.Seconds:00}"
+                : $"{elapsed.Minutes:00}:{elapsed.Seconds:00}";
+
+            var idleLimit = _settings.Current.DebugAutoStopIdleMinutes;
+            if (idleLimit > 0 && session.State == DebugState.Paused && _pausedSince is { } pausedAt
+                && (_clock.GetUtcNow() - pausedAt).TotalMinutes >= idleLimit)
+            {
+                _pausedSince = null;
+                Write(string.Format(CultureInfo.CurrentCulture, Strings.Debug_AutoStoppedIdle, idleLimit));
+                _ = StopAsync();
+            }
+        }
+
+        if (_syncContext is { } ctx && SynchronizationContext.Current != ctx)
+            ctx.Post(_ => Tick(), null);
+        else
+            Tick();
     }
 
     // ---- Closing things down ----
+
+    // Whether closing this editor needs the active debug session stopped first.
+    public bool NeedsStopToClose(IDebuggableDocument document) =>
+        IsSessionActive && ReferenceEquals(document, _entryDocument);
+
+    // Asks whether the active debug run may be stopped so this editor can close (does NOT stop it yet).
+    public bool ConfirmStopForClose(IDebuggableDocument document) =>
+        !NeedsStopToClose(document) || _dialogs.Confirm(Strings.Debug_StopTitle, Strings.Debug_StopMessage);
+
+    // Asks whether the active debug run on this connection may be stopped so it can disconnect (does NOT stop it yet).
+    public bool ConfirmStopForDisconnect(ActiveConnection connection) =>
+        !IsDebugging(connection) || _dialogs.Confirm(Strings.Debug_StopTitle, Strings.Debug_StopOnDisconnectMessage);
+
+    // Asks whether the active debug run may be stopped so FireStudio can exit (does NOT stop it yet).
+    public bool ConfirmStopForExit() =>
+        !IsSessionActive || _dialogs.Confirm(Strings.Debug_StopTitle, Strings.Debug_StopOnExitMessage);
 
     // Whether closing this editor may go on: when the session runs through it, asks to stop the run first. False keeps
     // the editor open.
     public async Task<bool> ConfirmCloseAsync(IDebuggableDocument document)
     {
-        if (!IsSessionActive || !ReferenceEquals(document, _entryDocument))
-            return true;
-        if (!_dialogs.Confirm(Strings.Debug_StopTitle, Strings.Debug_StopMessage))
+        if (!ConfirmStopForClose(document))
             return false;
-        await StopAsync();
+        if (NeedsStopToClose(document))
+            await StopAsync();
         return true;
     }
 
@@ -814,11 +1443,10 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
     // database connected.
     public async Task<bool> ConfirmDisconnectAsync(ActiveConnection connection)
     {
-        if (!IsDebugging(connection))
-            return true;
-        if (!_dialogs.Confirm(Strings.Debug_StopTitle, Strings.Debug_StopOnDisconnectMessage))
+        if (!ConfirmStopForDisconnect(connection))
             return false;
-        await StopAsync();
+        if (IsDebugging(connection))
+            await StopAsync();
         return true;
     }
 
@@ -827,6 +1455,7 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
 
     public void Dispose()
     {
+        StopTimer();
         ClearMarks();
         _service.Dispose();
         _session = null;

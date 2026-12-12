@@ -72,4 +72,28 @@ public sealed class BreakpointStoreTests : IDisposable
         Assert.True(File.Exists(File_ + ".bad"));
         Assert.False(File.Exists(File_));
     }
+
+    [Fact]
+    public void LegacyPlainLineArrays_UpgradeOnLoad_AndMetadataRoundTrips()
+    {
+        var id = Guid.NewGuid();
+        var connection = Saved(id);
+        Directory.CreateDirectory(_folder);
+        File.WriteAllText(File_, $$"""
+            {
+              "{{id:N}}": {
+                "PROCEDURE:OLD": [2, 5]
+              }
+            }
+            """);
+
+        var upgraded = new BreakpointStore(File_);
+        Assert.Equal([2, 5], upgraded.Get(connection, "PROCEDURE:OLD"));
+        Assert.All(upgraded.GetBreakpoints(connection, "PROCEDURE:OLD"), b => Assert.True(b.IsPlain));
+
+        var rich = new Breakpoint(7, Enabled: false, Condition: "x > 3", HitCount: 2, LogMessage: "x={x}");
+        upgraded.SetBreakpoints(connection, BreakpointStore.KeyOf("FUNCTION", "F", "PKG"), [rich]);
+        var reloaded = new BreakpointStore(File_);
+        Assert.Equal([rich], reloaded.GetBreakpoints(connection, "PACKAGE:PKG.FUNCTION:F"));
+    }
 }

@@ -155,4 +155,22 @@ public sealed class DebuggerExpressionTests : IDisposable
         session.Dispose();
         Assert.Equal(0L, Convert.ToInt64((await database.ExecuteAsync("select count(*) from seen", cancellationToken: Token)).Rows[0][0]));
     }
+
+    [Theory]
+    [MemberData(nameof(Engines))]
+    public async Task ConditionAndLogpointEvaluation_WorkOnPausedSession(string engine)
+    {
+        var database = await _database.Open(engine);
+        await database.ExecuteAsync("create procedure cond_p (x integer) as begin exit; end", cancellationToken: Token);
+        var target = DebugTarget.FromProcedure(await database.DescribeProcedureAsync("COND_P", Token));
+        var session = await _service.StartAsync(database, target, [new DebugInput("10")], null, Token);
+
+        Assert.True(await ExpressionEvaluator.EvaluateConditionAsync(session, 0, "x > 5", Token));
+        Assert.False(await ExpressionEvaluator.EvaluateConditionAsync(session, 0, "x < 5", Token));
+        Assert.False(await ExpressionEvaluator.EvaluateConditionAsync(session, 0, "x is null", Token));
+        await Assert.ThrowsAsync<EvaluationException>(() => ExpressionEvaluator.EvaluateConditionAsync(session, 0, "x > 5; delete from rdb$database", Token));
+
+        var msg = await ExpressionEvaluator.EvaluateLogMessageAsync(session, 0, "val={x}, doubled={x * 2}, {{lit}}, bad={missing_var}", Token);
+        Assert.StartsWith("val=10, doubled=20, {lit}, bad=<error:", msg);
+    }
 }

@@ -1,6 +1,8 @@
 using System.IO;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.Debugger;
+using FireStudio.App.Features.Debugger.Psql;
+using FireStudio.Bridge;
 using FireStudio.App.Features.Debugger.Instrumentation;
 using FireStudio.App.Features.ObjectEditor;
 using FireStudio.App.Features.Preferences;
@@ -54,7 +56,7 @@ public sealed class DebuggerViewModelTests : IDisposable
 
         public IDebuggableDocument? Find(ActiveConnection c, string routineKey) => Open.Values.FirstOrDefault(e => e.RoutineKey == routineKey);
 
-        public async Task<IDebuggableDocument?> ShowAsync(ActiveConnection c, string routineName)
+        public async Task<IDebuggableDocument?> ShowAsync(ActiveConnection c, PsqlRoutineKind kind, string? package, string routineName)
         {
             if (!Open.TryGetValue(routineName, out var editor))
             {
@@ -77,7 +79,7 @@ public sealed class DebuggerViewModelTests : IDisposable
         var host = new Host(connection);
         var breakpoints = new BreakpointStore(null);
         var panel = new DebuggerViewModel(_service, _dialogs, breakpoints, new SettingsStore(_settingsPath, NullLogger<SettingsStore>.Instance)) { Host = host };
-        var editor = (ProcedureEditorViewModel)(await host.ShowAsync(connection, "CALC"))!;
+        var editor = (ProcedureEditorViewModel)(await host.ShowAsync(connection, PsqlRoutineKind.Procedure, null, "CALC"))!;
         panel.Attach(editor);
         _dialogs.DebugLaunchHandler = launch =>
         {
@@ -495,18 +497,151 @@ public sealed class DebuggerViewModelTests : IDisposable
 
     [Theory]
     [MemberData(nameof(Engines))]
-    public async Task ADdlTrigger_SaysItCannotBeDebuggedYet(string engine)
+    public async Task ADdlTrigger_CanBeDebugged_AndSchemaFindingsReportDbAndTableTriggers(string engine)
     {
         var f = await Open(engine);
-        var ddl = new TriggerEditorViewModel(f.Connection, "test.fdb", name: null);
+        await f.Connection.Session.ExecuteAsync("create table audit_t (id integer)", cancellationToken: Token);
+        await f.Connection.Session.ExecuteAsync(
+            "create trigger audit_bi for audit_t active before insert position 0 as begin end", cancellationToken: Token);
+        await f.Connection.Session.ExecuteAsync(
+            "create trigger ddl_chk active before create table position 0 as begin if (rdb$get_context('DDL_TRIGGER', 'EVENT_TYPE') = 'CREATE') then insert into audit_t values (1); end",
+            cancellationToken: Token);
+
+        var ddl = new TriggerEditorViewModel(f.Connection, "test.fdb", "DDL_CHK");
         await ddl.LoadAsync();
-        ddl.Kind = FireStudio.Bridge.TriggerKind.Ddl;
+        f.Panel.Attach(ddl);
         f.Host.ActiveDocument = ddl;
 
-        await f.Panel.StepIntoCommand.ExecuteAsync(null);
+        DebugLaunchViewModel? seen = null;
+        _dialogs.DebugLaunchHandler = launch =>
+        {
+            seen = launch;
+            Assert.Equal(7, launch.Inputs.Count);
+            Assert.Equal("CREATE", launch.Inputs.Single(i => i.Name == "DDL.EVENT_TYPE").Value);
+            Assert.Contains(launch.Findings, x => x.Kind == FireStudio.App.Features.Debugger.Instrumentation.SideEffectKind.TableTrigger && x.Message.Contains("AUDIT_BI"));
+            return true;
+        };
 
-        Assert.Empty(_dialogs.DebugLaunches);
-        Assert.True(f.Panel.IsVisible);
-        Assert.Contains(f.Panel.Log, l => l.Contains("Apply the trigger first", StringComparison.Ordinal));
+        await f.Panel.StartOrContinueCommand.ExecuteAsync(null);
+        Assert.NotNull(seen);
+        Assert.Equal(DebugState.Ended, f.Panel.Session!.State);
+    }
+
+    [Fact]
+    public void DebugErrorExplainer_ExplainsKnownGdsCodes()
+    {
+        var timeout = new CoreException("timeout", CoreErrorKind.Database, [DebugErrorExplainer.ConfigStatementTimeout], -901, "HY008");
+        var priv = new CoreException("no priv", CoreErrorKind.Database, [DebugErrorExplainer.NoPrivilege], -551, "28000");
+        var lockErr = new CoreException("conflict", CoreErrorKind.Database, [DebugErrorExplainer.UpdateConflict], -913, "40001");
+        var other = new CoreException("other", CoreErrorKind.Database, [335544569], -104, "42000");
+
+        Assert.Contains("firebird.conf", DebugErrorExplainer.Explain(timeout), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("caller's privileges", DebugErrorExplainer.Explain(priv), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("NOWAIT", DebugErrorExplainer.Explain(lockErr), StringComparison.OrdinalIgnoreCase);
+        Assert.Null(DebugErrorExplainer.Explain(other));
+    }
+
+    private sealed class ManualTimeProvider : TimeProvider
+    {
+        private DateTimeOffset _now = new(2026, 12, 12, 0, 0, 0, TimeSpan.Zero);
+        private readonly List<(TimerCallback Callback, object? State)> _timers = [];
+
+        public override DateTimeOffset GetUtcNow() => _now;
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            var entry = (callback, state);
+            _timers.Add(entry);
+            return new ManualTimer(() => _timers.Remove(entry));
+        }
+
+        public void Advance(TimeSpan delta)
+        {
+            _now += delta;
+            foreach (var (callback, state) in _timers.ToList())
+                callback(state);
+        }
+
+        private sealed class ManualTimer(Action onDispose) : ITimer
+        {
+            public bool Change(TimeSpan dueTime, TimeSpan period) => true;
+            public void Dispose() => onDispose();
+            public ValueTask DisposeAsync()
+            {
+                onDispose();
+                return ValueTask.CompletedTask;
+            }
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Engines))]
+    public async Task ElapsedTimer_UpdatesStatus_AndIdleAutoStopRollsBack(string engine)
+    {
+        var clock = new ManualTimeProvider();
+        var session = await _database.Open(engine);
+        await session.ExecuteAsync(Calc, cancellationToken: Token);
+        var connection = new ActiveConnection(session, savedConnectionId: null, isProduction: false);
+        var host = new Host(connection);
+        var settings = new SettingsStore(_settingsPath, NullLogger<SettingsStore>.Instance);
+        settings.Update(s => s with { DebugAutoStopIdleMinutes = 1 });
+        var panel = new DebuggerViewModel(_service, _dialogs, new BreakpointStore(null), settings, clock) { Host = host };
+        var editor = (ProcedureEditorViewModel)(await host.ShowAsync(connection, PsqlRoutineKind.Procedure, null, "CALC"))!;
+        panel.Attach(editor);
+        host.ActiveDocument = editor;
+        _dialogs.DebugLaunchHandler = launch =>
+        {
+            launch.Inputs[0].Value = "3";
+            return true;
+        };
+
+        await panel.StepIntoCommand.ExecuteAsync(null);
+        Assert.True(panel.IsPaused);
+        Assert.True(panel.HasGeneratedSql);
+
+        clock.Advance(TimeSpan.FromSeconds(5));
+        Assert.Equal("00:05", panel.ElapsedText);
+
+        clock.Advance(TimeSpan.FromMinutes(1));
+        for (var i = 0; i < 40 && panel.IsSessionActive; i++)
+            await Task.Delay(25, Token);
+
+        Assert.False(panel.IsSessionActive);
+        Assert.Contains(panel.Log, l => l.Contains("auto-stopped", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Theory]
+    [MemberData(nameof(Engines))]
+    public async Task TraceBudget_PromptCanContinueInRingBufferMode(string engine)
+    {
+        var session = await _database.Open(engine);
+        await session.ExecuteAsync(
+            """
+            create procedure big_loop returns (s integer) as
+            declare variable i integer = 0;
+            begin
+                s = 0;
+                while (i < 3500) do
+                begin
+                    s = s + 1;
+                    i = i + 1;
+                end
+                suspend;
+            end
+            """, cancellationToken: Token);
+        var connection = new ActiveConnection(session, savedConnectionId: null, isProduction: false);
+        var host = new Host(connection);
+        var settings = new SettingsStore(_settingsPath, NullLogger<SettingsStore>.Instance);
+        settings.Update(s => s with { DebugMaxEvents = AppSettings.MinDebugMaxEvents });
+        _dialogs.ChooseAnswers.Enqueue(FireStudio.App.Resources.Strings.Debug_BudgetContinueNoHistory); // Continue without history
+        var panel = new DebuggerViewModel(_service, _dialogs, new BreakpointStore(null), settings) { Host = host };
+        var editor = (ProcedureEditorViewModel)(await host.ShowAsync(connection, PsqlRoutineKind.Procedure, null, "BIG_LOOP"))!;
+        panel.Attach(editor);
+        host.ActiveDocument = editor;
+
+        await panel.StartOrContinueCommand.ExecuteAsync(null);
+        Assert.True(panel.IsRingBuffer);
+        Assert.Equal(DebugState.Ended, panel.Session!.State);
+        Assert.Contains(panel.Log, l => l.Contains("ring-buffer", StringComparison.OrdinalIgnoreCase));
     }
 }

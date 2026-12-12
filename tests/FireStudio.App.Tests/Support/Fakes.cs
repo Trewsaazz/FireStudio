@@ -288,6 +288,15 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
     public Task<ProcedureDefinition> DescribeProcedureAsync(string name, CancellationToken cancellationToken = default) =>
         Describe<ProcedureDefinition>(name, "Procedure");
 
+    public Task<ProcedureDefinition> DescribeProcedureAsync(string name, string? package, CancellationToken cancellationToken = default) =>
+        Describe<ProcedureDefinition>(string.IsNullOrEmpty(package) ? name : $"{package}.{name}", "Procedure");
+
+    public Task<FunctionDefinition> DescribeFunctionAsync(string name, string? package = null, CancellationToken cancellationToken = default) =>
+        Describe<FunctionDefinition>(string.IsNullOrEmpty(package) ? name : $"{package}.{name}", "Function");
+
+    public Task<PackageDefinition> DescribePackageAsync(string name, CancellationToken cancellationToken = default) =>
+        Describe<PackageDefinition>(name, "Package");
+
     public Task<TriggerDefinition> DescribeTriggerAsync(string name, CancellationToken cancellationToken = default) =>
         Describe<TriggerDefinition>(name, "Trigger");
 
@@ -566,6 +575,15 @@ public sealed class FakeDialogService : IDialogService
         return DebugLaunchHandler?.Invoke(launch) ?? true;
     }
 
+    public Func<Breakpoint, int, Breakpoint?>? EditBreakpointHandler { get; set; }
+
+    public Breakpoint? EditBreakpoint(Breakpoint current, int line) => EditBreakpointHandler?.Invoke(current, line);
+
+    public Func<string, string, string, int, int, (string Value, bool IsNull)?>? PromptSetValueHandler { get; set; }
+
+    public (string Value, bool IsNull)? PromptSetValue(string variableName, string typeName, string currentValue, int hitNumber, int line) =>
+        PromptSetValueHandler?.Invoke(variableName, typeName, currentValue, hitNumber, line);
+
     // What Confirm answers.
     public bool ConfirmAnswer { get; set; }
 
@@ -800,6 +818,14 @@ public sealed class FakeDebugRun(IEnumerable<object?[]> rows, CoreException? err
 
     // When set, ControlAsync fails with this.
     public Exception? ControlFailure { get; set; }
+
+    public int RunAhead { get; set; }
+
+    // What ReadContextVariablesAsync answers; empty by default.
+    public Func<QueryResultData>? ContextVariables { get; set; }
+
+    public Task<QueryResultData> ReadContextVariablesAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(ContextVariables?.Invoke() ?? new QueryResultData { Columns = [], Rows = [] });
 
     public int StopCount { get; private set; }
 

@@ -835,21 +835,30 @@ GeneratorDefinition describe_generator(Connection& connection, std::string_view 
     return generator;
 }
 
-ProcedureDefinition describe_procedure(Connection& connection, std::string_view name)
+ProcedureDefinition describe_procedure(Connection& connection, std::string_view name, std::string_view package)
 {
     const bool firebird4 = connection.info().ods_major >= 13;
     std::string proc_sql = "select rdb$procedure_source, rdb$description, rdb$engine_name, rdb$entrypoint";
     if (firebird4)
         proc_sql += ", rdb$sql_security";
-    proc_sql += " from rdb$procedures where rdb$procedure_name = ? and rdb$package_name is null";
+    proc_sql += " from rdb$procedures where rdb$procedure_name = ?";
+    Parameters proc_params{std::string(name)};
+    if (package.empty())
+        proc_sql += " and rdb$package_name is null";
+    else
+    {
+        proc_sql += " and rdb$package_name = ?";
+        proc_params.push_back(std::string(package));
+    }
 
-    const auto proc = connection.execute(proc_sql, {std::string(name)});
+    const auto proc = connection.execute(proc_sql, proc_params);
     if (proc.rows.empty())
-        throw_not_found("Procedure", name);
+        throw_not_found("Procedure", package.empty() ? name : std::string(package) + "." + std::string(name));
 
     const auto& proc_row = proc.rows[0];
     ProcedureDefinition procedure;
     procedure.name = name;
+    procedure.package = package;
     procedure.source = normalize_psql_body(text_of(proc_row[0]), false);
     procedure.description = text_of(proc_row[1]);
     procedure.engine_name = trim(text_of(proc_row[2]));
@@ -858,7 +867,7 @@ ProcedureDefinition describe_procedure(Connection& connection, std::string_view 
         procedure.sql_security = decode_sql_security(proc_row[4]);
 
     const auto charset = database_charset(connection);
-    const auto params = connection.execute(std::string(R"(
+    std::string params_sql = std::string(R"(
         select a.rdb$parameter_name, a.rdb$parameter_type, a.rdb$field_source, a.rdb$parameter_mechanism,
                a.rdb$relation_name, a.rdb$field_name, a.rdb$null_flag, a.rdb$default_source,)") + field_type_columns + R"(
         from rdb$procedure_parameters a
@@ -867,9 +876,11 @@ ProcedureDefinition describe_procedure(Connection& connection, std::string_view 
         left join rdb$collations coll on coll.rdb$character_set_id = f.rdb$character_set_id
             and coll.rdb$collation_id = iif(a.rdb$field_source starting with 'RDB$',
                 coalesce(a.rdb$collation_id, f.rdb$collation_id), a.rdb$collation_id)
-        where a.rdb$procedure_name = ? and a.rdb$package_name is null
-        order by a.rdb$parameter_type, a.rdb$parameter_number)",
-        {std::string(name)});
+        where a.rdb$procedure_name = ?)";
+    params_sql += package.empty() ? " and a.rdb$package_name is null" : " and a.rdb$package_name = ?";
+    params_sql += " order by a.rdb$parameter_type, a.rdb$parameter_number";
+
+    const auto params = connection.execute(params_sql, proc_params);
 
     for (const auto& row : params.rows)
     {
@@ -903,6 +914,166 @@ ProcedureDefinition describe_procedure(Connection& connection, std::string_view 
     }
 
     return procedure;
+}
+
+FunctionDefinition describe_function(Connection& connection, std::string_view name, std::string_view package)
+{
+    const bool firebird4 = connection.info().ods_major >= 13;
+    std::string fn_sql =
+        "select rdb$function_source, rdb$description, rdb$engine_name, rdb$entrypoint, rdb$module_name, "
+        "coalesce(rdb$legacy_flag, 0), coalesce(rdb$deterministic_flag, 0), rdb$return_argument";
+    if (firebird4)
+        fn_sql += ", rdb$sql_security";
+    fn_sql += " from rdb$functions where rdb$function_name = ?";
+    Parameters fn_params{std::string(name)};
+    if (package.empty())
+        fn_sql += " and rdb$package_name is null";
+    else
+    {
+        fn_sql += " and rdb$package_name = ?";
+        fn_params.push_back(std::string(package));
+    }
+
+    const auto result = connection.execute(fn_sql, fn_params);
+    if (result.rows.empty())
+        throw_not_found("Function", package.empty() ? name : std::string(package) + "." + std::string(name));
+
+    const auto& fn_row = result.rows[0];
+    FunctionDefinition function;
+    function.name = name;
+    function.package = package;
+    function.source = normalize_psql_body(text_of(fn_row[0]), false);
+    function.description = text_of(fn_row[1]);
+    function.engine_name = trim(text_of(fn_row[2]));
+    function.entrypoint = trim(text_of(fn_row[3]));
+    function.module_name = trim(text_of(fn_row[4]));
+    function.legacy = is_set(fn_row[5]);
+    function.deterministic = is_set(fn_row[6]);
+    const auto return_argument = number_of(fn_row[7]).value_or(0);
+    if (firebird4)
+        function.sql_security = decode_sql_security(fn_row[8]);
+
+    const auto charset = database_charset(connection);
+    std::string args_sql = R"(
+        select a.rdb$argument_name, a.rdb$argument_position, a.rdb$field_source, a.rdb$argument_mechanism,
+               a.rdb$relation_name, a.rdb$field_name, a.rdb$null_flag, a.rdb$default_source,
+               coalesce(f.rdb$field_type, a.rdb$field_type), coalesce(f.rdb$field_sub_type, a.rdb$field_sub_type),
+               coalesce(f.rdb$field_length, a.rdb$field_length), coalesce(f.rdb$field_precision, a.rdb$field_precision),
+               coalesce(f.rdb$field_scale, a.rdb$field_scale), coalesce(f.rdb$character_length, a.rdb$character_length),
+               cs.rdb$character_set_name, coll.rdb$collation_name, cs.rdb$default_collate_name
+        from rdb$function_arguments a
+        left join rdb$fields f on f.rdb$field_name = a.rdb$field_source
+        left join rdb$character_sets cs on cs.rdb$character_set_id = coalesce(f.rdb$character_set_id, a.rdb$character_set_id)
+        left join rdb$collations coll on coll.rdb$character_set_id = coalesce(f.rdb$character_set_id, a.rdb$character_set_id)
+            and coll.rdb$collation_id = iif(a.rdb$field_source starting with 'RDB$',
+                coalesce(a.rdb$collation_id, f.rdb$collation_id), a.rdb$collation_id)
+        where a.rdb$function_name = ?)";
+    args_sql += package.empty() ? " and a.rdb$package_name is null" : " and a.rdb$package_name = ?";
+    args_sql += " order by a.rdb$argument_position";
+
+    const auto args = connection.execute(args_sql, fn_params);
+    for (const auto& row : args.rows)
+    {
+        const auto position = number_of(row[1]).value_or(0);
+        const auto field_source = text_of(row[2]);
+        const auto mechanism = number_of(row[3]).value_or(0);
+        const auto rel = text_of(row[4]);
+        const auto col = text_of(row[5]);
+        const auto type = FieldType::read(row, 8);
+
+        std::string data_type;
+        if (!function.legacy && mechanism == 1 && !rel.empty() && !col.empty())
+            data_type = "TYPE OF COLUMN " + format_identifier(rel) + "." + format_identifier(col);
+        else if (!function.legacy && mechanism == 1 && !field_source.empty())
+            data_type = "TYPE OF " + format_identifier(field_source);
+        else if (!field_source.empty() && field_source.rfind("RDB$", 0) != 0)
+            data_type = format_identifier(field_source);
+        else
+            data_type = type.sql(charset);
+
+        if (const auto collation = type.explicit_collation(); !collation.empty())
+            data_type += " COLLATE " + collation;
+
+        const bool not_null = is_set(row[6]);
+        if (position == return_argument)
+        {
+            function.return_type = std::move(data_type);
+            function.return_not_null = not_null;
+        }
+        else
+        {
+            ProcedureParameter param;
+            param.name = text_of(row[0]);
+            param.data_type = std::move(data_type);
+            param.not_null = not_null;
+            param.default_value = strip_default_prefix(text_of(row[7]));
+            function.inputs.push_back(std::move(param));
+        }
+    }
+
+    return function;
+}
+
+PackageDefinition describe_package(Connection& connection, std::string_view name)
+{
+    const bool firebird4 = connection.info().ods_major >= 13;
+    std::string pkg_sql =
+        "select rdb$package_header_source, rdb$package_body_source, rdb$description, coalesce(rdb$valid_body_flag, 0)";
+    if (firebird4)
+        pkg_sql += ", rdb$sql_security";
+    pkg_sql += " from rdb$packages where rdb$package_name = ?";
+
+    const auto result = connection.execute(pkg_sql, {std::string(name)});
+    if (result.rows.empty())
+        throw_not_found("Package", name);
+
+    const auto& row = result.rows[0];
+    PackageDefinition pkg;
+    pkg.name = name;
+    pkg.header_source = normalize_psql_body(text_of(row[0]), false);
+    pkg.body_source = normalize_psql_body(text_of(row[1]), false);
+    pkg.description = text_of(row[2]);
+    pkg.valid_body = is_set(row[3]);
+    if (firebird4)
+        pkg.sql_security = decode_sql_security(row[4]);
+
+    const auto procedures = connection.execute(R"(
+        select rdb$procedure_name, coalesce(rdb$private_flag, 0), iif(rdb$procedure_type = 1, 1, 0),
+               rdb$engine_name, rdb$entrypoint
+        from rdb$procedures
+        where rdb$package_name = ?
+        order by rdb$procedure_name)",
+        {std::string(name)});
+    for (const auto& r : procedures.rows)
+    {
+        PackageRoutine routine;
+        routine.kind = RoutineKind::Procedure;
+        routine.name = text_of(r[0]);
+        routine.is_private = is_set(r[1]);
+        routine.selectable = is_set(r[2]);
+        routine.engine_name = trim(text_of(r[3]));
+        routine.entrypoint = trim(text_of(r[4]));
+        pkg.routines.push_back(std::move(routine));
+    }
+
+    const auto functions = connection.execute(R"(
+        select rdb$function_name, coalesce(rdb$private_flag, 0), rdb$engine_name, rdb$entrypoint
+        from rdb$functions
+        where rdb$package_name = ?
+        order by rdb$function_name)",
+        {std::string(name)});
+    for (const auto& r : functions.rows)
+    {
+        PackageRoutine routine;
+        routine.kind = RoutineKind::Function;
+        routine.name = text_of(r[0]);
+        routine.is_private = is_set(r[1]);
+        routine.engine_name = trim(text_of(r[2]));
+        routine.entrypoint = trim(text_of(r[3]));
+        pkg.routines.push_back(std::move(routine));
+    }
+
+    return pkg;
 }
 
 TriggerDefinition describe_trigger(Connection& connection, std::string_view name)

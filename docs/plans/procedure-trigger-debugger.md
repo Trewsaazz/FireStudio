@@ -1,6 +1,6 @@
 # Stored procedure and trigger debugger
 
-Status: Phase 0 (the spike) is done and is a GO and Phases 1 to 4 are done except watches (Phase 6) and the manual walkthrough on both engines, and Phase 5 is done for DML and database triggers only, see "Phase 0 results" to "Phase 5 results" in section 11; the rest is plan, waiting for owner review. Work is on branch `feature/procedure-trigger-debugger`. Roadmap item: Phase 2, "Stored procedure/trigger debugger - breakpoints, step-through, variable inspection" (docs/roadmap.md).
+Status: Phases 0–7 are implemented on branch `feature/procedure-trigger-debugger`, including functions, packages, T2 recorded frames, DDL triggers, multi-trigger chains, DML statement row-source planning, conditional/hit-count/logpoint breakpoints, Context variables, time travel (timeline, Step back, Re-run to here, Set value with divergence check), trace budget ring-buffer UI, elapsed timer, idle auto-stop, GDS error explanations, remote run-ahead labels, and Show generated SQL. Owner decision D7 is resolved (`ILicenseService` has no tiers yet). Still unrun: manual UI walkthrough on both engines, remote FB5 server tests (`FIRESTUDIO_TEST_SERVER` unset because an external process occupies port 3050), and `firebird.conf` timeout / FB4 profile checks. Roadmap item: Phase 2, "Stored procedure/trigger debugger - breakpoints, step-through, variable inspection" (docs/roadmap.md).
 Base: branch `feature/procedure-trigger-editor`, including ProcedureEditorViewModel, TriggerEditorViewModel, PsqlBodyBinding and `describe_procedure`/`describe_trigger` (Core, Bridge, App).
 
 Tags used below:
@@ -769,6 +769,16 @@ Acceptance:
 - Literal inlining round-trips every S8 type.
 - Re-run divergence is detected when a CURRENT_TIMESTAMP-dependent branch changes.
 
+### Phase 5, 6 & 7 completion results (2026-12-12)
+
+Implemented and verified on Engine13 (Firebird 5) and Engine12 (Firebird 3):
+- **Core / Bridge / Session:** `describe_procedure(name, package)`, `describe_function(name, package)`, `describe_package(name)`, `IDebugRun.RunAhead`, `IDebugRun.ReadContextVariablesAsync` (`MON$CONTEXT_VARIABLES` from a fresh read-only tx on the debug attachment), `App.xaml.cs` disposing debugger services before `CoreRuntime.Shutdown()`, and exit/disconnect/close confirmations split from stopping so cancelling a later prompt leaves the debug run active.
+- **Breakpoints & Context node:** `Breakpoint` record (enabled, condition, hit count, log message), backward-compatible `BreakpointStore` JSON migration, `BreakpointDialog`, non-colour-only margin shapes, Breakpoints tab, and collapsible Context variables `Expander` with on-demand Refresh.
+- **Time travel:** `DebugTrace` checkpoints every 4,096 events, `StateAt`/`StateAtStep`, `HitCountAtStep`, `LiveStepsUpTo`, `TraceComparison.FindFirstDivergence` (checks the step/handler at `beforeStepIndex` while skipping injected override `Var` rows on re-run), `ValueOverride`, `SetValueDialog`, timeline slider, Step back (`Ctrl+Shift+F11`), "Re-run to here", and past-step watch `" (data as of now)"` labels.
+- **Functions, packages & T2 recorded frames:** `PsqlExpressions` (`JOIN ... ON f(x)`, quoted names, packaged `FROM pkg.proc`), `RoutineSource.ExtractPackageBodies`, `PsqlInstrumenter` live T1 relays (evaluating function relay arguments into temps) and recorded T2 `DECLARE FUNCTION` frames (`varchar(8000) character set utf8` buffer, inline flush for FB3 compatibility, `hex_encode` on FB5 vs `<n bytes>` on FB3/FB4, error-path drain on unhandled errors, buffer-cap truncation marker), FB3 package-private guard, and read-only `PsqlSourceDocumentViewModel`/`PsqlSourceView` wired into Explorer and Shell.
+- **DDL triggers, firing chain & DML planner:** `DebugTarget.FromDdlTrigger`, static & dynamic `RDB$GET_CONTEXT('DDL_TRIGGER', ...)` rewriting, `TriggerFiringPlanner.LoadChainAsync` ("Fire all active triggers" with `FS$O{i}` trigger-clone outputs and `"Row write (skipped in emulated firing)"` marker), `TriggerFiringPlanner.ParseDml`/`PlanDmlAsync` (`UPDATE` via `RDB$DB_KEY`, `DELETE`, `INSERT ... VALUES`/`SELECT` with plain defaults and identity/sequence defaults left `NULL` with notes), and schema-aware side-effect findings (`DatabaseTrigger`, `TableTrigger`, `ExternalRoutine`).
+- **Phase 7 hardening:** trace budget `Choose` prompt + ring-buffer mode, `Debug_RecordingTruncated` notice, `DebugT2BufferCap` and `DebugAutoStopIdleMinutes` in Preferences, `TimeProvider`-based elapsed timer in StatusBar + idle auto-stop rollback, `DebugErrorExplainer` (GDS timeout/privilege/NOWAIT codes), remote run-ahead watch label, and `GeneratedSqlDialog` ("Show generated SQL" toolbar button).
+
 ### Phase 7: Hardening
 
 Steps:
@@ -889,6 +899,6 @@ eng\build.cmd Debug                          # full build incl. C++ (dotnet buil
 - **D4.** Resolved by Phase 0 (S9 red): real trigger firing is dropped; triggers are debugged by emulated firing only.
 - **D5.** The shortcut scheme in section 6. F9 means "toggle breakpoint" globally but "Run" in SQL editor tabs.
 - **D6.** Persist breakpoints per saved connection. Recommended: yes.
-- **D7.** Licensing tier: which LicensePolicy tier includes the debugger (`src/FireStudio.App/Licensing`).
+- **D7.** Resolved (2026-12-12): `src/FireStudio.App/Licensing/ILicenseService.cs` currently has a single 14-day trial + license key model with no tiers and no enforcement until 1.0, so no licensing gate is needed.
 - **D8.** One debug session at a time. Recommended: yes.
 - **D9.** Contain autonomous transactions by default. Recommended: yes.

@@ -31,6 +31,21 @@ public sealed class DialogService(IDatabaseConnector connector, ICredentialProte
     public bool ShowDebugLaunch(DebugLaunchViewModel launch) =>
         new DebugLaunchDialog(launch) { Owner = Application.Current.MainWindow }.ShowDialog() == true;
 
+    public Breakpoint? EditBreakpoint(Breakpoint current, int line)
+    {
+        var dialog = new BreakpointDialog(current, line) { Owner = Application.Current?.MainWindow };
+        return dialog.ShowDialog() == true ? dialog.Result : null;
+    }
+
+    public (string Value, bool IsNull)? PromptSetValue(string variableName, string typeName, string currentValue, int hitNumber, int line)
+    {
+        var dialog = new SetValueDialog(variableName, typeName, currentValue, hitNumber, line) { Owner = Application.Current?.MainWindow };
+        return dialog.ShowDialog() == true ? dialog.Result : null;
+    }
+
+    public void ShowGeneratedSql(string title, string sql) =>
+        new GeneratedSqlDialog(title, sql) { Owner = Application.Current?.MainWindow }.ShowDialog();
+
     public bool ShowBlobEditor(BlobEditorViewModel editor) =>
         new BlobEditorDialog(editor) { Owner = Application.Current.MainWindow }.ShowDialog() == true;
 

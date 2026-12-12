@@ -22,6 +22,15 @@ public enum SideEffectKind
 
     // POST_EVENT: delivered only on commit, so a debug run never delivers it.
     PostEvent,
+
+    // Active database triggers (CONNECT, TRANSACTION START, TRANSACTION ROLLBACK) that fire on the debug attachment.
+    DatabaseTrigger,
+
+    // Active DML trigger on a table written by the routine.
+    TableTrigger,
+
+    // External/UDR/legacy UDF routine called by the routine.
+    ExternalRoutine,
 }
 
 public sealed record SideEffect(SideEffectKind Kind, TextSpan Span, string Detail);
@@ -71,6 +80,44 @@ public static class SideEffectScanner
             }
         }
         return found;
+    }
+
+    // Table names written by INSERT, UPDATE, DELETE, MERGE or UPDATE OR INSERT statements inside the routine.
+    public static IReadOnlyList<string> FindWrittenTables(PsqlRoutine routine)
+    {
+        var tables = new HashSet<string>(StringComparer.Ordinal);
+        var source = routine.Source;
+        var text = source.Text;
+        var tokens = source.CodeTokens;
+        for (var i = 0; i < tokens.Count; i++)
+        {
+            var token = tokens[i];
+            if (token.Start < routine.Span.Start || token.End > routine.Span.End || !IsWord(token))
+                continue;
+
+            int nameIdx = -1;
+            switch (SqlLexer.Word(text, token))
+            {
+                case "INSERT" when IsWordAt(text, tokens, i + 1, "INTO"):
+                    nameIdx = i + 2;
+                    break;
+                case "UPDATE" when IsWordAt(text, tokens, i + 1, "OR") && IsWordAt(text, tokens, i + 2, "INSERT") && IsWordAt(text, tokens, i + 3, "INTO"):
+                    nameIdx = i + 4;
+                    break;
+                case "UPDATE":
+                    nameIdx = i + 1;
+                    break;
+                case "DELETE" when IsWordAt(text, tokens, i + 1, "FROM"):
+                    nameIdx = i + 2;
+                    break;
+                case "MERGE" when IsWordAt(text, tokens, i + 1, "INTO"):
+                    nameIdx = i + 2;
+                    break;
+            }
+            if (nameIdx >= 0 && nameIdx < tokens.Count && (IsWord(tokens[nameIdx]) || tokens[nameIdx].Kind == SqlTokenKind.QuotedIdentifier))
+                tables.Add(Normalize(text, tokens[nameIdx]));
+        }
+        return [.. tables];
     }
 
     private static void ScanExecuteStatement(PsqlSource source, int start, List<SideEffect> found)

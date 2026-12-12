@@ -241,14 +241,22 @@ public sealed class PreferencesDialogTests : IDisposable
             DebugMaxValueLengthText = "5",
             DebugMaxEventsText = "99999999999",
             DebugLockWaitText = "-1",
+            DebugT2BufferCapText = "5",
+            DebugAutoStopIdleMinutesText = "2000",
         };
 
         Assert.Equal(AppSettings.MaxDebugValueLength, store.Current.DebugMaxValueLength);
         Assert.Equal(2_000_000, store.Current.DebugMaxEvents);
         Assert.Equal(0, store.Current.DebugLockWaitSeconds);
+        Assert.Equal(AppSettings.DefaultDebugT2BufferCap, store.Current.DebugT2BufferCap);
+        Assert.Equal(AppSettings.DefaultDebugAutoStopIdleMinutes, store.Current.DebugAutoStopIdleMinutes);
 
         preferences.DebugMaxValueLengthText = "16";
+        preferences.DebugT2BufferCapText = "200";
+        preferences.DebugAutoStopIdleMinutesText = "15";
         Assert.Equal(16, store.Current.DebugMaxValueLength);
+        Assert.Equal(200, store.Current.DebugT2BufferCap);
+        Assert.Equal(15, store.Current.DebugAutoStopIdleMinutes);
     }
 
     // The theme picker: one tile per theme, listed under Dark and Light, each a swatch drawn from its own

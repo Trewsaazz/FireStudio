@@ -7,6 +7,7 @@ using FireStudio.App.Commands;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.DatabaseProperties;
 using FireStudio.App.Features.Debugger;
+using FireStudio.App.Features.Debugger.Psql;
 using FireStudio.App.Features.Dependencies;
 using FireStudio.App.Features.Explorer;
 using FireStudio.App.Features.History;
@@ -81,6 +82,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
                 builder.KeywordCase = settings.Current.KeywordCase;
             foreach (var editor in Documents.OfType<ObjectEditorViewModel>())
                 editor.ApplySettings(settings.Current);
+            foreach (var source in Documents.OfType<PsqlSourceDocumentViewModel>())
+                source.ApplySettings(settings.Current);
         };
         _history = history;
         _debugger = debugger;
@@ -118,6 +121,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
 
         explorer.OpenDataRequested += (_, node) => OpenTableData(node);
         explorer.EditObjectRequested += (_, node) => OpenEditor(node.Database, node.Type, node.Name);
+        explorer.ViewSourceRequested += (_, node) => _ = ShowSourceAsync(node.Database, node.Type, node.Name);
         explorer.NewObjectRequested += (_, folder) => OpenEditor(folder.Database, folder.Type, name: null);
         explorer.DropObjectRequested += (_, node) => _ = DropObjectAsync(node.Database, node.Type, node.Name);
         explorer.ShowDependenciesRequested += (_, node) => ShowDependencies(dependencies, node);
@@ -137,8 +141,16 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         };
         connections.Removed += (_, connection) => CloseDocumentsOf(connection);
         connections.ConfirmDisconnect = async connection =>
-            await _debugger.ConfirmDisconnectAsync(connection)
-            && await EndTransactionsAsync(Documents.OfType<SqlEditorViewModel>().Where(editor => editor.Connection == connection).ToList());
+        {
+            var debugConfirmed = _debugger.IsDebugging(connection);
+            if (debugConfirmed && !_debugger.ConfirmStopForDisconnect(connection))
+                return false;
+            if (!await EndTransactionsAsync(Documents.OfType<SqlEditorViewModel>().Where(editor => editor.Connection == connection).ToList()))
+                return false;
+            if (debugConfirmed && _debugger.IsDebugging(connection))
+                await _debugger.StopAsync();
+            return true;
+        };
         connections.Added += (_, _) => NotifyConnectionPropertiesChanged();
         // Created, changed or dropped objects show in the explorer, wherever the DDL came from.
         connections.Added += (_, connection) => connection.SchemaChanged += (_, type) => _ = _explorer.ReloadFolderAsync(connection, type);
@@ -374,6 +386,15 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     // or rolled back as the user says, then unsaved or unapplied changes are confirmed. True to quit.
     public async Task<bool> ConfirmExitAsync()
     {
+        var debugConfirmed = _debugger.IsSessionActive;
+        if (debugConfirmed && !_debugger.ConfirmStopForExit())
+            return false;
+
+        // SQL text is not asked about: it is kept in the session and comes back next time.
+        var unsaved = Documents.Any(document => document is IDatabaseDocument { HasChanges: true });
+        if (unsaved && !_dialogs.Confirm(Strings.Exit_DiscardTitle, Strings.Exit_DiscardPrompt))
+            return false;
+
         foreach (var running in Documents.OfType<SqlEditorViewModel>().Where(e => e.IsRunning).ToList())
         {
             if (running.StopCommand.CanExecute(null))
@@ -381,19 +402,12 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             await running.WhenRunFinished;
         }
 
-        if (_debugger.IsSessionActive)
-        {
-            if (!_dialogs.Confirm(Strings.Debug_StopTitle, Strings.Debug_StopOnExitMessage))
-                return false;
-            await _debugger.StopAsync();
-        }
-
         if (!await EndTransactionsAsync(Documents.OfType<SqlEditorViewModel>().ToList()))
             return false;
 
-        // SQL text is not asked about: it is kept in the session and comes back next time.
-        var unsaved = Documents.Any(document => document is IDatabaseDocument { HasChanges: true });
-        return !unsaved || _dialogs.Confirm(Strings.Exit_DiscardTitle, Strings.Exit_DiscardPrompt);
+        if (debugConfirmed && _debugger.IsSessionActive)
+            await _debugger.StopAsync();
+        return true;
     }
 
     // Asks once whether to commit or roll back the open transactions of these SQL tabs, and does it.
@@ -766,6 +780,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             new KeyGesture(Key.F11));
         Commands.Register("debug.stepOut", Strings.Command_DebugStepOut, debugger.StepOutCommand,
             new KeyGesture(Key.F11, ModifierKeys.Shift));
+        Commands.Register("debug.stepBack", Strings.Command_DebugStepBack, debugger.StepBackCommand,
+            new KeyGesture(Key.F11, ModifierKeys.Control | ModifierKeys.Shift));
         Commands.Register("debug.runToCursor", Strings.Command_DebugRunToCursor, debugger.RunToCursorCommand,
             new KeyGesture(Key.F10, ModifierKeys.Control));
         Commands.Register("view.debug", Strings.Command_ViewDebug,
@@ -922,6 +938,32 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         _ = document.LoadAsync();
     }
 
+    // Opens a function or package in the read-only PSQL source viewer, reusing its tab if already open.
+    private async Task<PsqlSourceDocumentViewModel?> ShowSourceAsync(
+        DatabaseNodeViewModel database, DatabaseObjectType type, string name, (PsqlRoutineKind Kind, string Name)? routine = null)
+    {
+        if (database.Active is not { } connection || type is not (DatabaseObjectType.Function or DatabaseObjectType.Package))
+            return null;
+
+        var contentId = PsqlSourceDocumentViewModel.ContentIdFor(connection, type, name);
+        if (Documents.FirstOrDefault(d => d.ContentId == contentId) is PsqlSourceDocumentViewModel existing)
+        {
+            ActiveDocument = existing;
+            if (routine is { } target)
+                await existing.SelectRoutineAsync(target.Kind, target.Name);
+            return existing;
+        }
+
+        var viewer = new PsqlSourceDocumentViewModel(connection, database.Name, type, name);
+        viewer.ApplySettings(_settings.Current);
+        _debugger.Attach(viewer);
+        OpenDocument(viewer);
+        await viewer.LoadAsync();
+        if (routine is { } initial)
+            await viewer.SelectRoutineAsync(initial.Kind, initial.Name);
+        return viewer;
+    }
+
     // Edits an object, reusing its editor if already open, or creates one (name null). After an
     // Apply the explorer reloads the object's folder, so new and renamed objects show up.
     private void OpenEditor(DatabaseNodeViewModel database, DatabaseObjectType type, string? name) =>
@@ -1020,7 +1062,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
                 return;
         }
 
-        if (document is IDebuggableDocument debuggable && !await _debugger.ConfirmCloseAsync(debuggable))
+        var needsDebugStop = document is IDebuggableDocument debuggable && _debugger.NeedsStopToClose(debuggable);
+        if (needsDebugStop && !_debugger.ConfirmStopForClose((IDebuggableDocument)document))
             return;
 
         if (document is TableDataViewModel { HasChanges: true } table
@@ -1037,6 +1080,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             && !_dialogs.Confirm(Strings.SqlEditor_DiscardTitle,
                 string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_DiscardPrompt, sql.Name)))
             return;
+
+        if (needsDebugStop)
+            await _debugger.StopAsync();
 
         document.CloseRequested -= OnDocumentCloseRequested;
         Documents.Remove(document);
@@ -1057,10 +1103,19 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     IDebuggableDocument? IDebugDocumentHost.Find(ActiveConnection connection, string routineKey) =>
         Documents.OfType<IDebuggableDocument>().FirstOrDefault(d => d.Connection == connection && d.RoutineKey == routineKey);
 
-    // The editor of a routine, opened and shown when it is not open yet (a run that steps into a callee).
-    async Task<IDebuggableDocument?> IDebugDocumentHost.ShowAsync(ActiveConnection connection, string routineName)
+    // The editor or source viewer of a routine, opened and shown when it is not open yet (a run that steps into a callee).
+    async Task<IDebuggableDocument?> IDebugDocumentHost.ShowAsync(
+        ActiveConnection connection, PsqlRoutineKind kind, string? package, string routineName)
     {
         var database = _explorer.Databases.FirstOrDefault(d => d.Active == connection);
-        return database is null ? null : await ShowEditorAsync(database, DatabaseObjectType.Procedure, routineName) as IDebuggableDocument;
+        if (database is null)
+            return null;
+        if (!string.IsNullOrEmpty(package))
+            return await ShowSourceAsync(database, DatabaseObjectType.Package, package, (kind, routineName));
+        if (kind == PsqlRoutineKind.Function)
+            return await ShowSourceAsync(database, DatabaseObjectType.Function, routineName);
+        if (kind == PsqlRoutineKind.Trigger)
+            return await ShowEditorAsync(database, DatabaseObjectType.Trigger, routineName) as IDebuggableDocument;
+        return await ShowEditorAsync(database, DatabaseObjectType.Procedure, routineName) as IDebuggableDocument;
     }
 }

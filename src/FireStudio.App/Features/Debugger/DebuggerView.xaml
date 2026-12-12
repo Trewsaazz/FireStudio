@@ -37,42 +37,80 @@
             <Button Style="{DynamicResource Button.Icon}" theming:ButtonIcon.Glyph="{DynamicResource Icon.ArrowUpFromDot}"
                     Command="{Binding StepOutCommand}"
                     ToolTip="{x:Static res:Strings.Debug_ToolStepOut}" AutomationProperties.Name="{x:Static res:Strings.Debug_ToolStepOut}" />
+            <Button Style="{DynamicResource Button.Icon}" theming:ButtonIcon.Glyph="{DynamicResource Icon.Undo2}"
+                    Command="{Binding StepBackCommand}"
+                    ToolTip="{x:Static res:Strings.Debug_ToolStepBack}" AutomationProperties.Name="{x:Static res:Strings.Debug_ToolStepBack}" />
+            <Slider Width="120" Margin="10,0,4,0" VerticalAlignment="Center" Minimum="1" Maximum="{Binding TimelineMax}"
+                    Value="{Binding TimelineStep, Mode=TwoWay}" IsSnapToTickEnabled="True" TickFrequency="1"
+                    Visibility="{Binding HasTimeline, Converter={StaticResource BoolToVisibility}}"
+                    AutomationProperties.Name="{Binding TimelineText}" />
+            <TextBlock Margin="2,0,6,0" VerticalAlignment="Center" Style="{DynamicResource Text.Caption}" Text="{Binding TimelineText}"
+                       Visibility="{Binding HasTimeline, Converter={StaticResource BoolToVisibility}}" />
+            <Button Margin="0,0,8,0" Content="{x:Static res:Strings.Debug_RerunToHere}" Command="{Binding RerunToHereCommand}"
+                    Visibility="{Binding IsViewingPast, Converter={StaticResource BoolToVisibility}}" />
+            <Button Style="{DynamicResource Button.Icon}" theming:ButtonIcon.Glyph="{DynamicResource Icon.FileCode}"
+                    Command="{Binding ShowGeneratedSqlCommand}"
+                    ToolTip="{x:Static res:Strings.Debug_ShowGeneratedSql}" AutomationProperties.Name="{x:Static res:Strings.Debug_ShowGeneratedSql}" />
             <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Style="{DynamicResource Text.Caption}" Text="{Binding StatusText}" />
         </StackPanel>
 
         <TabControl Margin="6,2,6,6">
             <TabItem Header="{x:Static res:Strings.Debug_TabVariables}">
-                <DataGrid ItemsSource="{Binding Variables}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
-                          SelectionMode="Single" GridLinesVisibility="None" CanUserAddRows="False"
-                          AutomationProperties.Name="{x:Static res:Strings.Debug_TabVariables}">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="{x:Static res:Strings.Debug_ColName}" Binding="{Binding Name}" Width="160" />
-                        <DataGridTemplateColumn Header="{x:Static res:Strings.Debug_ColValue}" Width="2*" MinWidth="160">
-                            <DataGridTemplateColumn.CellTemplate>
-                                <DataTemplate DataType="{x:Type local:VariableRow}">
-                                    <!-- A value that changed since the last pause is bold with a dot, never colour alone. -->
-                                    <StackPanel Orientation="Horizontal">
-                                        <Ellipse Width="6" Height="6" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{DynamicResource Brush.Accent.Indicator}"
-                                                 ToolTip="{x:Static res:Strings.Debug_ValueChanged}"
-                                                 Visibility="{Binding Changed, Converter={StaticResource BoolToVisibility}}" />
-                                        <TextBlock Text="{Binding Value}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Value}">
-                                            <TextBlock.Style>
-                                                <Style TargetType="TextBlock">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding Changed}" Value="True">
-                                                            <Setter Property="FontWeight" Value="{DynamicResource FontWeight.Strong}" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </TextBlock.Style>
-                                        </TextBlock>
-                                    </StackPanel>
-                                </DataTemplate>
-                            </DataGridTemplateColumn.CellTemplate>
-                        </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="{x:Static res:Strings.Debug_ColType}" Binding="{Binding Type}" Width="*" MinWidth="100" />
-                    </DataGrid.Columns>
-                </DataGrid>
+                <DockPanel>
+                    <Expander DockPanel.Dock="Bottom" Header="{x:Static res:Strings.Debug_ContextHeader}" IsExpanded="False" Margin="0,4,0,0">
+                        <DockPanel MaxHeight="140">
+                            <Button DockPanel.Dock="Top" HorizontalAlignment="Left" Margin="0,2,0,4" Content="{x:Static res:Strings.Debug_ContextRefresh}"
+                                    Command="{Binding RefreshContextCommand}" />
+                            <DataGrid ItemsSource="{Binding ContextVariables}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                                      SelectionMode="Single" GridLinesVisibility="None" CanUserAddRows="False"
+                                      AutomationProperties.Name="{x:Static res:Strings.Debug_ContextHeader}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="{x:Static res:Strings.Debug_ColNamespace}" Binding="{Binding Namespace}" Width="140" />
+                                    <DataGridTextColumn Header="{x:Static res:Strings.Debug_ColName}" Binding="{Binding Name}" Width="160" />
+                                    <DataGridTextColumn Header="{x:Static res:Strings.Debug_ColValue}" Binding="{Binding Value}" Width="*" MinWidth="120" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </Expander>
+                    <DataGrid ItemsSource="{Binding Variables}" SelectedItem="{Binding SelectedVariable, Mode=TwoWay}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                              SelectionMode="Single" GridLinesVisibility="None" CanUserAddRows="False"
+                              AutomationProperties.Name="{x:Static res:Strings.Debug_TabVariables}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="{x:Static res:Strings.Debug_SetValueMenu}"
+                                          Command="{Binding PlacementTarget.DataContext.SetValueCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                          CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="{x:Static res:Strings.Debug_ColName}" Binding="{Binding Name}" Width="160" />
+                            <DataGridTemplateColumn Header="{x:Static res:Strings.Debug_ColValue}" Width="2*" MinWidth="160">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate DataType="{x:Type local:VariableRow}">
+                                        <!-- A value that changed since the last pause is bold with a dot, never colour alone. -->
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse Width="6" Height="6" Margin="0,0,6,0" VerticalAlignment="Center" Fill="{DynamicResource Brush.Accent.Indicator}"
+                                                     ToolTip="{x:Static res:Strings.Debug_ValueChanged}"
+                                                     Visibility="{Binding Changed, Converter={StaticResource BoolToVisibility}}" />
+                                            <TextBlock Text="{Binding Value}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Value}">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Changed}" Value="True">
+                                                                <Setter Property="FontWeight" Value="{DynamicResource FontWeight.Strong}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="{x:Static res:Strings.Debug_ColType}" Binding="{Binding Type}" Width="*" MinWidth="100" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
             </TabItem>
 
             <TabItem Header="{x:Static res:Strings.Debug_TabWatch}">
@@ -139,6 +177,33 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
+            </TabItem>
+
+            <TabItem Header="{x:Static res:Strings.Debug_TabBreakpoints}">
+                <DataGrid ItemsSource="{Binding Breakpoints}" AutoGenerateColumns="False" IsReadOnly="False" HeadersVisibility="Column"
+                          SelectionMode="Single" GridLinesVisibility="None" CanUserAddRows="False"
+                          AutomationProperties.Name="{x:Static res:Strings.Debug_TabBreakpoints}">
+                    <DataGrid.Columns>
+                        <DataGridCheckBoxColumn Header="" Binding="{Binding Enabled, UpdateSourceTrigger=PropertyChanged}" Width="36" />
+                        <DataGridTextColumn Header="{x:Static res:Strings.Debug_ColRoutine}" Binding="{Binding RoutineName}" IsReadOnly="True" Width="160" />
+                        <DataGridTextColumn Header="{x:Static res:Strings.Debug_ColLine}" Binding="{Binding Line}" IsReadOnly="True" Width="60" />
+                        <DataGridTextColumn Header="{x:Static res:Strings.Debug_ColDetails}" Binding="{Binding Details}" IsReadOnly="True" Width="*" MinWidth="120" />
+                        <DataGridTemplateColumn Width="Auto">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type local:BreakpointListRow}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Style="{DynamicResource Button.Icon}" theming:ButtonIcon.Glyph="{DynamicResource Icon.Pencil}"
+                                                ToolTip="{x:Static res:Strings.Debug_BpEdit}" AutomationProperties.Name="{x:Static res:Strings.Debug_BpEdit}"
+                                                Command="{Binding DataContext.EditBreakpointRowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                        <Button Style="{DynamicResource Button.Icon}" theming:ButtonIcon.Glyph="{DynamicResource Icon.X}"
+                                                ToolTip="{x:Static res:Strings.Debug_BpRemove}" AutomationProperties.Name="{x:Static res:Strings.Debug_BpRemove}"
+                                                Command="{Binding DataContext.RemoveBreakpointRowCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
             </TabItem>
 
             <TabItem Header="{x:Static res:Strings.Debug_TabOutput}">

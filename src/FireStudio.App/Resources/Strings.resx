@@ -2435,4 +2435,60 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="Debug_LoadRowHint" xml:space="preserve"><value>Fills OLD (and NEW, for an update) from the first row that matches. Nothing is written.</value></data>
   <data name="Debug_LoadRowNone" xml:space="preserve"><value>No row matches.</value></data>
   <data name="Debug_TriggerNote" xml:space="preserve"><value>The trigger runs for real except that its row is not written: constraints are not checked and an AFTER trigger does not see the row in the table.</value></data>
+  <data name="Debug_BreakpointTitle" xml:space="preserve"><value>Breakpoint settings</value></data>
+  <data name="Debug_BreakpointAtLine" xml:space="preserve"><value>Line {0}</value></data>
+  <data name="Debug_BreakpointEnabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Debug_BreakpointCondition" xml:space="preserve"><value>Condition (SQL)</value></data>
+  <data name="Debug_BreakpointConditionHint" xml:space="preserve"><value>Pause when true, e.g. x &gt; 5</value></data>
+  <data name="Debug_BreakpointHitCount" xml:space="preserve"><value>Hit count</value></data>
+  <data name="Debug_BreakpointHitCountHint" xml:space="preserve"><value>Pause on hit # (e.g. 5)</value></data>
+  <data name="Debug_BreakpointLogMessage" xml:space="preserve"><value>Log message (does not pause)</value></data>
+  <data name="Debug_BreakpointLogMessageHint" xml:space="preserve"><value>e.g. total = {total}</value></data>
+  <data name="Debug_BpAdd" xml:space="preserve"><value>Add breakpoint</value></data>
+  <data name="Debug_BpAddConditional" xml:space="preserve"><value>Add conditional breakpoint…</value></data>
+  <data name="Debug_BpAddLogpoint" xml:space="preserve"><value>Add logpoint…</value></data>
+  <data name="Debug_BpEdit" xml:space="preserve"><value>Edit breakpoint…</value></data>
+  <data name="Debug_BpDisable" xml:space="preserve"><value>Disable breakpoint</value></data>
+  <data name="Debug_BpEnable" xml:space="preserve"><value>Enable breakpoint</value></data>
+  <data name="Debug_BpRemove" xml:space="preserve"><value>Remove breakpoint</value></data>
+  <data name="Debug_TabBreakpoints" xml:space="preserve"><value>Breakpoints</value></data>
+  <data name="Debug_ColRoutine" xml:space="preserve"><value>Routine</value></data>
+  <data name="Debug_ColDetails" xml:space="preserve"><value>Condition / Log</value></data>
+  <data name="Debug_ColNamespace" xml:space="preserve"><value>Namespace</value></data>
+  <data name="Debug_ContextHeader" xml:space="preserve"><value>Context variables</value></data>
+  <data name="Debug_ContextRefresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Common_Ok" xml:space="preserve"><value>OK</value></data>
+  <data name="Command_DebugStepBack" xml:space="preserve"><value>Step Back</value></data>
+  <data name="Debug_ToolStepBack" xml:space="preserve"><value>Step back (Ctrl+Shift+F11)</value></data>
+  <data name="Debug_TimelineLabel" xml:space="preserve"><value>Step {0} of {1}</value></data>
+  <data name="Debug_RerunToHere" xml:space="preserve"><value>Re-run to here</value></data>
+  <data name="Debug_SetValueMenu" xml:space="preserve"><value>Set value…</value></data>
+  <data name="Debug_SetValueTitle" xml:space="preserve"><value>Set variable value</value></data>
+  <data name="Debug_SetValuePrompt" xml:space="preserve"><value>Re-run with a new value for {0} at hit {1} of line {2}:</value></data>
+  <data name="Debug_DataAsOfNow" xml:space="preserve"><value> (data as of now)</value></data>
+  <data name="Debug_RerunDiverged" xml:space="preserve"><value>The run differs before the change at step {0} (time, sequences, or concurrent data).</value></data>
+  <data name="Debug_RingBufferNote" xml:space="preserve"><value>(history limited)</value></data>
+  <data name="Command_ViewSource" xml:space="preserve"><value>_View source</value></data>
+  <data name="Debug_RecordedTag" xml:space="preserve"><value>(recorded)</value></data>
+  <data name="Debug_FireAllTriggers" xml:space="preserve"><value>Fire all active triggers of this table and event in order</value></data>
+  <data name="Debug_FromDml" xml:space="preserve"><value>From DML statement:</value></data>
+  <data name="Debug_ParseDml" xml:space="preserve"><value>Parse</value></data>
+  <data name="Debug_FindingDbTrigger" xml:space="preserve"><value>Database trigger {0} ({1}) will fire for the debug attachment.</value></data>
+  <data name="Debug_FindingTableTrigger" xml:space="preserve"><value>Trigger {0} on {1} will fire when the routine writes to {1} (not instrumented).</value></data>
+  <data name="Debug_FindingExternalRoutine" xml:space="preserve"><value>External/UDF routine {0} at line {1} will run for real (not instrumented).</value></data>
+  <data name="Debug_BudgetTitle" xml:space="preserve"><value>Trace budget reached</value></data>
+  <data name="Debug_BudgetPrompt" xml:space="preserve"><value>The debug trace has reached {0:N0} events ({1} MB). Continue without earlier history, or stop and roll back?</value></data>
+  <data name="Debug_BudgetContinueNoHistory" xml:space="preserve"><value>Continue without history</value></data>
+  <data name="Debug_BudgetStop" xml:space="preserve"><value>Stop and roll back</value></data>
+  <data name="Debug_BudgetRingBufferNotice" xml:space="preserve"><value>Trace budget reached: switched to ring-buffer mode (earlier history discarded, live state remains exact).</value></data>
+  <data name="Debug_RecordingTruncated" xml:space="preserve"><value>Recorded frame buffer reached its limit; some recorded expression-function events were omitted.</value></data>
+  <data name="Debug_ServerRanAhead" xml:space="preserve"><value> (server ran ahead by up to {0} statements)</value></data>
+  <data name="Debug_AutoStoppedIdle" xml:space="preserve"><value>Debug run auto-stopped and rolled back after {0} minutes idle while paused.</value></data>
+  <data name="Debug_GeneratedSqlTitle" xml:space="preserve"><value>Generated debug SQL</value></data>
+  <data name="Debug_ShowGeneratedSql" xml:space="preserve"><value>Show generated SQL</value></data>
+  <data name="Debug_CopySql" xml:space="preserve"><value>Copy</value></data>
+  <data name="Preferences_DebugT2BufferCap" xml:space="preserve"><value>Recorded function buffer cap</value></data>
+  <data name="Preferences_DebugT2BufferCapHint" xml:space="preserve"><value>Maximum USER_TRANSACTION context variables used by expression-function traces (10–950).</value></data>
+  <data name="Preferences_DebugAutoStopIdleMinutes" xml:space="preserve"><value>Auto-stop idle minutes</value></data>
+  <data name="Preferences_DebugAutoStopIdleMinutesHint" xml:space="preserve"><value>Stop and roll back a paused debug run after this many idle minutes (0 disables).</value></data>
 </root>

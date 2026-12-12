@@ -27,6 +27,11 @@ public sealed record AppSettings
     public const int MinDebugMaxEvents = 10_000;
     public const int MaxDebugMaxEvents = 20_000_000;
     public const int MaxDebugLockWaitSeconds = 3600;
+    public const int MinDebugT2BufferCap = 10;
+    public const int MaxDebugT2BufferCap = 950;
+    public const int DefaultDebugT2BufferCap = 900;
+    public const int MaxDebugAutoStopIdleMinutes = 1440;
+    public const int DefaultDebugAutoStopIdleMinutes = 30;
 
     public AppTheme Theme { get; init; } = ThemeService.Default;
 
@@ -67,6 +72,12 @@ public sealed record AppSettings
     // Seconds a debug run waits for a lock another transaction holds; 0 fails at once.
     public int DebugLockWaitSeconds { get; init; }
 
+    // Maximum USER_TRANSACTION context variables used by recorded (T2) frames.
+    public int DebugT2BufferCap { get; init; } = DefaultDebugT2BufferCap;
+
+    // Minutes a paused debug run may sit idle before auto-stopping and rolling back (0 disables).
+    public int DebugAutoStopIdleMinutes { get; init; } = DefaultDebugAutoStopIdleMinutes;
+
     // The same settings with every value in its range.
     public AppSettings Normalized() => this with
     {
@@ -76,6 +87,8 @@ public sealed record AppSettings
         DebugMaxValueLength = Math.Clamp(DebugMaxValueLength, MinDebugValueLength, MaxDebugValueLength),
         DebugMaxEvents = Math.Clamp(DebugMaxEvents, MinDebugMaxEvents, MaxDebugMaxEvents),
         DebugLockWaitSeconds = Math.Clamp(DebugLockWaitSeconds, 0, MaxDebugLockWaitSeconds),
+        DebugT2BufferCap = Math.Clamp(DebugT2BufferCap, MinDebugT2BufferCap, MaxDebugT2BufferCap),
+        DebugAutoStopIdleMinutes = Math.Clamp(DebugAutoStopIdleMinutes, 0, MaxDebugAutoStopIdleMinutes),
     };
 
     public ScriptOptions ToScriptOptions() => new()

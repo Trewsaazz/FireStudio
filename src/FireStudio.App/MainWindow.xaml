@@ -111,6 +111,7 @@
                         <MenuItem Command="{Binding Commands[debug.stepOver]}" />
                         <MenuItem Command="{Binding Commands[debug.stepInto]}" />
                         <MenuItem Command="{Binding Commands[debug.stepOut]}" />
+                        <MenuItem Command="{Binding Commands[debug.stepBack]}" />
                         <MenuItem Command="{Binding Commands[debug.runToCursor]}" />
                         <Separator />
                         <MenuItem Command="{Binding Commands[debug.toggleBreakpoint]}" />
@@ -175,6 +176,8 @@
                     <Ellipse Width="7" Height="7" Margin="0,1,6,0" VerticalAlignment="Center"
                              Fill="{DynamicResource Brush.Accent.Indicator}" />
                     <TextBlock Text="{Binding Debugger.StatusText}" />
+                    <TextBlock Margin="8,0,0,0" Text="{Binding Debugger.ElapsedText}" Typography.NumeralAlignment="Tabular"
+                               Visibility="{Binding Debugger.ElapsedText, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
                 </StackPanel>
             </StatusBarItem>
             <StatusBarItem Visibility="{Binding IsActiveTransactionOpen, Converter={StaticResource BoolToVisibility}}">

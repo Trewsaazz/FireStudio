@@ -169,6 +169,53 @@ public class DebuggerViewTests
         Assert.Empty(errors.Messages);
     });
 
+    [Theory]
+    [MemberData(nameof(ControlGalleryTests.Themes), MemberType = typeof(ControlGalleryTests))]
+    public void PsqlSourceView_RendersWithoutBindingErrors(AppTheme theme) => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        var session = new FakeSession();
+        session.Definitions["PKG_MATH"] = new PackageDefinition
+        {
+            Name = "PKG_MATH",
+            Description = string.Empty,
+            HeaderSource = "begin\n  function triple (n integer) returns integer;\nend",
+            BodySource = "begin\n  function triple (n integer) returns integer as\n  begin\n    return n * 3;\n  end\nend",
+            ValidBody = true,
+            SqlSecurity = string.Empty,
+            Routines = [new PackageRoutineInfo { Kind = OutlineRoutineKind.Function, Name = "TRIPLE", IsPrivate = false, Selectable = false, EngineName = string.Empty, Entrypoint = string.Empty }],
+        };
+        session.Definitions["PKG_MATH.TRIPLE"] = new FunctionDefinition
+        {
+            Name = "TRIPLE",
+            Package = "PKG_MATH",
+            Description = string.Empty,
+            Inputs = [new ProcedureParameter { Name = "N", DataType = "INTEGER", DefaultValue = string.Empty }],
+            ReturnType = "INTEGER",
+            Source = string.Empty,
+            EngineName = string.Empty,
+            Entrypoint = string.Empty,
+            ModuleName = string.Empty,
+            SqlSecurity = string.Empty,
+        };
+        var viewer = new PsqlSourceDocumentViewModel(new ActiveConnection(session, null), "employee.fdb", DatabaseObjectType.Package, "PKG_MATH");
+        viewer.LoadAsync().GetAwaiter().GetResult();
+        var view = new PsqlSourceView { Width = 700, Height = 360, DataContext = viewer };
+        var border = new Border { Child = view };
+        border.SetResourceReference(Border.BackgroundProperty, "Brush.Surface.Panel");
+        border.SetResourceReference(System.Windows.Documents.TextElement.FontFamilyProperty, "Font.UI");
+        border.SetResourceReference(System.Windows.Documents.TextElement.FontSizeProperty, "FontSize.Body");
+        border.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "Brush.Text.Primary");
+        ControlGalleryTests.ApplyTheme(border.Resources, theme);
+        view.Measure(new Size(700, 360));
+        view.Arrange(new Rect(0, 0, 700, 360));
+        view.UpdateLayout();
+
+        Assert.True(Find<SqlTextEditor>(view).IsReadOnly);
+        Assert.True(Find<SqlTextEditor>(view).ShowBreakpoints);
+        Assert.Empty(errors.Messages);
+    });
+
     private static T Find<T>(DependencyObject root) where T : DependencyObject
     {
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)

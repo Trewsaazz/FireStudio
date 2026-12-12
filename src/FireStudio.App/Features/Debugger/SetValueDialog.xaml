@@ -1,0 +1,34 @@
+<Window x:Class="FireStudio.App.Features.Debugger.SetValueDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:res="clr-namespace:FireStudio.App.Resources"
+        xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+        Title="{x:Static res:Strings.Debug_SetValueTitle}"
+        Width="420"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Style="{DynamicResource Window.Dialog}">
+
+    <Window.Resources>
+        <sys:Double x:Key="Height.Control">32</sys:Double>
+        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="MinWidth" Value="80" />
+        </Style>
+    </Window.Resources>
+
+    <DockPanel Margin="16">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button x:Name="OkButton" IsDefault="True" Click="OnOk" Content="{x:Static res:Strings.Common_Ok}" Style="{DynamicResource Button.Primary}" />
+            <Button Margin="8,0,0,0" IsCancel="True" Content="{x:Static res:Strings.Debug_Cancel}" />
+        </StackPanel>
+
+        <StackPanel>
+            <TextBlock x:Name="PromptText" TextWrapping="Wrap" Margin="0,0,0,10" />
+            <TextBlock x:Name="TypeText" Style="{DynamicResource Text.Caption}" Margin="0,0,0,6" />
+            <TextBox x:Name="ValueBox" FontFamily="{DynamicResource Font.Code}" Margin="0,0,0,8" />
+            <CheckBox x:Name="NullBox" Content="{x:Static res:Strings.Debug_ParamNull}" Checked="OnNullChanged" Unchecked="OnNullChanged" />
+        </StackPanel>
+    </DockPanel>
+</Window>

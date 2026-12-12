@@ -279,4 +279,54 @@ public sealed class DebuggerDatabaseTests : IDisposable
         Assert.Equal(rows, read.Rows.Count);
         Assert.True(timer.Elapsed < TimeSpan.FromSeconds(30), $"Reading {rows} rows took {timer.Elapsed}");
     }
+
+    [Theory]
+    [MemberData(nameof(Engines))]
+    public async Task ReadContextVariables_ReadsSessionAndTransactionVariables_AndRefreshesLive(string engine)
+    {
+        var session = await Open(engine);
+        using var run = await session.StartDebugRunAsync(ThreeInserts, [], new DebugRunOptions(), Token);
+        await run.ReadAsync(null, 1, CancellationToken.None);
+
+        await run.ControlAsync("select rdb$set_context('USER_SESSION', 'MY_SESS', 'hello') from rdb$database", Token);
+        await run.ControlAsync("select rdb$set_context('USER_TRANSACTION', 'MY_TX', 'v1') from rdb$database", Token);
+
+        var first = await run.ReadContextVariablesAsync(Token);
+        var vars1 = first.Rows.ToDictionary(r => ($"{r[0]}", $"{r[1]}"), r => $"{r[2]}");
+        Assert.Equal("hello", vars1[("USER_SESSION", "MY_SESS")]);
+        Assert.Equal("v1", vars1[("USER_TRANSACTION", "MY_TX")]);
+
+        // Refreshing takes a fresh MON$ snapshot and sees the updated value.
+        await run.ControlAsync("select rdb$set_context('USER_TRANSACTION', 'MY_TX', 'v2') from rdb$database", Token);
+        var second = await run.ReadContextVariablesAsync(Token);
+        var vars2 = second.Rows.ToDictionary(r => ($"{r[0]}", $"{r[1]}"), r => $"{r[2]}");
+        Assert.Equal("v2", vars2[("USER_TRANSACTION", "MY_TX")]);
+    }
+
+    [Theory]
+    [MemberData(nameof(Engines))]
+    public async Task DescribeFunctionAndPackage_WorkThroughBridge(string engine)
+    {
+        var session = await Open(engine);
+        await session.ExecuteAsync(
+            "create function double_it (n integer) returns integer as begin return n * 2; end", cancellationToken: Token);
+        await session.ExecuteAsync(
+            "create package pkg_dbg as begin function inc (n integer) returns integer; end", cancellationToken: Token);
+        await session.ExecuteAsync(
+            "create package body pkg_dbg as begin function inc (n integer) returns integer as begin return n + 1; end end", cancellationToken: Token);
+
+        var fn = await session.DescribeFunctionAsync("DOUBLE_IT", cancellationToken: Token);
+        Assert.Equal("INTEGER", fn.ReturnType);
+        Assert.Single(fn.Inputs);
+        Assert.Equal("N", fn.Inputs[0].Name);
+
+        var pkg = await session.DescribePackageAsync("PKG_DBG", Token);
+        Assert.True(pkg.ValidBody);
+        Assert.Single(pkg.Routines);
+        Assert.Equal("INC", pkg.Routines[0].Name);
+
+        var pkgFn = await session.DescribeFunctionAsync("INC", "PKG_DBG", Token);
+        Assert.Equal("PKG_DBG", pkgFn.Package);
+        Assert.Equal("INTEGER", pkgFn.ReturnType);
+    }
 }

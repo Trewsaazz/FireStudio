@@ -61,8 +61,58 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
     [ObservableProperty]
     public partial DebugPresentation? Presentation { get; set; }
 
+    private IReadOnlyList<Breakpoint> _breakpoints = [];
+    private bool _syncingBreakpoints;
+
+    public IReadOnlyList<Breakpoint> Breakpoints
+    {
+        get => _breakpoints;
+        set
+        {
+            var normalized = value.Where(b => b.Line >= 1).GroupBy(b => b.Line).Select(g => g.Last()).OrderBy(b => b.Line).ToArray();
+            if (_breakpoints.SequenceEqual(normalized))
+                return;
+            _breakpoints = normalized;
+            if (!_syncingBreakpoints)
+            {
+                _syncingBreakpoints = true;
+                try
+                {
+                    BreakpointLines = [.. normalized.Select(b => b.Line)];
+                }
+                finally
+                {
+                    _syncingBreakpoints = false;
+                }
+            }
+            OnPropertyChanged();
+        }
+    }
+
     [ObservableProperty]
     public partial IReadOnlyList<int> BreakpointLines { get; set; } = [];
+
+    partial void OnBreakpointLinesChanged(IReadOnlyList<int> value)
+    {
+        if (_syncingBreakpoints)
+            return;
+        _syncingBreakpoints = true;
+        try
+        {
+            var existing = _breakpoints.ToDictionary(b => b.Line);
+            _breakpoints = [.. value.Where(l => l >= 1).Distinct().Order()
+                .Select(l => existing.TryGetValue(l, out var kept) ? kept : new Breakpoint(l))];
+            OnPropertyChanged(nameof(Breakpoints));
+        }
+        finally
+        {
+            _syncingBreakpoints = false;
+        }
+    }
+
+    public event EventHandler<(int Line, string Mode)>? BreakpointEditRequested;
+
+    public void RequestBreakpointEdit(int line, string mode = "edit") => BreakpointEditRequested?.Invoke(this, (line, mode));
 
     public Func<string, string?>? ValueLookup { get; set; }
 

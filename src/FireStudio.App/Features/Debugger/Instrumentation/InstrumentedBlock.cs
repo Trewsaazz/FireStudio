@@ -33,7 +33,8 @@ public sealed record InstrumentedBlock(
     IReadOnlyList<FrameTemplate> Frames,
     string Prefix,
     IReadOnlyList<GeneratedSegment> Segments,
-    bool IsSelectable)
+    bool IsSelectable,
+    bool HasT2Frames = false)
 {
     // The user text a generated offset lies in, with the offset there; null for text the generator wrote.
     public (PsqlSource Source, int Offset)? OriginOf(int generatedOffset)
@@ -47,14 +48,24 @@ public sealed record InstrumentedBlock(
     }
 }
 
-// A procedure a routine calls, as RoutineSource found it: NotInstrumented says why it runs for real instead.
-public sealed record CalleeInfo(DebugTarget Target, PsqlRoutine? Routine, string? NotInstrumented, bool Selectable)
+// A procedure or function a routine calls, as RoutineSource found it: NotInstrumented says why it runs for real instead.
+public sealed record CalleeInfo(DebugTarget Target, PsqlRoutine? Routine, string? NotInstrumented, bool Selectable, bool IsPrivate = false)
 {
     // The name is not a stored procedure (a table or view in FROM, say): nothing is said about the call.
     public const string NotAProcedure = "not a stored procedure";
+
+    public static string KeyOf(PsqlRoutineKind kind, string? package, string name) => kind switch
+    {
+        PsqlRoutineKind.Function => string.IsNullOrEmpty(package) ? $"FN:{name}" : $"FN:{package}.{name}",
+        _ => string.IsNullOrEmpty(package) ? name : $"{package}.{name}",
+    };
 }
 
-// Everything the generator needs and cannot ask for itself: the entry routine, the procedures it calls (and they
-// call, on Firebird 4 and later), and the resolved type of every declaration.
+// One trigger in a multi-trigger emulated firing chain (plan section 7.7).
+public sealed record TriggerChainStep(string Name, bool IsBefore, long Position, DebugTarget Target, PsqlRoutine? Routine, string? NotInstrumented);
+
+// Everything the generator needs and cannot ask for itself: the entry routine, the procedures/functions it calls,
+// the resolved type of every declaration, and an optional trigger chain when firing all active triggers on a table.
 public sealed record InstrumentationPlan(
-    DebugTarget Entry, PsqlRoutine Routine, IReadOnlyDictionary<string, CalleeInfo> Callees, IReadOnlyDictionary<string, ResolvedType> Types);
+    DebugTarget Entry, PsqlRoutine Routine, IReadOnlyDictionary<string, CalleeInfo> Callees, IReadOnlyDictionary<string, ResolvedType> Types,
+    IReadOnlyList<TriggerChainStep>? TriggerChain = null);

@@ -14,7 +14,10 @@ public sealed record DebugLaunchOptions(
     int? LockWaitSeconds = null,
     bool ContainAutonomous = true,
     int MaxValueLength = 4000,
-    DebugSessionOptions? Session = null);
+    DebugSessionOptions? Session = null,
+    IReadOnlyList<ValueOverride>? Overrides = null,
+    int T2BufferCap = 900,
+    bool FireAllTriggers = false);
 
 // The debug run did not start. When Firebird refused the generated block for a reason in the user's own text, Source
 // and Offset say where, so the editor can show it like an Apply error; otherwise the generator's text is at fault and
@@ -52,8 +55,10 @@ public sealed class DebuggerService : IDisposable
         Current = null;
 
         var firebird4 = database.Details.OdsMajor >= 13;
-        var plan = await new RoutineSource(database).PrepareAsync(target, cancellationToken);
-        var block = PsqlInstrumenter.Generate(plan, inputs, new InstrumentOptions(options.MaxValueLength, options.ContainAutonomous, firebird4));
+        var firebird5 = database.Details.OdsMajor > 13 || (database.Details.OdsMajor == 13 && database.Details.OdsMinor >= 1);
+        var plan = await new RoutineSource(database).PrepareAsync(target, options.FireAllTriggers, cancellationToken);
+        var block = PsqlInstrumenter.Generate(
+            plan, inputs, new InstrumentOptions(options.MaxValueLength, options.ContainAutonomous, firebird4, options.Overrides, firebird5, options.T2BufferCap));
 
         IDebugRun run;
         try

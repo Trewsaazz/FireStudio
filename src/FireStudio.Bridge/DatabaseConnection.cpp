@@ -504,7 +504,55 @@ GeneratorDefinition^ DatabaseConnection::DescribeGenerator(System::String^ name)
 
 ProcedureDefinition^ DatabaseConnection::DescribeProcedure(System::String^ name)
 {
-    return DescribeObject(_connection, name, &firestudio::core::describe_procedure);
+    return DescribeProcedure(name, nullptr);
+}
+
+ProcedureDefinition^ DatabaseConnection::DescribeProcedure(System::String^ name, System::String^ package)
+{
+    if (_connection == nullptr)
+        throw gcnew System::ObjectDisposedException("DatabaseConnection");
+    if (name == nullptr)
+        throw gcnew System::ArgumentNullException("name");
+
+    const auto nativeName = Interop::ToNative(name);
+    const auto nativePackage = System::String::IsNullOrEmpty(package) ? std::string{} : Interop::ToNative(package);
+    try
+    {
+        return ToManaged(firestudio::core::describe_procedure(*_connection, nativeName, nativePackage));
+    }
+    catch (const std::exception& e)
+    {
+        throw ToManagedException(e);
+    }
+}
+
+FunctionDefinition^ DatabaseConnection::DescribeFunction(System::String^ name)
+{
+    return DescribeFunction(name, nullptr);
+}
+
+FunctionDefinition^ DatabaseConnection::DescribeFunction(System::String^ name, System::String^ package)
+{
+    if (_connection == nullptr)
+        throw gcnew System::ObjectDisposedException("DatabaseConnection");
+    if (name == nullptr)
+        throw gcnew System::ArgumentNullException("name");
+
+    const auto nativeName = Interop::ToNative(name);
+    const auto nativePackage = System::String::IsNullOrEmpty(package) ? std::string{} : Interop::ToNative(package);
+    try
+    {
+        return ToManaged(firestudio::core::describe_function(*_connection, nativeName, nativePackage));
+    }
+    catch (const std::exception& e)
+    {
+        throw ToManagedException(e);
+    }
+}
+
+PackageDefinition^ DatabaseConnection::DescribePackage(System::String^ name)
+{
+    return DescribeObject(_connection, name, &firestudio::core::describe_package);
 }
 
 TriggerDefinition^ DatabaseConnection::DescribeTrigger(System::String^ name)

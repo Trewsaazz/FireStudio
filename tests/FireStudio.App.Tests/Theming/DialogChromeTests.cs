@@ -7,6 +7,7 @@ using System.Windows.Shell;
 using System.Windows.Threading;
 using FireStudio.App.Features.BlobEditor;
 using FireStudio.App.Features.Connect;
+using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Shell;
 using FireStudio.App.Tests.Support;
@@ -34,7 +35,7 @@ public sealed class DialogChromeTests : IDisposable
         get
         {
             var data = new TheoryData<string, AppTheme>();
-            foreach (var name in new[] { "Choice", "ChoiceTyped", "Preferences", "Connect", "BlobEditor" })
+            foreach (var name in new[] { "Choice", "ChoiceTyped", "Preferences", "Connect", "BlobEditor", "Breakpoint", "SetValue", "GeneratedSql" })
                 foreach (var theme in Enum.GetValues<AppTheme>())
                     data.Add(name, theme);
             return data;
@@ -80,7 +81,7 @@ public sealed class DialogChromeTests : IDisposable
         Assert.Equal(36, chrome.CaptionHeight);
 
         var resizable = dialog.ResizeMode is ResizeMode.CanResize or ResizeMode.CanResizeWithGrip;
-        Assert.Equal(name is "Preferences" or "BlobEditor", resizable);
+        Assert.Equal(name is "Preferences" or "BlobEditor" or "GeneratedSql", resizable);
         Assert.Equal(resizable, chrome.ResizeBorderThickness.Left > 0);
     }));
 
@@ -162,6 +163,9 @@ public sealed class DialogChromeTests : IDisposable
         "BlobEditor" => new BlobEditorDialog(new BlobEditorViewModel(new FakeDialogService(),
             new ResultColumn { Name = "PHOTO", TypeName = "BLOB SUB_TYPE BINARY", Kind = ResultColumnKind.Binary, IsNullable = true },
             new byte[] { 1, 2, 3 }, canEdit: false)),
+        "Breakpoint" => new BreakpointDialog(new Breakpoint(12, Enabled: true, Condition: "x > 5"), 12),
+        "SetValue" => new SetValueDialog("X", "INTEGER", "42", 2, 10),
+        "GeneratedSql" => new GeneratedSqlDialog("Generated SQL", "execute block as begin end"),
         _ => throw new ArgumentOutOfRangeException(nameof(name)),
     };
 

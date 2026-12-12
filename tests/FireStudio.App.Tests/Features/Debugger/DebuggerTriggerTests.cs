@@ -239,4 +239,75 @@ public sealed class DebuggerTriggerTests : IDisposable
         debug.Dispose();
         Assert.Equal(0L, Convert.ToInt64((await session.ExecuteAsync("select count(*) from trig_log", cancellationToken: Token)).Rows[0][0]));
     }
+
+    [Theory]
+    [MemberData(nameof(Engines))]
+    public async Task DdlTrigger_InlinesStaticAndDynamicContextKeys(string engine)
+    {
+        var session = await Open(engine);
+        const string body = """
+            declare variable k varchar(40) = 'OBJECT_NAME';
+            declare variable ev varchar(40);
+            declare variable obj varchar(40);
+            begin
+                ev = rdb$get_context('DDL_TRIGGER', 'EVENT_TYPE');
+                obj = rdb$get_context('DDL_TRIGGER', :k);
+                insert into trig_log values (1, coalesce(:ev, '') || ':' || coalesce(:obj, ''));
+            end
+            """;
+        var target = DebugTarget.FromDdlTrigger("DDL_AUDIT", "ANY DDL STATEMENT", body);
+        var vals = new Dictionary<string, string?> { ["DDL.EVENT_TYPE"] = "DROP", ["DDL.OBJECT_NAME"] = "ITEMS" };
+        var inputs = target.Inputs.Select(p => new DebugInput(vals.GetValueOrDefault(p.Name))).ToList();
+        var debug = await _service.StartAsync(session, target, inputs, null, Token);
+        await debug.ContinueAsync(Token);
+
+        Assert.Equal(DebugState.Ended, debug.State);
+        var written = await debug.ControlAsync("select note from trig_log where id = 1", Token);
+        Assert.Equal("DROP:ITEMS", Assert.Single(written.Rows)[0]);
+        await debug.StopAsync();
+    }
+
+    [Theory]
+    [MemberData(nameof(Engines))]
+    public async Task FireAllTriggers_ChainMatchesRealInsert_AndEmitsRowWriteSkippedMarker(string engine)
+    {
+        var session = await Open(engine);
+        await session.ExecuteAsync(
+            """
+            create trigger items_bi_1 for items active before insert position 1 as
+            begin
+                new.qty = new.qty + 5;
+                new.total = new.qty * 10;
+            end
+            """, cancellationToken: Token);
+        await session.ExecuteAsync(
+            """
+            create trigger items_ai_0 for items active after insert position 0 as
+            begin
+                insert into trig_log values (new.id, 'after ' || new.total);
+            end
+            """, cancellationToken: Token);
+
+        // Real insert on the database.
+        await session.ExecuteAsync("insert into items (id, name, qty) values (10, 'widget', 3)", cancellationToken: Token);
+        var real = (await session.ExecuteAsync("select qty, total from items where id = 10", cancellationToken: Token)).Rows[0];
+        var realAfterLog = (await session.ExecuteAsync("select note from trig_log where id = 10 and note starting with 'after '", cancellationToken: Token)).Rows[0][0];
+        await session.ExecuteAsync("delete from items", cancellationToken: Token);
+        await session.ExecuteAsync("delete from trig_log", cancellationToken: Token);
+
+        var def = await session.DescribeTriggerAsync("ITEMS_BI", Token);
+        var target = DebugTarget.FromTrigger(def, Columns, triggerEvent: "INSERT");
+        var vals = new Dictionary<string, string?> { ["NEW.ID"] = "10", ["NEW.NAME"] = "widget", ["NEW.QTY"] = "3" };
+        var inputs = target.Inputs.Select(p => new DebugInput(vals.GetValueOrDefault(p.Name))).ToList();
+        var debug = await _service.StartAsync(session, target, inputs, new DebugLaunchOptions(FireAllTriggers: true), Token);
+        var final = await Finish(debug);
+
+        Assert.Equal(Convert.ToString(real[0]), final["NEW.QTY"]);
+        Assert.Equal(Convert.ToString(real[1]), final["NEW.TOTAL"]);
+        Assert.Contains(debug.Trace.Events, e => e.Kind == FireStudio.App.Features.Debugger.Trace.TraceKind.CallUninstrumented
+            && e.Statement == 0 && e.Text == "Row write (skipped in emulated firing)");
+        var debugAfterLog = (await debug.ControlAsync("select note from trig_log where id = 10 and note starting with 'after '", Token)).Rows[0][0];
+        Assert.Equal(realAfterLog, debugAfterLog);
+        await debug.StopAsync();
+    }
 }

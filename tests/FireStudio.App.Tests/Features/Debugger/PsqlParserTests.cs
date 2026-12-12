@@ -425,6 +425,27 @@ public sealed class PsqlParserTests
         Assert.Null(external.Body);
     }
 
+    [Fact]
+    public void PsqlExpressions_FindsJoinOnAndQuotedCalls_AndPackagedProcedureSelect()
+    {
+        var joinSource = new PsqlSource("select a.id from a join b on my_fn(a.id) = b.id and \"QuotedFn\"(b.id) > 0 and pkg.calc(a.x) = 1");
+        var calls = PsqlExpressions.FindCalls(joinSource, new TextSpan(0, joinSource.Text.Length));
+        Assert.Equal([(null, "MY_FN"), (null, "QuotedFn"), ("PKG", "CALC")], calls.Select(c => (c.Qualifier, c.Name)));
+
+        var pkgCallSource = new PsqlSource("pkg_math.triple(4)");
+        var single = PsqlExpressions.SingleCall(pkgCallSource, new TextSpan(0, pkgCallSource.Text.Length));
+        Assert.NotNull(single);
+        Assert.Equal("PKG_MATH", single.Qualifier);
+        Assert.Equal("TRIPLE", single.Name);
+
+        var procSource = new PsqlSource("select i, sq from pkg_math.squares(:n)");
+        var selected = PsqlExpressions.SelectFromProcedure(procSource, new TextSpan(0, procSource.Text.Length));
+        Assert.NotNull(selected);
+        Assert.Equal("PKG_MATH", selected.Package);
+        Assert.Equal("SQUARES", selected.Procedure);
+        Assert.Single(selected.Arguments);
+    }
+
     // ---- positioned errors ----
 
     [Theory]

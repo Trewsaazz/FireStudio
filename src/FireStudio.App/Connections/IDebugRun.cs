@@ -26,6 +26,9 @@ public interface IDebugRun : IDisposable
     // Whether the block has ended. Control statements still run after an error, until Dispose.
     bool IsEnded { get; }
 
+    // Maximum statements a remote server ran ahead of the client during the probe (0 on embedded).
+    int RunAhead => 0;
+
     // Reads rows one at a time, exactly, until stopAfter says a row is the last wanted, maxRows were
     // read, the block ended, an error ended it, or `pause` is cancelled (checked between rows; the engine
     // then stands paused after the last row read). stopAfter runs on a worker thread, once per row.
@@ -35,6 +38,11 @@ public interface IDebugRun : IDisposable
     // the block sees what it does (a context variable set here is read there). Nothing is committed.
     // Throws CoreException when Firebird rejects it.
     Task<QueryResultData> ControlAsync(string sql, CancellationToken cancellationToken = default);
+
+    // Reads USER_SESSION and USER_TRANSACTION context variables for this run from MON$CONTEXT_VARIABLES
+    // in a fresh read-only transaction on the debug attachment.
+    Task<QueryResultData> ReadContextVariablesAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(new QueryResultData { Columns = [], Rows = [] });
 
     // Stops a statement the engine is running at this moment (a long query between two rows), ending
     // the block. Does nothing while the block is paused. Never throws.

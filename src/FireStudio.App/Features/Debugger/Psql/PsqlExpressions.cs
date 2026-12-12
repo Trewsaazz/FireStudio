@@ -3,8 +3,9 @@ using FireStudio.App.Features.SqlEditor;
 namespace FireStudio.App.Features.Debugger.Psql;
 
 // What the debugger needs to know about the expressions and SQL text the parser leaves as spans.
-// What SelectFromProcedure found: the procedure, its argument texts and the columns selected.
-public sealed record ProcedureSelect(string Procedure, IReadOnlyList<TextSpan> Arguments, IReadOnlyList<(string? Qualifier, string Column)> Items);
+// What SelectFromProcedure found: the procedure, its argument texts, the columns selected, and optional package.
+public sealed record ProcedureSelect(
+    string Procedure, IReadOnlyList<TextSpan> Arguments, IReadOnlyList<(string? Qualifier, string Column)> Items, string? Package = null);
 
 public static class PsqlExpressions
 {
@@ -19,7 +20,11 @@ public static class PsqlExpressions
         for (var i = 0; i < tokens.Count; i++)
         {
             var token = tokens[i];
-            if (token.Start < within.Start || token.End > within.End || token.Kind != SqlTokenKind.Function || !IsOp(text, tokens, i + 1, '('))
+            var isCandidate = token.Kind == SqlTokenKind.Function
+                || (token.Kind is SqlTokenKind.Identifier or SqlTokenKind.QuotedIdentifier
+                    && !(i > 0 && (Is(text, tokens[i - 1], "INTO") || Is(text, tokens[i - 1], "TABLE")
+                        || Is(text, tokens[i - 1], "VIEW") || Is(text, tokens[i - 1], "REFERENCES"))));
+            if (token.Start < within.Start || token.End > within.End || !isCandidate || !IsOp(text, tokens, i + 1, '('))
                 continue;
 
             var close = Match(text, tokens, i + 1);
@@ -53,8 +58,8 @@ public static class PsqlExpressions
     }
 
 
-    // `SELECT a, b, t.c, * FROM proc(args) [AS] [alias]` and nothing else: no join, WHERE, ORDER BY, DISTINCT, expression
-    // or package. Items are the columns asked for (Column "*" for all of them); null when the text is anything else.
+    // `SELECT a, b, t.c, * FROM [pkg.]proc(args) [AS] [alias]` and nothing else: no join, WHERE, ORDER BY, DISTINCT, or expression.
+    // Items are the columns asked for (Column "*" for all of them); null when the text is anything else.
     public static ProcedureSelect? SelectFromProcedure(PsqlSource source, TextSpan sql)
     {
         var text = source.Text;
@@ -96,8 +101,20 @@ public static class PsqlExpressions
         var name = from + 1;
         if (name >= t.Count || !IsNameToken(t[name]) || Is(text, t[name], "SELECT"))
             return null;
-        var procedure = Normalize(text, t[name]);
-        var next = name + 1;
+        string? package = null;
+        string procedure;
+        int next;
+        if (name + 2 < t.Count && IsOp(text, t, name + 1, '.') && IsNameToken(t[name + 2]))
+        {
+            package = Normalize(text, t[name]);
+            procedure = Normalize(text, t[name + 2]);
+            next = name + 3;
+        }
+        else
+        {
+            procedure = Normalize(text, t[name]);
+            next = name + 1;
+        }
         var arguments = new List<TextSpan>();
         if (IsOp(text, t, next, '('))
         {
@@ -112,7 +129,7 @@ public static class PsqlExpressions
             next++;
         if (next < t.Count && t[next].Kind is SqlTokenKind.Identifier or SqlTokenKind.QuotedIdentifier)
             next++;
-        return next == t.Count ? new ProcedureSelect(procedure, arguments, items) : null;
+        return next == t.Count ? new ProcedureSelect(procedure, arguments, items, package) : null;
     }
 
     private static bool Is(string text, SqlToken token, string word) =>

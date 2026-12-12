@@ -63,6 +63,7 @@ internal sealed class PsqlBodyBinding<TViewModel> where TViewModel : ObjectEdito
 
         // The breakpoint strip and the debug run's marks, for editors whose view model is a debuggable document.
         _editor.BreakpointToggleRequested += (_, line) => _debuggable?.ToggleBreakpoint(line);
+        _editor.BreakpointEditRequested += (_, req) => (_viewModel as ObjectEditorViewModel)?.RequestBreakpointEdit(req.Line, req.Mode);
         _editor.BreakpointLinesChanged += OnEditorBreakpointLinesChanged;
         _editor.DebugValueLookup = name => _debuggable?.ValueLookup?.Invoke(name);
     }
@@ -107,7 +108,7 @@ internal sealed class PsqlBodyBinding<TViewModel> where TViewModel : ObjectEdito
         _editor.ShowBreakpoints = _debuggable is not null;
         if (_debuggable is not null)
         {
-            _editor.BreakpointLines = _debuggable.BreakpointLines;
+            _editor.Breakpoints = _debuggable.Breakpoints;
             _editor.Presentation = _debuggable.Presentation;
             _debuggable.RevealRequested += OnRevealRequested;
         }
@@ -175,10 +176,15 @@ internal sealed class PsqlBodyBinding<TViewModel> where TViewModel : ObjectEdito
         {
             _editor.Presentation = _debuggable.Presentation;
         }
+        else if (_debuggable is not null && e.PropertyName == nameof(IDebuggableDocument.Breakpoints) && !_syncing
+            && !_editor.Breakpoints.SequenceEqual(_debuggable.Breakpoints))
+        {
+            _editor.Breakpoints = _debuggable.Breakpoints;
+        }
         else if (_debuggable is not null && e.PropertyName == nameof(IDebuggableDocument.BreakpointLines) && !_syncing
             && !_editor.BreakpointLines.SequenceEqual(_debuggable.BreakpointLines))
         {
-            _editor.BreakpointLines = _debuggable.BreakpointLines;
+            _editor.Breakpoints = _debuggable.Breakpoints;
         }
     }
 
@@ -190,7 +196,7 @@ internal sealed class PsqlBodyBinding<TViewModel> where TViewModel : ObjectEdito
         _syncing = true;
         try
         {
-            _debuggable.BreakpointLines = _editor.BreakpointLines;
+            _debuggable.Breakpoints = _editor.Breakpoints;
         }
         finally
         {

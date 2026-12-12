@@ -47,6 +47,19 @@
                         <ComboBox x:Name="EventBox" Margin="8,0,0,0" Width="140" ItemsSource="{Binding Events}" SelectedItem="{Binding SelectedEvent}" />
                     </StackPanel>
                     <TextBlock Margin="0,0,0,8" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap" Text="{x:Static res:Strings.Debug_TriggerNote}" />
+                    <CheckBox Margin="0,0,0,8" IsChecked="{Binding FireAllTriggers}" Content="{x:Static res:Strings.Debug_FireAllTriggers}"
+                              Visibility="{Binding IsDmlTrigger, Converter={StaticResource BoolToVisibility}}" />
+                    <StackPanel Margin="0,0,0,8" Visibility="{Binding CanParseDml, Converter={StaticResource BoolToVisibility}}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Margin="6,0,0,0" Command="{Binding ParseDmlCommand}" Content="{x:Static res:Strings.Debug_ParseDml}" />
+                            <Label DockPanel.Dock="Left" Padding="0,0,8,0" VerticalAlignment="Center" Target="{Binding ElementName=DmlBox}" Content="{x:Static res:Strings.Debug_FromDml}" />
+                            <TextBox x:Name="DmlBox" Style="{DynamicResource TextBox.Code}" Text="{Binding DmlStatement, UpdateSourceTrigger=PropertyChanged}" />
+                        </DockPanel>
+                        <ComboBox Margin="0,4,0,0" ItemsSource="{Binding DmlRows}" SelectedItem="{Binding SelectedDmlRow}" DisplayMemberPath="Label"
+                                  Visibility="{Binding HasMultipleDmlRows, Converter={StaticResource BoolToVisibility}}" />
+                        <TextBlock Margin="0,2,0,0" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap" Text="{Binding DmlMessage}"
+                                   Visibility="{Binding DmlMessage, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+                    </StackPanel>
                     <StackPanel Margin="0,0,0,8" Visibility="{Binding CanLoadRow, Converter={StaticResource BoolToVisibility}}">
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Margin="6,0,0,0" Command="{Binding LoadRowCommand}" Content="{x:Static res:Strings.Debug_LoadRow}" />

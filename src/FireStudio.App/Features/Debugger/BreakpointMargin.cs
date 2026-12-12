@@ -1,22 +1,25 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using FireStudio.App.Features.SqlEditor;
+using FireStudio.App.Resources;
 using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Editing;
 using ICSharpCode.AvalonEdit.Rendering;
 
 namespace FireStudio.App.Features.Debugger;
 
-// The strip left of the line numbers of a routine's editor: a click toggles a breakpoint on that line, a red dot marks one,
-// and an arrow marks the statement a paused run is at. Breakpoints are kept as anchors, so they stay on their statement
-// as the user edits; LinesChanged says when the lines moved, so the store follows.
+// The strip left of the line numbers of a routine's editor: a click toggles a breakpoint on that line, right-click edits
+// conditions/hit-counts/logpoints, and an arrow marks the statement a paused run is at. Breakpoints are kept as anchors,
+// so they stay on their statement as the user edits; LinesChanged says when the lines moved, so the store follows.
 internal sealed class BreakpointMargin : AbstractMargin
 {
     private const double MarginWidth = 16;
 
     private readonly SqlTextEditor _editor;
-    private readonly List<TextAnchor> _anchors = [];
+    private readonly List<(TextAnchor Anchor, Breakpoint Breakpoint)> _items = [];
+    private Breakpoint[] _breakpoints = [];
     private int[] _lines = [];
     private bool _settingLines;
 
@@ -25,6 +28,7 @@ internal sealed class BreakpointMargin : AbstractMargin
         _editor = editor;
         Cursor = Cursors.Arrow;
         MouseLeftButtonDown += OnMouseLeftButtonDown;
+        MouseRightButtonDown += OnMouseRightButtonDown;
     }
 
     // The whole strip takes the click, drawn on or not (a fill for it would be a colour literal).
@@ -34,29 +38,42 @@ internal sealed class BreakpointMargin : AbstractMargin
     // Asked to toggle the breakpoint on a 1-based line (the view model decides where it lands).
     public event EventHandler<int>? ToggleRequested;
 
-    // The breakpoint lines changed because the text moved them.
+    // Asked to open the breakpoint dialog (or add a conditional / logpoint) on a 1-based line.
+    public event EventHandler<(int Line, string Mode)>? EditRequested;
+
+    // The breakpoints changed because the text moved them.
     public event EventHandler? LinesChanged;
 
     public IReadOnlyList<int> Lines => _lines;
 
-    // Replaces the breakpoints with these lines of the current document, without raising LinesChanged.
+    public IReadOnlyList<Breakpoint> Breakpoints => _breakpoints;
+
+    // Replaces the breakpoints with these lines of the current document, preserving metadata for unchanged lines.
     public void SetLines(IReadOnlyList<int> lines)
+    {
+        var existing = _breakpoints.ToDictionary(b => b.Line);
+        SetBreakpoints([.. lines.Distinct().Order().Select(l => existing.TryGetValue(l, out var kept) ? kept : new Breakpoint(l))]);
+    }
+
+    // Replaces the breakpoints on the current document, without raising LinesChanged.
+    public void SetBreakpoints(IReadOnlyList<Breakpoint> breakpoints)
     {
         _settingLines = true;
         try
         {
-            _anchors.Clear();
+            _items.Clear();
             if (Document is { } document)
             {
-                foreach (var line in lines.Where(l => l >= 1 && l <= document.LineCount).Distinct().Order())
+                foreach (var bp in breakpoints.Where(b => b.Line >= 1 && b.Line <= document.LineCount)
+                    .GroupBy(b => b.Line).Select(g => g.Last()).OrderBy(b => b.Line))
                 {
-                    var anchor = document.CreateAnchor(document.GetLineByNumber(line).Offset);
+                    var anchor = document.CreateAnchor(document.GetLineByNumber(bp.Line).Offset);
                     anchor.SurviveDeletion = false;
                     anchor.MovementType = AnchorMovementType.BeforeInsertion;
-                    _anchors.Add(anchor);
+                    _items.Add((anchor, bp));
                 }
             }
-            _lines = CurrentLines();
+            SyncSnapshots();
         }
         finally
         {
@@ -75,7 +92,8 @@ internal sealed class BreakpointMargin : AbstractMargin
         if (newDocument is not null)
             newDocument.UpdateFinished += OnUpdateFinished;
         // The anchors belonged to the old document; the owner sets the lines again for the new one.
-        _anchors.Clear();
+        _items.Clear();
+        _breakpoints = [];
         _lines = [];
     }
 
@@ -101,26 +119,73 @@ internal sealed class BreakpointMargin : AbstractMargin
     {
         if (_settingLines)
             return;
-        _anchors.RemoveAll(a => a.IsDeleted);
-        var lines = CurrentLines();
-        if (lines.SequenceEqual(_lines))
+        _items.RemoveAll(item => item.Anchor.IsDeleted);
+        var next = CurrentBreakpoints();
+        if (next.SequenceEqual(_breakpoints))
             return;
-        _lines = lines;
+        SyncSnapshots();
         InvalidateVisual();
         LinesChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private int[] CurrentLines() => [.. _anchors.Where(a => !a.IsDeleted).Select(a => a.Line).Distinct().Order()];
+    private void SyncSnapshots()
+    {
+        _breakpoints = CurrentBreakpoints();
+        _lines = [.. _breakpoints.Select(b => b.Line)];
+    }
+
+    private Breakpoint[] CurrentBreakpoints() =>
+        [.. _items.Where(item => !item.Anchor.IsDeleted)
+            .Select(item => item.Breakpoint with { Line = item.Anchor.Line })
+            .GroupBy(b => b.Line).Select(g => g.Last()).OrderBy(b => b.Line)];
+
+    private int LineFromEvent(MouseButtonEventArgs e)
+    {
+        if (TextView is not { VisualLinesValid: true } view)
+            return 0;
+        var visualLine = view.GetVisualLineFromVisualTop(e.GetPosition(this).Y + view.ScrollOffset.Y);
+        return visualLine?.FirstDocumentLine.LineNumber ?? 0;
+    }
 
     private void OnMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (TextView is not { VisualLinesValid: true } view)
+        var line = LineFromEvent(e);
+        if (line <= 0)
             return;
-        var visualLine = view.GetVisualLineFromVisualTop(e.GetPosition(this).Y + view.ScrollOffset.Y);
-        if (visualLine is null)
-            return;
-        Toggle(visualLine.FirstDocumentLine.LineNumber);
+        Toggle(line);
         e.Handled = true;
+    }
+
+    private void OnMouseRightButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        var line = LineFromEvent(e);
+        if (line <= 0)
+            return;
+        var existing = _breakpoints.FirstOrDefault(b => b.Line == line);
+        var menu = new ContextMenu { PlacementTarget = this };
+        if (existing is null)
+        {
+            menu.Items.Add(MenuItem(Strings.Debug_BpAdd, () => Toggle(line)));
+            menu.Items.Add(MenuItem(Strings.Debug_BpAddConditional, () => EditRequested?.Invoke(this, (line, "condition"))));
+            menu.Items.Add(MenuItem(Strings.Debug_BpAddLogpoint, () => EditRequested?.Invoke(this, (line, "logpoint"))));
+        }
+        else
+        {
+            menu.Items.Add(MenuItem(Strings.Debug_BpEdit, () => EditRequested?.Invoke(this, (line, "edit"))));
+            menu.Items.Add(MenuItem(existing.Enabled ? Strings.Debug_BpDisable : Strings.Debug_BpEnable,
+                () => EditRequested?.Invoke(this, (line, "toggle-enabled"))));
+            menu.Items.Add(new Separator());
+            menu.Items.Add(MenuItem(Strings.Debug_BpRemove, () => Toggle(line)));
+        }
+        menu.IsOpen = true;
+        e.Handled = true;
+    }
+
+    private static MenuItem MenuItem(string header, Action click)
+    {
+        var item = new MenuItem { Header = header };
+        item.Click += (_, _) => click();
+        return item;
     }
 
     internal void Toggle(int line) => ToggleRequested?.Invoke(this, line);
@@ -131,6 +196,7 @@ internal sealed class BreakpointMargin : AbstractMargin
             return;
 
         var current = _editor.Presentation?.Current is { } span ? document.GetLineByOffset(Math.Min(span.Start, document.TextLength)).LineNumber : 0;
+        var byLine = _breakpoints.ToDictionary(b => b.Line);
         var scrollY = view.ScrollOffset.Y;
         foreach (var visualLine in view.VisualLines)
         {
@@ -138,8 +204,8 @@ internal sealed class BreakpointMargin : AbstractMargin
             var centerY = visualLine.VisualTop - scrollY + visualLine.Height / 2.0;
             var centerX = MarginWidth / 2.0;
 
-            if (_lines.Contains(line) && _editor.BreakpointBrush is { } dot)
-                drawingContext.DrawEllipse(dot, null, new Point(centerX, centerY), 5, 5);
+            if (byLine.TryGetValue(line, out var bp))
+                DrawBreakpoint(drawingContext, bp, centerX, centerY);
 
             if (line == current && _editor.DebugArrowBrush is { } arrow)
             {
@@ -153,6 +219,43 @@ internal sealed class BreakpointMargin : AbstractMargin
                 triangle.Freeze();
                 drawingContext.DrawGeometry(arrow, null, triangle);
             }
+        }
+    }
+
+    private void DrawBreakpoint(DrawingContext dc, Breakpoint bp, double cx, double cy)
+    {
+        if (!bp.Enabled)
+        {
+            var stroke = _editor.LineNumbersForeground ?? _editor.BreakpointBrush;
+            if (stroke is not null)
+            {
+                var pen = new Pen(stroke, 1.5);
+                pen.Freeze();
+                dc.DrawEllipse(null, pen, new Point(cx, cy), 4.5, 4.5);
+            }
+            return;
+        }
+
+        if (bp.IsLogpoint && _editor.DebugArrowBrush is { } diamondBrush)
+        {
+            var diamond = new StreamGeometry();
+            using (var ctx = diamond.Open())
+            {
+                ctx.BeginFigure(new Point(cx, cy - 5), isFilled: true, isClosed: true);
+                ctx.LineTo(new Point(cx + 5, cy), isStroked: false, isSmoothJoin: false);
+                ctx.LineTo(new Point(cx, cy + 5), isStroked: false, isSmoothJoin: false);
+                ctx.LineTo(new Point(cx - 5, cy), isStroked: false, isSmoothJoin: false);
+            }
+            diamond.Freeze();
+            dc.DrawGeometry(diamondBrush, null, diamond);
+            return;
+        }
+
+        if (_editor.BreakpointBrush is { } dot)
+        {
+            dc.DrawEllipse(dot, null, new Point(cx, cy), 5, 5);
+            if ((bp.HasCondition || bp.HasHitCount) && _editor.Background is { } hole)
+                dc.DrawEllipse(hole, null, new Point(cx, cy), 2, 2);
         }
     }
 }

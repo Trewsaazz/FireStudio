@@ -589,3 +589,70 @@ TEST_CASE("describe_trigger reads DML, database and DDL triggers and strips lead
 
     CHECK_THROWS_AS(auto _ = describe_trigger(*db.connection, "NOPE"), Error);
 }
+
+TEST_CASE("describe_function and describe_package read PSQL functions, packages and packaged routines")
+{
+    Database db({
+        "create domain d_code as varchar(10) default 'X'",
+        "create table items (id integer not null, title varchar(30))",
+        "create function calc_val (b type of column items.id, c type of d_code, d d_code, a integer not null default 1) "
+        "returns numeric(10,2) deterministic sql security invoker as\nbegin\n  return a + b;\nend",
+        "comment on function calc_val is 'Sample function'",
+        "create package pkg_math sql security definer as\nbegin\n  function triple (n integer) returns integer;\n  procedure squares (n integer) returns (i integer, sq integer);\nend",
+        "create package body pkg_math as\nbegin\n  function helper (n integer) returns integer as\n  begin\n    return n * 3;\n  end\n  function triple (n integer) returns integer as\n  begin\n    return helper(n);\n  end\n  procedure squares (n integer) returns (i integer, sq integer) as\n  begin\n    i = 1;\n    sq = n * n;\n    suspend;\n  end\nend",
+        "comment on package pkg_math is 'Math helpers'",
+    });
+
+    const auto fn = describe_function(*db.connection, "CALC_VAL");
+    CHECK(fn.name == "CALC_VAL");
+    CHECK(fn.package.empty());
+    CHECK(fn.description == "Sample function");
+    CHECK(fn.return_type == "NUMERIC(10,2)");
+    CHECK(fn.deterministic);
+    CHECK_FALSE(fn.legacy);
+    CHECK(fn.sql_security == "INVOKER");
+    CHECK(fn.source == "begin\n  return a + b;\nend");
+    REQUIRE(fn.inputs.size() == 4);
+    CHECK(fn.inputs[0].name == "B");
+    CHECK(fn.inputs[0].data_type == "TYPE OF COLUMN ITEMS.ID");
+    CHECK(fn.inputs[1].name == "C");
+    CHECK(fn.inputs[1].data_type == "TYPE OF D_CODE");
+    CHECK(fn.inputs[2].name == "D");
+    CHECK(fn.inputs[2].data_type == "D_CODE");
+    CHECK(fn.inputs[3].name == "A");
+    CHECK(fn.inputs[3].data_type == "INTEGER");
+    CHECK(fn.inputs[3].not_null);
+    CHECK(fn.inputs[3].default_value == "1");
+
+    const auto pkg = describe_package(*db.connection, "PKG_MATH");
+    CHECK(pkg.name == "PKG_MATH");
+    CHECK(pkg.description == "Math helpers");
+    CHECK(pkg.valid_body);
+    CHECK(pkg.sql_security == "DEFINER");
+    CHECK(pkg.header_source.find("function triple") != std::string::npos);
+    CHECK(pkg.body_source.find("function helper") != std::string::npos);
+    REQUIRE(pkg.routines.size() == 3);
+    CHECK(pkg.routines[0].kind == RoutineKind::Procedure);
+    CHECK(pkg.routines[0].name == "SQUARES");
+    CHECK_FALSE(pkg.routines[0].is_private);
+    CHECK(pkg.routines[0].selectable);
+    CHECK(pkg.routines[1].kind == RoutineKind::Function);
+    CHECK(pkg.routines[1].name == "HELPER");
+    CHECK(pkg.routines[1].is_private);
+    CHECK(pkg.routines[2].kind == RoutineKind::Function);
+    CHECK(pkg.routines[2].name == "TRIPLE");
+    CHECK_FALSE(pkg.routines[2].is_private);
+
+    const auto pkg_proc = describe_procedure(*db.connection, "SQUARES", "PKG_MATH");
+    CHECK(pkg_proc.package == "PKG_MATH");
+    CHECK(pkg_proc.inputs.size() == 1);
+    CHECK(pkg_proc.outputs.size() == 2);
+
+    const auto pkg_fn = describe_function(*db.connection, "TRIPLE", "PKG_MATH");
+    CHECK(pkg_fn.package == "PKG_MATH");
+    CHECK(pkg_fn.return_type == "INTEGER");
+    CHECK(pkg_fn.inputs.size() == 1);
+
+    CHECK_THROWS_AS(auto _ = describe_function(*db.connection, "NOPE"), Error);
+    CHECK_THROWS_AS(auto _ = describe_package(*db.connection, "NOPE"), Error);
+}

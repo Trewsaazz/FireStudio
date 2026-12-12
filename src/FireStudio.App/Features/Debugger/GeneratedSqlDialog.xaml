@@ -1,0 +1,27 @@
+<Window x:Class="FireStudio.App.Features.Debugger.GeneratedSqlDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:res="clr-namespace:FireStudio.App.Resources"
+        xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+        Title="{x:Static res:Strings.Debug_GeneratedSqlTitle}"
+        Width="720" Height="520" MinWidth="420" MinHeight="280"
+        ResizeMode="CanResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Style="{DynamicResource Window.Dialog}">
+    <Window.Resources>
+        <sys:Double x:Key="Height.Control">32</sys:Double>
+        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="MinWidth" Value="88" />
+        </Style>
+    </Window.Resources>
+
+    <DockPanel Margin="12">
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" LastChildFill="False">
+            <Button DockPanel.Dock="Right" Margin="6,0,0,0" IsCancel="True" IsDefault="True" Content="{x:Static res:Strings.Dialog_Close}" Click="OnClose" />
+            <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.Debug_CopySql}" Click="OnCopy" />
+        </DockPanel>
+        <TextBox x:Name="SqlBox" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                 FontFamily="{DynamicResource Font.Code}" FontSize="{DynamicResource FontSize.Grid}" TextWrapping="NoWrap" />
+    </DockPanel>
+</Window>

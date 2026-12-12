@@ -84,7 +84,9 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
-        // Disconnect while the core can still log, then detach the log sink.
+        // Stop any debug run and disconnect while the core can still log, then detach the log sink.
+        _services?.GetService<DebuggerViewModel>()?.Dispose();
+        _services?.GetService<DebuggerService>()?.Dispose();
         _services?.GetService<ConnectionManager>()?.Dispose();
         CoreRuntime.Shutdown();
         _services?.GetService<ILogger<App>>()?.LogInformation("FireStudio exiting with code {ExitCode}", e.ApplicationExitCode);
@@ -92,7 +94,7 @@ public partial class App : Application
         base.OnExit(e);
     }
 
-    private static ServiceProvider ConfigureServices()
+    internal static ServiceProvider ConfigureServices(Action<IServiceCollection>? overrides = null)
     {
         var services = new ServiceCollection();
 
@@ -151,6 +153,8 @@ public partial class App : Application
         services.AddSingleton<DebuggerService>();
         services.AddSingleton(provider => new BreakpointStore(BreakpointStore.DefaultPath, provider.GetRequiredService<ILogger<BreakpointStore>>()));
         services.AddSingleton<DebuggerViewModel>();
+
+        overrides?.Invoke(services);
 
         return services.BuildServiceProvider(new ServiceProviderOptions
         {

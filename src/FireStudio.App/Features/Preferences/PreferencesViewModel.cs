@@ -40,6 +40,8 @@ public sealed partial class PreferencesViewModel : ObservableObject
         _debugMaxValueLengthText = settings.DebugMaxValueLength.ToString(CultureInfo.CurrentCulture);
         _debugMaxEventsText = settings.DebugMaxEvents.ToString(CultureInfo.CurrentCulture);
         _debugLockWaitText = settings.DebugLockWaitSeconds.ToString(CultureInfo.CurrentCulture);
+        _debugT2BufferCapText = settings.DebugT2BufferCap.ToString(CultureInfo.CurrentCulture);
+        _debugAutoStopIdleMinutesText = settings.DebugAutoStopIdleMinutes.ToString(CultureInfo.CurrentCulture);
     }
 
     // Every theme, grouped Dark and Light by the picker.
@@ -161,6 +163,24 @@ public sealed partial class PreferencesViewModel : ObservableObject
         get => _debugLockWaitText;
         set => SetNumber(ref _debugLockWaitText, value, 0, AppSettings.MaxDebugLockWaitSeconds,
             parsed => settings => settings with { DebugLockWaitSeconds = parsed });
+    }
+
+    private string _debugT2BufferCapText;
+
+    public string DebugT2BufferCapText
+    {
+        get => _debugT2BufferCapText;
+        set => SetNumber(ref _debugT2BufferCapText, value, AppSettings.MinDebugT2BufferCap, AppSettings.MaxDebugT2BufferCap,
+            parsed => settings => settings with { DebugT2BufferCap = parsed });
+    }
+
+    private string _debugAutoStopIdleMinutesText;
+
+    public string DebugAutoStopIdleMinutesText
+    {
+        get => _debugAutoStopIdleMinutesText;
+        set => SetNumber(ref _debugAutoStopIdleMinutesText, value, 0, AppSettings.MaxDebugAutoStopIdleMinutes,
+            parsed => settings => settings with { DebugAutoStopIdleMinutes = parsed });
     }
 
     private void SetNumber(ref string field, string value, int min, int max, Func<int, Func<AppSettings, AppSettings>> update,

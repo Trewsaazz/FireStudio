@@ -68,6 +68,15 @@ public interface IDatabaseSession : IDisposable
 
     Task<ProcedureDefinition> DescribeProcedureAsync(string name, CancellationToken cancellationToken = default);
 
+    Task<ProcedureDefinition> DescribeProcedureAsync(string name, string? package, CancellationToken cancellationToken = default) =>
+        DescribeProcedureAsync(name, cancellationToken);
+
+    Task<FunctionDefinition> DescribeFunctionAsync(string name, string? package = null, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("DescribeFunctionAsync is not implemented by this session.");
+
+    Task<PackageDefinition> DescribePackageAsync(string name, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("DescribePackageAsync is not implemented by this session.");
+
     Task<TriggerDefinition> DescribeTriggerAsync(string name, CancellationToken cancellationToken = default);
 
     // Begins a multi-statement transaction without blocking the UI. Throws CoreException on

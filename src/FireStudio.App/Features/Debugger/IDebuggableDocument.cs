@@ -38,6 +38,13 @@ public interface IDebuggableDocument : INotifyPropertyChanged
     // 1-based line of the caret in the body.
     int CaretLine { get; }
 
+    // The breakpoints of the body, kept in step with the editor (the margin moves them as the text changes).
+    IReadOnlyList<Breakpoint> Breakpoints
+    {
+        get => [.. BreakpointLines.Select(l => new Breakpoint(l))];
+        set => BreakpointLines = [.. value.Select(b => b.Line).Distinct().Order()];
+    }
+
     // The breakpoint lines of the body, kept in step with the editor (the margin moves them as the text changes).
     IReadOnlyList<int> BreakpointLines { get; set; }
 
@@ -51,10 +58,40 @@ public interface IDebuggableDocument : INotifyPropertyChanged
     // could not be set, null when it was.
     string? ToggleBreakpoint(int line)
     {
-        var (lines, reason) = BreakpointResolver.Toggle(BreakpointLines, DebugBody, line);
-        if (reason is null)
-            BreakpointLines = lines;
-        return reason;
+        var current = Breakpoints;
+        if (current.Any(b => b.Line == line))
+        {
+            Breakpoints = [.. current.Where(b => b.Line != line)];
+            return null;
+        }
+
+        var (landed, reason) = BreakpointResolver.Resolve(DebugBody, line, DebugTarget?.Kind ?? PsqlRoutineKind.Procedure);
+        if (landed is not { } target)
+            return reason;
+        Breakpoints = current.Any(b => b.Line == target)
+            ? [.. current.Where(b => b.Line != target)]
+            : [.. current.Append(new Breakpoint(target)).OrderBy(b => b.Line)];
+        return null;
+    }
+
+    // Adds or updates a breakpoint on its resolved line.
+    string? SetBreakpoint(Breakpoint breakpoint)
+    {
+        var (landed, reason) = BreakpointResolver.Resolve(DebugBody, breakpoint.Line, DebugTarget?.Kind ?? PsqlRoutineKind.Procedure);
+        if (landed is not { } target)
+            return reason;
+        var resolved = breakpoint with { Line = target };
+        Breakpoints = [.. Breakpoints.Where(b => b.Line != target).Append(resolved).OrderBy(b => b.Line)];
+        return null;
+    }
+
+    void RemoveBreakpoint(int line) => Breakpoints = [.. Breakpoints.Where(b => b.Line != line)];
+
+    // Raised when the user asks to edit or add a conditional/logpoint breakpoint from the margin context menu.
+    event EventHandler<(int Line, string Mode)>? BreakpointEditRequested
+    {
+        add { }
+        remove { }
     }
 
     // Moves the caret to a position of the body and shows it as a problem (a syntax error of the debugged text).

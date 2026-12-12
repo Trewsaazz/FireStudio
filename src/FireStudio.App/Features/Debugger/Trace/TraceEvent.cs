@@ -20,7 +20,7 @@ public enum TraceKind
 // (0 is the entry routine), Statement the statement id (a frame template id for Enter), Variable the variable index
 // of a Var row, and Length the full length of a value cut short or the GDSCODE of a Handler row.
 public readonly record struct TraceEvent(
-    TraceKind Kind, int Depth, int Statement, int Variable, string? Text, byte[]? Bytes, double? Number, long? Length)
+    TraceKind Kind, int Depth, int Statement, int Variable, string? Text, byte[]? Bytes, double? Number, long? Length, bool IsRecorded = false)
 {
     // Reads the eight columns of a trace row (kind, depth, statement, variable, text, bytes, number, length).
     public static TraceEvent FromRow(object?[] row) => new(

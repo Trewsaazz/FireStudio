@@ -160,6 +160,7 @@ ProcedureDefinition^ ToManaged(const firestudio::core::ProcedureDefinition& proc
 {
     auto result = gcnew ProcedureDefinition();
     result->Name = Interop::ToManaged(procedure.name);
+    result->Package = Interop::ToManaged(procedure.package);
     result->Description = Interop::ToManaged(procedure.description);
     result->Inputs = ToManagedParameters(procedure.inputs);
     result->Outputs = ToManagedParameters(procedure.outputs);
@@ -167,6 +168,51 @@ ProcedureDefinition^ ToManaged(const firestudio::core::ProcedureDefinition& proc
     result->EngineName = Interop::ToManaged(procedure.engine_name);
     result->Entrypoint = Interop::ToManaged(procedure.entrypoint);
     result->SqlSecurity = Interop::ToManaged(procedure.sql_security);
+    return result;
+}
+
+FunctionDefinition^ ToManaged(const firestudio::core::FunctionDefinition& function)
+{
+    auto result = gcnew FunctionDefinition();
+    result->Name = Interop::ToManaged(function.name);
+    result->Package = Interop::ToManaged(function.package);
+    result->Description = Interop::ToManaged(function.description);
+    result->Inputs = ToManagedParameters(function.inputs);
+    result->ReturnType = Interop::ToManaged(function.return_type);
+    result->ReturnNotNull = function.return_not_null;
+    result->Deterministic = function.deterministic;
+    result->Source = Interop::ToManaged(function.source);
+    result->EngineName = Interop::ToManaged(function.engine_name);
+    result->Entrypoint = Interop::ToManaged(function.entrypoint);
+    result->ModuleName = Interop::ToManaged(function.module_name);
+    result->Legacy = function.legacy;
+    result->SqlSecurity = Interop::ToManaged(function.sql_security);
+    return result;
+}
+
+PackageDefinition^ ToManaged(const firestudio::core::PackageDefinition& package)
+{
+    auto routines = gcnew List<PackageRoutineInfo^>(static_cast<int>(package.routines.size()));
+    for (const auto& routine : package.routines)
+    {
+        auto managed = gcnew PackageRoutineInfo();
+        managed->Kind = routine.kind == firestudio::core::RoutineKind::Function ? OutlineRoutineKind::Function : OutlineRoutineKind::Procedure;
+        managed->Name = Interop::ToManaged(routine.name);
+        managed->IsPrivate = routine.is_private;
+        managed->Selectable = routine.selectable;
+        managed->EngineName = Interop::ToManaged(routine.engine_name);
+        managed->Entrypoint = Interop::ToManaged(routine.entrypoint);
+        routines->Add(managed);
+    }
+
+    auto result = gcnew PackageDefinition();
+    result->Name = Interop::ToManaged(package.name);
+    result->Description = Interop::ToManaged(package.description);
+    result->HeaderSource = Interop::ToManaged(package.header_source);
+    result->BodySource = Interop::ToManaged(package.body_source);
+    result->ValidBody = package.valid_body;
+    result->SqlSecurity = Interop::ToManaged(package.sql_security);
+    result->Routines = routines->AsReadOnly();
     return result;
 }
 
