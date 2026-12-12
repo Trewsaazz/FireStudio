@@ -1256,6 +1256,15 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Metadata_Saved" xml:space="preserve">
     <value>Metadata script saved.</value>
   </data>
+  <data name="Metadata_CopyObjectDdl" xml:space="preserve">
+    <value>Copy Object DDL</value>
+  </data>
+  <data name="Metadata_Copied" xml:space="preserve">
+    <value>Object DDL copied to the clipboard.</value>
+  </data>
+  <data name="Metadata_CopyFailed" xml:space="preserve">
+    <value>Could not copy the DDL to the clipboard. Try again.</value>
+  </data>
   <data name="MetadataSearch_Title" xml:space="preserve"><value>Search in Metadata</value></data>
   <data name="MetadataSearch_DatabaseTitle" xml:space="preserve"><value>Search in Metadata · {0}</value></data>
   <data name="MetadataSearch_Search" xml:space="preserve"><value>Search</value></data>

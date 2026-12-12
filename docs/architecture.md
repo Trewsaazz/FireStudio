@@ -481,9 +481,10 @@ Every object editor derives from `ObjectEditorViewModel`, which does the shared 
   splitter and lexer to keep the selected definition and its associated statements. Objects it
   refers to are prerequisites. Firebird's constraint-owned indexes are exported with their table.
   Run the script against a destination database created for the schema.
-- The read-only preview can save the script as UTF-8. Saving writes a temporary file beside the
-  destination before replacing it. Closing the preview or disconnecting its database cancels the
-  request and discards late results.
+- The read-only preview can save the script as UTF-8. **Copy Object DDL** puts the complete object
+  script on the clipboard, using the same text as Save As. Saving writes a temporary file beside
+  the destination before replacing it. Closing the preview or disconnecting its database cancels
+  the request and discards late results.
 
 #### Metadata search
 

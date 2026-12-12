@@ -6,8 +6,15 @@
         Title="{Binding Title}" Width="720" Height="520" MinWidth="420" MinHeight="280"
         ResizeMode="CanResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
         Style="{DynamicResource Window.Dialog}">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </Window.Resources>
+
     <DockPanel Margin="12">
         <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="CopyButton" Margin="0,0,6,0" Content="{x:Static res:Strings.Metadata_CopyObjectDdl}"
+                    Visibility="{Binding IsObject, Converter={StaticResource BoolToVisibility}}"
+                    IsEnabled="{Binding CanCopyObjectDdl}" Click="OnCopyObjectDdl" />
             <Button x:Name="SaveButton" Content="{x:Static res:Strings.Metadata_SaveAs}" Command="{Binding SaveAsCommand}" />
             <Button Margin="6,0,0,0" IsCancel="True" Content="{x:Static res:Strings.Dialog_Close}" Click="OnClose" />
         </StackPanel>

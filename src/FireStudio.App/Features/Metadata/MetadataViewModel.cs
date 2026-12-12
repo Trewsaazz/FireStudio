@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO;
+using System.Runtime.InteropServices;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FireStudio.App.Connections;
@@ -15,7 +16,12 @@ public sealed partial class MetadataViewModel(IDialogService dialogs, IDatabaseS
 
     public string Title { get; } = string.Format(CultureInfo.CurrentCulture, Strings.Metadata_Title, name);
 
+    public bool IsObject => type is not null;
+
+    public bool CanCopyObjectDdl => IsObject && CanSaveAs();
+
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanCopyObjectDdl))]
     [NotifyCanExecuteChangedFor(nameof(SaveAsCommand))]
     public partial string? Sql { get; private set; }
 
@@ -57,6 +63,24 @@ public sealed partial class MetadataViewModel(IDialogService dialogs, IDatabaseS
     }
 
     private bool CanSaveAs() => !string.IsNullOrEmpty(Sql);
+
+    internal void CopyObjectDdl(Action<string> copy)
+    {
+        if (!IsObject || Sql is not { Length: > 0 } sql)
+            return;
+
+        try
+        {
+            copy(sql);
+            Error = null;
+            Status = Strings.Metadata_Copied;
+        }
+        catch (ExternalException)
+        {
+            Status = null;
+            Error = Strings.Metadata_CopyFailed;
+        }
+    }
 
     [RelayCommand(CanExecute = nameof(CanSaveAs))]
     private async Task SaveAsAsync()

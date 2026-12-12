@@ -1,4 +1,5 @@
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
@@ -68,6 +69,61 @@ public sealed class MetadataViewTests
         Assert.False(failed.SaveAsCommand.CanExecute(null));
     }
 
+    [Fact]
+    public async Task ObjectPreview_CopiesTheWholeScriptAndCanRetryAClipboardFailure()
+    {
+        using var session = new FakeSession
+        {
+            ExtractMetadata = _ => Task.FromResult(Script + "CREATE TABLE OTHER (ID INTEGER);\n"),
+        };
+        using var preview = new MetadataViewModel(new FakeDialogService(), session, "CUSTOMER", DatabaseObjectType.Table);
+        Assert.False(preview.CanCopyObjectDdl);
+        await preview.LoadAsync();
+
+        Sta.Run(() =>
+        {
+            using var errors = new BindingErrors();
+            string? copied = null;
+            var attempts = 0;
+            var dialog = new MetadataDialog(preview, text =>
+            {
+                if (++attempts == 1)
+                    throw new ExternalException();
+                copied = text;
+            }) { ShowActivated = false, Left = -10000, Top = -10000 };
+            ControlGalleryTests.ApplyTheme(dialog.Resources, AppTheme.Linen);
+            try
+            {
+                dialog.Show();
+                dialog.UpdateLayout();
+                var button = Assert.IsType<Button>(dialog.FindName("CopyButton"));
+                Assert.True(button.IsVisible && button.IsEnabled);
+
+                button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.Equal(Strings.Metadata_CopyFailed, preview.Error);
+                Assert.Null(copied);
+
+                button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.Equal(preview.Sql, copied);
+                Assert.Contains("'café · 水'", copied);
+                Assert.DoesNotContain("OTHER", copied);
+                Assert.Equal(Strings.Metadata_Copied, preview.Status);
+                Assert.Null(preview.Error);
+
+                preview.Cancel();
+                dialog.UpdateLayout();
+                Assert.False(button.IsEnabled);
+                button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.Equal(2, attempts);
+            }
+            finally
+            {
+                dialog.Close();
+            }
+            Assert.Empty(errors.Messages);
+        });
+    }
+
     [Theory]
     [InlineData(AppTheme.Linen)]
     [InlineData(AppTheme.Merlot)]
@@ -84,6 +140,7 @@ public sealed class MetadataViewTests
             dialog.UpdateLayout();
             var sql = Assert.IsType<TextBox>(dialog.FindName("SqlBox"));
             var save = Assert.IsType<Button>(dialog.FindName("SaveButton"));
+            var copy = Assert.IsType<Button>(dialog.FindName("CopyButton"));
             Assert.Equal(Visibility.Collapsed, sql.Visibility);
             Assert.False(save.IsEnabled);
 
@@ -92,6 +149,7 @@ public sealed class MetadataViewTests
             Assert.Contains("'café · 水'", sql.Text);
             Assert.True(sql.IsReadOnly);
             Assert.True(save.IsEnabled);
+            Assert.Equal(Visibility.Collapsed, copy.Visibility);
             Assert.Equal(Assert.IsType<SolidColorBrush>(sql.FindResource("Brush.Text.Primary")).Color,
                 Assert.IsType<SolidColorBrush>(sql.Foreground).Color);
         }
