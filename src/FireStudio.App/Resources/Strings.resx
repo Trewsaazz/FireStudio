@@ -2588,4 +2588,44 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="Preferences_DebugT2BufferCapHint" xml:space="preserve"><value>Maximum USER_TRANSACTION context variables used by expression-function traces (10–950).</value></data>
   <data name="Preferences_DebugAutoStopIdleMinutes" xml:space="preserve"><value>Auto-stop idle minutes</value></data>
   <data name="Preferences_DebugAutoStopIdleMinutesHint" xml:space="preserve"><value>Stop and roll back a paused debug run after this many idle minutes (0 disables).</value></data>
+  <data name="Command_CompareSchemas" xml:space="preserve"><value>Compare _Schemas…</value></data>
+  <data name="Compare_TabTitle" xml:space="preserve"><value>Compare {0}</value></data>
+  <data name="Compare_Source" xml:space="preserve"><value>Source</value></data>
+  <data name="Compare_Target" xml:space="preserve"><value>Target</value></data>
+  <data name="Compare_Swap" xml:space="preserve"><value>Swap</value></data>
+  <data name="Compare_SwapHint" xml:space="preserve"><value>Swap source and target databases</value></data>
+  <data name="Compare_Run" xml:space="preserve"><value>Compare</value></data>
+  <data name="Compare_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Compare_LoadingObjects" xml:space="preserve"><value>Reading {0}: {1}…</value></data>
+  <data name="Compare_Cancelled" xml:space="preserve"><value>Comparison cancelled.</value></data>
+  <data name="Compare_IncludeDrops" xml:space="preserve"><value>Include drops</value></data>
+  <data name="Compare_IgnoreDescriptions" xml:space="preserve"><value>Ignore descriptions</value></data>
+  <data name="Compare_IgnoreColumnPositions" xml:space="preserve"><value>Ignore column order</value></data>
+  <data name="Compare_IgnoreWhitespace" xml:space="preserve"><value>Ignore whitespace</value></data>
+  <data name="Compare_ShowIdentical" xml:space="preserve"><value>Show identical</value></data>
+  <data name="Compare_FilterPlaceholder" xml:space="preserve"><value>Filter objects…</value></data>
+  <data name="Compare_ObjectsHeader" xml:space="preserve"><value>Objects</value></data>
+  <data name="Compare_SelectAll" xml:space="preserve"><value>All</value></data>
+  <data name="Compare_SelectNone" xml:space="preserve"><value>None</value></data>
+  <data name="Compare_SourceDdl" xml:space="preserve"><value>Source DDL</value></data>
+  <data name="Compare_TargetDdl" xml:space="preserve"><value>Target DDL</value></data>
+  <data name="Compare_DetailsHeader" xml:space="preserve"><value>Changes</value></data>
+  <data name="Compare_WarningsHeader" xml:space="preserve"><value>Warnings</value></data>
+  <data name="Compare_SyncScriptHeader" xml:space="preserve"><value>Sync script (Target → Source)</value></data>
+  <data name="Compare_StatementCount" xml:space="preserve"><value>{0} statements</value></data>
+  <data name="Compare_CopyScript" xml:space="preserve"><value>Copy</value></data>
+  <data name="Compare_SaveScript" xml:space="preserve"><value>Save As…</value></data>
+  <data name="Compare_OpenInEditor" xml:space="preserve"><value>Open in SQL Editor</value></data>
+  <data name="Compare_SaveTitle" xml:space="preserve"><value>Save sync script</value></data>
+  <data name="Compare_Copied" xml:space="preserve"><value>Sync script copied to clipboard.</value></data>
+  <data name="Compare_CopyFailed" xml:space="preserve"><value>Could not copy the sync script to the clipboard.</value></data>
+  <data name="Compare_Saved" xml:space="preserve"><value>Sync script saved.</value></data>
+  <data name="Compare_Summary" xml:space="preserve"><value>{0} added · {1} modified · {2} removed · {3} identical</value></data>
+  <data name="Compare_SummaryWithWarnings" xml:space="preserve"><value>{0} added · {1} modified · {2} removed · {3} identical · {4} warnings</value></data>
+  <data name="Compare_BadgeAdded" xml:space="preserve"><value>+</value></data>
+  <data name="Compare_BadgeModified" xml:space="preserve"><value>~</value></data>
+  <data name="Compare_BadgeRemoved" xml:space="preserve"><value>−</value></data>
+  <data name="Compare_BadgeIdentical" xml:space="preserve"><value>=</value></data>
+  <data name="Compare_NeedTwoConnections" xml:space="preserve"><value>Connect two databases to compare their schemas.</value></data>
+  <data name="Compare_NoDifferences" xml:space="preserve"><value>Schemas are identical.</value></data>
 </root>

@@ -10,7 +10,8 @@
                     xmlns:debugger="clr-namespace:FireStudio.App.Features.Debugger"
                     xmlns:properties="clr-namespace:FireStudio.App.Features.DatabaseProperties"
                     xmlns:sql="clr-namespace:FireStudio.App.Features.SqlEditor"
-                    xmlns:queryBuilder="clr-namespace:FireStudio.App.Features.QueryBuilder">
+                    xmlns:queryBuilder="clr-namespace:FireStudio.App.Features.QueryBuilder"
+                    xmlns:schemaCompare="clr-namespace:FireStudio.App.Features.SchemaCompare">
 
     <!-- Maps each pane view model to its view. Add one entry per new panel or document type. -->
 
@@ -52,6 +53,10 @@
 
     <DataTemplate DataType="{x:Type queryBuilder:QueryBuilderViewModel}">
         <queryBuilder:QueryBuilderView />
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type schemaCompare:DatabaseCompareViewModel}">
+        <schemaCompare:DatabaseCompareView />
     </DataTemplate>
 
     <!-- Every object editor: the shared frame, which picks the form for the editor's type. -->

@@ -11,6 +11,7 @@ public enum DocumentIcon
     Sql,
     ScriptFile,
     QueryBuilder,
+    Compare,
     Properties,
     Table,
     View,

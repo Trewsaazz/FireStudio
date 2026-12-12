@@ -127,6 +127,7 @@ FireStudio.App/
 │   ├── SqlEditor/                  SQL editor tabs: lexer, statement splitter, AvalonEdit control, ScriptGutterMargin, completion, SqlEditorViewModel.Run.cs adapter, ScriptOptionChoices, ScriptResultTab, ScriptLogRow, SqlResultsTabItem, ScriptEditorEvents, the Run Script File document, and ExecutionPlanViewModel/Dialog
 │   ├── Scripts/                    UI-free engine: DatabaseLocation, HarmlessErrors, ScriptAnalyzer, ScriptCommand(s), ScriptFileEncoding (BOM / strict UTF-8 / SET NAMES / ANSI detection), ScriptLogEntry, ScriptLogExport, ScriptOptions, ScriptOutput (OUTPUT CSV writer), ScriptOutputFile (checkpointed output file), ScriptReader, ScriptRunFiles (held input handles and revisions), ScriptRunOutcome, ScriptRunner, ScriptSource, ScriptStatement, ScriptSummaryFormatter, SessionScriptConnection, StatementFeed and IScriptHost/IScriptConnection
 │   ├── QueryBuilder/               Query builder tabs: QueryModel, QuerySql, the canvas (QueryCanvas, JoinLayer), session store
+│   ├── SchemaCompare/              Schema comparer document: DatabaseSchemaSnapshot, DatabaseSchemaLoader, SchemaObjectDdl, SchemaCompareModels, SchemaComparer, SyncScriptGenerator, DatabaseCompareViewModel/View
 │   ├── Debugger/                   Stored procedure, function, package & trigger debugger: Psql/ (PsqlParser, PsqlAst, PsqlExpressions, PsqlScopes), Instrumentation/ (PsqlInstrumenter, RoutineSource, TypeResolver, SideEffectScanner, SourceMap, InstrumentedBlock), Trace/ (DebugTrace, DebugValue, TraceEvent, TraceComparison), Triggers/ (TriggerFiringPlanner), DebugSession, DebuggerService, DebuggerViewModel/View, DebugTarget, DebugErrorExplainer, ExpressionEvaluator, DebugLaunchViewModel/Dialog, BreakpointDialog, SetValueDialog, GeneratedSqlDialog, BreakpointStore/Resolver/Margin, PsqlSourceDocumentViewModel/PsqlSourceView, IDebuggableDocument
 │   ├── Dependencies/               Bottom panel: what the selected object uses and what uses it
 │   ├── Explorer/                   Database tree: DatabaseNode, ObjectFolderNode, ObjectNode
@@ -204,6 +205,7 @@ tests/
     ├── Features/Scripts/            Reader, analyzer, command, formatter, log export, runner and real-engine tests
     ├── Features/SqlEditor/          SqlScript, Run Script, Explain Plan, gutter/F8 navigation, view and database tests
     ├── Features/Metadata/           DDL round trips, search, cancellation, preview and save tests
+    ├── Features/SchemaCompare/      Schema comparer, sync script generator, view model, STA view, and real FB3/FB5 round-trip tests
     ├── Commands/, Connections/, Diagnostics/, Features/, Shell/   Mirrors src/FireStudio.App
     └── *DatabaseTests.cs           Go through the real bridge + embedded engine
 ```

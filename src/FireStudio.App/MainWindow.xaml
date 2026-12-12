@@ -69,6 +69,7 @@
                         <MenuItem Command="{Binding Commands[file.connect]}" />
                         <MenuItem Command="{Binding Commands[database.disconnect]}" />
                         <MenuItem Command="{Binding Commands[database.properties]}" />
+                        <MenuItem Command="{Binding Commands[database.compare]}" />
                         <Separator />
                         <MenuItem x:Name="RecentConnectionsMenu"
                                   Header="{x:Static res:Strings.Menu_RecentConnections}"

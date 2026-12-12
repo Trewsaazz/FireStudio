@@ -227,6 +227,16 @@ public sealed partial class ExplorerViewModel : ToolViewModel
             ShowPropertiesRequested?.Invoke(this, target);
     }
 
+    // Raised when the user asks to compare a database's schema with another open database.
+    public event EventHandler<DatabaseNodeViewModel>? CompareSchemasRequested;
+
+    [RelayCommand(CanExecute = nameof(CanShowProperties))]
+    private void CompareSchemas(DatabaseNodeViewModel? node)
+    {
+        if (Target(node) is { IsConnected: true } target)
+            CompareSchemasRequested?.Invoke(this, target);
+    }
+
     // A SQL editor tab on a connected database (the selected one, from the File menu and Ctrl+N).
     public event EventHandler<DatabaseNodeViewModel>? NewSqlEditorRequested;
 
@@ -367,5 +377,6 @@ public sealed partial class ExplorerViewModel : ToolViewModel
         NewQueryBuilderCommand.NotifyCanExecuteChanged();
         ExtractMetadataCommand.NotifyCanExecuteChanged();
         SearchMetadataCommand.NotifyCanExecuteChanged();
+        CompareSchemasCommand.NotifyCanExecuteChanged();
     }
 }

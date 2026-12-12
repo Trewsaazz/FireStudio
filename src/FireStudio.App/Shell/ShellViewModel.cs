@@ -16,6 +16,7 @@ using FireStudio.App.Features.ObjectEditor;
 using FireStudio.App.Features.Output;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.QueryBuilder;
+using FireStudio.App.Features.SchemaCompare;
 using FireStudio.App.Features.Scripts;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Features.TableData;
@@ -45,6 +46,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     private readonly ILogger<ShellViewModel> _logger;
     private int _lastSqlEditorNumber;
     private int _lastQueryBuilderNumber;
+    private int _lastCompareNumber;
     private IRelayCommand? _watchedRun;
     private IRelayCommand? _watchedRunScript;
     private IRelayCommand? _watchedRunFromCaret;
@@ -86,6 +88,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
                 editor.ApplySettings(settings.Current);
             foreach (var source in Documents.OfType<PsqlSourceDocumentViewModel>())
                 source.ApplySettings(settings.Current);
+            foreach (var compare in Documents.OfType<DatabaseCompareViewModel>())
+                compare.EditorFontSize = settings.Current.EditorFontSize;
         };
         _history = history;
         _debugger = debugger;
@@ -133,6 +137,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         explorer.ExtractMetadataRequested += (_, node) => _ = ExtractMetadataAsync(node);
         explorer.SearchMetadataRequested += (_, node) => SearchMetadata(node);
         explorer.ShowPropertiesRequested += (_, database) => OpenProperties(database);
+        explorer.CompareSchemasRequested += (_, database) => OpenDatabaseCompare(database);
         explorer.NewSqlEditorRequested += (_, database) => NewSqlEditor(database);
         explorer.NewQueryBuilderRequested += (_, database) => NewQueryBuilder(database);
         explorer.OpenInQueryBuilderRequested += (_, node) =>
@@ -465,6 +470,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
                 Follow(editor);
             if (document is QueryBuilderViewModel builder)
                 Follow(builder);
+            if (document is DatabaseCompareViewModel compare)
+                Follow(compare);
             Documents.Add(document);
         }
 
@@ -666,6 +673,19 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         builder.StateChanged += (_, _) => OnSessionChanged();
     }
 
+    private void Follow(DatabaseCompareViewModel compare)
+    {
+        compare.EditorFontSize = _settings.Current.EditorFontSize;
+        compare.SqlRequested += (_, request) => OpenSql(new QuerySqlRequest(request.Sql, request.Target, Run: false));
+    }
+
+    private DatabaseCompareViewModel OpenDatabaseCompare(DatabaseNodeViewModel? database)
+    {
+        var compare = new DatabaseCompareViewModel(_connections, _dialogs, ++_lastCompareNumber, database?.Active);
+        OpenDocument(compare);
+        return compare;
+    }
+
     // A new SQL tab with a query builder's SELECT, run at once when asked.
     private void OpenSql(QuerySqlRequest request)
     {
@@ -764,6 +784,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         Commands.Register("database.properties", Strings.Command_DatabaseProperties,
             explorer.ShowPropertiesCommand,
             new KeyGesture(Key.Enter, ModifierKeys.Alt));
+
+        Commands.Register("database.compare", Strings.Command_CompareSchemas,
+            explorer.CompareSchemasCommand);
 
         Commands.Register("file.exit", Strings.Command_FileExit,
             new RelayCommand(() => Application.Current.MainWindow?.Close())); // Closing asks about unsaved work.

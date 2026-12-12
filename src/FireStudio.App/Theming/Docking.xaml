@@ -183,6 +183,9 @@
                                             <DataTrigger Binding="{Binding Content.Icon, FallbackValue={x:Static shell:DocumentIcon.None}, TargetNullValue={x:Static shell:DocumentIcon.None}}" Value="{x:Static shell:DocumentIcon.QueryBuilder}">
                                                 <Setter Property="Glyph" Value="{DynamicResource Icon.Workflow}" />
                                             </DataTrigger>
+                                            <DataTrigger Binding="{Binding Content.Icon, FallbackValue={x:Static shell:DocumentIcon.None}, TargetNullValue={x:Static shell:DocumentIcon.None}}" Value="{x:Static shell:DocumentIcon.Compare}">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.Database}" />
+                                            </DataTrigger>
                                             <DataTrigger Binding="{Binding Content.Icon, FallbackValue={x:Static shell:DocumentIcon.None}, TargetNullValue={x:Static shell:DocumentIcon.None}}" Value="{x:Static shell:DocumentIcon.Properties}">
                                                 <Setter Property="Glyph" Value="{DynamicResource Icon.Info}" />
                                             </DataTrigger>

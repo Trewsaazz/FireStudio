@@ -10,7 +10,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 
 ## Where things stand
 
-- **Next up:** Finish the outstanding debugger verification in [Phase 2](#phase-2--sql--development-tools). Database comparer is next in [Phase 3](#phase-3--schema--metadata-tools). Design system polish continues between features.
+- **Next up:** Finish the outstanding debugger verification in [Phase 2](#phase-2--sql--development-tools). Table data comparer is next in [Phase 3](#phase-3--schema--metadata-tools). Design system polish continues between features.
 - **Design system:** step 5 of the [redesign order](#design-system--ui), polish, is the current step. The theme collection and the Preferences gear are done.
 - **Known bugs:** every entry in [known-bugs.md](known-bugs.md) is closed (including #12). New bugs are fixed before new features.
   - [x] Fix known runtime bugs ([known-bugs.md](known-bugs.md)) before continuing (#4 was not a bug; #5, the results pane, in `fix/sql-results-pane`)
@@ -231,7 +231,7 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 - [x] Extract metadata (`feature/extract-metadata`) — Explorer previews database or single-object Firebird DDL and saves a UTF-8 script. Verified on embedded Firebird 3 and 5.
 - [x] Search in metadata (`feature/search-metadata`) — Explorer searches user object names, comments and definitions and reveals the matching object. Verified on embedded Firebird 3 and 5.
 - [x] Copy object DDL to clipboard (`feature/copy-object-ddl`) — the object metadata preview copies the complete script it shows and saves.
-- [ ] **Database comparer** — diff schema between two databases, generate a sync script
+- [x] **Database comparer** (`feature/database-comparer`) — diff schema between two open databases across all 11 object types (domains, sequences, exceptions, roles, tables, indices, views, functions, procedures, packages, triggers), inspect side-by-side DDL, toggle options/object selection, and generate a dependency-ordered sync script that opens in a SQL editor, copies, or saves. Verified with round-trip sync tests on embedded Firebird 3 and 5.
 - [ ] Table data comparer — diff row-level data between two tables/databases
 - [ ] HTML/PDF database documentation generator
 - [ ] Database designer / ER diagram — visual schema modeling, reverse-engineer an existing DB into a diagram
