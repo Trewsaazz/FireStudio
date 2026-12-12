@@ -40,9 +40,25 @@ public static partial class SqlScript
         string text, string terminator, bool final, List<string> terminators, out int consumed, out string terminatorAfter) =>
         SplitCore(text, SqlLexer.Tokenize(text), 0, terminator, final, terminators, out consumed, out terminatorAfter);
 
+    // Explain Plan needs to recognize SET TERM itself and respect the terminator at a selection.
+    internal static IReadOnlyList<SqlStatement> SplitForPlan(string text, int start, int length)
+    {
+        var terminator = DefaultTerminator;
+        if (start > 0)
+        {
+            var prefix = text[..start];
+            SplitCore(prefix, SqlLexer.Tokenize(prefix), 0, terminator, final: true,
+                terminators: null, out _, out terminator);
+        }
+
+        var selection = text.Substring(start, length);
+        return SplitCore(selection, SqlLexer.Tokenize(selection), start, terminator, final: true,
+            terminators: null, out _, out _, includeSetTerm: true);
+    }
+
     private static List<SqlStatement> SplitCore(
         string text, IReadOnlyList<SqlToken> tokens, int offset, string startTerminator, bool final,
-        List<string>? terminators, out int consumed, out string terminatorAfter)
+        List<string>? terminators, out int consumed, out string terminatorAfter, bool includeSetTerm = false)
     {
         var statements = new List<SqlStatement>();
         var terminator = startTerminator;
@@ -57,15 +73,14 @@ public static partial class SqlScript
                 return;
             var start = tokens[first].Start;
             var statement = text[start..end];
-            if (SetTermPattern().Match(statement) is { Success: true } setTerm)
-            {
-                terminator = setTerm.Groups[1].Value;
-            }
-            else
+            var setTerm = SetTermPattern().Match(statement);
+            if (includeSetTerm || !setTerm.Success)
             {
                 statements.Add(new SqlStatement(start + offset, statement, stop + offset));
                 terminators?.Add(terminator);
             }
+            if (setTerm.Success)
+                terminator = setTerm.Groups[1].Value;
             first = -1;
             state = new StatementState();
         }

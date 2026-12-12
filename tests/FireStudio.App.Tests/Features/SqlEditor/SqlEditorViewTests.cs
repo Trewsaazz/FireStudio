@@ -158,6 +158,7 @@ public sealed class SqlEditorViewTests
         var view = new SqlEditorView { DataContext = editor };
         var run = (Button)view.FindName("RunButton");
         var stop = (Button)view.FindName("StopButton");
+        var explain = (Button)view.FindName("ExplainPlanButton");
 
         // Bindings attach on the dispatcher queue: let it run before looking.
         void Flush() => view.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
@@ -165,6 +166,8 @@ public sealed class SqlEditorViewTests
         Flush();
         Assert.Equal(Visibility.Visible, run.Visibility);
         Assert.Equal(Visibility.Collapsed, stop.Visibility);
+        Assert.Same(editor.ExplainPlanCommand, explain.Command);
+        Assert.True(explain.IsEnabled);
 
         // Neither takes keyboard focus, so Ctrl+Break still reaches the editor after a click on Run.
         Assert.False(run.Focusable);
@@ -177,6 +180,7 @@ public sealed class SqlEditorViewTests
         // Run stays where it was, disabled, so a double-click on Run does not land on Stop.
         Assert.Equal(Visibility.Visible, run.Visibility);
         Assert.False(run.IsEnabled);
+        Assert.False(explain.IsEnabled);
         Assert.Equal(Visibility.Visible, stop.Visibility);
         Assert.True(stop.IsEnabled);
 

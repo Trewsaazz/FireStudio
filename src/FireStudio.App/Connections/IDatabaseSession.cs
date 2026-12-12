@@ -30,6 +30,10 @@ public interface IDatabaseSession : IDisposable
     // Throws CoreException (Connection) when the check itself could not be done.
     Task<SqlProblem?> CheckAsync(string sql, CancellationToken cancellationToken = default);
 
+    // Prepares a statement in a read-only transaction and returns Firebird's plan text.
+    // Throws CoreException if preparation or plan retrieval fails.
+    Task<ExecutionPlanData> GetExecutionPlanAsync(string sql, CancellationToken cancellationToken = default);
+
     // Column names of a table's primary key, in key order; empty if it has none. Throws
     // CoreException on failure.
     Task<IReadOnlyList<string>> GetPrimaryKeyColumnsAsync(string table, CancellationToken cancellationToken = default);

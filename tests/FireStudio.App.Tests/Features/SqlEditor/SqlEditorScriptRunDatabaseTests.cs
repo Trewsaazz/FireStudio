@@ -124,6 +124,43 @@ public sealed class SqlEditorScriptRunDatabaseTests : IDisposable
         Assert.False(editor.HasMoreRows);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CheckerPlan_PreservesTheEditorsTransactionAndResults(bool engine12)
+    {
+        var editor = await OpenEditorAsync(Path.Combine(_directory, "plan.fdb"), engine12);
+        var connection = editor.Connection!;
+        var token = TestContext.Current.CancellationToken;
+        await connection.Session.ExecuteAsync("create table plan_data (id integer primary key, amount integer)", cancellationToken: token);
+        await connection.Session.ExecuteAsync("insert into plan_data values (1, 10)", cancellationToken: token);
+
+        editor.CheckAsYouType = false;
+        editor.AutoCommit = false;
+        editor.Text = "update plan_data set amount = 20 where id = 1";
+        await editor.RunCommand.ExecuteAsync(null);
+        const string select = "select amount from plan_data where id = 1";
+        editor.Text = select;
+        await editor.RunCommand.ExecuteAsync(null);
+        var results = editor.ResultRows;
+        var summary = editor.Summary;
+        Assert.Equal(20L, Assert.Single(results)[0]);
+        Assert.True(editor.IsInTransaction);
+
+        var plan = await connection.Checker.GetExecutionPlanAsync("update plan_data set amount = 99 where id = 1", token);
+
+        Assert.Contains("Index", plan.Detailed);
+        Assert.Contains("PLAN_DATA INDEX", plan.Compact);
+        Assert.Same(results, editor.ResultRows);
+        Assert.Equal(summary, editor.Summary);
+        Assert.True(editor.IsInTransaction);
+        Assert.Equal(10L, Assert.Single((await connection.Session.ExecuteAsync(select, cancellationToken: token)).Rows)[0]);
+
+        await editor.RunCommand.ExecuteAsync(null);
+        Assert.Equal(20L, Assert.Single(editor.ResultRows)[0]);
+        await editor.RollbackCommand.ExecuteAsync(null);
+    }
+
     [Fact]
     public async Task PauseEditRetry_OnDuplicateKey_SucceedsAndCommitsEarlierWork()
     {

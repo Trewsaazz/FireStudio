@@ -190,6 +190,25 @@ SqlProblem^ DatabaseConnection::Check(System::String^ sql)
     }
 }
 
+ExecutionPlanData^ DatabaseConnection::GetExecutionPlan(System::String^ sql)
+{
+    if (_connection == nullptr)
+        throw gcnew System::ObjectDisposedException("DatabaseConnection");
+
+    try
+    {
+        const auto plan = _connection->get_execution_plan(Interop::ToNative(sql));
+        auto result = gcnew ExecutionPlanData();
+        result->Detailed = Interop::ToManaged(plan.detailed);
+        result->Compact = Interop::ToManaged(plan.compact);
+        return result;
+    }
+    catch (const std::exception& e)
+    {
+        throw ToManagedException(e);
+    }
+}
+
 DatabaseProperties^ DatabaseConnection::GetProperties()
 {
     if (_connection == nullptr)

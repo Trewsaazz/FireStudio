@@ -61,6 +61,11 @@ public class DebuggerViewTests
 
         ControlGalleryTests.Save(border, $"{theme}-debug-panel.png");
 
+        var header = Assert.IsType<TextBlock>(Find<Expander>(view).Header);
+        Assert.NotNull(VisualTreeHelper.GetParent(header));
+        Assert.Equal(((SolidColorBrush)header.FindResource("Brush.Text.Primary")).Color,
+            Assert.IsType<SolidColorBrush>(header.Foreground).Color);
+
         Assert.Empty(errors.Messages);
     });
 

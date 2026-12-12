@@ -2,7 +2,7 @@ using FireStudio.Bridge;
 
 namespace FireStudio.App.Connections;
 
-// The syntax check's own connection to one database: another session with the same settings,
+// The connection shared by syntax checking and Explain Plan: another session with the same settings,
 // opened on the first check and closed when no SQL tab on the database is left (Close) or on
 // disconnect (Dispose). Being separate, checking never waits behind a running query and never
 // touches a tab's transaction. One check at a time; a check only prepares, so it is quick.
@@ -44,11 +44,19 @@ public sealed class CheckerConnection(IDatabaseSession main) : IDisposable
     // Firebird finds, or null. Throws CoreException when the session cannot be opened or was lost
     // (then it is closed, and the next check opens another), OperationCanceledException when
     // cancelled while waiting its turn.
-    public async Task<SqlProblem?> CheckAsync(string sql, CancellationToken cancellationToken)
+    public Task<SqlProblem?> CheckAsync(string sql, CancellationToken cancellationToken) =>
+        PrepareAsync(sql, static (session, text, token) => session.CheckAsync(text, token), cancellationToken);
+
+    public Task<ExecutionPlanData> GetExecutionPlanAsync(string sql, CancellationToken cancellationToken) =>
+        PrepareAsync(sql, static (session, text, token) => session.GetExecutionPlanAsync(text, token), cancellationToken);
+
+    private async Task<T> PrepareAsync<T>(string sql, Func<IDatabaseSession, string, CancellationToken, Task<T>> prepare,
+        CancellationToken cancellationToken)
     {
-        await _gate.WaitAsync(cancellationToken);
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
+            cancellationToken.ThrowIfCancellationRequested();
             IDatabaseSession? session;
             lock (_lock)
             {
@@ -62,7 +70,7 @@ public sealed class CheckerConnection(IDatabaseSession main) : IDisposable
             {
                 try
                 {
-                    session = await main.OpenAnotherAsync(CancellationToken.None);
+                    session = await main.OpenAnotherAsync(CancellationToken.None).ConfigureAwait(false);
                 }
                 catch (CoreException ex)
                 {
@@ -87,9 +95,10 @@ public sealed class CheckerConnection(IDatabaseSession main) : IDisposable
 
             try
             {
-                return await session.CheckAsync(sql, cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+                return await prepare(session, sql, cancellationToken).ConfigureAwait(false);
             }
-            catch (CoreException)
+            catch (CoreException ex) when (ex.Kind is not CoreErrorKind.Database)
             {
                 TakeSession()?.Dispose();
                 throw;

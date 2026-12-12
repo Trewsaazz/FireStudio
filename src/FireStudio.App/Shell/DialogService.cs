@@ -4,6 +4,7 @@ using FireStudio.App.Features.BlobEditor;
 using FireStudio.App.Features.Connect;
 using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.Preferences;
+using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Resources;
 using Microsoft.Win32;
 
@@ -45,6 +46,9 @@ public sealed class DialogService(IDatabaseConnector connector, ICredentialProte
 
     public void ShowGeneratedSql(string title, string sql) =>
         new GeneratedSqlDialog(title, sql) { Owner = Application.Current?.MainWindow }.ShowDialog();
+
+    public void ShowExecutionPlan(ExecutionPlanViewModel plan) =>
+        new ExecutionPlanDialog(plan) { Owner = Application.Current?.MainWindow }.ShowDialog();
 
     public bool ShowBlobEditor(BlobEditorViewModel editor) =>
         new BlobEditorDialog(editor) { Owner = Application.Current.MainWindow }.ShowDialog() == true;

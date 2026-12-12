@@ -82,6 +82,9 @@ private:
     std::unique_ptr<Impl> impl_;
 };
 
+// Reads both plans from a prepared statement in a separate read-only transaction.
+ExecutionPlan prepare_plan(Firebird::IAttachment* attachment, std::string_view sql);
+
 // Prepares and runs a statement in its own transaction, committed when it succeeds.
 // SELECTs (and selectable procedures) return their rows; other statements return no columns.
 // Throws Error(Database) on failure.

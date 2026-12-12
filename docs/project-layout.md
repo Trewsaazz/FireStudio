@@ -87,7 +87,7 @@ FireStudio.Core/
 FireStudio.Bridge/
 ├── CoreRuntime.h/.cpp              Initialize/Shutdown, forwards core log messages to a delegate
 ├── CoreInfo.h/.cpp                 Core version
-├── DatabaseConnection.h/.cpp       ConnectionSettings, DatabaseDetails, DatabaseObjectInfo, DatabaseConnection
+├── DatabaseConnection.h/.cpp       ConnectionSettings, DatabaseDetails, DatabaseObjectInfo, ExecutionPlanData, DatabaseConnection
 ├── DatabaseTransaction.h/.cpp      DatabaseTransaction
 ├── QueryResultData.h               ResultColumnKind, ResultColumn, QueryResultData
 ├── QueryResultConversion.h/.cpp    Core QueryResult -> QueryResultData (value by value)
@@ -109,6 +109,7 @@ FireStudio.App/
 │   ├── FirebirdConnector.cs        The real implementation over the bridge (Task.Run per call)
 │   ├── ScriptDatabases.cs          CONNECT, CREATE DATABASE and typed-confirmation DROP for scripts
 │   ├── ConnectionManager.cs        ActiveConnection, ConnectionManager (all open sessions)
+│   ├── CheckerConnection.cs        Shared prepare-only attachment for SQL checks and estimated plans
 │   ├── SchemaCache.cs              A database's schema outline for SQL completion, kept until DDL
 │   ├── ConnectionCoordinator.cs    Connect workflows (new, saved, recent, a local .fdb file)
 │   ├── SavedConnection(s).cs       Saved connections list
@@ -121,7 +122,7 @@ FireStudio.App/
 │   ├── BlobEditor/                 Value viewer/editor dialog: BlobContent (image detection, hex dump)
 │   ├── Connect/                    Connect dialog (+ shared converters)
 │   ├── DatabaseProperties/         Read-only properties document of an open database (Alt+Enter)
-│   ├── SqlEditor/                  SQL editor tabs: lexer, statement splitter, AvalonEdit control, ScriptGutterMargin, completion, SqlEditorViewModel.Run.cs adapter, ScriptOptionChoices, ScriptResultTab, ScriptLogRow, SqlResultsTabItem, ScriptEditorEvents, and the Run Script File document presentation
+│   ├── SqlEditor/                  SQL editor tabs: lexer, statement splitter, AvalonEdit control, ScriptGutterMargin, completion, SqlEditorViewModel.Run.cs adapter, ScriptOptionChoices, ScriptResultTab, ScriptLogRow, SqlResultsTabItem, ScriptEditorEvents, the Run Script File document, and ExecutionPlanViewModel/Dialog
 │   ├── Scripts/                    UI-free engine: DatabaseLocation, HarmlessErrors, ScriptAnalyzer, ScriptCommand(s), ScriptFileEncoding (BOM / strict UTF-8 / SET NAMES / ANSI detection), ScriptLogEntry, ScriptLogExport, ScriptOptions, ScriptOutput (OUTPUT CSV writer), ScriptOutputFile (checkpointed output file), ScriptReader, ScriptRunFiles (held input handles and revisions), ScriptRunOutcome, ScriptRunner, ScriptSource, ScriptStatement, ScriptSummaryFormatter, SessionScriptConnection, StatementFeed and IScriptHost/IScriptConnection
 │   ├── QueryBuilder/               Query builder tabs: QueryModel, QuerySql, the canvas (QueryCanvas, JoinLayer), session store
 │   ├── Debugger/                   Stored procedure, function, package & trigger debugger: Psql/ (PsqlParser, PsqlAst, PsqlExpressions, PsqlScopes), Instrumentation/ (PsqlInstrumenter, RoutineSource, TypeResolver, SideEffectScanner, SourceMap, InstrumentedBlock), Trace/ (DebugTrace, DebugValue, TraceEvent, TraceComparison), Triggers/ (TriggerFiringPlanner), DebugSession, DebuggerService, DebuggerViewModel/View, DebugTarget, DebugErrorExplainer, ExpressionEvaluator, DebugLaunchViewModel/Dialog, BreakpointDialog, SetValueDialog, GeneratedSqlDialog, BreakpointStore/Resolver/Margin, PsqlSourceDocumentViewModel/PsqlSourceView, IDebuggableDocument
@@ -198,7 +199,7 @@ tests/
     ├── Theming/DialogChromeTests.cs  Every dialog draws a title bar in the palette, closes from it, follows a theme swap and shows all its content
     ├── Theming/TemplateMotionTests.cs  Templates show their first state at once, transition later changes, snap with reduced motion
     ├── Features/Scripts/            Reader, analyzer, command, formatter, log export, runner and real-engine tests
-    ├── Features/SqlEditor/          SqlScript, Run Script, gutter/F8 navigation, view and database tests
+    ├── Features/SqlEditor/          SqlScript, Run Script, Explain Plan, gutter/F8 navigation, view and database tests
     ├── Commands/, Connections/, Diagnostics/, Features/, Shell/   Mirrors src/FireStudio.App
     └── *DatabaseTests.cs           Go through the real bridge + embedded engine
 ```

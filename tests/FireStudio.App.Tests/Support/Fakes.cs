@@ -144,6 +144,11 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
         return cursor;
     }
 
+    public Func<string, CancellationToken, Task<ExecutionPlanData>>? EstimatePlan { get; set; }
+
+    public Task<ExecutionPlanData> GetExecutionPlanAsync(string sql, CancellationToken cancellationToken = default) =>
+        EstimatePlan?.Invoke(sql, cancellationToken) ?? Task.FromResult(new ExecutionPlanData { Detailed = "", Compact = "" });
+
     // What CheckAsync answers for a statement (null: nothing wrong), and every statement checked.
     public Func<string, SqlProblem?> Check { get; set; } = _ => null;
 
@@ -583,6 +588,14 @@ public sealed class FakeDialogService : IDialogService
 
     public (string Value, bool IsNull)? PromptSetValue(string variableName, string typeName, string currentValue, int hitNumber, int line) =>
         PromptSetValueHandler?.Invoke(variableName, typeName, currentValue, hitNumber, line);
+
+    public List<ExecutionPlanViewModel> ExecutionPlans { get; } = [];
+    public Action<ExecutionPlanViewModel>? ExecutionPlanHandler { get; set; }
+    public void ShowExecutionPlan(ExecutionPlanViewModel plan)
+    {
+        ExecutionPlans.Add(plan);
+        ExecutionPlanHandler?.Invoke(plan);
+    }
 
     // What Confirm answers.
     public bool ConfirmAnswer { get; set; }

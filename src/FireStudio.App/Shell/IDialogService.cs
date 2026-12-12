@@ -2,6 +2,7 @@ using FireStudio.App.Connections;
 using FireStudio.App.Features.BlobEditor;
 using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.Preferences;
+using FireStudio.App.Features.SqlEditor;
 
 namespace FireStudio.App.Shell;
 
@@ -54,6 +55,8 @@ public interface IDialogService
 
     // Shows the generated instrumented EXECUTE BLOCK SQL in a read-only copyable dialog.
     void ShowGeneratedSql(string title, string sql) { }
+
+    void ShowExecutionPlan(ExecutionPlanViewModel plan);
 
     // Shows the blob viewer/editor. True when closed with OK after a change.
     bool ShowBlobEditor(BlobEditorViewModel editor);

@@ -100,6 +100,7 @@
                         <MenuItem Command="{Binding Commands[sql.runFromCaret]}" />
                         <MenuItem Command="{Binding Commands[sql.continueScript]}" />
                         <Separator />
+                        <MenuItem Command="{Binding Commands[sql.explainPlan]}" />
                         <MenuItem Command="{Binding Commands[sql.format]}" />
                     </MenuItem>
                     <MenuItem Header="{x:Static res:Strings.Menu_Debug}">

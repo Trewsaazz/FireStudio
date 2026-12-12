@@ -96,6 +96,13 @@ struct SqlProblem
     int column = 0;
 };
 
+// Estimated plans in Firebird's own text. Either format may be empty.
+struct ExecutionPlan
+{
+    std::string detailed;
+    std::string compact;
+};
+
 class QueryCursor;
 
 // A multi-statement transaction, held open until commit() or rollback() - unlike
@@ -245,6 +252,10 @@ public:
     // Throws Error(Connection) when the check itself could not be done (the connection was lost),
     // Error(InvalidArgument) if the connection is closed.
     [[nodiscard]] std::optional<SqlProblem> check(std::string_view sql);
+
+    // Prepares one statement in a read-only transaction and returns its plans without running it.
+    // Throws Error(Database) on preparation failure, or Error(InvalidArgument) if closed or empty.
+    [[nodiscard]] ExecutionPlan get_execution_plan(std::string_view sql);
 
     // Asks Firebird to stop the statement execute() is running on this connection, from any thread
     // (it does not wait for the running call). That execute() then throws Error(Cancelled), and its

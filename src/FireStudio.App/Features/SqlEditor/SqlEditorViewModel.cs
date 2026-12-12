@@ -58,6 +58,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     internal void ConfigureFileRun(string path, Encoding encoding, long size)
     {
         RunFilePath = path;
+        ExplainPlanCommand.NotifyCanExecuteChanged();
         RunFileSize = size;
         RunFileEncoding = encoding.WebName;
         _fileEncoding = encoding;
@@ -141,7 +142,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsConnected), nameof(StatusText), nameof(IsProduction), nameof(CanContinue))]
     [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(RunScriptCommand), nameof(RunFromCaretCommand),
-        nameof(ContinueCommand), nameof(LoadMoreCommand), nameof(LoadAllCommand))]
+        nameof(ContinueCommand), nameof(LoadMoreCommand), nameof(LoadAllCommand), nameof(ExplainPlanCommand))]
     public partial ActiveConnection? Connection { get; private set; }
 
     public bool IsConnected => Connection is not null;
@@ -151,6 +152,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     partial void OnConnectionChanged(ActiveConnection? oldValue, ActiveConnection? newValue)
     {
+        _executionPlan?.Cancel();
         if (oldValue is not null)
             oldValue.PropertyChanged -= OnConnectionPropertyChanged;
         if (newValue is not null)
@@ -416,7 +418,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     [NotifyPropertyChangedFor(nameof(StatusText), nameof(StatusQueryText), nameof(ShowsResultsPlaceholder), nameof(IsEditorReadOnly), nameof(CanContinue))]
     [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(RunScriptCommand), nameof(RunFromCaretCommand),
         nameof(ContinueCommand), nameof(StopCommand), nameof(LoadMoreCommand), nameof(LoadAllCommand),
-        nameof(CommitCommand), nameof(RollbackCommand), nameof(FormatCommand))]
+        nameof(CommitCommand), nameof(RollbackCommand), nameof(FormatCommand), nameof(ExplainPlanCommand))]
     public partial bool IsRunning { get; private set; }
 
     partial void OnIsRunningChanged(bool value) => MoveChanged();
@@ -1453,6 +1455,8 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     public void Dispose()
     {
         _isDisposed = true;
+        _executionPlan?.Cancel();
+        ExplainPlanCommand.NotifyCanExecuteChanged();
         _checkCancel?.Cancel();
         _stop?.Cancel();
         CloseQuery();

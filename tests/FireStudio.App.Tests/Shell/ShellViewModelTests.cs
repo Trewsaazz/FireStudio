@@ -746,6 +746,31 @@ public sealed class ShellViewModelTests : IDisposable
     }
 
     [Fact]
+    public void ExplainPlanMenu_FollowsTheActiveSqlEditor()
+    {
+        var checker = new FakeSession();
+        var connection = _connections.Add(new FakeSession { Another = checker });
+        var explain = _commands["sql.explainPlan"];
+        Assert.False(explain.CanExecute(null));
+
+        _commands["sql.new"].Execute(null);
+        var editor = (SqlEditorViewModel)_shell.ActiveDocument!;
+        editor.CheckAsYouType = false;
+        editor.Text = "select 1 from rdb$database";
+
+        Assert.True(explain.CanExecute(null));
+        explain.Execute(null);
+        Assert.Single(_dialogs.ExecutionPlans);
+
+        _connections.Disconnect(connection);
+        Assert.False(explain.CanExecute(null));
+        _connections.Add(new FakeSession());
+        Assert.True(explain.CanExecute(null));
+        _commands["view.welcome"].Execute(null);
+        Assert.False(explain.CanExecute(null));
+    }
+
+    [Fact]
     public void Disconnecting_KeepsSqlEditorsOpen_AndRunWaits()
     {
         _connections.Add(new FakeSession());

@@ -471,6 +471,33 @@ StatementType statement_type(unsigned type)
 
 } // namespace
 
+ExecutionPlan prepare_plan(Firebird::IAttachment* attachment, std::string_view sql)
+{
+    Status status;
+    try
+    {
+        Transaction transaction(status.get(), attachment, TransactionOptions{Isolation::ReadCommitted, true});
+        Ref statement(attachment->prepare(status.get(), transaction.get(), static_cast<unsigned>(sql.size()),
+            sql.data(), SQL_DIALECT_V6, 0));
+
+        ExecutionPlan plan;
+        if (const auto* detailed = statement->getPlan(status.get(), FB_TRUE))
+            plan.detailed = detailed;
+        if (const auto* compact = statement->getPlan(status.get(), FB_FALSE))
+            plan.compact = compact;
+
+        statement->free(status.get());
+        statement.release();
+        transaction.rollback(status.get());
+        return plan;
+    }
+    catch (const FbException& e)
+    {
+        throw_error(e, is_connection_lost(e) ? ErrorKind::Connection : ErrorKind::Database,
+            "Could not read the estimated execution plan");
+    }
+}
+
 struct OpenStatement::Impl
 {
     Firebird::IAttachment* attachment = nullptr;

@@ -1217,6 +1217,39 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="SqlEditor_Run" xml:space="preserve">
     <value>Run</value>
   </data>
+  <data name="SqlPlan_Explain" xml:space="preserve">
+    <value>Explain Plan</value>
+  </data>
+  <data name="SqlPlan_Title" xml:space="preserve">
+    <value>Estimated Execution Plan</value>
+  </data>
+  <data name="SqlPlan_Empty" xml:space="preserve">
+    <value>Select a SQL statement or place the caret in one.</value>
+  </data>
+  <data name="SqlPlan_Multiple" xml:space="preserve">
+    <value>Select one SQL statement to explain.</value>
+  </data>
+  <data name="SqlPlan_ClientCommand" xml:space="preserve">
+    <value>Client-side script commands have no execution plan.</value>
+  </data>
+  <data name="SqlPlan_Loading" xml:space="preserve">
+    <value>Preparing statement…</value>
+  </data>
+  <data name="SqlPlan_Cancelled" xml:space="preserve">
+    <value>Plan retrieval cancelled.</value>
+  </data>
+  <data name="SqlPlan_NoPlan" xml:space="preserve">
+    <value>Firebird returned no execution plan for this statement.</value>
+  </data>
+  <data name="SqlPlan_Compact" xml:space="preserve">
+    <value>Compact plan</value>
+  </data>
+  <data name="SqlPlan_Copy" xml:space="preserve">
+    <value>Copy plan</value>
+  </data>
+  <data name="SqlPlan_Summary" xml:space="preserve">
+    <value>Full table scans: {0} · Index operations: {1} · Full index scans: {2}</value>
+  </data>
   <data name="SqlEditor_RunTip" xml:space="preserve">
     <value>Run the selection, or the statement at the caret (Ctrl+Enter, F9). Each statement is committed when it succeeds; Stop (Ctrl+Break) cancels the one running.</value>
   </data>

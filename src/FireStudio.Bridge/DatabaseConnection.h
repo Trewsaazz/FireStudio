@@ -254,6 +254,13 @@ public:
     property int Column;
 };
 
+public ref class ExecutionPlanData sealed
+{
+public:
+    property System::String^ Detailed;
+    property System::String^ Compact;
+};
+
 public ref class DatabaseConnection sealed
 {
 public:
@@ -347,6 +354,9 @@ public:
     // Prepares a statement without running it: the problem Firebird finds with it, or null when it
     // prepares. Throws CoreException (Connection) when the check could not be done.
     SqlProblem^ Check(System::String^ sql);
+
+    // Returns Firebird's estimated plans for a statement without executing it.
+    ExecutionPlanData^ GetExecutionPlan(System::String^ sql);
 
     // Disconnects, reporting errors as CoreException.
     void Close();

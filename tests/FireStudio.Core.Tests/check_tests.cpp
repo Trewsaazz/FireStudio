@@ -137,6 +137,56 @@ TEST_CASE("check works the same on Firebird 3.0 (Engine12)")
     CHECK(table->column == 15);
 }
 
+TEST_CASE("estimated plans use Firebird's optimizer without executing SQL")
+{
+    const auto verify = [](Connection& db) {
+        db.execute("create table plan_test (id integer primary key, amount integer)");
+        db.execute("insert into plan_test values (1, 10)");
+
+        const auto scan = db.get_execution_plan("select * from plan_test plan (plan_test natural)");
+        CHECK(scan.detailed.find("Table \"PLAN_TEST\" Full Scan") != std::string::npos);
+        CHECK(scan.compact.find("PLAN_TEST NATURAL") != std::string::npos);
+
+        const auto lookup = db.get_execution_plan("select * from plan_test where id = ?");
+        CHECK(lookup.detailed.find("Index \"") != std::string::npos);
+        CHECK(lookup.compact.find("PLAN_TEST INDEX (") != std::string::npos);
+
+        const auto order = db.get_execution_plan("select * from plan_test order by id");
+        CHECK(order.detailed.find("Full Scan") != std::string::npos);
+        CHECK(order.compact.find("PLAN_TEST ORDER ") != std::string::npos);
+
+        CHECK_THROWS_WITH_AS((void)db.get_execution_plan("selec * from plan_test"),
+            doctest::Contains("Token unknown"), Error);
+
+        const auto update = db.get_execution_plan("update plan_test set amount = 99 where id = 1");
+        CHECK(update.detailed.find("Index \"") != std::string::npos);
+        const auto amount = db.execute("select amount from plan_test");
+        REQUIRE(amount.rows.size() == 1);
+        CHECK(std::get<std::int64_t>(amount.rows[0][0]) == 10);
+
+        const auto ddl = db.get_execution_plan("create table still_missing (id integer)");
+        CHECK(ddl.detailed.empty());
+        CHECK(ddl.compact.empty());
+        CHECK_THROWS_AS((void)db.execute("select * from still_missing"), Error);
+    };
+
+    SUBCASE("Firebird 5")
+    {
+        TestDatabase db;
+        REQUIRE(db.connection->info().ods_major == 13);
+        verify(*db.connection);
+    }
+
+    SUBCASE("Firebird 3")
+    {
+        test_support::initialize_core();
+        test_support::FixtureCopy file("fb3-ods12.fdb");
+        auto db = Connection::open(embedded(file.path()));
+        REQUIRE(db->info().ods_major == 12);
+        verify(*db);
+    }
+}
+
 TEST_CASE("check and execute give a statement's failure the same SQLCODE")
 {
     TestDatabase db;

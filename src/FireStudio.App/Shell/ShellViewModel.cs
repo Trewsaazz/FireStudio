@@ -47,6 +47,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     private IRelayCommand? _watchedRun;
     private IRelayCommand? _watchedRunScript;
     private IRelayCommand? _watchedRunFromCaret;
+    private IRelayCommand? _watchedExplainPlan;
     private IRelayCommand? _watchedContinueScript;
     private DocumentViewModel? _watchedDocument;
 
@@ -114,6 +115,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         RunFromCaretCommand = new RelayCommand(
             () => ActiveSqlEditor?.RunFromCaretCommand.Execute(null),
             () => ActiveSqlEditor?.RunFromCaretCommand.CanExecute(null) == true);
+        ExplainPlanCommand = new RelayCommand(
+            () => ActiveSqlEditor?.ExplainPlanCommand.Execute(null),
+            () => ActiveSqlEditor?.ExplainPlanCommand.CanExecute(null) == true);
         ContinueScriptCommand = new RelayCommand(
             () => ActiveSqlEditor?.ContinueCommand.Execute(null),
             () => ActiveSqlEditor?.ContinueCommand.CanExecute(null) == true);
@@ -225,6 +229,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
 
     public RelayCommand RunFromCaretCommand { get; }
 
+    public RelayCommand ExplainPlanCommand { get; }
+
     public RelayCommand ContinueScriptCommand { get; }
 
     // Query > Format (Ctrl+Shift+F) in the active SQL editor.
@@ -327,6 +333,12 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         if (_watchedRunFromCaret is not null)
             _watchedRunFromCaret.CanExecuteChanged += OnEditorRunFromCaretChanged;
 
+        if (_watchedExplainPlan is not null)
+            _watchedExplainPlan.CanExecuteChanged -= OnEditorExplainPlanChanged;
+        _watchedExplainPlan = ActiveSqlEditor?.ExplainPlanCommand;
+        if (_watchedExplainPlan is not null)
+            _watchedExplainPlan.CanExecuteChanged += OnEditorExplainPlanChanged;
+
         if (_watchedContinueScript is not null)
             _watchedContinueScript.CanExecuteChanged -= OnEditorContinueScriptChanged;
         _watchedContinueScript = ActiveSqlEditor?.ContinueCommand;
@@ -338,6 +350,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         RunCommand.NotifyCanExecuteChanged();
         RunScriptCommand.NotifyCanExecuteChanged();
         RunFromCaretCommand.NotifyCanExecuteChanged();
+        ExplainPlanCommand.NotifyCanExecuteChanged();
         ContinueScriptCommand.NotifyCanExecuteChanged();
         FormatCommand.NotifyCanExecuteChanged();
         UpdateWindowProgress();
@@ -360,6 +373,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     private void OnEditorRunScriptChanged(object? sender, EventArgs e) => RunScriptCommand.NotifyCanExecuteChanged();
 
     private void OnEditorRunFromCaretChanged(object? sender, EventArgs e) => RunFromCaretCommand.NotifyCanExecuteChanged();
+
+    private void OnEditorExplainPlanChanged(object? sender, EventArgs e) => ExplainPlanCommand.NotifyCanExecuteChanged();
 
     private void OnEditorContinueScriptChanged(object? sender, EventArgs e) => ContinueScriptCommand.NotifyCanExecuteChanged();
 
@@ -733,6 +748,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         Commands.Register("sql.continueScript", Strings.Command_ContinueScript,
             ContinueScriptCommand,
             new KeyGesture(Key.F5, ModifierKeys.Control));
+
+        Commands.Register("sql.explainPlan", Strings.SqlPlan_Explain, ExplainPlanCommand);
 
         Commands.Register("sql.format", Strings.Command_Format,
             FormatCommand,

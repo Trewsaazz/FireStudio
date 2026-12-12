@@ -428,6 +428,17 @@ std::optional<SqlProblem> Connection::check(std::string_view sql)
     }
 }
 
+ExecutionPlan Connection::get_execution_plan(std::string_view sql)
+{
+    std::lock_guard lock(impl_->mutex);
+    if (!impl_->attachment)
+        throw Error(ErrorKind::InvalidArgument, "The connection is closed.");
+    if (sql.empty())
+        throw Error(ErrorKind::InvalidArgument, "A SQL statement is required.");
+
+    return firebird::prepare_plan(impl_->attachment, sql);
+}
+
 QueryResult Connection::execute(std::string_view sql, const Parameters& parameters, const QueryOptions& options,
     const std::atomic<bool>* stop)
 {

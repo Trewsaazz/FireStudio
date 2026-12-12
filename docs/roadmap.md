@@ -10,9 +10,9 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 
 ## Where things stand
 
-- **Next up:** Execution plan viewer/analyzer ([Phase 2](#phase-2--sql--development-tools)), with the design system's polish items fitted in between features.
+- **Next up:** Finish debugger verification in [Phase 2](#phase-2--sql--development-tools) before starting Phase 3. Design system polish continues between features.
 - **Design system:** step 5 of the [redesign order](#design-system--ui), polish, is the current step. The theme collection and the Preferences gear are done.
-- **Known bugs:** every entry in [known-bugs.md](known-bugs.md) is closed (#10 and #11 included). New bugs are fixed before new features.
+- **Known bugs:** every entry in [known-bugs.md](known-bugs.md) is closed (including #12). New bugs are fixed before new features.
   - [x] Fix known runtime bugs ([known-bugs.md](known-bugs.md)) before continuing (#4 was not a bug; #5, the results pane, in `fix/sql-results-pane`)
 
 ## Technical decisions
@@ -106,7 +106,9 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
   - [x] Run Script File: large files streamed from disk, encoding detection, OUTPUT, benchmark (`feature/script-files`)
 - [x] Stored procedure & trigger editor with syntax highlighting (`feature/procedure-trigger-editor`): structured parameter/event forms + PSQL body editor (`SqlTextEditor` with highlighting, search, `Ctrl+Space` completion including `NEW.`/`OLD.` trigger columns, font size & zoom, error jump on Apply failure) and live DDL preview for standalone procedures and DML/Database/DDL triggers
 - [ ] Stored procedure/trigger debugger — breakpoints, step-through, variable inspection
-- [ ] Execution plan viewer/analyzer
+  - Before Phase 3, finish the manual UI walkthrough on both engines, remote Firebird 5 tests, and the
+    `firebird.conf` timeout and Firebird 4 profile checks. See the [debugger verification plan](plans/procedure-trigger-debugger.md).
+- [x] Execution plan viewer/analyzer (`feature/execution-plan-viewer`). Query → Explain Plan shows copyable detailed and compact Firebird plans and counts full table scans, index operations and full index scans. Verified on embedded Firebird 3 and 5.
 
 ## Design system & UI
 

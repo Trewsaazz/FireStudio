@@ -48,6 +48,10 @@
             <Button x:Name="RunScriptButton" DockPanel.Dock="Left" Focusable="False" Margin="6,0,0,0"
                     theming:ButtonIcon.Glyph="{DynamicResource Icon.FileCode}" Content="{x:Static res:Strings.SqlEditor_RunScript}"
                     ToolTip="{x:Static res:Strings.SqlEditor_RunScriptTip}" Command="{Binding RunScriptCommand}" />
+            <Button x:Name="ExplainPlanButton" DockPanel.Dock="Left" Focusable="False" Margin="6,0,0,0"
+                    Visibility="{Binding IsFileRun, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}"
+                    theming:ButtonIcon.Glyph="{DynamicResource Icon.Workflow}" Content="{x:Static res:Strings.SqlPlan_Explain}"
+                    Command="{Binding ExplainPlanCommand}" />
             <Button x:Name="ScriptOptionsButton" DockPanel.Dock="Left" Style="{DynamicResource Button.Ghost}" Focusable="False"
                     Margin="4,0,0,0" Click="OnScriptOptionsClick"
                     IsEnabled="{Binding IsRunning, Converter={x:Static connect:InverseBooleanConverter.Instance}}"

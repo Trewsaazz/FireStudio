@@ -15,7 +15,7 @@ public sealed partial class ActiveConnection(IDatabaseSession session, Guid? sav
     // The SQL editors' own connection to this database, opened on their first Run.
     public EditorConnection Editor { get; } = new(session);
 
-    // The syntax check's own connection to this database, opened on the first check.
+    // The connection for syntax checks and estimated plans, opened on first use.
     public CheckerConnection Checker { get; } = new(session);
 
     // What SQL completion offers for this database, read once and kept until the schema changes.

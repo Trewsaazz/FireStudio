@@ -54,6 +54,9 @@ public sealed class FirebirdConnector : IDatabaseConnector
         public Task<SqlProblem?> CheckAsync(string sql, CancellationToken cancellationToken = default) =>
             Task.Run<SqlProblem?>(() => connection.Check(sql), cancellationToken);
 
+        public Task<ExecutionPlanData> GetExecutionPlanAsync(string sql, CancellationToken cancellationToken = default) =>
+            Task.Run(() => connection.GetExecutionPlan(sql), cancellationToken);
+
         public Task<IReadOnlyList<string>> GetPrimaryKeyColumnsAsync(string table, CancellationToken cancellationToken = default) =>
             Task.Run<IReadOnlyList<string>>(() => connection.GetPrimaryKeyColumns(table), cancellationToken);
 

@@ -46,7 +46,7 @@ Static library in `src/FireStudio.Core`. Public API in `include/firestudio/core/
 | Header | Provides |
 | ------ | -------- |
 | `runtime.h` | `initialize()`: loads `fbclient.dll` once at startup |
-| `connection.h` | `Connection` (attach, create, drop, `info()`, `execute()`), `Transaction` (multi-statement; `TransactionOptions` has isolation, read-only and a lock wait in seconds) |
+| `connection.h` | `Connection` (attach, create, drop, `info()`, `execute()`, `get_execution_plan()`), `Transaction` (multi-statement; `TransactionOptions` has isolation, read-only and a lock wait in seconds) |
 | `query.h` | `Value` (a `std::variant` of every value kind), `Column` (with its character set id, which the debugger reads to type a variable), `QueryResult`, `Parameters`, `QueryOptions::exact_reads` (no read-ahead: the cursor fetches only the rows asked for, so a client that stops fetching stops the engine; the debugger pauses a run this way) |
 | `metadata.h` | `list_objects()` for the explorer, `get_primary_key_columns()`, `get_foreign_key_columns()` |
 | `schema.h` | `describe_table()`, `describe_procedure()`, `describe_trigger()` and the other `describe_*()` for the object editors; `get_schema_outline()` for SQL completion and the query builder: every relation with its columns and primary key, every callable routine (package members included) with its parameters, the packages and every foreign key, in six queries |
@@ -271,6 +271,14 @@ ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDat
   statement's result stays open (each is closed before the next statement runs), and a
   SELECT ... WITH LOCK never stays open (its row locks would stay held). Sorting, filtering and copying work on
   the rows loaded (`ResultComparer`, `ResultExport`).
+- **`CheckerConnection`** (`ActiveConnection.Checker`) opens a separate attachment on first use and
+  serializes syntax checks and estimated plan requests. Explain Plan uses `SqlScript` to pick one
+  selected statement or the statement at the caret. `GetExecutionPlanAsync` calls through the bridge
+  to Core, which prepares in a read-only transaction, copies both Firebird plan strings, frees the
+  statement and rolls back. The editor keeps its transaction and results. The dialog shows the detailed
+  plan and scan counts when available and lets the user view and copy either format. Closing the
+  dialog or its tab, or changing the connection, cancels queued requests. The viewer discards
+  results from a prepare already underway.
 - **`SchemaCache`** (`ActiveConnection.Schema`) keeps a database's schema outline for SQL
   completion and the query builder: read on the main session the first time a tab asks, then kept. A failed read is
   not tried again for 30 s. **`ActiveConnection.NotifySchemaChanged(type)`** empties it and raises
