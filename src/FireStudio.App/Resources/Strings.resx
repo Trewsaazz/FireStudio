@@ -2588,6 +2588,33 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="Preferences_DebugT2BufferCapHint" xml:space="preserve"><value>Maximum USER_TRANSACTION context variables used by expression-function traces (10–950).</value></data>
   <data name="Preferences_DebugAutoStopIdleMinutes" xml:space="preserve"><value>Auto-stop idle minutes</value></data>
   <data name="Preferences_DebugAutoStopIdleMinutesHint" xml:space="preserve"><value>Stop and roll back a paused debug run after this many idle minutes (0 disables).</value></data>
+  <data name="DatabaseDocs_ReportTitle" xml:space="preserve"><value>Database documentation</value></data>
+  <data name="DatabaseDocs_TabTitle" xml:space="preserve"><value>Documentation ({0})</value></data>
+  <data name="DatabaseDocs_Contents" xml:space="preserve"><value>Contents</value></data>
+  <data name="DatabaseDocs_Empty" xml:space="preserve"><value>This database has no user schema objects.</value></data>
+  <data name="DatabaseDocs_Column" xml:space="preserve"><value>Column</value></data>
+  <data name="DatabaseDocs_Type" xml:space="preserve"><value>Data type</value></data>
+  <data name="DatabaseDocs_Nullable" xml:space="preserve"><value>Nullable</value></data>
+  <data name="DatabaseDocs_Default" xml:space="preserve"><value>Default or expression</value></data>
+  <data name="DatabaseDocs_Description" xml:space="preserve"><value>Description</value></data>
+  <data name="DatabaseDocs_Constraints" xml:space="preserve"><value>Constraints</value></data>
+  <data name="DatabaseDocs_LegacyFunction" xml:space="preserve"><value>Legacy external function: {0} in {1}</value></data>
+  <data name="Command_GenerateDatabaseDocumentation" xml:space="preserve"><value>Generate Database Doc_umentation…</value></data>
+  <data name="DatabaseDocs_Loading" xml:space="preserve"><value>Reading database schema…</value></data>
+  <data name="DatabaseDocs_Cancelled" xml:space="preserve"><value>Cancelled.</value></data>
+  <data name="DatabaseDocs_Refresh" xml:space="preserve"><value>_Refresh</value></data>
+  <data name="DatabaseDocs_SaveHtml" xml:space="preserve"><value>Save _HTML…</value></data>
+  <data name="DatabaseDocs_SavePdf" xml:space="preserve"><value>Save _PDF…</value></data>
+  <data name="DatabaseDocs_SaveTitle" xml:space="preserve"><value>Save database documentation</value></data>
+  <data name="DatabaseDocs_HtmlFilter" xml:space="preserve"><value>HTML files (*.html)|*.html</value></data>
+  <data name="DatabaseDocs_PdfFilter" xml:space="preserve"><value>PDF files (*.pdf)|*.pdf</value></data>
+  <data name="DatabaseDocs_Saving" xml:space="preserve"><value>Saving documentation…</value></data>
+  <data name="DatabaseDocs_Saved" xml:space="preserve"><value>Saved {0}.</value></data>
+  <data name="DatabaseDocs_PrintFailed" xml:space="preserve"><value>Could not generate the PDF.</value></data>
+  <data name="DatabaseDocs_Preview" xml:space="preserve"><value>Database documentation preview</value></data>
+  <data name="DatabaseDocs_PreviewLoading" xml:space="preserve"><value>Preparing preview…</value></data>
+  <data name="DatabaseDocs_PreviewFailed" xml:space="preserve"><value>Could not show the preview. {0}</value></data>
+  <data name="DatabaseDocs_RuntimeMissing" xml:space="preserve"><value>Preview and PDF export require Microsoft Edge WebView2 Runtime. You can still save the HTML report.</value></data>
   <data name="DataCompare_Left" xml:space="preserve"><value>Left</value></data>
   <data name="DataCompare_Right" xml:space="preserve"><value>Right</value></data>
   <data name="DataCompare_ColumnLeftOnly" xml:space="preserve"><value>{0} (left table only)</value></data>

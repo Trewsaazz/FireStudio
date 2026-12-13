@@ -124,6 +124,7 @@ FireStudio.App/
 │   ├── BlobEditor/                 Value viewer/editor dialog: BlobContent (image detection, hex dump)
 │   ├── Connect/                    Connect dialog (+ shared converters)
 │   ├── DatabaseProperties/         Read-only properties document of an open database (Alt+Enter)
+│   ├── DatabaseDocumentation/      Schema report renderer, document view and model, WebView2 preview and PDF export
 │   ├── SqlEditor/                  SQL editor tabs: lexer, statement splitter, AvalonEdit control, ScriptGutterMargin, completion, SqlEditorViewModel.Run.cs adapter, ScriptOptionChoices, ScriptResultTab, ScriptLogRow, SqlResultsTabItem, ScriptEditorEvents, the Run Script File document, and ExecutionPlanViewModel/Dialog
 │   ├── Scripts/                    UI-free engine: DatabaseLocation, HarmlessErrors, ScriptAnalyzer, ScriptCommand(s), ScriptFileEncoding (BOM / strict UTF-8 / SET NAMES / ANSI detection), ScriptLogEntry, ScriptLogExport, ScriptOptions, ScriptOutput (OUTPUT CSV writer), ScriptOutputFile (checkpointed output file), ScriptReader, ScriptRunFiles (held input handles and revisions), ScriptRunOutcome, ScriptRunner, ScriptSource, ScriptStatement, ScriptSummaryFormatter, SessionScriptConnection, StatementFeed and IScriptHost/IScriptConnection
 │   ├── QueryBuilder/               Query builder tabs: QueryModel, QuerySql, the canvas (QueryCanvas, JoinLayer), session store
@@ -207,6 +208,7 @@ tests/
     ├── Features/SqlEditor/          SqlScript, Run Script, Explain Plan, gutter/F8 navigation, view and database tests
     ├── Features/Metadata/           DDL round trips, search, cancellation, preview and save tests
     ├── Features/SchemaCompare/      Schema comparer, sync script generator, view model, STA view, and real FB3/FB5 round-trip tests
+    ├── Features/DatabaseDocumentation/   FB3/FB5 schema, view model, STA bindings, and WebView2 PDF export tests
     ├── Features/TableDataCompare/   Embedded FB3/FB5 row comparisons, view model, and STA view tests
     ├── Commands/, Connections/, Diagnostics/, Features/, Shell/   Mirrors src/FireStudio.App
     └── *DatabaseTests.cs           Go through the real bridge + embedded engine

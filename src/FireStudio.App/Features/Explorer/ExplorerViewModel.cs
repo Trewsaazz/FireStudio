@@ -45,6 +45,7 @@ public sealed partial class ExplorerViewModel : ToolViewModel
     // The database the selection belongs to; the target of Connect, Disconnect, ...
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(DisconnectCommand), nameof(RemoveCommand), nameof(ForgetPasswordCommand), nameof(ToggleProductionCommand), nameof(ShowPropertiesCommand), nameof(NewSqlEditorCommand), nameof(NewQueryBuilderCommand), nameof(ExtractMetadataCommand), nameof(SearchMetadataCommand))]
+    [NotifyCanExecuteChangedFor(nameof(GenerateDatabaseDocumentationCommand))]
     public partial DatabaseNodeViewModel? SelectedDatabase { get; set; }
 
     partial void OnSelectedNodeChanged(ExplorerNode? value)
@@ -238,6 +239,15 @@ public sealed partial class ExplorerViewModel : ToolViewModel
             CompareSchemasRequested?.Invoke(this, target);
     }
 
+    public event EventHandler<DatabaseNodeViewModel>? GenerateDatabaseDocumentationRequested;
+
+    [RelayCommand(CanExecute = nameof(CanShowProperties))]
+    private void GenerateDatabaseDocumentation(DatabaseNodeViewModel? node)
+    {
+        if (Target(node) is { IsConnected: true } target)
+            GenerateDatabaseDocumentationRequested?.Invoke(this, target);
+    }
+
     public event EventHandler<ObjectNode>? CompareTableDataRequested;
 
     private bool CanCompareTableData(ObjectNode? node) =>
@@ -391,6 +401,7 @@ public sealed partial class ExplorerViewModel : ToolViewModel
         ExtractMetadataCommand.NotifyCanExecuteChanged();
         SearchMetadataCommand.NotifyCanExecuteChanged();
         CompareSchemasCommand.NotifyCanExecuteChanged();
+        GenerateDatabaseDocumentationCommand.NotifyCanExecuteChanged();
         CompareTableDataCommand.NotifyCanExecuteChanged();
     }
 }

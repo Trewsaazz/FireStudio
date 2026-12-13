@@ -10,7 +10,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 
 ## Where things stand
 
-- **Next up:** Table data comparer in [Phase 3](#phase-3--schema--metadata-tools). Design system polish continues between features.
+- **Next up:** Database designer / ER diagram in [Phase 3](#phase-3--schema--metadata-tools). Design system polish continues between features.
 - **Design system:** step 5 of the [redesign order](#design-system--ui), polish, is the current step. The theme collection and the Preferences gear are done.
 - **Known bugs:** every entry in [known-bugs.md](known-bugs.md) is closed (including #12). New bugs are fixed before new features.
   - [x] Fix known runtime bugs ([known-bugs.md](known-bugs.md)) before continuing (#4 was not a bug; #5, the results pane, in `fix/sql-results-pane`)
@@ -232,8 +232,8 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 - [x] Search in metadata (`feature/search-metadata`) — Explorer searches user object names, comments and definitions and reveals the matching object. Verified on embedded Firebird 3 and 5.
 - [x] Copy object DDL to clipboard (`feature/copy-object-ddl`) — the object metadata preview copies the complete script it shows and saves.
 - [x] **Database comparer** (`feature/database-comparer`) — diff schema between two open databases across all 11 object types (domains, sequences, exceptions, roles, tables, indices, views, functions, procedures, packages, triggers), inspect side-by-side DDL, toggle options/object selection, and generate a dependency-ordered sync script that opens in a SQL editor, copies, or saves. Verified with round-trip sync tests on embedded Firebird 3 and 5.
-- [ ] Table data comparer — diff row-level data between two tables/databases
-- [ ] HTML/PDF database documentation generator
+- [x] Table data comparer — compare rows in two persistent user tables within or across databases, match by shared primary-key columns or a custom key, and inspect side-by-side values for each difference. Verified with embedded Firebird 3 and 5 integration tests.
+- [x] HTML/PDF database documentation generator — preview a linked schema reference from the File menu or the Explorer database menu, refresh it, and save standalone HTML or PDF. The report includes table definitions, foreign-key links, comments, and object SQL. Verified with embedded Firebird 3 and 5 and a multi-page WebView2 PDF export.
 - [ ] Database designer / ER diagram — visual schema modeling, reverse-engineer an existing DB into a diagram
 
 ## Phase 4 — Administration

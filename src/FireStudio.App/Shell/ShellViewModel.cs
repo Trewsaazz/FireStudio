@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Input;
 using FireStudio.App.Commands;
 using FireStudio.App.Connections;
+using FireStudio.App.Features.DatabaseDocumentation;
 using FireStudio.App.Features.DatabaseProperties;
 using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.Debugger.Psql;
@@ -141,6 +142,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         explorer.ShowPropertiesRequested += (_, database) => OpenProperties(database);
         explorer.CompareSchemasRequested += (_, database) => OpenDatabaseCompare(database);
         explorer.CompareTableDataRequested += (_, table) => OpenTableDataCompare(table.Database.Active, table.Name);
+        explorer.GenerateDatabaseDocumentationRequested += (_, database) => OpenDatabaseDocumentation(database);
         explorer.NewSqlEditorRequested += (_, database) => NewSqlEditor(database);
         explorer.NewQueryBuilderRequested += (_, database) => NewQueryBuilder(database);
         explorer.OpenInQueryBuilderRequested += (_, node) =>
@@ -434,6 +436,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         if (debugConfirmed && _debugger.IsSessionActive)
             await _debugger.StopAsync();
         await Task.WhenAll(Documents.OfType<TableDataCompareViewModel>().Select(compare => compare.StopAsync()));
+        await Task.WhenAll(Documents.OfType<DatabaseDocumentationViewModel>().Select(documentation => documentation.StopAsync()));
         return true;
     }
 
@@ -796,6 +799,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             explorer.CompareSchemasCommand);
         Commands.Register("table.compare", Strings.Command_CompareTableData,
             new RelayCommand(() => OpenTableDataCompare(explorer.SelectedDatabase?.Active)));
+        Commands.Register("database.documentation", Strings.Command_GenerateDatabaseDocumentation,
+            explorer.GenerateDatabaseDocumentationCommand);
 
         Commands.Register("file.exit", Strings.Command_FileExit,
             new RelayCommand(() => Application.Current.MainWindow?.Close())); // Closing asks about unsaved work.
@@ -1023,6 +1028,21 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         _ = document.LoadAsync();
     }
 
+    private void OpenDatabaseDocumentation(DatabaseNodeViewModel database)
+    {
+        if (database.Active is not { } connection)
+            return;
+        if (Documents.FirstOrDefault(document => document.ContentId == DatabaseDocumentationViewModel.ContentIdFor(connection)) is { } existing)
+        {
+            ActiveDocument = existing;
+            return;
+        }
+
+        var documentation = new DatabaseDocumentationViewModel(connection, database.Name, _dialogs);
+        OpenDocument(documentation);
+        _ = documentation.RefreshCommand.ExecuteAsync(null);
+    }
+
     // Shows a table's or view's rows, reusing its tab if already open.
     private void OpenTableData(ObjectNode node)
     {
@@ -1133,6 +1153,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             _ = _debugger.StopAsync();
         foreach (var document in Documents.Where(d => d is IDatabaseDocument { } open && open.Connection == connection).ToList())
         {
+            if (document is DatabaseDocumentationViewModel documentation)
+                documentation.Dispose();
             document.CloseRequested -= OnDocumentCloseRequested;
             Documents.Remove(document);
         }
@@ -1189,6 +1211,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
 
         if (document is TableDataCompareViewModel compare)
             await compare.StopAsync();
+        if (document is DatabaseDocumentationViewModel documentation)
+            await documentation.StopAsync();
 
         document.CloseRequested -= OnDocumentCloseRequested;
         Documents.Remove(document);

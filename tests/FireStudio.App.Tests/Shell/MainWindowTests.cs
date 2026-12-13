@@ -8,6 +8,7 @@ using AvalonDock;
 using AvalonDock.Controls;
 using FireStudio.App.Commands;
 using FireStudio.App.Connections;
+using FireStudio.App.Features.DatabaseDocumentation;
 using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.Dependencies;
 using FireStudio.App.Features.Explorer;
@@ -96,6 +97,33 @@ public sealed class MainWindowTests
             _temp.Dispose();
         }
     }
+
+    [Fact]
+    public void DatabaseDocumentation_FileAndExplorerReuseTheTabAndDisconnectClosesIt() => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        using var harness = new Harness();
+        var explorer = harness.Shell.Tools.OfType<ExplorerViewModel>().Single();
+        var fileMenu = (MenuItem)((Menu)harness.Window.FindName("MainMenu")).Items[0];
+        var item = Assert.Single(fileMenu.Items.OfType<MenuItem>(), menu => menu.Command is AppCommand { Id: "database.documentation" });
+        Assert.False(item.Command.CanExecute(null));
+
+        var attachment = new FakeSession { ListGate = new(TaskCreationOptions.RunContinuationsAsynchronously) };
+        var connection = harness.Connections.Add(new FakeSession { Another = attachment });
+        var database = Assert.Single(explorer.Databases);
+        Assert.True(item.Command.CanExecute(null));
+        item.Command.Execute(null);
+        var document = Assert.IsType<DatabaseDocumentationViewModel>(harness.Shell.ActiveDocument);
+        Assert.Same(connection, document.Connection);
+        Assert.True(document.IsLoading);
+
+        explorer.GenerateDatabaseDocumentationCommand.Execute(database);
+        Assert.Same(document, Assert.Single(harness.Shell.Documents.OfType<DatabaseDocumentationViewModel>()));
+        harness.Connections.Disconnect(connection);
+        Assert.DoesNotContain(document, harness.Shell.Documents);
+        Assert.False(document.RefreshCommand.CanExecute(null));
+        Assert.Empty(errors.Messages);
+    });
 
     [Fact]
     public void TableDataCompare_OpensFromFileAndPrefillsAnExplorerTable() => Sta.Run(() =>

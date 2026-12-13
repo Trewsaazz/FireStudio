@@ -65,6 +65,13 @@
                     <theming:Icon Glyph="{DynamicResource Icon.Search}" />
                 </MenuItem.Icon>
             </MenuItem>
+            <MenuItem Header="{x:Static res:Strings.Command_GenerateDatabaseDocumentation}"
+                      Command="{Binding PlacementTarget.Tag.GenerateDatabaseDocumentationCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding}">
+                <MenuItem.Icon>
+                    <theming:Icon Glyph="{DynamicResource Icon.Info}" />
+                </MenuItem.Icon>
+            </MenuItem>
             <MenuItem Header="{x:Static res:Strings.Command_CompareSchemas}"
                       Command="{Binding PlacementTarget.Tag.CompareSchemasCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                       CommandParameter="{Binding}">

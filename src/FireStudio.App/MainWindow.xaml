@@ -71,6 +71,7 @@
                         <MenuItem Command="{Binding Commands[database.properties]}" />
                         <MenuItem Command="{Binding Commands[database.compare]}" />
                         <MenuItem Command="{Binding Commands[table.compare]}" />
+                        <MenuItem Command="{Binding Commands[database.documentation]}" />
                         <Separator />
                         <MenuItem x:Name="RecentConnectionsMenu"
                                   Header="{x:Static res:Strings.Menu_RecentConnections}"

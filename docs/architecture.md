@@ -380,6 +380,7 @@ Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model an
 | `QueryBuilder` | Query builder tabs (New Query Builder, Ctrl+Shift+N; Open in Query Builder on a table or view): `QueryModel` (tables on the canvas with unique aliases, joins added along foreign keys when a table comes in, output rows with aggregates, sort and criteria), `QuerySql` (the SELECT it makes: FROM follows the joins from the first table, CROSS JOIN for a table joined to none, GROUP BY and HAVING from the aggregates, laid out by `SqlFormatter`), `QueryCanvas` (fixed card geometry, so join ends and hit tests follow from positions alone), `JoinLayer` (draws the joins), and the view: cards moved by their header, a column dragged onto another joins them, tables dropped from the builder's list or the explorer (`DatabaseObjectDrag`, in-process). Run and Open in SQL Editor hand the SQL to a new SQL tab (`SqlRequested`), which runs it with its own grid |
 | `SchemaCompare` | Database schema comparer document (File > Compare Schemas, Explorer database menu): `DatabaseSchemaLoader` loads user metadata snapshots from two open databases; `SchemaObjectDdl` renders canonical Firebird DDL; `SchemaComparer` diffs all 11 object types with `INTEG_*` matching, options, and engine compatibility warnings; `SyncScriptGenerator` emits a 10-phase dependency-ordered sync script (`SET TERM`, stubs, `RECREATE PACKAGE BODY`, blocking FK drop/re-add) for copy, save, or opening in a SQL editor |
 | `TableDataCompare` | Read-only row comparison (File > Compare Table Data or the Explorer table menu). `TableComparison` matches persistent user tables by shared primary-key columns or selected key columns and compares compatible stored columns by exact identifier. It scans through `IDatabaseSession.BeginReadOnlySnapshotAsync` and the existing query cursor on a dedicated attachment per selected connection. Two tables on one connection share a Firebird snapshot. `TableDataCompareViewModel` shows left-only, right-only, changed and equal counts, side-by-side values, and omitted columns. The scan stops with an error at 100,000 rows per side or a 128 MiB comparison-data budget. |
+| `DatabaseDocumentation` | Schema reference document (File > Generate Database Documentation or the Explorer database menu). `DatabaseDocumentationReport` loads the same catalog metadata as `SchemaCompare` through a dedicated attachment and renders standalone HTML with linked tables and print styles. The preview loads the generated HTML from a private temporary directory and creates PDF from the same page. |
 | `DatabaseProperties` | A read-only document with a database's engine, ODS, size, state and transaction markers |
 | `Output` | The log panel |
 | `Dependencies` | A panel listing what the selected object uses and what uses it |
@@ -498,6 +499,18 @@ Every object editor derives from `ObjectEditorViewModel`, which does the shared 
   parameter, also has a member name. **Reveal in Explorer** refreshes the matching folder and selects
   the object on the originating database. Closing the dialog, disconnecting, or changing the search
   text cancels pending work.
+
+#### Database documentation
+
+- The documentation tab presents the user schema with a contents list, column definitions,
+  constraints, links to referenced tables and domains, comments, and object definition SQL. The
+  report renders escaped catalog text in a self-contained HTML page with no external assets.
+- The embedded preview and PDF export use the Microsoft Edge WebView2 Evergreen Runtime. FireStudio
+  initializes it when a report is ready to preview. A missing runtime leaves HTML export available.
+  [WebView2 runtime distribution](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution).
+- Refresh replaces the loaded schema. Disconnecting or closing cancels pending reads, discards
+  cancelled output, and releases the preview. Both formats finish writing a temporary file before
+  replacing the selected destination.
 
 #### Example: the dependencies panel
 

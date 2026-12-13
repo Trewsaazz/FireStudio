@@ -35,18 +35,20 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
 
     // When set, ListObjectsAsync fails with this.
     public Exception? ListFailure { get; set; }
+    public TaskCompletionSource? ListGate { get; set; }
 
     public int ListCalls { get; private set; }
 
-    public Task<IReadOnlyList<DatabaseObjectInfo>> ListObjectsAsync(
+    public async Task<IReadOnlyList<DatabaseObjectInfo>> ListObjectsAsync(
         DatabaseObjectType type, bool includeSystem = false, CancellationToken cancellationToken = default)
     {
         ListCalls++;
+        if (ListGate is not null)
+            await ListGate.Task.WaitAsync(cancellationToken);
         if (ListFailure is not null)
-            return Task.FromException<IReadOnlyList<DatabaseObjectInfo>>(ListFailure);
+            throw ListFailure;
 
-        IReadOnlyList<DatabaseObjectInfo> objects = Objects.TryGetValue(type, out var list) ? list.ToList() : [];
-        return Task.FromResult(objects);
+        return Objects.TryGetValue(type, out var list) ? list.ToList() : [];
     }
 
     // What ExecuteAsync returns: computed from the SQL, so tests can page or filter.
