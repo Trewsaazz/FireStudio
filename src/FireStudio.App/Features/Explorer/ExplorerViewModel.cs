@@ -51,6 +51,7 @@ public sealed partial class ExplorerViewModel : ToolViewModel
     {
         if (value is not null)
             SelectedDatabase = value.Database;
+        CompareTableDataCommand.NotifyCanExecuteChanged();
     }
 
     public bool HasDatabases => Databases.Count > 0;
@@ -237,6 +238,18 @@ public sealed partial class ExplorerViewModel : ToolViewModel
             CompareSchemasRequested?.Invoke(this, target);
     }
 
+    public event EventHandler<ObjectNode>? CompareTableDataRequested;
+
+    private bool CanCompareTableData(ObjectNode? node) =>
+        (node ?? SelectedNode as ObjectNode) is { CanCompareData: true, Database.IsConnected: true };
+
+    [RelayCommand(CanExecute = nameof(CanCompareTableData))]
+    private void CompareTableData(ObjectNode? node)
+    {
+        if ((node ?? SelectedNode as ObjectNode) is { CanCompareData: true, Database.IsConnected: true } table)
+            CompareTableDataRequested?.Invoke(this, table);
+    }
+
     // A SQL editor tab on a connected database (the selected one, from the File menu and Ctrl+N).
     public event EventHandler<DatabaseNodeViewModel>? NewSqlEditorRequested;
 
@@ -378,5 +391,6 @@ public sealed partial class ExplorerViewModel : ToolViewModel
         ExtractMetadataCommand.NotifyCanExecuteChanged();
         SearchMetadataCommand.NotifyCanExecuteChanged();
         CompareSchemasCommand.NotifyCanExecuteChanged();
+        CompareTableDataCommand.NotifyCanExecuteChanged();
     }
 }

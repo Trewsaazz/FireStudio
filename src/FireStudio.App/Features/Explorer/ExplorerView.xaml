@@ -103,6 +103,14 @@
                     <theming:Icon Glyph="{DynamicResource Icon.Table}" />
                 </MenuItem.Icon>
             </MenuItem>
+            <MenuItem Header="{x:Static res:Strings.Command_CompareTableData}"
+                      Command="{Binding PlacementTarget.Tag.CompareTableDataCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding}"
+                      Visibility="{Binding CanCompareData, Converter={StaticResource BoolToVisibility}}">
+                <MenuItem.Icon>
+                    <theming:Icon Glyph="{DynamicResource Icon.Database}" />
+                </MenuItem.Icon>
+            </MenuItem>
             <MenuItem Header="{x:Static res:Strings.Command_OpenInQueryBuilder}"
                       Command="{Binding PlacementTarget.Tag.OpenInQueryBuilderCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                       CommandParameter="{Binding}"

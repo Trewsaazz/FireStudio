@@ -4,6 +4,7 @@
                     xmlns:output="clr-namespace:FireStudio.App.Features.Output"
                     xmlns:welcome="clr-namespace:FireStudio.App.Features.Welcome"
                     xmlns:tableData="clr-namespace:FireStudio.App.Features.TableData"
+                    xmlns:tableCompare="clr-namespace:FireStudio.App.Features.TableDataCompare"
                     xmlns:objectEditor="clr-namespace:FireStudio.App.Features.ObjectEditor"
                     xmlns:dependencies="clr-namespace:FireStudio.App.Features.Dependencies"
                     xmlns:history="clr-namespace:FireStudio.App.Features.History"
@@ -41,6 +42,10 @@
 
     <DataTemplate DataType="{x:Type tableData:TableDataViewModel}">
         <tableData:TableDataView />
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type tableCompare:TableDataCompareViewModel}">
+        <tableCompare:TableDataCompareView />
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type properties:DatabasePropertiesViewModel}">

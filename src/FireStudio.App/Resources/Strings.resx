@@ -2588,6 +2588,46 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="Preferences_DebugT2BufferCapHint" xml:space="preserve"><value>Maximum USER_TRANSACTION context variables used by expression-function traces (10–950).</value></data>
   <data name="Preferences_DebugAutoStopIdleMinutes" xml:space="preserve"><value>Auto-stop idle minutes</value></data>
   <data name="Preferences_DebugAutoStopIdleMinutesHint" xml:space="preserve"><value>Stop and roll back a paused debug run after this many idle minutes (0 disables).</value></data>
+  <data name="DataCompare_Left" xml:space="preserve"><value>Left</value></data>
+  <data name="DataCompare_Right" xml:space="preserve"><value>Right</value></data>
+  <data name="DataCompare_ColumnLeftOnly" xml:space="preserve"><value>{0} (left table only)</value></data>
+  <data name="DataCompare_ColumnRightOnly" xml:space="preserve"><value>{0} (right table only)</value></data>
+  <data name="DataCompare_ColumnUnsupported" xml:space="preserve"><value>{0} (BLOB, array, computed column, or unsupported type)</value></data>
+  <data name="DataCompare_ColumnIncompatible" xml:space="preserve"><value>{0} (incompatible types: {1} and {2})</value></data>
+  <data name="DataCompare_ChooseKey" xml:space="preserve"><value>Choose one or more matching columns that identify a unique row on both sides.</value></data>
+  <data name="DataCompare_NullKey" xml:space="preserve"><value>The {0} table contains a NULL in the match key. Choose a different key.</value></data>
+  <data name="DataCompare_DuplicateKey" xml:space="preserve"><value>The {0} table contains a duplicate match key. Choose a different key.</value></data>
+  <data name="DataCompare_ColumnChanged" xml:space="preserve"><value>The columns in {0} changed. Reopen the comparer to reload them.</value></data>
+  <data name="DataCompare_RowLimit" xml:space="preserve"><value>The {0} table exceeds the comparison limit of {1:N0} rows.</value></data>
+  <data name="DataCompare_MemoryLimit" xml:space="preserve"><value>The selected tables exceed the comparison’s {0} memory budget.</value></data>
+  <data name="Command_CompareTableData" xml:space="preserve"><value>Compare Table _Data…</value></data>
+  <data name="DataCompare_Title" xml:space="preserve"><value>Table Data Compare {0}</value></data>
+  <data name="DataCompare_LeftDatabase" xml:space="preserve"><value>Left _database</value></data>
+  <data name="DataCompare_RightDatabase" xml:space="preserve"><value>Right d_atabase</value></data>
+  <data name="DataCompare_LeftTable" xml:space="preserve"><value>Left _table</value></data>
+  <data name="DataCompare_RightTable" xml:space="preserve"><value>Right ta_ble</value></data>
+  <data name="DataCompare_NoTables" xml:space="preserve"><value>This database has no persistent user tables to compare.</value></data>
+  <data name="DataCompare_LoadingTables" xml:space="preserve"><value>Loading tables…</value></data>
+  <data name="DataCompare_SelectTables" xml:space="preserve"><value>Select an open database and a table on each side.</value></data>
+  <data name="DataCompare_LoadingColumns" xml:space="preserve"><value>Checking common columns…</value></data>
+  <data name="DataCompare_NoColumns" xml:space="preserve"><value>These tables have no comparable columns.</value></data>
+  <data name="DataCompare_Comparing" xml:space="preserve"><value>Reading and comparing rows…</value></data>
+  <data name="DataCompare_Cancelled" xml:space="preserve"><value>Comparison cancelled.</value></data>
+  <data name="DataCompare_NoDifferences" xml:space="preserve"><value>The tables contain the same rows.</value></data>
+  <data name="DataCompare_NoComparedDifferences" xml:space="preserve"><value>No row differences in the compared columns. See omitted columns for coverage.</value></data>
+  <data name="DataCompare_Summary" xml:space="preserve"><value>{0:N0} left only · {1:N0} right only · {2:N0} changed · {3:N0} equal</value></data>
+  <data name="DataCompare_LeftOnly" xml:space="preserve"><value>Left only</value></data>
+  <data name="DataCompare_RightOnly" xml:space="preserve"><value>Right only</value></data>
+  <data name="DataCompare_Changed" xml:space="preserve"><value>Changed</value></data>
+  <data name="DataCompare_Null" xml:space="preserve"><value>NULL</value></data>
+  <data name="DataCompare_KeyColumns" xml:space="preserve"><value>Match key</value></data>
+  <data name="DataCompare_KeyHint" xml:space="preserve"><value>Selected columns identify rows on both sides. Text keys are case-sensitive.</value></data>
+  <data name="DataCompare_Omissions" xml:space="preserve"><value>Omitted columns ({0})</value></data>
+  <data name="DataCompare_Differences" xml:space="preserve"><value>Row differences</value></data>
+  <data name="DataCompare_Details" xml:space="preserve"><value>Selected row</value></data>
+  <data name="DataCompare_StatusHeader" xml:space="preserve"><value>Status</value></data>
+  <data name="DataCompare_KeyHeader" xml:space="preserve"><value>Row key</value></data>
+  <data name="DataCompare_ColumnHeader" xml:space="preserve"><value>Column</value></data>
   <data name="Command_CompareSchemas" xml:space="preserve"><value>Compare _Schemas…</value></data>
   <data name="Compare_TabTitle" xml:space="preserve"><value>Compare {0}</value></data>
   <data name="Compare_Source" xml:space="preserve"><value>Source</value></data>

@@ -358,6 +358,9 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
         return Task.FromResult<IDatabaseTransaction>(LastTransaction);
     }
 
+    public Task<IDatabaseTransaction> BeginReadOnlySnapshotAsync(CancellationToken cancellationToken = default) =>
+        BeginTransactionAsync(TransactionIsolation.Snapshot, cancellationToken);
+
     public FakeSession WithObjects(DatabaseObjectType type, params string[] names)
     {
         Objects[type] = names.Select(name => new DatabaseObjectInfo

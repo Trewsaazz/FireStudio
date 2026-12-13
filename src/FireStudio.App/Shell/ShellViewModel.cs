@@ -20,6 +20,7 @@ using FireStudio.App.Features.SchemaCompare;
 using FireStudio.App.Features.Scripts;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Features.TableData;
+using FireStudio.App.Features.TableDataCompare;
 using FireStudio.App.Features.Welcome;
 using FireStudio.App.Licensing;
 using FireStudio.App.Resources;
@@ -47,6 +48,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     private int _lastSqlEditorNumber;
     private int _lastQueryBuilderNumber;
     private int _lastCompareNumber;
+    private int _lastTableCompareNumber;
     private IRelayCommand? _watchedRun;
     private IRelayCommand? _watchedRunScript;
     private IRelayCommand? _watchedRunFromCaret;
@@ -138,6 +140,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         explorer.SearchMetadataRequested += (_, node) => SearchMetadata(node);
         explorer.ShowPropertiesRequested += (_, database) => OpenProperties(database);
         explorer.CompareSchemasRequested += (_, database) => OpenDatabaseCompare(database);
+        explorer.CompareTableDataRequested += (_, table) => OpenTableDataCompare(table.Database.Active, table.Name);
         explorer.NewSqlEditorRequested += (_, database) => NewSqlEditor(database);
         explorer.NewQueryBuilderRequested += (_, database) => NewQueryBuilder(database);
         explorer.OpenInQueryBuilderRequested += (_, node) =>
@@ -430,6 +433,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
 
         if (debugConfirmed && _debugger.IsSessionActive)
             await _debugger.StopAsync();
+        await Task.WhenAll(Documents.OfType<TableDataCompareViewModel>().Select(compare => compare.StopAsync()));
         return true;
     }
 
@@ -686,6 +690,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         return compare;
     }
 
+    private void OpenTableDataCompare(ActiveConnection? connection = null, string? table = null) =>
+        OpenDocument(new TableDataCompareViewModel(_connections, ++_lastTableCompareNumber, connection, table));
+
     // A new SQL tab with a query builder's SELECT, run at once when asked.
     private void OpenSql(QuerySqlRequest request)
     {
@@ -787,6 +794,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
 
         Commands.Register("database.compare", Strings.Command_CompareSchemas,
             explorer.CompareSchemasCommand);
+        Commands.Register("table.compare", Strings.Command_CompareTableData,
+            new RelayCommand(() => OpenTableDataCompare(explorer.SelectedDatabase?.Active)));
 
         Commands.Register("file.exit", Strings.Command_FileExit,
             new RelayCommand(() => Application.Current.MainWindow?.Close())); // Closing asks about unsaved work.
@@ -1177,6 +1186,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
 
         if (needsDebugStop)
             await _debugger.StopAsync();
+
+        if (document is TableDataCompareViewModel compare)
+            await compare.StopAsync();
 
         document.CloseRequested -= OnDocumentCloseRequested;
         Documents.Remove(document);

@@ -15,6 +15,8 @@ using FireStudio.App.Features.Output;
 using FireStudio.App.Features.Scripts;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Features.TableData;
+using FireStudio.App.Features.TableDataCompare;
+using FireStudio.App.Tests.Features.TableDataCompare;
 using FireStudio.App.Shell;
 using FireStudio.App.Tests.Support;
 using FireStudio.App.Tests.Theming;
@@ -94,6 +96,35 @@ public sealed class MainWindowTests
             _temp.Dispose();
         }
     }
+
+    [Fact]
+    public void TableDataCompare_OpensFromFileAndPrefillsAnExplorerTable() => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        using var harness = new Harness();
+        var explorer = harness.Shell.Tools.OfType<ExplorerViewModel>().Single();
+        var active = harness.Connections.Add(TableDataCompareViewModelTests.Database("one.fdb", "A"));
+        var database = Assert.Single(explorer.Databases);
+        var mainMenu = (Menu)harness.Window.FindName("MainMenu");
+        var fileMenu = (MenuItem)mainMenu.Items[0];
+        var command = Assert.Single(fileMenu.Items.OfType<MenuItem>(), item => item.Command is AppCommand { Id: "table.compare" });
+        command.Command.Execute(null);
+        var fromFile = Assert.IsType<TableDataCompareViewModel>(harness.Shell.ActiveDocument);
+        Assert.Same(active, fromFile.Left.Connection?.Active);
+        Assert.Null(fromFile.Left.Table);
+
+        var view = new ObjectNode(database, new DatabaseObjectInfo { Type = DatabaseObjectType.View, Name = "V" });
+        Assert.False(explorer.CompareTableDataCommand.CanExecute(view));
+        var temporary = new ObjectNode(database, new DatabaseObjectInfo { Type = DatabaseObjectType.Table, Name = "T", Flags = ["global temporary"] });
+        Assert.False(explorer.CompareTableDataCommand.CanExecute(temporary));
+        var table = new ObjectNode(database, new DatabaseObjectInfo { Type = DatabaseObjectType.Table, Name = "A" });
+        Assert.True(explorer.CompareTableDataCommand.CanExecute(table));
+        explorer.CompareTableDataCommand.Execute(table);
+        var fromExplorer = Assert.IsType<TableDataCompareViewModel>(harness.Shell.ActiveDocument);
+        Assert.Same(active, fromExplorer.Left.Connection?.Active);
+        Assert.Equal("A", fromExplorer.Left.Table);
+        Assert.Empty(errors.Messages);
+    });
 
     [Fact]
     public void RecentConnectionsMenu_HandlesMultipleAndUpdatedEntriesWithoutLogicalChildErrors() => Sta.Run(() =>

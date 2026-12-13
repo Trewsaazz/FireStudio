@@ -117,6 +117,9 @@ public sealed class FirebirdConnector : IDatabaseConnector
         public Task<IDatabaseTransaction> BeginTransactionAsync(TransactionIsolation isolation, CancellationToken cancellationToken = default) =>
             Task.Run<IDatabaseTransaction>(() => new Transaction(connection.BeginTransaction(isolation, readOnly: false)), cancellationToken);
 
+        public Task<IDatabaseTransaction> BeginReadOnlySnapshotAsync(CancellationToken cancellationToken = default) =>
+            Task.Run<IDatabaseTransaction>(() => new Transaction(connection.BeginTransaction(TransactionIsolation.Snapshot, readOnly: true)), cancellationToken);
+
         public Task<IDebugRun> StartDebugRunAsync(
             string blockSql, IReadOnlyList<object?> parameters, DebugRunOptions options, CancellationToken cancellationToken = default) =>
             Task.Run<IDebugRun>(() =>

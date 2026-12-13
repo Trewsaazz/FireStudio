@@ -1,4 +1,5 @@
 using FireStudio.App.Features.ObjectEditor;
+using FireStudio.App.Features.TableDataCompare;
 using FireStudio.Bridge;
 
 namespace FireStudio.App.Features.Explorer;
@@ -34,6 +35,7 @@ public sealed class ObjectNode(DatabaseNodeViewModel database, DatabaseObjectInf
 
     // Tables and views have rows to show in a data grid.
     public bool HasData => Info.Type is DatabaseObjectType.Table or DatabaseObjectType.View;
+    public bool CanCompareData => TableComparison.SupportsTable(Info);
 
     // Tooltip: the description, if the object has one.
     public string? Description => string.IsNullOrEmpty(Info.Description) ? null : Info.Description;

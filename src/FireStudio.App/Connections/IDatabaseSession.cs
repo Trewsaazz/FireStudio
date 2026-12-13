@@ -97,6 +97,9 @@ public interface IDatabaseSession : IDisposable
     // no locks: one that meets another transaction's uncommitted change fails at once.
     Task<IDatabaseTransaction> BeginTransactionAsync(TransactionIsolation isolation, CancellationToken cancellationToken = default);
 
+    // Begins a read-only snapshot for repeatable reads. Throws CoreException on failure.
+    Task<IDatabaseTransaction> BeginReadOnlySnapshotAsync(CancellationToken cancellationToken = default);
+
     // Opens another connection to the same database with the same settings, without blocking the
     // UI. The caller owns it. Throws CoreException if it cannot.
     Task<IDatabaseSession> OpenAnotherAsync(CancellationToken cancellationToken = default);
