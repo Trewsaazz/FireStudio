@@ -7,10 +7,19 @@
    - `graphify def NAME`: where a type, method or function is defined.
    - `graphify outline FILE`: a file's symbols with line numbers.
    - `graphify explain NAME`: a node and its connections.
-   - `graphify query "<question>"`: the code around an idea.
+   - `graphify query "<question>" --seed NAME --depth 1`: a focused view around a known symbol.
 
-   The graph records definitions, not calls: for callers or tests, grep for the name. It is a
-   snapshot, so confirm against the source before editing. Missing? Build it with `/graphify .`.
+   Use the full graph as a symbol index. It includes calls and references, including inferred links.
+   Confirm callers, call sites, and test coverage with `rg` and the source. Check the commit recorded
+   in `graphify-out/GRAPH_REPORT.md` against `HEAD` when freshness matters.
+
+   For architecture reviews, use the smaller `graphify-out/architecture-preview/graph.html` when
+   available. To recreate it, group `FireStudio.App` by feature or infrastructure folder and group
+   `FireStudio.Bridge` and `FireStudio.Core` by project. Keep `EXTRACTED` calls, imports, references,
+   inheritance, and implementation links between those areas. Draw one line for each pair with at
+   least three such links. Tests, docs, and nodes without a source path stay out of this view.
+
+   Missing the full graph? Build it with `/graphify .`.
    After substantial changes, refresh it with `/graphify . --update`. Never commit `graphify-out/`.
    Details: [docs/README.md](docs/README.md#the-code-graph).
 2. **Find the right doc in [docs/README.md](docs/README.md).** It is the index of every project
