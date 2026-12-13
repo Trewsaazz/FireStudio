@@ -1,4 +1,4 @@
-# FireStudio Roadmap
+# FireStudio Roadmap, this roadmap is paused until the design roadmap is finished, once it is, remove this line!
 
 The long-term goal: match and eventually beat what other clients can do, with a modern UI and none of the 2004-era baggage. This list is essentially what a Firebird client should do, broken into phases so the project has a sane build order instead of trying to do everything at once.
 
