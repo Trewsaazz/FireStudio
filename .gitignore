@@ -106,3 +106,6 @@ CLAUDE.md
 BugLogs/
 # graphify output (rebuilt locally by /graphify)
 graphify-out/
+
+# Screen snapshots (eng/snapshots.ps1, docs/snapshots.md)
+artifacts/

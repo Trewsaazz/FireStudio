@@ -34,6 +34,7 @@ FireStudio/
 │   ├── generate-app-icon.ps1       Regenerates Assets/FireStudio.ico from Assets/FireStudioLogo.png
 │   ├── make-test-databases.ps1     Rebuilds tests/fixtures with Firebird 3.0 and 4.0 (by hand only)
 │   ├── run-tests.ps1               Runs both test suites against an existing build
+│   ├── snapshots.ps1               Renders screens to artifacts/snapshots/<Theme>/<screen>.png (docs/snapshots.md)
 │   └── start-test-server.ps1       Starts a Firebird server from the kit (network tests)
 ├── .github/workflows/build.yml     CI: build Debug + Release, run tests, upload the app
 ├── third_party/firebird/<ver>/     Downloaded Firebird 5 kit (not checked in)
@@ -210,6 +211,7 @@ tests/
     ├── Features/SchemaCompare/      Schema comparer, sync script generator, view model, STA view, and real FB3/FB5 round-trip tests
     ├── Features/DatabaseDocumentation/   FB3/FB5 schema, view model, STA bindings, and WebView2 PDF export tests
     ├── Features/TableDataCompare/   Embedded FB3/FB5 row comparisons, view model, and STA view tests
+    ├── Snapshots/                   Snapshot.Render and one test per screen and state, rendered to PNG for design review (docs/snapshots.md)
     ├── Commands/, Connections/, Diagnostics/, Features/, Shell/   Mirrors src/FireStudio.App
     └── *DatabaseTests.cs           Go through the real bridge + embedded engine
 ```
