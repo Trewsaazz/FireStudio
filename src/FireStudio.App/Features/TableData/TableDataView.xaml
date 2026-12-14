@@ -15,12 +15,12 @@
 
     <DockPanel>
         <!-- Filter bar -->
-        <DockPanel DockPanel.Dock="Top" Margin="8,6">
-            <Label DockPanel.Dock="Left" Padding="0,0,8,0" VerticalAlignment="Center"
+        <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Inset.All.2}">
+            <Label DockPanel.Dock="Left" Padding="{DynamicResource Gap.Right.2}" VerticalAlignment="Center"
                    Target="{Binding ElementName=FilterBox}" Content="{x:Static res:Strings.TableData_Filter}" />
-            <Button DockPanel.Dock="Right" Margin="6,0,0,0"
+            <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
                     theming:ButtonIcon.Glyph="{DynamicResource Icon.RefreshCw}" Content="{x:Static res:Strings.Command_Refresh}" Command="{Binding RefreshCommand}" />
-            <Button DockPanel.Dock="Right" Margin="6,0,0,0"
+            <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
                     theming:ButtonIcon.Glyph="{DynamicResource Icon.Search}" Content="{x:Static res:Strings.TableData_Apply}" Command="{Binding ApplyFilterCommand}" />
             <TextBox x:Name="FilterBox" Style="{DynamicResource TextBox.Code}"
                      Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}"
@@ -32,23 +32,23 @@
         </DockPanel>
 
         <!-- Edit bar: staged changes are only sent by Commit. -->
-        <DockPanel DockPanel.Dock="Top" Margin="8,0,8,6" LastChildFill="False">
+        <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Edges.2.0.2.2}" LastChildFill="False">
             <StackPanel DockPanel.Dock="Left" Orientation="Horizontal"
                         Visibility="{Binding IsEditable, Converter={StaticResource BoolToVisibility}}">
                 <Button theming:ButtonIcon.Glyph="{DynamicResource Icon.Plus}" Content="{x:Static res:Strings.TableData_AddRow}"
                         ToolTip="{x:Static res:Strings.TableData_AddRowHint}"
                         Command="{Binding AddNewRowCommand}" Click="OnAddRowClick" />
-                <Button Margin="6,0,0,0" theming:ButtonIcon.Glyph="{DynamicResource Icon.Trash}" Content="{x:Static res:Strings.TableData_DeleteRows}"
+                <Button Margin="{DynamicResource Gap.Left.2}" theming:ButtonIcon.Glyph="{DynamicResource Icon.Trash}" Content="{x:Static res:Strings.TableData_DeleteRows}"
                         ToolTip="{x:Static res:Strings.TableData_DeleteRowsHint}"
                         Command="{Binding DeleteRowsCommand}" Click="OnDeleteRowsClick" />
-                <Separator Margin="8,2" Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" />
+                <Separator Margin="{DynamicResource Inset.2.1}" Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" />
                 <Button Style="{DynamicResource Button.Primary}" theming:ButtonIcon.Glyph="{DynamicResource Icon.Check}" Content="{x:Static res:Strings.TableData_Commit}"
                         ToolTip="{x:Static res:Strings.TableData_CommitHint}"
                         Command="{Binding CommitCommand}" Click="OnCommitClick" />
-                <Button Margin="6,0,0,0" theming:ButtonIcon.Glyph="{DynamicResource Icon.Undo2}" Content="{x:Static res:Strings.TableData_Rollback}"
+                <Button Margin="{DynamicResource Gap.Left.2}" theming:ButtonIcon.Glyph="{DynamicResource Icon.Undo2}" Content="{x:Static res:Strings.TableData_Rollback}"
                         ToolTip="{x:Static res:Strings.TableData_RollbackHint}"
                         Command="{Binding RollbackCommand}" Click="OnRollbackClick" />
-                <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" Style="{DynamicResource Text.Muted}"
+                <TextBlock Margin="{DynamicResource Gap.Left.3}" VerticalAlignment="Center" Style="{DynamicResource Text.Muted}"
                            Text="{x:Static res:Strings.TableData_EditHint}" />
             </StackPanel>
             <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Style="{DynamicResource Text.Muted}"
@@ -56,14 +56,14 @@
                        Visibility="{Binding IsEditable, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}" />
         </DockPanel>
 
-        <TextBlock DockPanel.Dock="Top" Margin="8,0,8,6" Style="{DynamicResource Text.Error}"
+        <TextBlock DockPanel.Dock="Top" Margin="{DynamicResource Gap.Edges.2.0.2.2}" Style="{DynamicResource Text.Error}"
                    Text="{Binding ErrorMessage}"
                    Visibility="{Binding ErrorMessage, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
 
         <!-- Status bar -->
-        <DockPanel DockPanel.Dock="Bottom" Margin="8,4" LastChildFill="False">
+        <DockPanel DockPanel.Dock="Bottom" Margin="{DynamicResource Inset.2.1}" LastChildFill="False">
             <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Style="{DynamicResource Text.Muted}" Text="{Binding StatusText}" />
-            <ProgressBar DockPanel.Dock="Left" Width="100" Height="4" Margin="12,0,0,0" IsIndeterminate="True"
+            <ProgressBar DockPanel.Dock="Left" Width="100" Height="4" Margin="{DynamicResource Gap.Left.3}" IsIndeterminate="True"
                          Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" />
             <Button DockPanel.Dock="Right"
                     theming:ButtonIcon.Glyph="{DynamicResource Icon.ChevronDown}" Content="{x:Static res:Strings.TableData_LoadMore}" Command="{Binding LoadMoreCommand}"

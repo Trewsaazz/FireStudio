@@ -454,20 +454,20 @@ Linen and reviewed.
   - [x] Regenerate with `eng/generate-tokens.ps1`
   - [x] Document the tokens in theme.md section 6
   - [x] Check: `eng/generate-tokens.ps1 -Check` and `DesignTokensTests` pass
-- [ ] D0.3 Margins and padding to tokens
+- [x] D0.3 Margins and padding to tokens
   - Scope: every XAML file in `Features/`, `Shell/`, and `MainWindow.xaml`; `ThemeRulesTests.cs`
-  - [ ] Add the rule test: no literal `Margin` or `Padding` other than `0` in those folders (file and line in the message)
-  - [ ] Migrate `Features/SqlEditor/` (64 values)
-  - [ ] Migrate `Features/ObjectEditor/` (all eight forms and the editor view)
-  - [ ] Migrate `Features/Welcome/`
-  - [ ] Migrate `Features/Debugger/`
-  - [ ] Migrate `Features/SchemaCompare/` and `Features/TableDataCompare/`
-  - [ ] Migrate `Features/Preferences/`, `Features/Connect/`, `Features/BlobEditor/`, `Features/Metadata/`
-  - [ ] Migrate `Features/QueryBuilder/`, `Features/TableData/`, `Features/Explorer/`
-  - [ ] Migrate the remaining features (`Dependencies`, `History`, `Output`, `DatabaseProperties`, `DatabaseDocumentation`)
-  - [ ] Migrate `Shell/` and `MainWindow.xaml`
-  - [ ] Check: the rule test passes with no exclusions
-  - [ ] Check: before and after snapshots differ only by the snapping
+  - [x] Add the rule test: no literal `Margin` or `Padding` other than `0` in those folders (file and line in the message)
+  - [x] Migrate `Features/SqlEditor/` (67 nonzero declarations)
+  - [x] Migrate `Features/ObjectEditor/` (all eight forms and the editor view)
+  - [x] Migrate `Features/Welcome/`
+  - [x] Migrate `Features/Debugger/`
+  - [x] Migrate `Features/SchemaCompare/` and `Features/TableDataCompare/`
+  - [x] Migrate `Features/Preferences/`, `Features/Connect/`, `Features/BlobEditor/`, `Features/Metadata/`
+  - [x] Migrate `Features/QueryBuilder/`, `Features/TableData/`, `Features/Explorer/`
+  - [x] Migrate the remaining features (`Dependencies`, `History`, `Output`, `DatabaseProperties`, `DatabaseDocumentation`)
+  - [x] Migrate `Shell/` and `MainWindow.xaml`
+  - [x] Check: the rule test passes with no exclusions
+  - [x] Check: before and after snapshots differ only by the snapping
 - [ ] D0.4 Themed disclosure (expander)
   - Scope: `Theming/Controls/Choices.xaml` or a new `Disclosure.xaml` merged in `Theme.xaml`, theme.md section 9
   - [ ] Implicit `Expander` style: 16 px chevron, header 12/500 Secondary, state layer, no circle or border

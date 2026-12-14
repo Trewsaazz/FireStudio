@@ -554,9 +554,9 @@ Rules:
   these keys through `DynamicResource` (`Foreground="{DynamicResource Brush.Text.Muted}"`,
   `Style="{DynamicResource Text.Error}"`). `DynamicResource` is what lets a palette swap restyle
   open windows. Code does the same with `new DynamicResourceExtension("Brush.Text.Muted")`.
-- **Layout stays in the view.** Shared spacing comes from the `Space.*`, `Inset.*` and `Gap.*` tokens in
-  `Theming/`. The [D0.3 migration](redesign-roadmap.md#phase-d0-foundations-that-do-not-depend-on-the-look)
-  replaces existing margin and padding literals with those tokens.
+- **Layout stays in the view.** `Features/`, `Shell/`, and `MainWindow.xaml` use `Inset.*` and `Gap.*`
+  resources for fixed margins and padding. Use `Space.*` for scalar sizes and literal `0` for empty
+  spacing. `ThemeRulesTests` reports spacing literals with their file and line.
 - **View styles extend the base style.** A view's own style for a control must say
   `BasedOn="{StaticResource {x:Type Button}}"`, or it hides the theme's style for that control.
 - **Windows set `Style="{DynamicResource Window.Base}"`**, because implicit styles do not apply to

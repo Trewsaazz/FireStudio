@@ -350,6 +350,8 @@ family as the object colours (no red, no burgundy).
 `eng/generate-tokens.ps1` generates `Space.*`, `Inset.*`, and `Gap.*` in `Theming/Metrics.xaml`
 from `Theming/design-tokens.json`. Use `Space.*` for scalar sizes and `Inset.*` or `Gap.*` for
 `Margin` and `Padding`, which require a WPF `Thickness`. Use `DynamicResource` in XAML.
+Use a `Thickness` token for fixed margins and padding in `Features/`, `Shell/`, and `MainWindow.xaml`.
+Use literal `0` for empty spacing and bindings for values supplied at runtime.
 
 - `Inset.Island` gives island content 16 px horizontally and 12 px vertically. `Inset.Dialog`
   provides a 24 px inset on all sides. `Inset.All.n` sets all four edges, and `Inset.h.v` sets
@@ -363,12 +365,12 @@ from `Theming/design-tokens.json`. Use `Space.*` for scalar sizes and `Inset.*` 
 ### D0.2 view spacing inventory
 
 The audit covers 575 `Margin` and `Padding` declarations in 36 XAML files under `Features/`,
-`Shell/`, and `MainWindow.xaml`, including local style setters. The table lists every distinct
-literal and its replacement for the D0.3 migration. Snap each nonzero edge to the nearest
+`Shell/`, and `MainWindow.xaml`, including local style setters. The table records the original
+literals and their D0.3 replacements. Snap each nonzero edge to the nearest
 nonzero multiple of 4 px, rounding ties away from zero and preserving the sign. This maps 1–3
 to 4, 5 to 4, 6–7 to 8, 10 to 12, and 14 to 16. Zero edges stay at zero.
 
-| Current literals | Snapped thickness | Resource |
+| Original literals | Snapped thickness | Resource |
 | --- | --- | --- |
 | `0,0,0,4` | `0,0,0,4` | `Gap.Bottom.1` |
 | `0,0,0,6`, `0,0,0,8` | `0,0,0,8` | `Gap.Bottom.2` |

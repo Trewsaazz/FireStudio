@@ -56,7 +56,7 @@
 
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <!-- Provisional mark until the logo exists (roadmap: App icon and wordmark). -->
-                <theming:Icon Glyph="{DynamicResource Icon.Flame}" Size="18" Margin="14,0,8,0"
+                <theming:Icon Glyph="{DynamicResource Icon.Flame}" Size="18" Margin="{DynamicResource Gap.Edges.4.0.2.0}"
                               Foreground="{DynamicResource Brush.Accent.Text}" />
                 <Menu x:Name="MainMenu" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
                     <MenuItem Header="{x:Static res:Strings.Menu_File}">
@@ -137,7 +137,7 @@
                     ToolTip="{x:Static res:Strings.TitleBar_ActiveConnection}"
                     Visibility="{Binding ActiveConnectionName, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}">
                 <StackPanel Orientation="Horizontal">
-                    <Ellipse Width="7" Height="7" Margin="0,1,7,0" VerticalAlignment="Center"
+                    <Ellipse Width="7" Height="7" Margin="{DynamicResource Gap.Edges.0.1.2.0}" VerticalAlignment="Center"
                              Fill="{DynamicResource Brush.Status.Success}" />
                     <TextBlock Text="{Binding ActiveConnectionName}" FontSize="{DynamicResource FontSize.Grid}" />
                 </StackPanel>
@@ -160,7 +160,7 @@
         <StatusBar DockPanel.Dock="Bottom">
             <StatusBarItem>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Ellipse Width="7" Height="7" Margin="0,1,7,0" VerticalAlignment="Center">
+                    <Ellipse Width="7" Height="7" Margin="{DynamicResource Gap.Edges.0.1.2.0}" VerticalAlignment="Center">
                         <Ellipse.Style>
                             <Style TargetType="Ellipse">
                                 <Setter Property="Fill" Value="{DynamicResource Brush.Status.Neutral}" />
@@ -176,17 +176,17 @@
                 </StackPanel>
             </StatusBarItem>
             <StatusBarItem Visibility="{Binding Debugger.IsSessionActive, Converter={StaticResource BoolToVisibility}}">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
-                    <Ellipse Width="7" Height="7" Margin="0,1,6,0" VerticalAlignment="Center"
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="{DynamicResource Gap.Left.2}">
+                    <Ellipse Width="7" Height="7" Margin="{DynamicResource Gap.Edges.0.1.2.0}" VerticalAlignment="Center"
                              Fill="{DynamicResource Brush.Accent.Indicator}" />
                     <TextBlock Text="{Binding Debugger.StatusText}" />
-                    <TextBlock Margin="8,0,0,0" Text="{Binding Debugger.ElapsedText}" Typography.NumeralAlignment="Tabular"
+                    <TextBlock Margin="{DynamicResource Gap.Left.2}" Text="{Binding Debugger.ElapsedText}" Typography.NumeralAlignment="Tabular"
                                Visibility="{Binding Debugger.ElapsedText, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
                 </StackPanel>
             </StatusBarItem>
             <StatusBarItem Visibility="{Binding IsActiveTransactionOpen, Converter={StaticResource BoolToVisibility}}">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
-                    <Ellipse Width="7" Height="7" Margin="0,1,6,0" VerticalAlignment="Center"
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="{DynamicResource Gap.Left.2}">
+                    <Ellipse Width="7" Height="7" Margin="{DynamicResource Gap.Edges.0.1.2.0}" VerticalAlignment="Center"
                              Fill="{DynamicResource Brush.Status.Warning}" />
                     <TextBlock Text="{x:Static res:Strings.SqlEditor_TransactionOpen}"
                                Foreground="{DynamicResource Brush.Status.Warning}" />
@@ -197,12 +197,12 @@
                     <TextBlock x:Name="StatusQueryText"
                                Text="{Binding StatusQueryText}"
                                Typography.NumeralAlignment="Tabular"
-                               Margin="0,0,14,0"
+                               Margin="{DynamicResource Gap.Right.4}"
                                Visibility="{Binding StatusQueryText, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
                     <TextBlock x:Name="StatusCursorText"
                                Text="{Binding StatusCursorText}"
                                Typography.NumeralAlignment="Tabular"
-                               Margin="0,0,14,0"
+                               Margin="{DynamicResource Gap.Right.4}"
                                Visibility="{Binding StatusCursorText, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
                     <TextBlock Text="{Binding CoreVersion, StringFormat={x:Static res:Strings.App_CoreVersion}}" />
                 </StackPanel>
@@ -253,7 +253,7 @@
         </DockPanel>
 
         <!-- Docked panes are islands (Theming/Docking.xaml) on the canvas, 6 px from the window's edge. -->
-        <avalonDock:DockingManager x:Name="Dock" Margin="0,0,6,0"
+        <avalonDock:DockingManager x:Name="Dock" Margin="{DynamicResource Gap.Right.2}"
                                    DocumentPaneControlStyle="{DynamicResource Dock.DocumentPane}"
                                    AnchorablePaneControlStyle="{DynamicResource Dock.ToolPane}"
                                    AnchorablesSource="{Binding Tools}"

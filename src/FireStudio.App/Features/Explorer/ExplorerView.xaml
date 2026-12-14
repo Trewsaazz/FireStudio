@@ -186,9 +186,9 @@
 
         <!-- A database: green dot while connected, hollow ring otherwise. -->
         <HierarchicalDataTemplate DataType="{x:Type local:DatabaseNodeViewModel}" ItemsSource="{Binding Children}">
-            <DockPanel Margin="0,2" ToolTip="{Binding Details}" ContextMenu="{StaticResource DatabaseMenu}"
+            <DockPanel Margin="{DynamicResource Gap.Vertical.1}" ToolTip="{Binding Details}" ContextMenu="{StaticResource DatabaseMenu}"
                        Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TreeView}}">
-                <Ellipse x:Name="Dot" DockPanel.Dock="Left" Width="8" Height="8" Margin="0,5,6,0"
+                <Ellipse x:Name="Dot" DockPanel.Dock="Left" Width="8" Height="8" Margin="{DynamicResource Gap.Edges.0.1.2.0}"
                          VerticalAlignment="Top" Stroke="{DynamicResource Brush.Status.Neutral}" StrokeThickness="1" />
                 <StackPanel>
                     <TextBlock x:Name="NameText" Text="{Binding Name}" />
@@ -210,12 +210,12 @@
 
         <!-- A folder of objects, with the count once loaded. -->
         <HierarchicalDataTemplate DataType="{x:Type local:ObjectFolderNode}" ItemsSource="{Binding Children}">
-            <StackPanel Orientation="Horizontal" Margin="0,1" ContextMenu="{StaticResource FolderMenu}"
+            <StackPanel Orientation="Horizontal" Margin="{DynamicResource Gap.Vertical.1}" ContextMenu="{StaticResource FolderMenu}"
                         Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TreeView}}">
-                <theming:Icon x:Name="FolderIcon" Glyph="{DynamicResource Icon.Folder}" Margin="0,0,6,0" VerticalAlignment="Center"
+                <theming:Icon x:Name="FolderIcon" Glyph="{DynamicResource Icon.Folder}" Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Center"
                               Foreground="{DynamicResource Brush.Text.Muted}" />
                 <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding CountText}" Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Brush.Text.Muted}" />
+                <TextBlock Text="{Binding CountText}" Margin="{DynamicResource Gap.Left.2}" VerticalAlignment="Center" Foreground="{DynamicResource Brush.Text.Muted}" />
             </StackPanel>
             <HierarchicalDataTemplate.Triggers>
                 <DataTrigger Binding="{Binding IsExpanded}" Value="True">
@@ -226,7 +226,7 @@
 
         <!-- An object; triggers and indices also show their table. -->
         <DataTemplate DataType="{x:Type local:ObjectNode}">
-            <StackPanel Orientation="Horizontal" Margin="0,1" ToolTip="{Binding Description}"
+            <StackPanel Orientation="Horizontal" Margin="{DynamicResource Gap.Vertical.1}" ToolTip="{Binding Description}"
                         Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TreeView}}">
                 <StackPanel.Style>
                     <Style TargetType="StackPanel">
@@ -235,9 +235,9 @@
                 </StackPanel.Style>
                 <theming:Icon Style="{DynamicResource ObjectIcon}" />
                 <TextBlock x:Name="NameText" Text="{Binding Name}" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding Parent}" Margin="6,0,0,0" Foreground="{DynamicResource Brush.Text.Muted}"
+                <TextBlock Text="{Binding Parent}" Margin="{DynamicResource Gap.Left.2}" Foreground="{DynamicResource Brush.Text.Muted}"
                            Visibility="{Binding HasParent, Converter={StaticResource BoolToVisibility}}" />
-                <TextBlock Text="{Binding FlagsText}" Margin="6,0,0,0" Foreground="{DynamicResource Brush.Text.Muted}" />
+                <TextBlock Text="{Binding FlagsText}" Margin="{DynamicResource Gap.Left.2}" Foreground="{DynamicResource Brush.Text.Muted}" />
             </StackPanel>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding IsInactive}" Value="True">
@@ -264,7 +264,7 @@
                    Foreground="{DynamicResource Brush.Text.Muted}"
                    TextAlignment="Center"
                    TextWrapping="Wrap"
-                   Margin="16"
+                   Margin="{DynamicResource Inset.All.4}"
                    HorizontalAlignment="Center" VerticalAlignment="Center">
             <TextBlock.Style>
                 <Style TargetType="TextBlock">

@@ -36,6 +36,20 @@ public partial class ThemeRulesTests
         AssertNoViolations(PropertyLiterals(IsFontProperty));
 
     [Fact]
+    public void Views_UseNoSpacingLiteralsExceptZero()
+    {
+        var violations =
+            from file in SourceFiles("*.xaml")
+            where IsUnder(file, "Features") || IsUnder(file, "Shell") || Relative(file) == "MainWindow.xaml"
+            from element in Load(file).Descendants()
+            from violation in ElementLiterals(element, IsSpacingProperty, IsNonZeroLiteral)
+                .Concat(SpacingPropertyElementLiterals(element))
+            select $"{Relative(file)}({Line(element)}): {violation}";
+
+        AssertNoViolations(violations);
+    }
+
+    [Fact]
     public void Code_UsesNoColourOrFontLiterals()
     {
         var violations =
@@ -200,19 +214,51 @@ public partial class ThemeRulesTests
         from violation in ElementLiterals(element, isProperty)
         select $"{Relative(file)}({Line(element)}): {violation}";
 
-    private static IEnumerable<string> ElementLiterals(XElement element, Func<string, bool> isProperty)
+    private static IEnumerable<string> ElementLiterals(
+        XElement element, Func<string, bool> isProperty, Func<string, bool>? isLiteral = null)
     {
+        isLiteral ??= value => !IsMarkupExtension(value);
         foreach (var attribute in element.Attributes())
         {
-            if (!attribute.IsNamespaceDeclaration && isProperty(attribute.Name.LocalName) && !IsMarkupExtension(attribute.Value))
+            if (!attribute.IsNamespaceDeclaration && isProperty(attribute.Name.LocalName) && isLiteral(attribute.Value))
                 yield return $"{attribute.Name.LocalName}=\"{attribute.Value}\"";
         }
 
         if (element.Name.LocalName == "Setter"
             && element.Attribute("Property")?.Value is { } property && isProperty(property)
-            && element.Attribute("Value")?.Value is { } value && !IsMarkupExtension(value))
+            && element.Attribute("Value")?.Value is { } value && isLiteral(value))
         {
             yield return $"Setter {property} = \"{value}\"";
+        }
+    }
+
+    private static bool IsSpacingProperty(string name) => Last(name) is "Margin" or "Padding";
+
+    private static bool IsNonZeroLiteral(string value)
+    {
+        var trimmed = value.Trim();
+        return trimmed.StartsWith("{}", StringComparison.Ordinal)
+            ? trimmed[2..].Trim() != "0"
+            : trimmed != "0" && !IsMarkupExtension(trimmed);
+    }
+
+    private static IEnumerable<string> SpacingPropertyElementLiterals(XElement element)
+    {
+        var name = element.Name.LocalName;
+        var property = name == "Setter.Value" && element.Parent?.Name.LocalName == "Setter"
+            ? element.Parent.Attribute("Property")?.Value
+            : name.Contains('.') ? name : null;
+        if (property is null || !IsSpacingProperty(property))
+            yield break;
+
+        if (!element.HasElements && IsNonZeroLiteral(element.Value))
+            yield return $"{property}=\"{element.Value.Trim()}\"";
+
+        foreach (var thickness in element.Elements().Where(child => child.Name.LocalName == "Thickness"))
+        {
+            if (thickness.HasElements || thickness.Attributes().Any(attribute => !attribute.IsNamespaceDeclaration)
+                || IsNonZeroLiteral(thickness.Value))
+                yield return $"{property}={thickness.ToString(SaveOptions.DisableFormatting)}";
         }
     }
 

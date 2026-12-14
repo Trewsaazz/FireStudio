@@ -197,7 +197,7 @@ tests/
     ├── Support/WpfTracing.cs       Enables binding traces once at test-module initialization
     ├── Licensing/LocalLicenseServiceTests.cs  The trial starts on first launch, lasts 14 days, is remembered; keys get no fake validation
     ├── Shell/AppIconTests.cs       The exe and every window carry the app icon, in every size Windows asks for
-    ├── Theming/ThemeRulesTests.cs  No colour/font literals, no unknown resource keys, no Radius.Pill, styles BasedOn the theme, palettes generated and alike, accent marks use the indicator
+    ├── Theming/ThemeRulesTests.cs  View spacing uses tokens or 0, no colour/font literals or unknown resource keys, no Radius.Pill, styles BasedOn the theme, matching generated palettes, indicator brushes for accent marks
     ├── Theming/DesignTokensTests.cs  The committed XAML is what design-tokens.json generates; Merlot and Linen keep their colours (Fixtures/); enum, JSON, files and names agree
     ├── Theming/PaletteContrastTests.cs  Every palette meets the WCAG AA text and mark rules, the distinctness rules and the tone separation rules (each proven to catch its case)
     ├── Theming/WheelPassThroughTests.cs  A text box or list with nothing to scroll lets the mouse wheel through to the page around it

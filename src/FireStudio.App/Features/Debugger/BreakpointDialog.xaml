@@ -19,26 +19,26 @@
         </Style>
     </Window.Resources>
 
-    <DockPanel Margin="16">
-        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+    <DockPanel Margin="{DynamicResource Inset.All.4}">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="{DynamicResource Gap.Top.4}">
             <Button x:Name="OkButton" IsDefault="True" Click="OnOk" Content="{x:Static res:Strings.Common_Ok}" Style="{DynamicResource Button.Primary}" />
-            <Button Margin="8,0,0,0" IsCancel="True" Content="{x:Static res:Strings.Debug_Cancel}" />
+            <Button Margin="{DynamicResource Gap.Left.2}" IsCancel="True" Content="{x:Static res:Strings.Debug_Cancel}" />
         </StackPanel>
 
         <StackPanel>
-            <TextBlock x:Name="LineText" Style="{DynamicResource Text.Caption}" Margin="0,0,0,10" />
-            <CheckBox x:Name="EnabledBox" Margin="0,0,0,10" Content="{x:Static res:Strings.Debug_BreakpointEnabled}" />
+            <TextBlock x:Name="LineText" Style="{DynamicResource Text.Caption}" Margin="{DynamicResource Gap.Bottom.3}" />
+            <CheckBox x:Name="EnabledBox" Margin="{DynamicResource Gap.Bottom.3}" Content="{x:Static res:Strings.Debug_BreakpointEnabled}" />
 
             <Label Padding="0" Target="{Binding ElementName=ConditionBox}" Content="{x:Static res:Strings.Debug_BreakpointCondition}" />
-            <TextBox x:Name="ConditionBox" Margin="0,4,0,10" FontFamily="{DynamicResource Font.Code}"
+            <TextBox x:Name="ConditionBox" Margin="{DynamicResource Gap.Edges.0.1.0.3}" FontFamily="{DynamicResource Font.Code}"
                      theming:Placeholder.Text="{x:Static res:Strings.Debug_BreakpointConditionHint}" />
 
             <Label Padding="0" Target="{Binding ElementName=HitCountBox}" Content="{x:Static res:Strings.Debug_BreakpointHitCount}" />
-            <TextBox x:Name="HitCountBox" Margin="0,4,0,10" Width="120" HorizontalAlignment="Left" FontFamily="{DynamicResource Font.Code}"
+            <TextBox x:Name="HitCountBox" Margin="{DynamicResource Gap.Edges.0.1.0.3}" Width="120" HorizontalAlignment="Left" FontFamily="{DynamicResource Font.Code}"
                      theming:Placeholder.Text="{x:Static res:Strings.Debug_BreakpointHitCountHint}" />
 
             <Label Padding="0" Target="{Binding ElementName=LogMessageBox}" Content="{x:Static res:Strings.Debug_BreakpointLogMessage}" />
-            <TextBox x:Name="LogMessageBox" Margin="0,4,0,0" FontFamily="{DynamicResource Font.Code}"
+            <TextBox x:Name="LogMessageBox" Margin="{DynamicResource Gap.Top.1}" FontFamily="{DynamicResource Font.Code}"
                      theming:Placeholder.Text="{x:Static res:Strings.Debug_BreakpointLogMessageHint}" />
         </StackPanel>
     </DockPanel>

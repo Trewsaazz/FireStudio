@@ -16,9 +16,9 @@
 
     <DockPanel>
         <!-- Top connection selector bar -->
-        <DockPanel DockPanel.Dock="Top" Margin="16,12,16,8">
+        <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Edges.4.3.4.2}">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button x:Name="CancelButton" Margin="0,0,6,0" Content="{x:Static res:Strings.Compare_Cancel}"
+                <Button x:Name="CancelButton" Margin="{DynamicResource Gap.Right.2}" Content="{x:Static res:Strings.Compare_Cancel}"
                         Command="{Binding CancelCommand}"
                         Visibility="{Binding IsComparing, Converter={StaticResource BoolToVisibility}}" />
                 <Button x:Name="CompareButton" Style="{DynamicResource Button.Primary}"
@@ -29,18 +29,18 @@
 
             <WrapPanel VerticalAlignment="Center">
                 <TextBlock Text="{x:Static res:Strings.Compare_Source}" Style="{DynamicResource Text.Caption}"
-                           VerticalAlignment="Center" Margin="0,0,6,0" />
-                <ComboBox x:Name="SourceCombo" MinWidth="200" MaxWidth="300" Margin="0,0,8,0"
+                           VerticalAlignment="Center" Margin="{DynamicResource Gap.Right.2}" />
+                <ComboBox x:Name="SourceCombo" MinWidth="200" MaxWidth="300" Margin="{DynamicResource Gap.Right.2}"
                           ItemsSource="{Binding Connections}"
                           SelectedItem="{Binding SourceConnection, Mode=TwoWay}"
                           DisplayMemberPath="DisplayName" />
-                <Button x:Name="SwapButton" Style="{DynamicResource Button.Ghost}" Margin="0,0,12,0"
+                <Button x:Name="SwapButton" Style="{DynamicResource Button.Ghost}" Margin="{DynamicResource Gap.Right.3}"
                         Content="{x:Static res:Strings.Compare_Swap}"
                         ToolTip="{x:Static res:Strings.Compare_SwapHint}"
                         Command="{Binding SwapCommand}" />
                 <TextBlock Text="{x:Static res:Strings.Compare_Target}" Style="{DynamicResource Text.Caption}"
-                           VerticalAlignment="Center" Margin="0,0,6,0" />
-                <ComboBox x:Name="TargetCombo" MinWidth="200" MaxWidth="300" Margin="0,0,12,0"
+                           VerticalAlignment="Center" Margin="{DynamicResource Gap.Right.2}" />
+                <ComboBox x:Name="TargetCombo" MinWidth="200" MaxWidth="300" Margin="{DynamicResource Gap.Right.3}"
                           ItemsSource="{Binding Connections}"
                           SelectedItem="{Binding TargetConnection, Mode=TwoWay}"
                           DisplayMemberPath="DisplayName" />
@@ -48,31 +48,31 @@
         </DockPanel>
 
         <!-- Options & filter bar -->
-        <DockPanel DockPanel.Dock="Top" Margin="16,0,16,8">
+        <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Edges.4.0.4.2}">
             <TextBlock DockPanel.Dock="Right" Style="{DynamicResource Text.Caption}" VerticalAlignment="Center"
                        Text="{Binding SummaryText}"
                        Visibility="{Binding SummaryText, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
             <WrapPanel VerticalAlignment="Center">
-                <CheckBox Content="{x:Static res:Strings.Compare_IncludeDrops}" IsChecked="{Binding IncludeDrops}" Margin="0,0,12,0" VerticalAlignment="Center" />
-                <CheckBox Content="{x:Static res:Strings.Compare_IgnoreDescriptions}" IsChecked="{Binding IgnoreDescriptions}" Margin="0,0,12,0" VerticalAlignment="Center" />
-                <CheckBox Content="{x:Static res:Strings.Compare_IgnoreColumnPositions}" IsChecked="{Binding IgnoreColumnPositions}" Margin="0,0,12,0" VerticalAlignment="Center" />
-                <CheckBox Content="{x:Static res:Strings.Compare_IgnoreWhitespace}" IsChecked="{Binding IgnoreWhitespaceInSource}" Margin="0,0,12,0" VerticalAlignment="Center" />
-                <CheckBox Content="{x:Static res:Strings.Compare_ShowIdentical}" IsChecked="{Binding ShowIdentical}" Margin="0,0,12,0" VerticalAlignment="Center" />
+                <CheckBox Content="{x:Static res:Strings.Compare_IncludeDrops}" IsChecked="{Binding IncludeDrops}" Margin="{DynamicResource Gap.Right.3}" VerticalAlignment="Center" />
+                <CheckBox Content="{x:Static res:Strings.Compare_IgnoreDescriptions}" IsChecked="{Binding IgnoreDescriptions}" Margin="{DynamicResource Gap.Right.3}" VerticalAlignment="Center" />
+                <CheckBox Content="{x:Static res:Strings.Compare_IgnoreColumnPositions}" IsChecked="{Binding IgnoreColumnPositions}" Margin="{DynamicResource Gap.Right.3}" VerticalAlignment="Center" />
+                <CheckBox Content="{x:Static res:Strings.Compare_IgnoreWhitespace}" IsChecked="{Binding IgnoreWhitespaceInSource}" Margin="{DynamicResource Gap.Right.3}" VerticalAlignment="Center" />
+                <CheckBox Content="{x:Static res:Strings.Compare_ShowIdentical}" IsChecked="{Binding ShowIdentical}" Margin="{DynamicResource Gap.Right.3}" VerticalAlignment="Center" />
                 <TextBox x:Name="FilterBox" Width="180" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}"
                          theming:Placeholder.Text="{x:Static res:Strings.Compare_FilterPlaceholder}" />
             </WrapPanel>
         </DockPanel>
 
         <!-- Status / error lines -->
-        <TextBlock DockPanel.Dock="Top" Margin="16,0,16,6" Style="{DynamicResource Text.Caption}"
+        <TextBlock DockPanel.Dock="Top" Margin="{DynamicResource Gap.Edges.4.0.4.2}" Style="{DynamicResource Text.Caption}"
                    Text="{Binding StatusText}"
                    Visibility="{Binding StatusText, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
-        <TextBlock DockPanel.Dock="Top" Margin="16,0,16,6" Style="{DynamicResource Text.Error}"
+        <TextBlock DockPanel.Dock="Top" Margin="{DynamicResource Gap.Edges.4.0.4.2}" Style="{DynamicResource Text.Error}"
                    Text="{Binding ErrorMessage}" TextWrapping="Wrap"
                    Visibility="{Binding ErrorMessage, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
 
         <!-- Main split layout: diffs above, sync script below -->
-        <Grid Margin="16,0,16,12">
+        <Grid Margin="{DynamicResource Gap.Edges.4.0.4.3}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="3*" MinHeight="180" />
                 <RowDefinition Height="Auto" />
@@ -89,10 +89,10 @@
                 <!-- Left pane: diff object list -->
                 <Border x:Name="ObjectsPane" Grid.Column="0" Style="{DynamicResource Border.Pane}">
                     <DockPanel>
-                        <DockPanel DockPanel.Dock="Top" Margin="12,8,8,6">
+                        <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Edges.3.2.2.2}">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                                 <Button Style="{DynamicResource Button.Ghost}" Content="{x:Static res:Strings.Compare_SelectAll}"
-                                        Command="{Binding SelectAllCommand}" Margin="0,0,4,0" />
+                                        Command="{Binding SelectAllCommand}" Margin="{DynamicResource Gap.Right.1}" />
                                 <Button Style="{DynamicResource Button.Ghost}" Content="{x:Static res:Strings.Compare_SelectNone}"
                                         Command="{Binding SelectNoneCommand}" />
                             </StackPanel>
@@ -106,12 +106,12 @@
                                  HorizontalContentAlignment="Stretch">
                             <ListBox.ItemTemplate>
                                 <DataTemplate DataType="{x:Type local:CompareDiffRow}">
-                                    <DockPanel Margin="4,3">
+                                    <DockPanel Margin="{DynamicResource Inset.All.1}">
                                         <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsIncluded, Mode=TwoWay}"
-                                                  IsEnabled="{Binding CanInclude}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                                  IsEnabled="{Binding CanInclude}" VerticalAlignment="Center" Margin="{DynamicResource Gap.Right.2}" />
                                         <TextBlock DockPanel.Dock="Left" Text="{Binding KindBadge}" Width="14" TextAlignment="Center"
                                                    FontFamily="{DynamicResource Font.Code}" FontWeight="{DynamicResource FontWeight.Strong}"
-                                                   VerticalAlignment="Center" Margin="0,0,4,0">
+                                                   VerticalAlignment="Center" Margin="{DynamicResource Gap.Right.1}">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
                                                     <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Muted}" />
@@ -129,15 +129,15 @@
                                                 </Style>
                                             </TextBlock.Style>
                                         </TextBlock>
-                                        <theming:Icon Style="{DynamicResource ObjectIcon}" Size="14" Margin="0,0,6,0" />
+                                        <theming:Icon Style="{DynamicResource ObjectIcon}" Size="14" Margin="{DynamicResource Gap.Right.2}" />
                                         <theming:Icon DockPanel.Dock="Right" Glyph="{DynamicResource Icon.TriangleExclamationPoint}" Size="13"
                                                       Foreground="{DynamicResource Brush.Status.Warning}"
-                                                      ToolTip="{Binding WarningText}" Margin="6,0,0,0"
+                                                      ToolTip="{Binding WarningText}" Margin="{DynamicResource Gap.Left.2}"
                                                       Visibility="{Binding HasWarnings, Converter={StaticResource BoolToVisibility}}" />
                                         <StackPanel>
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Text="{Binding Parent}" Margin="6,0,0,0"
+                                                <TextBlock Text="{Binding Parent}" Margin="{DynamicResource Gap.Left.2}"
                                                            Style="{DynamicResource Text.Caption}"
                                                            Visibility="{Binding HasParent, Converter={StaticResource BoolToVisibility}}" />
                                             </StackPanel>
@@ -156,11 +156,11 @@
 
                 <!-- Right pane: item details + side-by-side DDL -->
                 <Border x:Name="DetailPane" Grid.Column="2" Style="{DynamicResource Border.Pane}">
-                    <DockPanel Margin="12,8,12,10">
-                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8"
+                    <DockPanel Margin="{DynamicResource Gap.Edges.3.2.3.3}">
+                        <StackPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Bottom.2}"
                                     Visibility="{Binding HasSelectedWarnings, Converter={StaticResource BoolToVisibility}}">
                             <TextBlock Style="{DynamicResource Text.Caption}" Text="{x:Static res:Strings.Compare_WarningsHeader}" />
-                            <ItemsControl ItemsSource="{Binding SelectedWarnings}" Margin="0,2,0,0">
+                            <ItemsControl ItemsSource="{Binding SelectedWarnings}" Margin="{DynamicResource Gap.Top.1}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding}" Foreground="{DynamicResource Brush.Status.Warning}" TextWrapping="Wrap" />
@@ -169,10 +169,10 @@
                             </ItemsControl>
                         </StackPanel>
 
-                        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8"
+                        <StackPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Bottom.2}"
                                     Visibility="{Binding HasSelectedDetails, Converter={StaticResource BoolToVisibility}}">
                             <TextBlock Style="{DynamicResource Text.Caption}" Text="{x:Static res:Strings.Compare_DetailsHeader}" />
-                            <ItemsControl ItemsSource="{Binding SelectedDetails}" Margin="0,2,0,0">
+                            <ItemsControl ItemsSource="{Binding SelectedDetails}" Margin="{DynamicResource Gap.Top.1}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding StringFormat='• {0}'}" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap" />
@@ -189,7 +189,7 @@
                             </Grid.ColumnDefinitions>
 
                             <DockPanel Grid.Column="0">
-                                <TextBlock DockPanel.Dock="Top" Style="{DynamicResource Text.Caption}" Margin="0,0,0,4"
+                                <TextBlock DockPanel.Dock="Top" Style="{DynamicResource Text.Caption}" Margin="{DynamicResource Gap.Bottom.1}"
                                            Text="{x:Static res:Strings.Compare_SourceDdl}" />
                                 <TextBox Style="{DynamicResource TextBox.CodeInPane}"
                                          Text="{Binding SelectedSourceDdl, Mode=OneWay}"
@@ -199,7 +199,7 @@
                             </DockPanel>
 
                             <DockPanel Grid.Column="2">
-                                <TextBlock DockPanel.Dock="Top" Style="{DynamicResource Text.Caption}" Margin="0,0,0,4"
+                                <TextBlock DockPanel.Dock="Top" Style="{DynamicResource Text.Caption}" Margin="{DynamicResource Gap.Bottom.1}"
                                            Text="{x:Static res:Strings.Compare_TargetDdl}" />
                                 <TextBox Style="{DynamicResource TextBox.CodeInPane}"
                                          Text="{Binding SelectedTargetDdl, Mode=OneWay}"
@@ -218,12 +218,12 @@
             <!-- Bottom pane: generated sync script -->
             <Border x:Name="ScriptPane" Grid.Row="2" Style="{DynamicResource Border.Pane}">
                 <DockPanel>
-                    <DockPanel DockPanel.Dock="Top" Margin="12,8,8,6">
+                    <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Edges.3.2.2.2}">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <Button x:Name="CopyButton" Style="{DynamicResource Button.Ghost}" Margin="0,0,6,0"
+                            <Button x:Name="CopyButton" Style="{DynamicResource Button.Ghost}" Margin="{DynamicResource Gap.Right.2}"
                                     Content="{x:Static res:Strings.Compare_CopyScript}"
                                     IsEnabled="{Binding HasSyncScript}" Click="OnCopyScript" />
-                            <Button x:Name="SaveButton" Style="{DynamicResource Button.Ghost}" Margin="0,0,6,0"
+                            <Button x:Name="SaveButton" Style="{DynamicResource Button.Ghost}" Margin="{DynamicResource Gap.Right.2}"
                                     theming:ButtonIcon.Glyph="{DynamicResource Icon.Save}"
                                     Content="{x:Static res:Strings.Compare_SaveScript}"
                                     Command="{Binding SaveScriptCommand}" />
@@ -234,7 +234,7 @@
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Style="{DynamicResource Text.Caption}" Text="{x:Static res:Strings.Compare_SyncScriptHeader}" />
-                            <TextBlock Margin="10,0,0,0" Style="{DynamicResource Text.Caption}"
+                            <TextBlock Margin="{DynamicResource Gap.Left.3}" Style="{DynamicResource Text.Caption}"
                                        Text="{Binding StatementCountText}"
                                        Visibility="{Binding HasSyncScript, Converter={StaticResource BoolToVisibility}}" />
                         </StackPanel>

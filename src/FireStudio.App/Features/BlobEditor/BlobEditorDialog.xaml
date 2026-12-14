@@ -25,33 +25,33 @@
         </Style>
     </Window.Resources>
 
-    <DockPanel Margin="12">
+    <DockPanel Margin="{DynamicResource Inset.All.3}">
         <!-- Size and format -->
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="{DynamicResource Gap.Bottom.2}">
             <TextBlock FontWeight="{DynamicResource FontWeight.Strong}" Text="{Binding SizeText}" />
-            <TextBlock Margin="8,0,0,0" Style="{DynamicResource Text.Muted}" Text="{Binding ImageFormat}"
+            <TextBlock Margin="{DynamicResource Gap.Left.2}" Style="{DynamicResource Text.Muted}" Text="{Binding ImageFormat}"
                        Visibility="{Binding IsImage, Converter={StaticResource BoolToVisibility}}" />
-            <TextBlock Margin="12,0,0,0" Style="{DynamicResource Text.Muted}" Text="{x:Static res:Strings.Blob_ReadOnly}"
+            <TextBlock Margin="{DynamicResource Gap.Left.3}" Style="{DynamicResource Text.Muted}" Text="{x:Static res:Strings.Blob_ReadOnly}"
                        Visibility="{Binding IsReadOnly, Converter={StaticResource BoolToVisibility}}" />
         </StackPanel>
 
-        <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8" Style="{DynamicResource Text.Warning}"
+        <TextBlock DockPanel.Dock="Top" Margin="{DynamicResource Gap.Bottom.2}" Style="{DynamicResource Text.Warning}"
                    Text="{x:Static res:Strings.Blob_PartiallyLoaded}"
                    Visibility="{Binding IsPartiallyLoaded, Converter={StaticResource BoolToVisibility}}" />
 
-        <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8" Style="{DynamicResource Text.Error}"
+        <TextBlock DockPanel.Dock="Top" Margin="{DynamicResource Gap.Bottom.2}" Style="{DynamicResource Text.Error}"
                    Text="{Binding ErrorMessage}"
                    Visibility="{Binding ErrorMessage, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
 
         <!-- Buttons -->
-        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" LastChildFill="False">
+        <DockPanel DockPanel.Dock="Bottom" Margin="{DynamicResource Gap.Top.3}" LastChildFill="False">
             <Button DockPanel.Dock="Left" theming:ButtonIcon.Glyph="{DynamicResource Icon.Upload}" Content="{x:Static res:Strings.Blob_Load}" Command="{Binding LoadFromFileCommand}"
                     Visibility="{Binding IsEditable, Converter={StaticResource BoolToVisibility}}" />
-            <Button DockPanel.Dock="Left" Margin="6,0,0,0" theming:ButtonIcon.Glyph="{DynamicResource Icon.Download}" Content="{x:Static res:Strings.Blob_Save}" Command="{Binding SaveToFileCommand}" />
-            <Button DockPanel.Dock="Left" Margin="6,0,0,0" theming:ButtonIcon.Glyph="{DynamicResource Icon.X}" Content="{x:Static res:Strings.Blob_SetNull}" Command="{Binding SetNullCommand}"
+            <Button DockPanel.Dock="Left" Margin="{DynamicResource Gap.Left.2}" theming:ButtonIcon.Glyph="{DynamicResource Icon.Download}" Content="{x:Static res:Strings.Blob_Save}" Command="{Binding SaveToFileCommand}" />
+            <Button DockPanel.Dock="Left" Margin="{DynamicResource Gap.Left.2}" theming:ButtonIcon.Glyph="{DynamicResource Icon.X}" Content="{x:Static res:Strings.Blob_SetNull}" Command="{Binding SetNullCommand}"
                     Visibility="{Binding IsEditable, Converter={StaticResource BoolToVisibility}}" />
 
-            <Button DockPanel.Dock="Right" Margin="6,0,0,0" IsCancel="True"
+            <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}" IsCancel="True"
                     Content="{x:Static res:Strings.Blob_Cancel}"
                     Visibility="{Binding IsEditable, Converter={StaticResource BoolToVisibility}}" />
             <Button DockPanel.Dock="Right" IsDefault="True" Click="OnOk"
@@ -67,7 +67,7 @@
                      theming:Placeholder.Text="{Binding TextPlaceholder}"
                      AcceptsReturn="True" AcceptsTab="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
                      VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                     Style="{DynamicResource TextBox.Code}" Padding="4" />
+                     Style="{DynamicResource TextBox.Code}" Padding="{DynamicResource Inset.All.1}" />
 
             <!-- Binary values: image preview (if it is one) and hex dump -->
             <TabControl x:Name="BinaryTabs" Visibility="{Binding IsBinary, Converter={StaticResource BoolToVisibility}}">
@@ -75,16 +75,16 @@
                          Visibility="{Binding IsImage, Converter={StaticResource BoolToVisibility}}">
                     <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="{DynamicResource Brush.Surface.Sunken}">
                         <Image Source="{Binding Bytes, Converter={x:Static local:BytesToImageConverter.Instance}}"
-                               Stretch="None" Margin="8" />
+                               Stretch="None" Margin="{DynamicResource Inset.All.2}" />
                     </ScrollViewer>
                 </TabItem>
                 <TabItem x:Name="HexTab" Header="{x:Static res:Strings.Blob_HexTab}">
                     <DockPanel>
-                        <TextBlock DockPanel.Dock="Bottom" Margin="4" Style="{DynamicResource Text.Muted}" Text="{Binding HexDumpNote}"
+                        <TextBlock DockPanel.Dock="Bottom" Margin="{DynamicResource Inset.All.1}" Style="{DynamicResource Text.Muted}" Text="{Binding HexDumpNote}"
                                    Visibility="{Binding HexDumpNote, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
                         <TextBox x:Name="HexEditor" Text="{Binding HexDump, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" VerticalContentAlignment="Top"
                                  theming:Placeholder.Text="{Binding BinaryPlaceholder}"
-                                 Style="{DynamicResource TextBox.Code}" Padding="4"
+                                 Style="{DynamicResource TextBox.Code}" Padding="{DynamicResource Inset.All.1}"
                                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" />
                     </DockPanel>
                 </TabItem>
