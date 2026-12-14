@@ -1,153 +1,72 @@
-<!-- The disclosure header and implicit Expander style (docs/theme.md, section 9). -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:theming="clr-namespace:FireStudio.App.Theming">
-
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="../Motion.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
-    <Style x:Key="Expander.Header" TargetType="ToggleButton">
-        <Setter Property="FontFamily" Value="{DynamicResource Font.UI}" />
+    <Style x:Key="Disclosure.Header" TargetType="ToggleButton">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
         <Setter Property="FontSize" Value="{DynamicResource FontSize.Grid}" />
         <Setter Property="FontWeight" Value="{DynamicResource FontWeight.Medium}" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
-        <Setter Property="Padding" Value="{DynamicResource Inset.All.1}" />
         <Setter Property="FocusVisualStyle" Value="{DynamicResource Focus.Ring}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
-                    <Grid x:Name="HeaderRoot" Background="Transparent" SnapsToDevicePixels="True">
+                    <Grid Background="Transparent">
                         <VisualStateManager.CustomVisualStateManager>
                             <theming:MotionVisualStateManager />
                         </VisualStateManager.CustomVisualStateManager>
                         <VisualStateManager.VisualStateGroups>
-                            <VisualStateGroup x:Name="CommonStates">
-                                <VisualStateGroup.Transitions>
-                                    <VisualTransition From="Pressed" To="MouseOver">
-                                        <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="StateLayer" Storyboard.TargetProperty="Opacity" To="0.08"
-                                                             Duration="{StaticResource Motion.Normal}" EasingFunction="{StaticResource Easing.Standard}" />
-                                        </Storyboard>
-                                    </VisualTransition>
-                                    <VisualTransition To="MouseOver">
-                                        <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="StateLayer" Storyboard.TargetProperty="Opacity" To="0.08"
-                                                             Duration="{StaticResource Motion.Fast}" EasingFunction="{StaticResource Easing.Standard}" />
-                                        </Storyboard>
-                                    </VisualTransition>
-                                    <VisualTransition To="Pressed">
-                                        <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="StateLayer" Storyboard.TargetProperty="Opacity" To="0.10"
-                                                             Duration="{StaticResource Motion.Press}" EasingFunction="{StaticResource Easing.Standard}" />
-                                        </Storyboard>
-                                    </VisualTransition>
-                                    <VisualTransition To="Normal">
-                                        <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="StateLayer" Storyboard.TargetProperty="Opacity" To="0"
-                                                             Duration="{StaticResource Motion.Normal}" EasingFunction="{StaticResource Easing.Standard}" />
-                                        </Storyboard>
-                                    </VisualTransition>
-                                </VisualStateGroup.Transitions>
-                                <VisualState x:Name="Normal" />
-                                <VisualState x:Name="MouseOver">
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="StateLayer" Storyboard.TargetProperty="Opacity" To="0.08" Duration="0" />
-                                    </Storyboard>
-                                </VisualState>
-                                <VisualState x:Name="Pressed">
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="StateLayer" Storyboard.TargetProperty="Opacity" To="0.10" Duration="0" />
-                                    </Storyboard>
-                                </VisualState>
-                                <VisualState x:Name="Disabled" />
-                            </VisualStateGroup>
-                            <VisualStateGroup x:Name="FocusStates">
-                                <VisualStateGroup.Transitions>
-                                    <VisualTransition To="Focused">
-                                        <Storyboard>
-                                            <DoubleAnimation Storyboard.TargetName="FocusLayer" Storyboard.TargetProperty="Opacity" To="0.10"
-                                                             Duration="{StaticResource Motion.Fast}" EasingFunction="{StaticResource Easing.Standard}" />
-                                        </Storyboard>
-                                    </VisualTransition>
-                                </VisualStateGroup.Transitions>
-                                <VisualState x:Name="Unfocused" />
-                                <VisualState x:Name="Focused">
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="FocusLayer" Storyboard.TargetProperty="Opacity" To="0.10" Duration="0" />
-                                    </Storyboard>
-                                </VisualState>
-                            </VisualStateGroup>
                             <VisualStateGroup x:Name="CheckStates">
                                 <VisualStateGroup.Transitions>
                                     <VisualTransition To="Checked">
                                         <Storyboard>
                                             <DoubleAnimation Storyboard.TargetName="ChevronAngle" Storyboard.TargetProperty="Angle" To="90"
-                                                             Duration="{StaticResource Motion.Normal}" EasingFunction="{StaticResource Easing.Standard}" />
+                                                             Duration="{StaticResource Motion.Short}" EasingFunction="{StaticResource Easing.Standard}" />
                                         </Storyboard>
                                     </VisualTransition>
                                     <VisualTransition To="Unchecked">
                                         <Storyboard>
                                             <DoubleAnimation Storyboard.TargetName="ChevronAngle" Storyboard.TargetProperty="Angle" To="0"
-                                                             Duration="{StaticResource Motion.Normal}" EasingFunction="{StaticResource Easing.Standard}" />
+                                                             Duration="{StaticResource Motion.Short}" EasingFunction="{StaticResource Easing.Standard}" />
                                         </Storyboard>
                                     </VisualTransition>
                                 </VisualStateGroup.Transitions>
-                                <VisualState x:Name="Unchecked" />
                                 <VisualState x:Name="Checked">
                                     <Storyboard>
                                         <DoubleAnimation Storyboard.TargetName="ChevronAngle" Storyboard.TargetProperty="Angle" To="90" Duration="0" />
                                     </Storyboard>
                                 </VisualState>
-                                <VisualState x:Name="Indeterminate" />
+                                <VisualState x:Name="Unchecked" />
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
-                        <Border x:Name="StateLayer" Background="{DynamicResource Brush.Text.Primary}"
-                                CornerRadius="{DynamicResource Radius.Control}" IsHitTestVisible="False" Opacity="0" />
-                        <Border x:Name="FocusLayer" Background="{DynamicResource Brush.Text.Primary}"
-                                CornerRadius="{DynamicResource Radius.Control}" IsHitTestVisible="False" Opacity="0" />
-                        <Grid Margin="{TemplateBinding Padding}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Grid VerticalAlignment="Center">
-                                <theming:Icon x:Name="Chevron" Glyph="{DynamicResource Icon.ChevronRight}" Size="16"
-                                              Foreground="{TemplateBinding Foreground}" RenderTransformOrigin="0.5,0.5">
-                                    <theming:Icon.RenderTransform>
-                                        <RotateTransform x:Name="ChevronAngle" />
-                                    </theming:Icon.RenderTransform>
-                                </theming:Icon>
-                                <theming:Icon x:Name="StaticExpandedChevron" Glyph="{DynamicResource Icon.ChevronDown}" Size="16"
-                                              Foreground="{TemplateBinding Foreground}" Visibility="Collapsed" />
-                            </Grid>
-                            <ContentPresenter Grid.Column="1" Margin="{DynamicResource Gap.Left.1}"
-                                              VerticalAlignment="Center" RecognizesAccessKey="True" />
-                        </Grid>
+                        <theming:StateLayer x:Name="StateLayer" Background="{DynamicResource Brush.Text.Primary}"
+                                            CornerRadius="{DynamicResource Radius.Control}" />
+                        <DockPanel x:Name="HeaderContent" Margin="{DynamicResource Inset.All.1}">
+                            <theming:Icon DockPanel.Dock="Left" Glyph="{DynamicResource Icon.ChevronRight}"
+                                          Margin="{DynamicResource Gap.Right.1}" VerticalAlignment="Center"
+                                          RenderTransformOrigin="0.5,0.5">
+                                <theming:Icon.RenderTransform>
+                                    <RotateTransform x:Name="ChevronAngle" />
+                                </theming:Icon.RenderTransform>
+                            </theming:Icon>
+                            <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="True" />
+                        </DockPanel>
                     </Grid>
                     <ControlTemplate.Triggers>
-                        <!-- Focus and pointer states have separate animations. Show at most one tint. -->
-                        <MultiTrigger>
-                            <MultiTrigger.Conditions>
-                                <Condition Property="IsKeyboardFocused" Value="True" />
-                                <Condition Property="IsPressed" Value="False" />
-                            </MultiTrigger.Conditions>
-                            <Setter TargetName="StateLayer" Property="Visibility" Value="Hidden" />
-                        </MultiTrigger>
-                        <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="FocusLayer" Property="Visibility" Value="Hidden" />
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="StateLayer" Property="State" Value="Hover" />
                         </Trigger>
-                        <!-- Disconnected visuals still need the expanded angle when storyboards cannot tick. -->
-                        <MultiTrigger>
-                            <MultiTrigger.Conditions>
-                                <Condition Property="IsChecked" Value="True" />
-                                <Condition Property="IsVisible" Value="False" />
-                            </MultiTrigger.Conditions>
-                            <Setter TargetName="Chevron" Property="Visibility" Value="Hidden" />
-                            <Setter TargetName="StaticExpandedChevron" Property="Visibility" Value="Visible" />
-                        </MultiTrigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="StateLayer" Property="State" Value="Active" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="StateLayer" Property="State" Value="Active" />
+                        </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="HeaderRoot" Property="Opacity" Value="0.45" />
+                            <Setter TargetName="StateLayer" Property="State" Value="Rest" />
+                            <Setter TargetName="HeaderContent" Property="Opacity" Value="0.45" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -156,21 +75,19 @@
     </Style>
 
     <Style TargetType="Expander">
-        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Focusable" Value="False" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="VerticalContentAlignment" Value="Stretch" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Expander">
-                    <DockPanel Background="{TemplateBinding Background}">
-                        <ToggleButton x:Name="HeaderSite" DockPanel.Dock="Top" Style="{StaticResource Expander.Header}"
-                                      IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                    <DockPanel>
+                        <ToggleButton x:Name="HeaderSite" DockPanel.Dock="Top" Style="{StaticResource Disclosure.Header}"
                                       Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}"
                                       ContentTemplateSelector="{TemplateBinding HeaderTemplateSelector}"
                                       ContentStringFormat="{TemplateBinding HeaderStringFormat}"
-                                      AutomationProperties.Name="{Binding Path=(AutomationProperties.Name), RelativeSource={RelativeSource TemplatedParent}}" />
-                        <ContentPresenter x:Name="ExpandSite" ContentSource="Content"
-                                          Margin="{TemplateBinding Padding}" Visibility="Collapsed"
+                                      IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" />
+                        <ContentPresenter x:Name="ExpandSite" Visibility="Collapsed"
                                           HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                           VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
                     </DockPanel>

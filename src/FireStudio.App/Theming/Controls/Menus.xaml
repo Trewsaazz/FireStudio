@@ -6,27 +6,37 @@
     Popup content has a margin so the shadow is not clipped; the popup offsets cancel it out.
 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:theming="clr-namespace:FireStudio.App.Theming">
 
-    <!-- The floating panel shared by submenus and context menus. -->
+    <!-- The floating panel shared by submenus, dropdowns and context menus: no border in dark
+         themes, a Subtle hairline in light themes, 12 px corners and the 0/8/24 floating shadow. -->
     <Style x:Key="Overlay.Panel" TargetType="Border">
         <Setter Property="Margin" Value="8" />
         <Setter Property="Padding" Value="4" />
         <Setter Property="Background" Value="{DynamicResource Brush.Surface.Overlay}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Subtle}" />
         <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Tag" Value="{DynamicResource Theme.IsDark}" />
         <Setter Property="CornerRadius" Value="{DynamicResource Radius.Menu}" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="Effect">
             <Setter.Value>
-                <DropShadowEffect BlurRadius="24" ShadowDepth="4" Direction="270"
+                <DropShadowEffect BlurRadius="24" ShadowDepth="8" Direction="270"
                                   Color="{DynamicResource Color.Shadow}" Opacity="{DynamicResource Opacity.Shadow}" />
             </Setter.Value>
         </Setter>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="True">
+                <Setter Property="BorderThickness" Value="0" />
+            </DataTrigger>
+        </Style.Triggers>
     </Style>
 
     <!-- Menu bar -->
     <Style TargetType="Menu">
+        <Setter Property="FontFamily" Value="{DynamicResource Font.UI}" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSize.Body}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
         <Setter Property="Template">
@@ -43,13 +53,16 @@
     <!-- An item in the menu bar (with or without a submenu). -->
     <ControlTemplate x:Key="MenuItem.TopLevel" TargetType="MenuItem">
         <Grid SnapsToDevicePixels="True">
+            <theming:StateLayer x:Name="StateLayer" Background="{TemplateBinding Foreground}"
+                                CornerRadius="{DynamicResource Radius.Control}" />
             <Border x:Name="Row" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
                     MinHeight="{TemplateBinding MinHeight}" CornerRadius="{DynamicResource Radius.Control}">
                 <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center" />
             </Border>
             <Popup x:Name="PART_Popup" Placement="Bottom" HorizontalOffset="-8" VerticalOffset="-4"
                    AllowsTransparency="True" Focusable="False"
-                   PopupAnimation="{DynamicResource {x:Static SystemParameters.MenuPopupAnimationKey}}"
+                   PopupAnimation="None"
+                   theming:Motion.PopupEntrance="True"
                    IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}">
                 <Border Style="{StaticResource Overlay.Panel}">
                     <ScrollViewer CanContentScroll="True">
@@ -61,10 +74,10 @@
         </Grid>
         <ControlTemplate.Triggers>
             <Trigger Property="IsHighlighted" Value="True">
-                <Setter TargetName="Row" Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
+                <Setter TargetName="StateLayer" Property="State" Value="Hover" />
             </Trigger>
             <Trigger Property="IsSubmenuOpen" Value="True">
-                <Setter TargetName="Row" Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
+                <Setter TargetName="StateLayer" Property="State" Value="Active" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Muted}" />
@@ -75,6 +88,8 @@
     <!-- An item inside a submenu or context menu: check or icon, header, shortcut, submenu arrow. -->
     <ControlTemplate x:Key="MenuItem.Submenu" TargetType="MenuItem">
         <Grid SnapsToDevicePixels="True">
+            <theming:StateLayer x:Name="StateLayer" Background="{TemplateBinding Foreground}"
+                                CornerRadius="{DynamicResource Radius.Control}" />
             <Border x:Name="Row" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
                     MinHeight="{TemplateBinding MinHeight}" CornerRadius="{DynamicResource Radius.Control}">
                 <Grid>
@@ -101,7 +116,8 @@
             </Border>
             <Popup x:Name="PART_Popup" Placement="Right" HorizontalOffset="-6" VerticalOffset="-12"
                    AllowsTransparency="True" Focusable="False"
-                   PopupAnimation="{DynamicResource {x:Static SystemParameters.MenuPopupAnimationKey}}"
+                   PopupAnimation="None"
+                   theming:Motion.PopupEntrance="True"
                    IsOpen="{Binding IsSubmenuOpen, RelativeSource={RelativeSource TemplatedParent}}">
                 <Border Style="{StaticResource Overlay.Panel}">
                     <ScrollViewer CanContentScroll="True">
@@ -120,10 +136,10 @@
                 <Setter TargetName="IconHost" Property="Visibility" Value="Collapsed" />
             </Trigger>
             <Trigger Property="IsHighlighted" Value="True">
-                <Setter TargetName="Row" Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
+                <Setter TargetName="StateLayer" Property="State" Value="Hover" />
             </Trigger>
             <Trigger Property="IsSubmenuOpen" Value="True">
-                <Setter TargetName="Row" Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
+                <Setter TargetName="StateLayer" Property="State" Value="Active" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Muted}" />
@@ -132,6 +148,8 @@
     </ControlTemplate>
 
     <Style TargetType="MenuItem">
+        <Setter Property="FontFamily" Value="{DynamicResource Font.UI}" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSize.Body}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Padding" Value="8,0" />
@@ -156,6 +174,7 @@
         <Setter Property="HasDropShadow" Value="False" />
         <Setter Property="HorizontalOffset" Value="-8" />
         <Setter Property="VerticalOffset" Value="-8" />
+        <Setter Property="theming:Motion.PopupEntrance" Value="True" />
         <Setter Property="Grid.IsSharedSizeScope" Value="True" />
         <Setter Property="Template">
             <Setter.Value>
@@ -191,20 +210,25 @@
         </Setter>
     </Style>
 
-    <!-- Tooltips -->
+    <!-- Tooltips: Surface.Overlay in dark themes, dark fill in light themes, 12 px radius and shadow. -->
     <Style TargetType="ToolTip">
         <Setter Property="Foreground" Value="{DynamicResource Brush.Tooltip.Text}" />
         <Setter Property="Background" Value="{DynamicResource Brush.Tooltip.Background}" />
         <Setter Property="FontFamily" Value="{DynamicResource Font.UI}" />
         <Setter Property="FontSize" Value="{DynamicResource FontSize.Grid}" />
-        <Setter Property="Padding" Value="8,5" />
+        <Setter Property="Padding" Value="8,6" />
         <Setter Property="MaxWidth" Value="320" />
         <Setter Property="HasDropShadow" Value="False" />
+        <Setter Property="theming:Motion.PopupEntrance" Value="True" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToolTip">
-                    <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
-                            CornerRadius="{DynamicResource Radius.Control}" SnapsToDevicePixels="True">
+                    <Border Margin="8" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
+                            CornerRadius="{DynamicResource Radius.Menu}" SnapsToDevicePixels="True">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="24" ShadowDepth="8" Direction="270"
+                                              Color="{DynamicResource Color.Shadow}" Opacity="{DynamicResource Opacity.Shadow}" />
+                        </Border.Effect>
                         <ContentPresenter>
                             <ContentPresenter.Resources>
                                 <Style TargetType="TextBlock">

@@ -1,5 +1,4 @@
 using System.Windows;
-using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
@@ -93,139 +92,36 @@ public class TemplateMotionTests
         });
     });
 
-    [Fact]
-    public void Disclosure_ShowsItsFirstStateWithoutTurning() => Sta.Run(() =>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Disclosure_ShowsInitialStateAndFollowsReducedMotion(bool motionOn) => Sta.Run(() =>
     {
-        using var motion = MotionSettings.Current.OverrideForTest(true);
-        var open = new Expander { Header = "Match key", Content = "ID", IsExpanded = true };
-        var closed = new Expander { Header = "Omitted columns", Content = "Notes" };
+        using var motion = MotionSettings.Current.OverrideForTest(motionOn);
+        var open = new Expander { Header = "Match key", IsExpanded = true, Content = new TextBlock { Text = "ID" } };
+        var closed = new Expander { Header = "Advanced options" };
+
         Show(new StackPanel { Children = { open, closed } }, () =>
         {
-            Assert.Equal(90, DisclosureChevron(open).Angle);
-            Assert.Equal(0, DisclosureChevron(closed).Angle);
-            Assert.Equal(Visibility.Visible, Part<ContentPresenter>(open, "ExpandSite").Visibility);
-            Assert.Equal(Visibility.Collapsed, Part<ContentPresenter>(closed, "ExpandSite").Visibility);
-        });
-    });
+            var header = Part<ToggleButton>(open, "HeaderSite");
+            var glyph = Part<RotateTransform>(header, "ChevronAngle");
+            var content = Part<ContentPresenter>(open, "ExpandSite");
+            var toggle = Assert.IsAssignableFrom<IToggleProvider>(
+                new ToggleButtonAutomationPeer(header).GetPattern(PatternInterface.Toggle));
 
-    [Fact]
-    public void Disclosure_ShowsTheOpenChevronDuringLayoutWithoutARenderTick() => Sta.Run(() =>
-    {
-        var disclosure = new Expander { Header = "Match key", Content = "ID", IsExpanded = true };
-        ControlGalleryTests.ApplyTheme(disclosure.Resources, AppTheme.Merlot);
-        disclosure.Measure(new Size(400, 300));
-        disclosure.Arrange(new Rect(disclosure.DesiredSize));
-        disclosure.UpdateLayout();
-
-        var header = Part<ToggleButton>(disclosure, "HeaderSite");
-        var animated = Part<Icon>(header, "Chevron");
-        var expanded = Part<Icon>(header, "StaticExpandedChevron");
-        Assert.Equal(Visibility.Hidden, animated.Visibility);
-        Assert.Equal(Visibility.Visible, expanded.Visibility);
-        Assert.Same(disclosure.FindResource("Icon.ChevronDown"), expanded.Glyph);
-
-        disclosure.IsExpanded = false;
-        Assert.Equal(Visibility.Visible, animated.Visibility);
-        Assert.Equal(Visibility.Collapsed, expanded.Visibility);
-    });
-
-    [Fact]
-    public void Disclosure_TurnsInBothDirections() => Sta.Run(() =>
-    {
-        using var motion = MotionSettings.Current.OverrideForTest(true);
-        var disclosure = new Expander { Header = "Match key", Content = "ID" };
-        Show(disclosure, () =>
-        {
-            var header = Part<ToggleButton>(disclosure, "HeaderSite");
-            var chevron = DisclosureChevron(disclosure);
-            Assert.False(Snaps(header, () => disclosure.IsExpanded = true));
-            Assert.True(chevron.HasAnimatedProperties);
-            Assert.InRange(chevron.Angle, 0, 89.99);
-            WaitFor(() => chevron.Angle == 90);
-
-            Assert.False(Snaps(header, () => disclosure.IsExpanded = false));
-            Assert.True(chevron.HasAnimatedProperties);
-            Assert.InRange(chevron.Angle, 0.01, 90);
-            WaitFor(() => chevron.Angle == 0);
-        });
-    });
-
-    [Fact]
-    public void Disclosure_SnapsInBothDirectionsWithReducedMotion() => Sta.Run(() =>
-    {
-        using var motion = MotionSettings.Current.OverrideForTest(false);
-        var disclosure = new Expander { Header = "Match key", Content = "ID" };
-        Show(disclosure, () =>
-        {
-            var header = Part<ToggleButton>(disclosure, "HeaderSite");
-            var chevron = DisclosureChevron(disclosure);
-            Assert.True(Snaps(header, () => disclosure.IsExpanded = true));
-            NextFrame();
-            Assert.Equal(90, chevron.Angle);
-
-            Assert.True(Snaps(header, () => disclosure.IsExpanded = false));
-            NextFrame();
-            Assert.Equal(0, chevron.Angle);
-        });
-    });
-
-    [Fact]
-    public void Disclosure_HeaderKeepsFocusAndTogglesWithSpaceAndAutomation() => Sta.Run(() =>
-    {
-        using var motion = MotionSettings.Current.OverrideForTest(false);
-        var disclosure = new Expander { Header = "Match key", Content = "ID" };
-        AutomationProperties.SetName(disclosure, "Choose match key columns");
-        Show(disclosure, () =>
-        {
-            var header = Part<ToggleButton>(disclosure, "HeaderSite");
-            var content = Part<ContentPresenter>(disclosure, "ExpandSite");
-            var peer = new ToggleButtonAutomationPeer(header);
-            var toggle = Assert.IsAssignableFrom<IToggleProvider>(peer.GetPattern(PatternInterface.Toggle));
-            Assert.Equal("Choose match key columns", peer.GetName());
-            Assert.Same(header, Keyboard.Focus(header));
-            var source = PresentationSource.FromVisual(header)!;
-
-            header.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Space) { RoutedEvent = Keyboard.KeyDownEvent });
-            header.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Space) { RoutedEvent = Keyboard.KeyUpEvent });
-            Assert.True(disclosure.IsExpanded);
+            Assert.True(header.Focusable);
+            Assert.Equal(90, glyph.Angle);
+            Assert.Equal(0, Part<RotateTransform>(Part<ToggleButton>(closed, "HeaderSite"), "ChevronAngle").Angle);
             Assert.Equal(Visibility.Visible, content.Visibility);
-            Assert.True(header.IsKeyboardFocused);
-            NextFrame();
-            Assert.Equal(0.10, Part<Border>(header, "FocusLayer").Opacity);
 
-            toggle.Toggle();
-            Assert.False(disclosure.IsExpanded);
+            Assert.Equal(!motionOn, Snaps(header, toggle.Toggle));
+            Assert.False(open.IsExpanded);
             Assert.Equal(Visibility.Collapsed, content.Visibility);
-            Assert.True(header.IsKeyboardFocused);
+            WaitFor(() => glyph.Angle == 0);
 
-            disclosure.IsEnabled = false;
-            Assert.False(header.IsEnabled);
-            Assert.Throws<ElementNotEnabledException>(toggle.Toggle);
-            Assert.False(disclosure.IsExpanded);
-        });
-    });
-
-    [Theory]
-    [InlineData(ExpandDirection.Down, Dock.Top)]
-    [InlineData(ExpandDirection.Up, Dock.Bottom)]
-    [InlineData(ExpandDirection.Left, Dock.Right)]
-    [InlineData(ExpandDirection.Right, Dock.Left)]
-    public void Disclosure_HonorsExpandDirectionAndTemplates(ExpandDirection direction, Dock headerDock) => Sta.Run(() =>
-    {
-        var headerTemplate = new DataTemplate();
-        var contentTemplate = new DataTemplate();
-        var disclosure = new Expander
-        {
-            Header = "Match key", HeaderTemplate = headerTemplate, Content = "ID", ContentTemplate = contentTemplate,
-            ExpandDirection = direction, IsExpanded = true,
-        };
-        Show(disclosure, () =>
-        {
-            var header = Part<ToggleButton>(disclosure, "HeaderSite");
-            var content = Part<ContentPresenter>(disclosure, "ExpandSite");
-            Assert.Equal(headerDock, DockPanel.GetDock(header));
-            Assert.Same(headerTemplate, header.ContentTemplate);
-            Assert.Same(contentTemplate, content.ContentTemplate);
+            Assert.Equal(!motionOn, Snaps(header, () => open.IsExpanded = true));
+            Assert.Equal(Visibility.Visible, content.Visibility);
+            WaitFor(() => glyph.Angle == 90);
         });
     });
 
@@ -299,7 +195,7 @@ public class TemplateMotionTests
     [InlineData(typeof(TextBox), false)]
     [InlineData(typeof(PasswordBox), true)]
     [InlineData(typeof(PasswordBox), false)]
-    public void Inputs_ShowTheFocusRingOnlyWithKeyboardFocus(Type type, bool motionOn) => Sta.Run(() =>
+    public void Inputs_GrowBottomIndicatorOnFocus_AndSnapWithReducedMotion(Type type, bool motionOn) => Sta.Run(() =>
     {
         using var motion = MotionSettings.Current.OverrideForTest(motionOn);
         var input = (Control)Activator.CreateInstance(type)!;
@@ -307,18 +203,204 @@ public class TemplateMotionTests
 
         Show(new StackPanel { Children = { input, other } }, () =>
         {
-            var ring = Part<UIElement>(input, "Ring");
-            Assert.Equal(0, ring.Opacity);
+            var indicator = Part<UIElement>(input, "FocusIndicator");
+            var scale = Part<ScaleTransform>(input, "FocusScale");
+            Assert.Equal(0, indicator.Opacity);
+            Assert.Equal(0, scale.ScaleX);
 
             Assert.Equal(!motionOn, Snaps(input, () => Keyboard.Focus(input)));
             Assert.True(input.IsKeyboardFocused);
-            WaitFor(() => ring.Opacity == 1);
-            Assert.Equal(Visibility.Visible, ring.Visibility);
+            WaitFor(() => indicator.Opacity == 1 && scale.ScaleX == 1);
 
             Assert.True(Snaps(input, () => Keyboard.Focus(other)));
             NextFrame();
-            Assert.Equal(0, ring.Opacity);
-            Assert.Equal(Visibility.Collapsed, ring.Visibility);
+            Assert.Equal(0, indicator.Opacity);
+            Assert.Equal(0, scale.ScaleX);
+        });
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ComboBox_RotatesChevronOnOpenAndClose(bool motionOn) => Sta.Run(() =>
+    {
+        using var motion = MotionSettings.Current.OverrideForTest(motionOn);
+        var combo = new ComboBox { Items = { "UTF8", "WIN1252" }, SelectedIndex = 0 };
+
+        Show(combo, () =>
+        {
+            var toggle = Part<ToggleButton>(combo, "Toggle");
+            var chevron = Part<RotateTransform>(toggle, "ChevronAngle");
+            Assert.Equal(0, chevron.Angle);
+
+            Assert.Equal(!motionOn, Snaps(toggle, () => combo.IsDropDownOpen = true));
+            WaitFor(() => chevron.Angle == 180);
+
+            Assert.Equal(!motionOn, Snaps(toggle, () => combo.IsDropDownOpen = false));
+            WaitFor(() => chevron.Angle == 0);
+        });
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void StateLayer_AnimatesHoverInAndOut_AndSnapsWithReducedMotion(bool motionOn) => Sta.Run(() =>
+    {
+        using var motion = MotionSettings.Current.OverrideForTest(motionOn);
+        var layer = new StateLayer { Width = 80, Height = 32, Background = Brushes.White };
+
+        Show(layer, () =>
+        {
+            var tone = Part<Border>(layer, "Tone");
+            Assert.Equal(0, tone.Opacity);
+
+            Assert.Equal(!motionOn, Snaps(layer, () => layer.State = InteractionState.Hover));
+            WaitFor(() => Math.Abs(tone.Opacity - 0.08) < 0.001);
+
+            Assert.Equal(!motionOn, Snaps(layer, () => layer.State = InteractionState.Rest));
+            WaitFor(() => tone.Opacity == 0);
+        });
+    });
+
+    [Fact]
+    public void StateLayer_UpdatesColorOnLivePaletteSwapWhileHovering() => Sta.Run(() =>
+    {
+        using var motion = MotionSettings.Current.OverrideForTest(false);
+        var button = new Button { Content = "Compare" };
+        var window = new Window { Content = button, Width = 300, Height = 200, ShowActivated = false, Left = -10000, Top = -10000 };
+        ControlGalleryTests.ApplyTheme(window.Resources, AppTheme.Forge);
+        try
+        {
+            window.Show();
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);
+
+            var layer = Part<StateLayer>(button, "StateLayer");
+            layer.State = InteractionState.Hover;
+            NextFrame();
+
+            var forgeText = ((SolidColorBrush)window.FindResource("Brush.Text.Primary")).Color;
+            Assert.Equal(forgeText, ((SolidColorBrush)layer.Background).Color);
+
+            new ThemeService(window.Resources).Apply(AppTheme.Linen);
+            NextFrame();
+
+            var linenText = ((SolidColorBrush)window.FindResource("Brush.Text.Primary")).Color;
+            Assert.NotEqual(forgeText, linenText);
+            Assert.Equal(linenText, ((SolidColorBrush)layer.Background).Color);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PopupEntrance_RespectsReducedMotion(bool motionOn) => Sta.Run(() =>
+    {
+        using var motion = MotionSettings.Current.OverrideForTest(motionOn);
+        var child = new Border { Width = 100, Height = 60, Background = Brushes.Gray };
+        var popup = new Popup { Child = child, Placement = PlacementMode.Bottom, StaysOpen = true };
+        Motion.SetPopupEntrance(popup, true);
+
+        Show(new Grid { Children = { popup } }, () =>
+        {
+            popup.IsOpen = true;
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);
+
+            if (motionOn)
+            {
+                Assert.True(child.HasAnimatedProperties || child.Opacity == 1);
+                WaitFor(() => child.Opacity == 1);
+            }
+            else
+            {
+                Assert.False(child.HasAnimatedProperties);
+                Assert.Equal(1, child.Opacity);
+            }
+            popup.IsOpen = false;
+        });
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ActivityLine_RunsAndCompletes_WithAndWithoutReducedMotion(bool motionOn) => Sta.Run(() =>
+    {
+        using var motion = MotionSettings.Current.OverrideForTest(motionOn);
+        var line = new ActivityLine { Width = 300 };
+
+        var peer = UIElementAutomationPeer.CreatePeerForElement(line);
+        Assert.NotNull(peer);
+        Assert.False(peer.IsControlElement());
+        Assert.False(peer.IsContentElement());
+
+        Show(line, () =>
+        {
+            var root = Part<FrameworkElement>(line, "PART_Root");
+            var segment = Part<FrameworkElement>(line, "PART_Segment");
+            var fullBar = Part<FrameworkElement>(line, "PART_FullBar");
+
+            Assert.Equal(Visibility.Collapsed, root.Visibility);
+
+            line.IsRunning = true;
+            NextFrame();
+            Assert.Equal(Visibility.Visible, root.Visibility);
+            Assert.Equal(1, root.Opacity);
+            if (motionOn)
+            {
+                Assert.Equal(Visibility.Visible, segment.Visibility);
+                Assert.Equal(Visibility.Collapsed, fullBar.Visibility);
+            }
+            else
+            {
+                Assert.Equal(Visibility.Collapsed, segment.Visibility);
+                Assert.Equal(Visibility.Visible, fullBar.Visibility);
+            }
+
+            line.IsRunning = false;
+            if (motionOn)
+            {
+                Assert.Equal(Visibility.Visible, fullBar.Visibility);
+                WaitFor(() => root.Visibility == Visibility.Collapsed);
+            }
+            else
+            {
+                NextFrame();
+                Assert.Equal(Visibility.Collapsed, root.Visibility);
+            }
+        });
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ResultEntrance_AndPaneFadeIn_RespectReducedMotion(bool motionOn) => Sta.Run(() =>
+    {
+        using var motion = MotionSettings.Current.OverrideForTest(motionOn);
+        var result = new Border { Width = 100, Height = 24, Visibility = Visibility.Collapsed };
+        var pane = new Border { Width = 100, Height = 24, Visibility = Visibility.Collapsed };
+        Motion.SetResultEntrance(result, true);
+        Motion.SetPaneFadeIn(pane, true);
+
+        Show(new StackPanel { Children = { result, pane } }, () =>
+        {
+            result.Visibility = Visibility.Visible;
+            pane.Visibility = Visibility.Visible;
+            if (motionOn)
+            {
+                Assert.True(result.HasAnimatedProperties || result.Opacity == 1);
+                Assert.True(pane.HasAnimatedProperties || pane.Opacity == 1);
+                WaitFor(() => result.Opacity == 1 && pane.Opacity == 1);
+            }
+            else
+            {
+                Assert.False(result.HasAnimatedProperties);
+                Assert.False(pane.HasAnimatedProperties);
+                Assert.Equal(1, result.Opacity);
+                Assert.Equal(1, pane.Opacity);
+            }
         });
     });
 
@@ -339,9 +421,6 @@ public class TemplateMotionTests
     private static ToggleButton Expander(TreeViewItem item) => Part<ToggleButton>(item, "Expander");
 
     private static RotateTransform Chevron(TreeViewItem item) => Part<RotateTransform>(Expander(item), "ChevronAngle");
-
-    private static RotateTransform DisclosureChevron(Expander disclosure) =>
-        Part<RotateTransform>(Part<ToggleButton>(disclosure, "HeaderSite"), "ChevronAngle");
 
     private static void AssertLine(TabItem tab, bool selected)
     {

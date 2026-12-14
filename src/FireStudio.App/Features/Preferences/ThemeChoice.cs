@@ -10,11 +10,20 @@ public sealed record ThemeChoice(AppTheme Value, string Label, string Group)
     public static ThemeChoice Create(AppTheme theme) => new(
         theme,
         Strings.ResourceManager.GetString($"Preferences_Theme{theme}") ?? theme.ToString(),
-        AppThemes.IsDark(theme) ? Strings.Preferences_ThemesDark : Strings.Preferences_ThemesLight);
+        theme is AppTheme.Forge or AppTheme.Ignition
+            ? Strings.Preferences_ThemesDefault
+            : AppThemes.IsDark(theme)
+                ? Strings.Preferences_ThemesDark
+                : Strings.Preferences_ThemesLight);
 
-    // Every theme, dark ones first, each group in the order of the AppTheme enum.
+    // Default themes (Forge, Ignition) lead, followed by Dark, then Light.
     public static IReadOnlyList<ThemeChoice> All { get; } =
-        Enum.GetValues<AppTheme>().OrderByDescending(AppThemes.IsDark).Select(Create).ToList();
+        Enum.GetValues<AppTheme>()
+            .OrderByDescending(theme => theme is AppTheme.Forge or AppTheme.Ignition)
+            .ThenByDescending(theme => theme == AppTheme.Forge)
+            .ThenByDescending(AppThemes.IsDark)
+            .Select(Create)
+            .ToList();
 
     public override string ToString() => Label;
 }

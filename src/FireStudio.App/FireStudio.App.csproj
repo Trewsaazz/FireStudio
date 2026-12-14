@@ -64,7 +64,13 @@
 
   <!-- Bundled fonts (third_party/fonts), served at Theming/Fonts/ for Typography.xaml. -->
   <ItemGroup>
-    <Resource Include="..\..\third_party\fonts\**\*.ttf" Link="Theming\Fonts\%(Filename)%(Extension)" Visible="false" />
+    <Resource Include="..\..\third_party\fonts\**\*.ttf"
+              Exclude="..\..\third_party\fonts\google-sans-flex\source\*.ttf"
+              Link="Theming\Fonts\%(Filename)%(Extension)" Visible="false" />
+    <Resource Include="..\..\third_party\fonts\**\*.otf"
+              Link="Theming\Fonts\%(Filename)%(Extension)" Visible="false" />
+    <None Include="..\..\third_party\fonts\**\OFL.txt" Link="licenses\%(RecursiveDir)OFL.txt"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- The same icon for the windows (Window.Base), served at Assets/FireStudio.ico. -->

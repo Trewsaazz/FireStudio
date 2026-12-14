@@ -37,6 +37,7 @@ public sealed class PreferencesDialogTests : IDisposable
             dialog.Loaded += (_, _) => dialog.Dispatcher.BeginInvoke(() =>
             {
                 Assert.Equal(Visibility.Visible, ((FrameworkElement)dialog.FindName("AppearancePage")).Visibility);
+                ((ComboBox)dialog.FindName("InterfaceFontBox")).SelectedValue = AppInterfaceFont.Inter;
                 dialog.ShowPage(1);
                 Assert.Equal(Visibility.Visible, ((FrameworkElement)dialog.FindName("EditorPage")).Visibility);
                 Assert.Equal(Visibility.Collapsed, ((FrameworkElement)dialog.FindName("AppearancePage")).Visibility);
@@ -56,13 +57,14 @@ public sealed class PreferencesDialogTests : IDisposable
         });
 
         Assert.Empty(messages);
+        Assert.Equal(AppInterfaceFont.Inter, store.Current.InterfaceFont);
         Assert.Equal(16, store.Current.EditorFontSize);
         Assert.False(store.Current.SuggestCompletions);
     }
 
     // Known bug #8: the Editor page was taller than the window and could not be scrolled, so the
     // lowest settings could not be reached.
-    private static readonly string[] EditorSettings = ["FontSizeBox", "CheckBox", "SuggestBox", "KeywordCaseBox"];
+    private static readonly string[] EditorSettings = ["CodeFontBox", "FontSizeBox", "CheckBox", "SuggestBox", "KeywordCaseBox"];
 
     [Fact]
     public void EditorPage_EverySettingCanBeReachedAndChanged()
@@ -269,9 +271,10 @@ public sealed class PreferencesDialogTests : IDisposable
 
         Assert.Equal(Enum.GetValues<AppTheme>().Length, tiles.Items.Count);
         var groups = ((ICollectionView)tiles.Items).Groups!.Cast<CollectionViewGroup>().ToList();
-        Assert.Equal(["Dark", "Light"], groups.Select(g => g.Name).ToArray());
-        Assert.All(groups[0].Items.Cast<ThemeChoice>(), choice => Assert.True(AppThemes.IsDark(choice.Value)));
-        Assert.All(groups[1].Items.Cast<ThemeChoice>(), choice => Assert.False(AppThemes.IsDark(choice.Value)));
+        Assert.Equal(["Default themes", "Dark", "Light"], groups.Select(g => g.Name).ToArray());
+        Assert.Equal([AppTheme.Forge, AppTheme.Ignition], groups[0].Items.Cast<ThemeChoice>().Select(c => c.Value).ToArray());
+        Assert.All(groups[1].Items.Cast<ThemeChoice>(), choice => Assert.True(AppThemes.IsDark(choice.Value)));
+        Assert.All(groups[2].Items.Cast<ThemeChoice>(), choice => Assert.False(AppThemes.IsDark(choice.Value)));
 
         // Every tile has drawn a swatch.
         var swatches = Descendants<ThemeSwatch>(tiles).ToList();

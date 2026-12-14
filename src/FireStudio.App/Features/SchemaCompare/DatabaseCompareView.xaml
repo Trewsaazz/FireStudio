@@ -15,8 +15,9 @@
     </UserControl.Resources>
 
     <DockPanel>
+        <theming:ActivityLine DockPanel.Dock="Top" IsRunning="{Binding IsComparing}" />
         <!-- Top connection selector bar -->
-        <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Edges.4.3.4.2}">
+        <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Inset.Horizontal.4.Top.3.Bottom.2}">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button x:Name="CancelButton" Margin="{DynamicResource Gap.Right.2}" Content="{x:Static res:Strings.Compare_Cancel}"
                         Command="{Binding CancelCommand}"
@@ -48,7 +49,7 @@
         </DockPanel>
 
         <!-- Options & filter bar -->
-        <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Edges.4.0.4.2}">
+        <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Inset.Horizontal.4.Bottom.2}">
             <TextBlock DockPanel.Dock="Right" Style="{DynamicResource Text.Caption}" VerticalAlignment="Center"
                        Text="{Binding SummaryText}"
                        Visibility="{Binding SummaryText, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
@@ -64,15 +65,15 @@
         </DockPanel>
 
         <!-- Status / error lines -->
-        <TextBlock DockPanel.Dock="Top" Margin="{DynamicResource Gap.Edges.4.0.4.2}" Style="{DynamicResource Text.Caption}"
+        <TextBlock DockPanel.Dock="Top" Margin="{DynamicResource Inset.Horizontal.4.Bottom.2}" Style="{DynamicResource Text.Caption}"
                    Text="{Binding StatusText}"
                    Visibility="{Binding StatusText, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
-        <TextBlock DockPanel.Dock="Top" Margin="{DynamicResource Gap.Edges.4.0.4.2}" Style="{DynamicResource Text.Error}"
+        <TextBlock DockPanel.Dock="Top" Margin="{DynamicResource Inset.Horizontal.4.Bottom.2}" Style="{DynamicResource Text.Error}"
                    Text="{Binding ErrorMessage}" TextWrapping="Wrap"
                    Visibility="{Binding ErrorMessage, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
 
         <!-- Main split layout: diffs above, sync script below -->
-        <Grid Margin="{DynamicResource Gap.Edges.4.0.4.3}">
+        <Grid Margin="{DynamicResource Inset.Horizontal.4.Bottom.3}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="3*" MinHeight="180" />
                 <RowDefinition Height="Auto" />
@@ -89,14 +90,14 @@
                 <!-- Left pane: diff object list -->
                 <Border x:Name="ObjectsPane" Grid.Column="0" Style="{DynamicResource Border.Pane}">
                     <DockPanel>
-                        <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Edges.3.2.2.2}">
+                        <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Inset.Vertical.2.Left.3.Right.2}">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                                 <Button Style="{DynamicResource Button.Ghost}" Content="{x:Static res:Strings.Compare_SelectAll}"
                                         Command="{Binding SelectAllCommand}" Margin="{DynamicResource Gap.Right.1}" />
                                 <Button Style="{DynamicResource Button.Ghost}" Content="{x:Static res:Strings.Compare_SelectNone}"
                                         Command="{Binding SelectNoneCommand}" />
                             </StackPanel>
-                            <TextBlock Style="{DynamicResource Text.Caption}" VerticalAlignment="Center"
+                            <TextBlock Style="{DynamicResource Text.Lead}" VerticalAlignment="Center"
                                        Text="{x:Static res:Strings.Compare_ObjectsHeader}" />
                         </DockPanel>
 
@@ -109,26 +110,24 @@
                                     <DockPanel Margin="{DynamicResource Inset.All.1}">
                                         <CheckBox DockPanel.Dock="Left" IsChecked="{Binding IsIncluded, Mode=TwoWay}"
                                                   IsEnabled="{Binding CanInclude}" VerticalAlignment="Center" Margin="{DynamicResource Gap.Right.2}" />
-                                        <TextBlock DockPanel.Dock="Left" Text="{Binding KindBadge}" Width="14" TextAlignment="Center"
-                                                   FontFamily="{DynamicResource Font.Code}" FontWeight="{DynamicResource FontWeight.Strong}"
-                                                   VerticalAlignment="Center" Margin="{DynamicResource Gap.Right.1}">
-                                            <TextBlock.Style>
-                                                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-                                                    <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Muted}" />
+                                        <Ellipse Width="6" Height="6" Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Center" ToolTip="{Binding Kind}">
+                                            <Ellipse.Style>
+                                                <Style TargetType="Ellipse">
+                                                    <Setter Property="Fill" Value="{DynamicResource Brush.Status.Neutral}" />
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding Kind}" Value="{x:Static local:SchemaDiffKind.Added}">
-                                                            <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Success}" />
+                                                            <Setter Property="Fill" Value="{DynamicResource Brush.Status.Success}" />
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding Kind}" Value="{x:Static local:SchemaDiffKind.Modified}">
-                                                            <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Warning}" />
+                                                            <Setter Property="Fill" Value="{DynamicResource Brush.Status.Warning}" />
                                                         </DataTrigger>
                                                         <DataTrigger Binding="{Binding Kind}" Value="{x:Static local:SchemaDiffKind.Removed}">
-                                                            <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
+                                                            <Setter Property="Fill" Value="{DynamicResource Brush.Status.Error}" />
                                                         </DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
-                                            </TextBlock.Style>
-                                        </TextBlock>
+                                            </Ellipse.Style>
+                                        </Ellipse>
                                         <theming:Icon Style="{DynamicResource ObjectIcon}" Size="14" Margin="{DynamicResource Gap.Right.2}" />
                                         <theming:Icon DockPanel.Dock="Right" Glyph="{DynamicResource Icon.TriangleExclamationPoint}" Size="13"
                                                       Foreground="{DynamicResource Brush.Status.Warning}"
@@ -156,10 +155,10 @@
 
                 <!-- Right pane: item details + side-by-side DDL -->
                 <Border x:Name="DetailPane" Grid.Column="2" Style="{DynamicResource Border.Pane}">
-                    <DockPanel Margin="{DynamicResource Gap.Edges.3.2.3.3}">
+                    <DockPanel Margin="{DynamicResource Inset.Horizontal.3.Top.2.Bottom.3}">
                         <StackPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Bottom.2}"
                                     Visibility="{Binding HasSelectedWarnings, Converter={StaticResource BoolToVisibility}}">
-                            <TextBlock Style="{DynamicResource Text.Caption}" Text="{x:Static res:Strings.Compare_WarningsHeader}" />
+                            <TextBlock Style="{DynamicResource Text.Lead}" Text="{x:Static res:Strings.Compare_WarningsHeader}" />
                             <ItemsControl ItemsSource="{Binding SelectedWarnings}" Margin="{DynamicResource Gap.Top.1}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -171,7 +170,7 @@
 
                         <StackPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Bottom.2}"
                                     Visibility="{Binding HasSelectedDetails, Converter={StaticResource BoolToVisibility}}">
-                            <TextBlock Style="{DynamicResource Text.Caption}" Text="{x:Static res:Strings.Compare_DetailsHeader}" />
+                            <TextBlock Style="{DynamicResource Text.Lead}" Text="{x:Static res:Strings.Compare_DetailsHeader}" />
                             <ItemsControl ItemsSource="{Binding SelectedDetails}" Margin="{DynamicResource Gap.Top.1}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -189,7 +188,7 @@
                             </Grid.ColumnDefinitions>
 
                             <DockPanel Grid.Column="0">
-                                <TextBlock DockPanel.Dock="Top" Style="{DynamicResource Text.Caption}" Margin="{DynamicResource Gap.Bottom.1}"
+                                <TextBlock DockPanel.Dock="Top" Style="{DynamicResource Text.Lead}" Margin="{DynamicResource Gap.Bottom.1}"
                                            Text="{x:Static res:Strings.Compare_SourceDdl}" />
                                 <TextBox Style="{DynamicResource TextBox.CodeInPane}"
                                          Text="{Binding SelectedSourceDdl, Mode=OneWay}"
@@ -199,7 +198,7 @@
                             </DockPanel>
 
                             <DockPanel Grid.Column="2">
-                                <TextBlock DockPanel.Dock="Top" Style="{DynamicResource Text.Caption}" Margin="{DynamicResource Gap.Bottom.1}"
+                                <TextBlock DockPanel.Dock="Top" Style="{DynamicResource Text.Lead}" Margin="{DynamicResource Gap.Bottom.1}"
                                            Text="{x:Static res:Strings.Compare_TargetDdl}" />
                                 <TextBox Style="{DynamicResource TextBox.CodeInPane}"
                                          Text="{Binding SelectedTargetDdl, Mode=OneWay}"
@@ -218,7 +217,7 @@
             <!-- Bottom pane: generated sync script -->
             <Border x:Name="ScriptPane" Grid.Row="2" Style="{DynamicResource Border.Pane}">
                 <DockPanel>
-                    <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Edges.3.2.2.2}">
+                    <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Inset.Vertical.2.Left.3.Right.2}">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                             <Button x:Name="CopyButton" Style="{DynamicResource Button.Ghost}" Margin="{DynamicResource Gap.Right.2}"
                                     Content="{x:Static res:Strings.Compare_CopyScript}"
@@ -227,13 +226,13 @@
                                     theming:ButtonIcon.Glyph="{DynamicResource Icon.Save}"
                                     Content="{x:Static res:Strings.Compare_SaveScript}"
                                     Command="{Binding SaveScriptCommand}" />
-                            <Button x:Name="OpenInEditorButton" Style="{DynamicResource Button.Primary}"
+                            <Button x:Name="OpenInEditorButton" Style="{DynamicResource Button.Secondary}"
                                     theming:ButtonIcon.Glyph="{DynamicResource Icon.FileCode}"
                                     Content="{x:Static res:Strings.Compare_OpenInEditor}"
                                     Command="{Binding OpenInSqlEditorCommand}" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Style="{DynamicResource Text.Caption}" Text="{x:Static res:Strings.Compare_SyncScriptHeader}" />
+                            <TextBlock Style="{DynamicResource Text.Lead}" Text="{x:Static res:Strings.Compare_SyncScriptHeader}" />
                             <TextBlock Margin="{DynamicResource Gap.Left.3}" Style="{DynamicResource Text.Caption}"
                                        Text="{Binding StatementCountText}"
                                        Visibility="{Binding HasSyncScript, Converter={StaticResource BoolToVisibility}}" />

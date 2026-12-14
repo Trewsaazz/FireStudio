@@ -11,7 +11,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 ## Where things stand
 
 - **Next up:** Database designer / ER diagram in [Phase 3](#phase-3--schema--metadata-tools). Design system polish continues between features.
-- **Design system:** the Weightless and Phoenix redesign is tracked in [redesign-roadmap.md](redesign-roadmap.md) (Phase D0 is done; Phase D1 is in progress). The theme collection and the Preferences gear are done.
+- **Design system:** step 5 of the [redesign order](#design-system--ui), polish, is the current step. The theme collection and the Preferences gear are done.
 - **Known bugs:** every entry in [known-bugs.md](known-bugs.md) is closed (including #12). New bugs are fixed before new features.
   - [x] Fix known runtime bugs ([known-bugs.md](known-bugs.md)) before continuing (#4 was not a bug; #5, the results pane, in `fix/sql-results-pane`)
 
@@ -112,7 +112,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 
 ## Design system & UI
 
-The active Weightless and Phoenix redesign plan lives in [redesign-roadmap.md](redesign-roadmap.md) (Phases D0–D7). The underlying design specification is in [theme.md](theme.md), and how the theme is wired in code is in [architecture.md](architecture.md#theming).
+The [Weightless design roadmap](redesign-roadmap.md#4-ordered-tasks) tracks the active redesign in order. The design specification is [theme.md](theme.md), and the theming implementation is documented in [architecture.md](architecture.md#theming).
 
 **Order.** First the pieces that change how screens are built, then the object editors, then the polish:
 
@@ -120,7 +120,7 @@ The active Weightless and Phoenix redesign plan lives in [redesign-roadmap.md](r
 2. Island docking and the custom title bar (the riskiest part, so it goes early) — done
 3. Data grid restyle — after it, Merlot becomes the default theme — done
 4. Object editors (Phase 1), already on the final design — done
-5. Polish, interleaved with features: command palette, toasts, welcome page, Preferences (started), motion, connection colours — **current step**
+5. Polish: current work is tracked in the Weightless design roadmap above.
 
 New screens get the later polish for free: the theme rule tests make them use the tokens and base styles.
 

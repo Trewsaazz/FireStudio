@@ -12,6 +12,9 @@
     <!-- arrow-down-to-dot.svg -->
     <Geometry x:Key="Icon.ArrowDownToDot">M 12 2 v 14 M 19 9 l -7 7 -7 -7 M 11 21 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0 Z</Geometry>
 
+    <!-- arrow-left-right.svg -->
+    <Geometry x:Key="Icon.ArrowLeftRight">M 8 3 L 4 7 l 4 4 M 4 7 h 16 M 16 21 l 4 -4 -4 -4 M 20 17 H 4</Geometry>
+
     <!-- arrow-up-from-dot.svg -->
     <Geometry x:Key="Icon.ArrowUpFromDot">M 5 9 l 7 -7 7 7 M 12 16 V 2 M 11 21 a 1 1 0 1 0 2 0 a 1 1 0 1 0 -2 0 Z</Geometry>
 

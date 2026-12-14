@@ -44,9 +44,9 @@ public class ThemeServiceTests
 
         var themes = new ThemeService(resources);
 
-        Assert.Equal(AppTheme.Merlot, ThemeService.Default);
-        Assert.Equal(AppTheme.Merlot, themes.Current);
-        Assert.Equal(Color.FromRgb(0x12, 0x10, 0x13), ColorOf(resources["Brush.Surface.Window"]));
+        Assert.Equal(AppTheme.Forge, ThemeService.Default);
+        Assert.Equal(AppTheme.Forge, themes.Current);
+        Assert.Equal(Color.FromRgb(0x10, 0x10, 0x12), ColorOf(resources["Brush.Surface.Window"]));
     });
 
     [Fact]

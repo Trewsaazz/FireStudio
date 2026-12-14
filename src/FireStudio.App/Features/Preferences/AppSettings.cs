@@ -35,6 +35,16 @@ public sealed record AppSettings
 
     public AppTheme Theme { get; init; } = ThemeService.Default;
 
+    public AppDensity Density { get; init; } = AppDensity.Comfortable;
+
+    public bool ShowLauncherAtStartup { get; init; } = true;
+
+    public bool ReopenLastSession { get; init; }
+
+    public AppInterfaceFont InterfaceFont { get; init; } = AppInterfaceFont.GoogleSansFlex;
+
+    public AppCodeFont CodeFont { get; init; } = AppCodeFont.GoogleSansCode;
+
     // The SQL editor's font size, in points; each tab can zoom from it.
     public int EditorFontSize { get; init; } = DefaultFontSize;
 
@@ -81,6 +91,10 @@ public sealed record AppSettings
     // The same settings with every value in its range.
     public AppSettings Normalized() => this with
     {
+        ShowLauncherAtStartup = ReopenLastSession ? false : ShowLauncherAtStartup,
+        Density = Enum.IsDefined(Density) ? Density : AppDensity.Comfortable,
+        InterfaceFont = Enum.IsDefined(InterfaceFont) ? InterfaceFont : AppInterfaceFont.GoogleSansFlex,
+        CodeFont = Enum.IsDefined(CodeFont) ? CodeFont : AppCodeFont.GoogleSansCode,
         EditorFontSize = Math.Clamp(EditorFontSize, MinFontSize, MaxFontSize),
         ScriptCommitEvery = Math.Clamp(ScriptCommitEvery, 0, MaxCommitEvery),
         ScriptRowsPerResult = Math.Clamp(ScriptRowsPerResult, MinRowsPerResult, MaxRowsPerResult),

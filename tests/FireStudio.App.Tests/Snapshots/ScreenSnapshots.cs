@@ -6,6 +6,7 @@ using FireStudio.App.Features.Connect;
 using FireStudio.App.Features.DatabaseProperties;
 using FireStudio.App.Features.Dependencies;
 using FireStudio.App.Features.Explorer;
+using FireStudio.App.Features.Launcher;
 using FireStudio.App.Features.ObjectEditor;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.QueryBuilder;
@@ -61,10 +62,64 @@ public sealed class ScreenSnapshots : IDisposable
         Assert.Empty(errors.Messages);
     });
 
+    // Comparison in flight: activity line, Cancel button in place of Compare, and progress guidance.
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public void TableDataCompare_Running(AppTheme theme) => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        using var motion = MotionSettings.Current.OverrideForTest(false);
+        using var connections = new ConnectionManager(NullLogger<ConnectionManager>.Instance);
+        var session = PeopleDatabase();
+        var attachment = session.Another!;
+        var originalQuery = attachment.TransactionQuery!;
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        attachment.TransactionQuery = (sql, maxRows) =>
+        {
+            entered.TrySetResult();
+            release.Task.Wait(TimeSpan.FromSeconds(10));
+            return originalQuery(sql, maxRows);
+        };
+
+        var active = connections.Add(session);
+        using var vm = new TableDataCompareViewModel(connections, 1, active, "PEOPLE");
+        vm.Right.Table = "PEOPLE_COPY";
+        vm.Preparing.GetAwaiter().GetResult();
+
+        var comparing = vm.CompareCommand.ExecuteAsync(null);
+        TableDataCompareView? view = null;
+        try
+        {
+            Assert.True(entered.Task.Wait(TimeSpan.FromSeconds(10)));
+            Assert.True(vm.IsComparing);
+
+            view = new TableDataCompareView { DataContext = vm };
+            var file = Snapshot.Render(view, theme, "table-data-compare-running");
+
+            Assert.True(File.Exists(file));
+            Assert.Empty(errors.Messages);
+        }
+        finally
+        {
+            if (view is not null)
+                view.DataContext = null;
+            vm.CancelCommand.Execute(null);
+            release.TrySetResult();
+            comparing.GetAwaiter().GetResult();
+        }
+    });
+
     // Compared, with changed, left-only and right-only rows and the first difference selected.
     [Theory]
     [MemberData(nameof(Themes))]
-    public void TableDataCompare_Results(AppTheme theme) => Sta.Run(() =>
+    public void TableDataCompare_Results(AppTheme theme) => RenderTableDataCompareResults(theme, AppDensity.Comfortable, "table-data-compare-results");
+
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public void TableDataCompare_Results_Compact(AppTheme theme) => RenderTableDataCompareResults(theme, AppDensity.Compact, "table-data-compare-results-compact");
+
+    private static void RenderTableDataCompareResults(AppTheme theme, AppDensity density, string screen) => Sta.Run(() =>
     {
         using var errors = new BindingErrors();
         using var motion = MotionSettings.Current.OverrideForTest(false);
@@ -76,7 +131,8 @@ public sealed class ScreenSnapshots : IDisposable
         Assert.NotEmpty(vm.Rows);
         vm.SelectedRow = vm.Rows[0];
 
-        var file = Snapshot.Render(new TableDataCompareView { DataContext = vm }, theme, "table-data-compare-results");
+        var file = Snapshot.Render(new TableDataCompareView { DataContext = vm }, theme, screen,
+            configure: host => AppearanceSettings.ApplyDensity(host.Resources, density));
 
         Assert.True(File.Exists(file));
         Assert.Empty(errors.Messages);
@@ -102,7 +158,13 @@ public sealed class ScreenSnapshots : IDisposable
     // SQL editor with a statement selected and its result grid populated.
     [Theory]
     [MemberData(nameof(Themes))]
-    public void SqlEditor(AppTheme theme) => Sta.Run(() =>
+    public void SqlEditor(AppTheme theme) => RenderSqlEditor(theme, AppDensity.Comfortable, "sql-editor");
+
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public void SqlEditor_Compact(AppTheme theme) => RenderSqlEditor(theme, AppDensity.Compact, "sql-editor-compact");
+
+    private static void RenderSqlEditor(AppTheme theme, AppDensity density, string screen) => Sta.Run(() =>
     {
         using var errors = new BindingErrors();
         using var motion = MotionSettings.Current.OverrideForTest(false);
@@ -155,8 +217,9 @@ public sealed class ScreenSnapshots : IDisposable
         vm.RunCommand.ExecuteAsync(null).GetAwaiter().GetResult();
 
         var view = new SqlEditorView();
-        var file = Snapshot.Render(view, theme, "sql-editor", configure: _ =>
+        var file = Snapshot.Render(view, theme, screen, configure: host =>
         {
+            AppearanceSettings.ApplyDensity(host.Resources, density);
             view.DataContext = vm;
             ((SqlTextEditor)view.FindName("Editor")).Select(selectStart, selectEnd - selectStart);
         });
@@ -409,6 +472,7 @@ public sealed class ScreenSnapshots : IDisposable
         using var errors = new BindingErrors();
         using var motion = MotionSettings.Current.OverrideForTest(false);
         var store = new SettingsStore(Path.Combine(_settingsDirectory, "settings.json"), NullLogger<SettingsStore>.Instance);
+        store.Update(settings => settings with { Theme = theme });
         var vm = new PreferencesViewModel(store);
         var dialog = new PreferencesDialog(vm);
         FrameworkElement content = null!;
@@ -416,6 +480,8 @@ public sealed class ScreenSnapshots : IDisposable
         var file = Snapshot.Render(content = DetachDialogContent(dialog, vm), theme, "preferences-dialog", new Size(720, 520),
             host => RebaseDialogResources(dialog, content, host));
 
+        var picker = Assert.IsType<ListBox>(dialog.FindName("ThemeTiles"));
+        Assert.Equal(theme, Assert.IsType<ThemeChoice>(picker.SelectedItem).Value);
         Assert.True(File.Exists(file));
         Assert.Empty(errors.Messages);
     });
@@ -590,4 +656,80 @@ public sealed class ScreenSnapshots : IDisposable
         };
         return new FakeSession("C:/data/employee.fdb") { Another = attachment };
     }
+
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public void Launcher_Default(AppTheme theme) => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        using var motion = MotionSettings.Current.OverrideForTest(false);
+        using var connections = new ConnectionManager(NullLogger<ConnectionManager>.Instance);
+        var prod = new SavedConnection
+        {
+            Id = Guid.NewGuid(),
+            Name = "Production Orders",
+            Host = "db.internal",
+            Database = "/var/lib/firebird/orders.fdb",
+            IsLocal = false,
+            IsProduction = true,
+        };
+        _temp.Saved.Add(prod);
+        var recent = _temp.CreateRecent(connections);
+        recent.Items.Add(new RecentConnection
+        {
+            Name = prod.Name,
+            Host = prod.Host,
+            Database = prod.Database,
+            IsLocal = false,
+            SavedConnectionId = prod.Id,
+            LastUsed = DateTimeOffset.UtcNow.AddMinutes(-12),
+        });
+        recent.Items.Add(new RecentConnection
+        {
+            Name = "Employee",
+            Database = "C:/data/employee.fdb",
+            IsLocal = true,
+            LastUsed = DateTimeOffset.UtcNow.AddHours(-3),
+        });
+
+        var vm = new LauncherViewModel("0.1.0", recent, _temp.Saved, _temp.License(), TimeProvider.System);
+        var window = new LauncherWindow(vm);
+        var root = (Border)window.Content;
+        window.Content = null;
+        root.DataContext = vm;
+
+        var file = Snapshot.Render(root, theme, "launcher", new Size(720, 460));
+
+        Assert.True(File.Exists(file));
+        Assert.Empty(errors.Messages);
+    });
+
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public void MainWindow_EmptyWorkspace(AppTheme theme) => RenderMainWindow(theme, AppDensity.Comfortable, "main-window");
+
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public void MainWindow_EmptyWorkspace_Compact(AppTheme theme) => RenderMainWindow(theme, AppDensity.Compact, "main-window-compact");
+
+    private static void RenderMainWindow(AppTheme theme, AppDensity density, string screen) => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        using var motion = MotionSettings.Current.OverrideForTest(false);
+
+        using var harness = new Shell.MainWindowTests.Harness(theme, includePaneTemplates: true);
+        AppearanceSettings.ApplyDensity(harness.Window.Resources, density);
+        harness.Shell.Recent.Items.Add(new RecentConnection
+        {
+            Name = "Employee",
+            Database = "C:/data/employee.fdb",
+            IsLocal = true,
+            LastUsed = DateTimeOffset.UtcNow.AddHours(-1),
+        });
+
+        var file = Snapshot.RenderWindow(harness.Window, theme, screen);
+
+        Assert.True(File.Exists(file));
+        Assert.Empty(errors.Messages);
+    });
 }

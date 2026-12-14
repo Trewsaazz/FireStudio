@@ -2,8 +2,11 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:connect="clr-namespace:FireStudio.App.Features.Connect"
+             xmlns:theming="clr-namespace:FireStudio.App.Theming"
              xmlns:res="clr-namespace:FireStudio.App.Resources">
-    <DockPanel Margin="{DynamicResource Inset.Island}">
+    <DockPanel>
+        <theming:ActivityLine DockPanel.Dock="Top" IsRunning="{Binding IsBusy}" />
+        <DockPanel Margin="{DynamicResource Inset.Island}">
         <WrapPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Bottom.2}">
             <Button x:Name="RefreshButton" Content="{x:Static res:Strings.DatabaseDocs_Refresh}" Command="{Binding RefreshCommand}" Margin="{DynamicResource Gap.Right.2}" />
             <Button x:Name="SaveHtmlButton" Content="{x:Static res:Strings.DatabaseDocs_SaveHtml}" Command="{Binding SaveHtmlCommand}"
@@ -29,5 +32,6 @@
                 <Border x:Name="PreviewHost" AutomationProperties.Name="{x:Static res:Strings.DatabaseDocs_Preview}" />
             </Grid>
         </Border>
+        </DockPanel>
     </DockPanel>
 </UserControl>

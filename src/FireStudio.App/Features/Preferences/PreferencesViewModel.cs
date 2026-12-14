@@ -24,6 +24,11 @@ public sealed partial class PreferencesViewModel : ObservableObject
         _store = store;
         var settings = store.Current;
         Theme = Themes.First(choice => choice.Value == settings.Theme);
+        Density = settings.Density;
+        ShowLauncherAtStartup = settings.ShowLauncherAtStartup && !settings.ReopenLastSession;
+        ReopenLastSession = settings.ReopenLastSession;
+        InterfaceFont = settings.InterfaceFont;
+        CodeFont = AppearanceSettings.IsCodeFontAvailable(settings.CodeFont) ? settings.CodeFont : AppCodeFont.GoogleSansCode;
         EditorFontSize = settings.EditorFontSize;
         CheckSqlAsYouType = settings.CheckSqlAsYouType;
         SuggestCompletions = settings.SuggestCompletions;
@@ -47,6 +52,44 @@ public sealed partial class PreferencesViewModel : ObservableObject
     // Every theme, grouped Dark and Light by the picker.
     public IReadOnlyList<ThemeChoice> Themes => ThemeChoice.All;
 
+    public IReadOnlyList<Choice<AppDensity>> Densities { get; } =
+    [
+        new(AppDensity.Comfortable, Strings.Preferences_DensityComfortable),
+        new(AppDensity.Compact, Strings.Preferences_DensityCompact),
+    ];
+
+    public IReadOnlyList<Choice<AppInterfaceFont>> InterfaceFonts { get; } =
+    [
+        new(AppInterfaceFont.GoogleSansFlex, Strings.Preferences_FontGoogleSansFlex),
+        new(AppInterfaceFont.Geist, Strings.Preferences_FontGeist),
+        new(AppInterfaceFont.Inter, Strings.Preferences_FontInter),
+        new(AppInterfaceFont.Manrope, Strings.Preferences_FontManrope),
+        new(AppInterfaceFont.PlusJakartaSans, Strings.Preferences_FontPlusJakartaSans),
+        new(AppInterfaceFont.Figtree, Strings.Preferences_FontFigtree),
+        new(AppInterfaceFont.DmSans, Strings.Preferences_FontDmSans),
+        new(AppInterfaceFont.IbmPlexSans, Strings.Preferences_FontIbmPlexSans),
+        new(AppInterfaceFont.MonaSans, Strings.Preferences_FontMonaSans),
+        new(AppInterfaceFont.InstrumentSans, Strings.Preferences_FontInstrumentSans),
+        new(AppInterfaceFont.AtkinsonHyperlegibleNext, Strings.Preferences_FontAtkinsonHyperlegibleNext),
+        new(AppInterfaceFont.SegoeUiVariable, Strings.Preferences_FontSegoeUiVariable),
+    ];
+
+    public IReadOnlyList<Choice<AppCodeFont>> CodeFonts { get; } = new Choice<AppCodeFont>[]
+    {
+        new(AppCodeFont.GoogleSansCode, Strings.Preferences_FontGoogleSansCode),
+        new(AppCodeFont.GeistMono, Strings.Preferences_FontGeistMono),
+        new(AppCodeFont.CascadiaCode, Strings.Preferences_FontCascadiaCode),
+        new(AppCodeFont.FiraCode, Strings.Preferences_FontFiraCode),
+        new(AppCodeFont.IbmPlexMono, Strings.Preferences_FontIbmPlexMono),
+        new(AppCodeFont.MonaspaceNeon, Strings.Preferences_FontMonaspaceNeon),
+        new(AppCodeFont.CommitMono, Strings.Preferences_FontCommitMono),
+        new(AppCodeFont.Iosevka, Strings.Preferences_FontIosevka),
+        new(AppCodeFont.SourceCodePro, Strings.Preferences_FontSourceCodePro),
+        new(AppCodeFont.IntelOneMono, Strings.Preferences_FontIntelOneMono),
+        new(AppCodeFont.JetBrainsMono, Strings.Preferences_FontJetBrainsMono),
+        new(AppCodeFont.CascadiaMono, Strings.Preferences_FontCascadiaMono),
+    }.Where(choice => AppearanceSettings.IsCodeFontAvailable(choice.Value)).ToArray();
+
     public IReadOnlyList<int> FontSizes { get; } =
         Enumerable.Range(AppSettings.MinFontSize, AppSettings.MaxFontSize - AppSettings.MinFontSize + 1).ToList();
 
@@ -67,6 +110,21 @@ public sealed partial class PreferencesViewModel : ObservableObject
 
     [ObservableProperty]
     public partial ThemeChoice Theme { get; set; }
+
+    [ObservableProperty]
+    public partial AppDensity Density { get; set; }
+
+    [ObservableProperty]
+    public partial bool ShowLauncherAtStartup { get; set; }
+
+    [ObservableProperty]
+    public partial bool ReopenLastSession { get; set; }
+
+    [ObservableProperty]
+    public partial AppInterfaceFont InterfaceFont { get; set; }
+
+    [ObservableProperty]
+    public partial AppCodeFont CodeFont { get; set; }
 
     [ObservableProperty]
     public partial int EditorFontSize { get; set; }
@@ -199,6 +257,21 @@ public sealed partial class PreferencesViewModel : ObservableObject
     partial void OnDebugBreakOnHandledChanged(bool value) => _store.Update(settings => settings with { DebugBreakOnHandled = value });
 
     partial void OnThemeChanged(ThemeChoice value) => _store.Update(settings => settings with { Theme = value.Value });
+    partial void OnDensityChanged(AppDensity value) => _store.Update(settings => settings with { Density = value });
+    partial void OnShowLauncherAtStartupChanged(bool value)
+    {
+        if (value && ReopenLastSession)
+            ReopenLastSession = false;
+        _store.Update(settings => settings with { ShowLauncherAtStartup = value, ReopenLastSession = ReopenLastSession });
+    }
+    partial void OnReopenLastSessionChanged(bool value)
+    {
+        if (value && ShowLauncherAtStartup)
+            ShowLauncherAtStartup = false;
+        _store.Update(settings => settings with { ReopenLastSession = value, ShowLauncherAtStartup = ShowLauncherAtStartup });
+    }
+    partial void OnInterfaceFontChanged(AppInterfaceFont value) => _store.Update(settings => settings with { InterfaceFont = value });
+    partial void OnCodeFontChanged(AppCodeFont value) => _store.Update(settings => settings with { CodeFont = value });
 
     partial void OnEditorFontSizeChanged(int value) => _store.Update(settings => settings with { EditorFontSize = value });
 

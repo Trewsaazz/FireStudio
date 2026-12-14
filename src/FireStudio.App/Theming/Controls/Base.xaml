@@ -17,9 +17,11 @@
     <Style x:Key="Window.Base" TargetType="Window">
         <Setter Property="FontFamily" Value="{DynamicResource Font.UI}" />
         <Setter Property="FontSize" Value="{DynamicResource FontSize.Body}" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
         <Setter Property="Background" Value="{DynamicResource Brush.Surface.Window}" />
         <Setter Property="UseLayoutRounding" Value="True" />
+        <Setter Property="ToolTipService.InitialShowDelay" Value="500" />
         <!-- The app icon (eng/generate-app-icon.ps1) for the taskbar and Alt+Tab. -->
         <Setter Property="Icon" Value="pack://application:,,,/FireStudio;component/Assets/FireStudio.ico" />
     </Style>
@@ -40,6 +42,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Window">
                     <Border x:Name="Frame" Background="{TemplateBinding Background}"
+                            TextElement.Foreground="{TemplateBinding Foreground}"
                             BorderBrush="{DynamicResource Brush.Border.Default}" BorderThickness="1">
                         <DockPanel>
                             <Grid x:Name="TitleBar" DockPanel.Dock="Top" Height="{DynamicResource Height.DialogTitleBar}">
@@ -54,7 +57,11 @@
                                         Command="{x:Static SystemCommands.CloseWindowCommand}" />
                             </Grid>
                             <AdornerDecorator>
-                                <ContentPresenter />
+                                <Grid>
+                                    <ContentPresenter />
+                                    <theming:ActivityLine VerticalAlignment="Top"
+                                                          IsRunning="{Binding (theming:Activity.IsRunning), RelativeSource={RelativeSource TemplatedParent}}" />
+                                </Grid>
                             </AdornerDecorator>
                         </DockPanel>
                     </Border>
@@ -93,6 +100,7 @@
 
     <!-- Labels next to inputs. -->
     <Style TargetType="Label">
+        <Setter Property="FontSize" Value="{DynamicResource FontSize.Grid}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
     </Style>
 
@@ -188,24 +196,28 @@
         <Setter Property="FontFamily" Value="{DynamicResource Font.Display}" />
         <Setter Property="FontSize" Value="{DynamicResource FontSize.Display}" />
         <Setter Property="FontWeight" Value="{DynamicResource FontWeight.Medium}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
     </Style>
 
     <!-- Page title. -->
     <Style x:Key="Text.Title" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{DynamicResource Font.Display}" />
         <Setter Property="FontSize" Value="{DynamicResource FontSize.Title}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
         <Setter Property="FontWeight" Value="{DynamicResource FontWeight.Medium}" />
     </Style>
 
-    <!-- Section or panel heading. -->
+    <!-- A pane or dialog heading. -->
     <Style x:Key="Text.Subtitle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="{DynamicResource FontSize.Lead}" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSize.Large}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
         <Setter Property="FontWeight" Value="{DynamicResource FontWeight.Medium}" />
     </Style>
 
+    <!-- A section heading inside a document. -->
     <Style x:Key="Text.Lead" TargetType="TextBlock">
         <Setter Property="FontSize" Value="{DynamicResource FontSize.Lead}" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+        <Setter Property="FontWeight" Value="{DynamicResource FontWeight.Medium}" />
     </Style>
 
     <!-- Secondary information next to the main text. -->

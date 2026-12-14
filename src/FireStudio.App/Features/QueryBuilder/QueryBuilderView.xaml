@@ -24,7 +24,7 @@
                 <StackPanel>
                     <Grid Height="{x:Static local:QueryCanvas.HeaderHeight}">
                         <Thumb Style="{DynamicResource Thumb.QueryCardHeader}" DragDelta="OnCardDragDelta" />
-                        <DockPanel Margin="{DynamicResource Gap.Edges.3.0.1.0}" IsHitTestVisible="True">
+                        <DockPanel Margin="{DynamicResource Inset.Left.3.Right.1}" IsHitTestVisible="True">
                             <Button DockPanel.Dock="Right" Style="{DynamicResource Button.Icon}" Focusable="False"
                                     theming:ButtonIcon.Glyph="{DynamicResource Icon.X}"
                                     ToolTip="{x:Static res:Strings.QueryBuilder_RemoveTable}"
@@ -35,7 +35,7 @@
                                           Foreground="{DynamicResource Brush.Object.Table}" Margin="{DynamicResource Gap.Right.2}"
                                           VerticalAlignment="Center" IsHitTestVisible="False" />
                             <TextBlock DockPanel.Dock="Right" Text="{Binding Alias}" Style="{DynamicResource Text.Muted}"
-                                       Margin="{DynamicResource Gap.Horizontal.2}" VerticalAlignment="Center" IsHitTestVisible="False" />
+                                       Margin="{DynamicResource Inset.Horizontal.2}" VerticalAlignment="Center" IsHitTestVisible="False" />
                             <TextBlock Text="{Binding Name}" FontWeight="{DynamicResource FontWeight.Strong}" VerticalAlignment="Center"
                                        TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" IsHitTestVisible="False" />
                         </DockPanel>
@@ -89,7 +89,7 @@
 
     <DockPanel>
         <!-- Run (through a new SQL tab), Open in SQL Editor and Clear; the database on the right. -->
-        <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Inset.3.2}" LastChildFill="False">
+        <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Inset.Horizontal.3.Vertical.2}" LastChildFill="False">
             <Button x:Name="RunButton" DockPanel.Dock="Left" Style="{DynamicResource Button.Primary}" Focusable="False"
                     theming:ButtonIcon.Glyph="{DynamicResource Icon.Play}" Content="{x:Static res:Strings.QueryBuilder_Run}"
                     ToolTip="{x:Static res:Strings.QueryBuilder_RunTooltip}" Command="{Binding RunCommand}" />
@@ -105,7 +105,7 @@
             </StackPanel>
         </DockPanel>
 
-        <TextBlock x:Name="StatusLine" DockPanel.Dock="Bottom" Margin="{DynamicResource Gap.Edges.3.1.3.2}" Style="{DynamicResource Text.Muted}"
+        <TextBlock x:Name="StatusLine" DockPanel.Dock="Bottom" Margin="{DynamicResource Inset.Horizontal.3.Top.1.Bottom.2}" Style="{DynamicResource Text.Muted}"
                    Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
 
         <Grid>
@@ -117,7 +117,7 @@
 
             <!-- The database's tables and views: double-click adds one, or drag it onto the canvas. -->
             <DockPanel Margin="{DynamicResource Gap.Left.3}">
-                <TextBlock DockPanel.Dock="Top" Style="{DynamicResource Text.Caption}" Text="{x:Static res:Strings.QueryBuilder_Tables}"
+                <TextBlock DockPanel.Dock="Top" Style="{DynamicResource Text.Lead}" Text="{x:Static res:Strings.QueryBuilder_Tables}"
                            Margin="{DynamicResource Gap.Bottom.2}" />
                 <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Bottom.2}">
                     <theming:Icon DockPanel.Dock="Left" Glyph="{DynamicResource Icon.Search}" Foreground="{DynamicResource Brush.Text.Muted}"
@@ -197,13 +197,13 @@
                 <!-- What the query returns, filters and sorts on; and the SQL it makes. -->
                 <Border x:Name="BottomPane" Grid.Row="2" Style="{DynamicResource Border.Pane}" Margin="{DynamicResource Gap.Bottom.3}">
                     <Grid>
-                        <TabControl x:Name="BottomTabs" Margin="{DynamicResource Gap.Horizontal.3}">
+                        <TabControl x:Name="BottomTabs" Margin="{DynamicResource Inset.Horizontal.3}">
                             <TabItem Header="{x:Static res:Strings.QueryBuilder_ColumnsTab}">
                                 <DockPanel Margin="{DynamicResource Gap.Top.2}">
                                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="{DynamicResource Gap.Bottom.2}">
                                         <CheckBox x:Name="DistinctBox" Content="{x:Static res:Strings.QueryBuilder_Distinct}"
                                                   IsChecked="{Binding Model.Distinct}" VerticalAlignment="Center" />
-                                        <TextBlock Text="{x:Static res:Strings.QueryBuilder_First}" Margin="{DynamicResource Gap.Edges.4.0.2.0}" VerticalAlignment="Center" />
+                                        <TextBlock Text="{x:Static res:Strings.QueryBuilder_First}" Margin="{DynamicResource Inset.Left.4.Right.2}" VerticalAlignment="Center" />
                                         <TextBox x:Name="FirstBox" Width="64" Text="{Binding Model.First, UpdateSourceTrigger=PropertyChanged, Delay=300}"
                                                  ToolTip="{x:Static res:Strings.QueryBuilder_FirstTooltip}"
                                                  AutomationProperties.Name="{x:Static res:Strings.QueryBuilder_First}" />

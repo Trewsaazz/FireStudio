@@ -32,8 +32,9 @@ trait `Category=Snapshots`, so they also run with the rest of the app tests and 
 
 | Test | Image | State |
 | ---- | ----- | ----- |
-| `TableDataCompare_BeforeCompare` | `table-data-compare-before.png` | Two tables picked, nothing compared yet |
-| `TableDataCompare_Results` | `table-data-compare-results.png` | Changed, left-only and right-only rows, first one selected |
+| `TableDataCompare_BeforeCompare` | `table-data-compare-before.png` *(D3.2 reference)* | Two tables picked, nothing compared yet |
+| `TableDataCompare_Running` | `table-data-compare-running.png` *(D3.2 reference)* | Comparison running with activity line and Cancel button |
+| `TableDataCompare_Results` | `table-data-compare-results.png` *(D3.2 reference)* | Changed, left-only and right-only rows, first one selected |
 | `WelcomePage` | `welcome.png` | Two saved connections, one marked production |
 | `SqlEditor` | `sql-editor.png` | Statement selected with result grid populated |
 | `TableData` | `table-data.png` | Staged modified, deleted and added rows, NULLs and BLOB chip |

@@ -11,7 +11,7 @@
              d:DataContext="{d:DesignInstance local:DatabasePropertiesViewModel}">
     <DockPanel>
         <!-- Which database, and Refresh. -->
-        <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Edges.4.4.4.3}">
+        <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Inset.Horizontal.4.Top.4.Bottom.3}">
             <Button DockPanel.Dock="Right" VerticalAlignment="Center" Style="{DynamicResource Button.Ghost}"
                     theming:ButtonIcon.Glyph="{DynamicResource Icon.RefreshCw}" Content="{x:Static res:Strings.Properties_Refresh}"
                     ToolTip="{x:Static res:Strings.Properties_RefreshHint}" Command="{Binding RefreshCommand}" />
@@ -22,22 +22,22 @@
             </StackPanel>
         </DockPanel>
 
-        <TextBlock DockPanel.Dock="Top" Margin="{DynamicResource Gap.Edges.4.0.4.3}" Style="{DynamicResource Text.Error}"
+        <TextBlock DockPanel.Dock="Top" Margin="{DynamicResource Inset.Horizontal.4.Bottom.3}" Style="{DynamicResource Text.Error}"
                    Text="{Binding ErrorMessage}"
                    Visibility="{Binding ErrorMessage, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
 
         <!-- One section per group, each a two-column list: labels share one width across sections. -->
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-            <ItemsControl ItemsSource="{Binding Sections}" Margin="{DynamicResource Gap.Edges.4.0.4.4}" MaxWidth="760" HorizontalAlignment="Left"
+            <ItemsControl ItemsSource="{Binding Sections}" Margin="{DynamicResource Inset.Horizontal.4.Bottom.4}" MaxWidth="760" HorizontalAlignment="Left"
                           Grid.IsSharedSizeScope="True" Focusable="False">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type local:PropertySection}">
                         <StackPanel Margin="{DynamicResource Gap.Bottom.5}">
-                            <TextBlock Style="{DynamicResource Text.Subtitle}" Text="{Binding Title}" Margin="{DynamicResource Gap.Bottom.2}" />
+                            <TextBlock Style="{DynamicResource Text.Lead}" Text="{Binding Title}" Margin="{DynamicResource Gap.Bottom.2}" />
                             <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type local:PropertyRow}">
-                                        <Grid Margin="{DynamicResource Gap.Vertical.1}">
+                                        <Grid Margin="{DynamicResource Inset.Vertical.1}">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto" MinWidth="160" SharedSizeGroup="Label" />
                                                 <ColumnDefinition Width="*" />

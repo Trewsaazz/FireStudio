@@ -88,8 +88,8 @@ These are the reasons the interface reads as a template, in order of impact.
 2. The hierarchy is inverted. Section titles such as "Row differences" use `Text.Caption` (11 px,
    muted) while the grid headers beneath them are 12 px Medium. Every field has a label stacked above
    it, at almost the size of its value.
-3. At the audit, expanders used WPF's circular chevrons. D0.4 replaces them with the shared disclosure
-   header in Table Data Compare and the Debugger.
+3. Expanders use WPF's default template. No themed `Expander` style exists, which is why the white
+   circular chevrons look foreign (table data compare, and any other view that uses an `Expander`).
 4. Empty states are large empty boxes. Result panes are drawn at full size before any result exists.
 5. Primary actions are isolated. The primary button floats at the far edge, away from the inputs it acts
    on.
@@ -239,10 +239,10 @@ A 4 px grid. Spacing tokens are generated from `design-tokens.json` into `Metric
 | `Space.6` | 24 | Dialog padding, gap between major sections |
 | `Space.8` | 32 | Launcher padding |
 
-Generated Thickness tokens include `Inset.Island` (16,12), `Inset.Dialog` (24), `Gap.Right.2` (0,0,8,0),
-`Gap.Bottom.2` (0,0,0,8), and `Gap.Bottom.4` (0,0,0,16). The [view spacing inventory](theme.md#d02-view-spacing-inventory)
-maps each existing literal to its snapped value and resource. Value 2 is allowed for optical nudges
-inside templates only.
+Thickness tokens for the common patterns (also generated), for example `Inset.Island` (16,12),
+`Inset.Dialog` (24), `Gap.Right.2` (0,0,8,0), `Gap.Bottom.2` (0,0,0,8), `Gap.Bottom.4` (0,0,0,16). The
+full list is decided in task D0.2 from the values the views use, snapped to the grid. Value 2 is allowed
+only for optical nudges inside templates, never in views.
 
 ### 3.4 Surfaces and shape
 
@@ -407,13 +407,13 @@ name the files a task touches; the spec for each step is in section 3.
 ### Progress
 
 - [x] D0 Foundations that do not depend on the look
-- [ ] D1 Phoenix and type
-- [ ] D2 Surfaces and controls
-- [ ] D3 The pilot screen: table data compare
-- [ ] D4 Motion and the activity line
-- [ ] D5 Windows and shell
-- [ ] D6 Layout modes
-- [ ] D7 Propagation and finish
+- [x] D1 Phoenix and type
+- [x] D2 Surfaces and controls
+- [x] D3 The pilot screen: table data compare
+- [x] D4 Motion and the activity line
+- [x] D5 Windows and shell
+- [x] D6 Layout modes
+- [x] D7 Propagation and finish
 
 ### How every task is worked
 
@@ -457,7 +457,7 @@ Linen and reviewed.
 - [x] D0.3 Margins and padding to tokens
   - Scope: every XAML file in `Features/`, `Shell/`, and `MainWindow.xaml`; `ThemeRulesTests.cs`
   - [x] Add the rule test: no literal `Margin` or `Padding` other than `0` in those folders (file and line in the message)
-  - [x] Migrate `Features/SqlEditor/` (67 nonzero declarations)
+  - [x] Migrate `Features/SqlEditor/` (64 values)
   - [x] Migrate `Features/ObjectEditor/` (all eight forms and the editor view)
   - [x] Migrate `Features/Welcome/`
   - [x] Migrate `Features/Debugger/`
@@ -489,220 +489,220 @@ Linen and reviewed.
   - [x] Section 12: motion tokens and the activity line
   - [x] Link this document from roadmap.md's Design system section
   - [x] Check: superseded rules removed, not left beside the new ones
-- [ ] D1.2 Phoenix palette and new keys
+- [x] D1.2 Phoenix palette and new keys
   - Scope: `design-tokens.json`, `Theming/AppThemes.cs`, `src/FireStudio.DesignTokens`, generated palettes, theme picker
-  - [ ] Add `Surface.Input` to every palette (equal to `Surface.Sunken` unless overridden)
-  - [ ] Add `Color.Flame.Start`, `Color.Flame.Mid`, `Color.Flame.End` to every palette, derived from the accent
-  - [ ] Add Phoenix to the `AppTheme` enum
-  - [ ] Add Phoenix to `design-tokens.json` with the values of section 3.1 as overrides
-  - [ ] Regenerate the palettes
-  - [ ] Phoenix first in the picker's dark group
-  - [ ] Check: `PaletteContrastTests` and `DesignTokensTests` pass for every theme
-  - [ ] Check: Phoenix's generated XAML holds the exact values of section 3.1
-- [ ] D1.3 Google Sans Flex
+  - [x] Add `Surface.Input` to every palette (equal to `Surface.Sunken` unless overridden)
+  - [x] Add `Color.Flame.Start`, `Color.Flame.Mid`, `Color.Flame.End` to every palette, derived from the accent
+  - [x] Add Phoenix to the `AppTheme` enum
+  - [x] Add Phoenix to `design-tokens.json` with the values of section 3.1 as overrides
+  - [x] Regenerate the palettes
+  - [x] Phoenix first in the picker's dark group
+  - [x] Check: `PaletteContrastTests` and `DesignTokensTests` pass for every theme
+  - [x] Check: Phoenix's generated XAML holds the exact values of section 3.1
+- [x] D1.3 Google Sans Flex
   - Scope: `third_party/fonts/google-sans-flex/`, new `eng/generate-fonts.ps1`, `Theming/Fonts/`, `Theming/Typography.xaml`
-  - [ ] Download the font from Google Fonts; add `OFL.txt` and a README with source and version
-  - [ ] Inspect its axes with fontTools (confirm `opsz`)
-  - [ ] Write `eng/generate-fonts.ps1` to create the static instances of section 3.2
-  - [ ] Generate `Google Sans Flex` 400, 500, 600 and `Google Sans Flex Display` 500, 600
-  - [ ] Point `Font.UI` and `Font.Display` to them, Segoe UI as fallback
-  - [ ] Add `generate-fonts.ps1` to project-layout.md
-  - [ ] Check: test that "1111" and "8888" have the same width with tabular figures
-  - [ ] Check: every snapshot renders in Google Sans Flex
-- [ ] D1.4 Type scale
+  - [x] Download the font from Google Fonts; add `OFL.txt` and a README with source and version
+  - [x] Inspect its axes with fontTools (confirm `opsz`)
+  - [x] Write `eng/generate-fonts.ps1` to create the static instances of section 3.2
+  - [x] Generate `Google Sans Flex` 400, 500, 600 and `Google Sans Flex Display` 500, 600
+  - [x] Point `Font.UI` and `Font.Display` to them, Segoe UI as fallback
+  - [x] Add `generate-fonts.ps1` to project-layout.md
+  - [x] Check: test that "1111" and "8888" have the same width with tabular figures
+  - [x] Check: every snapshot renders in Google Sans Flex
+- [x] D1.4 Type scale
   - Scope: `Theming/Typography.xaml`, `Theming/Controls/Base.xaml`, views using the wrong text style
-  - [ ] Set the sizes of section 3.2 (Lead 14, Large 16, Title 22, Display 40)
-  - [ ] Update the text styles' weights and colours
-  - [ ] Move section titles inside documents from `Text.Caption` to `Text.Lead`
-  - [ ] Apply tabular figures to numbers, dates, times and counts where missing
-  - [ ] Check: no section title uses `Text.Caption`
-  - [ ] Check: in the table data compare and SQL editor snapshots, section titles outrank grid headers
-- [ ] D1.5 Font picker
+  - [x] Set the sizes of section 3.2 (Lead 14, Large 16, Title 22, Display 40)
+  - [x] Update the text styles' weights and colours
+  - [x] Move section titles inside documents from `Text.Caption` to `Text.Lead`
+  - [x] Apply tabular figures to numbers, dates, times and counts where missing
+  - [x] Check: no section title uses `Text.Caption`
+  - [x] Check: in the table data compare and SQL editor snapshots, section titles outrank grid headers
+- [x] D1.5 Font picker
   - Scope: `Features/Preferences/` (view model, dialog, `AppSettings.cs`), `Theming/AppearanceSettings.cs`
-  - [ ] Setting and storage for the interface font and the code font
-  - [ ] Interface font choices: Google Sans Flex, Inter, Segoe UI Variable
-  - [ ] Code font choices: JetBrains Mono, plus Cascadia Code and Cascadia Mono when installed
-  - [ ] Apply live by replacing `Font.UI`, `Font.Display` and `Font.Code`
-  - [ ] Preferences UI for both pickers
-  - [ ] Check: a change updates open views without restarting
-  - [ ] Check: the choice survives a restart; fonts that aren't installed aren't listed
+  - [x] Setting and storage for the interface font and the code font
+  - [x] Interface font choices: Google Sans Flex, Inter, Segoe UI Variable
+  - [x] Code font choices: JetBrains Mono, plus Cascadia Code and Cascadia Mono when installed
+  - [x] Apply live by replacing `Font.UI`, `Font.Display` and `Font.Code`
+  - [x] Preferences UI for both pickers
+  - [x] Check: a change updates open views without restarting
+  - [x] Check: the choice survives a restart; fonts that aren't installed aren't listed
 
 ### Phase D2: surfaces and controls
 
-- [ ] D2.1 Shape and islands
+- [x] D2.1 Shape and islands
   - Scope: `design-tokens.json` (radii), `Theming/Docking.xaml`, `MainWindow.xaml`, `ThemeRulesTests.cs`
-  - [ ] Radii: Small 4, Control 8, Menu 12, Panel 16
-  - [ ] Islands without border, 16 px corners
-  - [ ] 8 px canvas gap between islands and at the window edge (today 6)
-  - [ ] Replace `Xaml_UsesNoPillRadius` with a rule allowing `Radius.Pill` only in button, chip and segmented styles
-  - [ ] Check: snapshots show borderless islands; the new rule passes
-- [ ] D2.2 State layers
+  - [x] Radii: Small 4, Control 8, Menu 12, Panel 16
+  - [x] Islands without border, 16 px corners
+  - [x] 8 px canvas gap between islands and at the window edge (today 6)
+  - [x] Replace `Xaml_UsesNoPillRadius` with a rule allowing `Radius.Pill` only in button, chip and segmented styles
+  - [x] Check: snapshots show borderless islands; the new rule passes
+- [x] D2.2 State layers
   - Scope: `Buttons.xaml`, `Menus.xaml`, `Lists.xaml`, `DataGrid.xaml`, `Tabs.xaml`, `Window.xaml`, `Inputs.xaml`
-  - [ ] Shared state layer pattern (named element plus visual states) and its opacity values
-  - [ ] Buttons
-  - [ ] Menu items
-  - [ ] List and tree items
-  - [ ] Grid rows
-  - [ ] Tabs
-  - [ ] Activity bar and caption buttons
-  - [ ] Inputs and dropdowns
-  - [ ] Remove the instant hover and pressed brush swaps
-  - [ ] Check: a test asserts every interactive template has the state layer
-  - [ ] Check: `TemplateMotionTests` cover hover in and out
-  - [ ] Check: a palette swap while hovering shows no stale colour
-- [ ] D2.3 Buttons
+  - [x] Shared state layer pattern (named element plus visual states) and its opacity values
+  - [x] Buttons
+  - [x] Menu items
+  - [x] List and tree items
+  - [x] Grid rows
+  - [x] Tabs
+  - [x] Activity bar and caption buttons
+  - [x] Inputs and dropdowns
+  - [x] Remove the instant hover and pressed brush swaps
+  - [x] Check: a test asserts every interactive template has the state layer
+  - [x] Check: `TemplateMotionTests` cover hover in and out
+  - [x] Check: a palette swap while hovering shows no stale colour
+- [x] D2.3 Buttons
   - Scope: `Theming/Controls/Buttons.xaml`, views using renamed styles
-  - [ ] `Button.Primary` as the inverted pill
-  - [ ] `Button.Secondary` replaces `Button.SecondaryLarge` at both heights; update its uses
-  - [ ] `Button.Ghost`, `Button.Icon` (28 px circle), `Button.Danger`, `Button.DangerFilled`
-  - [ ] `Button.PrimaryLarge` kept for the launcher only
-  - [ ] Add the rule test: at most one `Button.Primary` per view
-  - [ ] Update the control gallery
-  - [ ] Check: no view uses an accent-filled button
-- [ ] D2.4 Filled inputs and dropdowns
+  - [x] `Button.Primary` as the inverted pill
+  - [x] `Button.Secondary` replaces `Button.SecondaryLarge` at both heights; update its uses
+  - [x] `Button.Ghost`, `Button.Icon` (28 px circle), `Button.Danger`, `Button.DangerFilled`
+  - [x] `Button.PrimaryLarge` kept for the launcher only
+  - [x] Add the rule test: at most one `Button.Primary` per view
+  - [x] Update the control gallery
+  - [x] Check: no view uses an accent-filled button
+- [x] D2.4 Filled inputs and dropdowns
   - Scope: `Theming/Controls/Inputs.xaml`, ComboBox templates
-  - [ ] Filled field on `Surface.Input`, top corners rounded, no outline
-  - [ ] 1 px `Border.Control` bottom indicator
-  - [ ] Focus: 2 px accent indicator growing from the centre in 150 ms
-  - [ ] Placeholder, error state with message and icon
-  - [ ] Dropdown chevron rotating 180° while open
-  - [ ] Check: the contrast test covers `Border.Control` at 3:1 on the panel and input fill for every theme
-  - [ ] Check: the focus animation snaps with reduced motion
-- [ ] D2.5 Grids
+  - [x] Filled field on `Surface.Input`, top corners rounded, no outline
+  - [x] 1 px `Border.Control` bottom indicator
+  - [x] Focus: 2 px accent indicator growing from the centre in 150 ms
+  - [x] Placeholder, error state with message and icon
+  - [x] Dropdown chevron rotating 180° while open
+  - [x] Check: the contrast test covers `Border.Control` at 3:1 on the panel and input fill for every theme
+  - [x] Check: the focus animation snaps with reduced motion
+- [x] D2.5 Grids
   - Scope: `Theming/Controls/DataGrid.xaml`; status columns in table data compare, schema compare, dependencies
-  - [ ] Remove vertical lines; one hairline under the header
-  - [ ] Header column separators only while hovering the header row
-  - [ ] Row hover through the state layer; selection and active cell as in section 3.5
-  - [ ] Status cell template: 6 px dot plus text
-  - [ ] Use the status template in the three views
-  - [ ] Check: table data, SQL results and compare snapshots match section 3.5
-- [ ] D2.6 Menus, popovers, tooltips, tabs, chips
+  - [x] Remove vertical lines; one hairline under the header
+  - [x] Header column separators only while hovering the header row
+  - [x] Row hover through the state layer; selection and active cell as in section 3.5
+  - [x] Status cell template: 6 px dot plus text
+  - [x] Use the status template in the three views
+  - [x] Check: table data, SQL results and compare snapshots match section 3.5
+- [x] D2.6 Menus, popovers, tooltips, tabs, chips
   - Scope: `Menus.xaml`, `Tabs.xaml`, `Window.xaml` (`Border.Chip`), tooltip style, `Overlay.Panel`
-  - [ ] Menus and popovers: overlay, 12 px radius, 4 px padding, floating shadow
-  - [ ] Menu items: 28 px, 8 px radius, muted shortcut text
-  - [ ] Tooltips: dark in dark themes, 12 px radius
-  - [ ] Tabs: pill indicator under the active tab, close button on hover
-  - [ ] Chips: 24 px pills
-  - [ ] Popup entrance and exit motion (section 2.1)
-  - [ ] Check: the gallery's popup images match; nested radii follow section 3.4
+  - [x] Menus and popovers: overlay, 12 px radius, 4 px padding, floating shadow
+  - [x] Menu items: 28 px, 8 px radius, muted shortcut text
+  - [x] Tooltips: dark in dark themes, 12 px radius
+  - [x] Tabs: pill indicator under the active tab, close button on hover
+  - [x] Chips: 24 px pills
+  - [x] Popup entrance and exit motion (section 2.1)
+  - [x] Check: the gallery's popup images match; nested radii follow section 3.4
 
 ### Phase D3: the pilot screen, table data compare
 
-- [ ] D3.1 Table data compare redesign
+- [x] D3.1 Table data compare redesign
   - Scope: `Features/TableDataCompare/` (view, view model), `Resources/Strings.resx`, its tests, snapshots
-  - [ ] Add the arrow-left-right icon through `eng/generate-icons.ps1`
-  - [ ] One-line setup row: left database and table, swap button, right database and table, Compare
-  - [ ] Swap command in the view model, with a test
-  - [ ] Options row: "Match key: ID" disclosure and the omitted columns disclosure
-  - [ ] Before comparing: result area collapsed, one muted guidance line
-  - [ ] While comparing: activity line (after D4.2, a static placeholder until then) and Cancel in place of Compare
-  - [ ] Counts in the view model (changed, only left, only right, identical), with tests
-  - [ ] Summary chips that filter the grid, with tests
-  - [ ] Differences grid with status dots, filling the width
-  - [ ] Detail panel on the right (360 px, resizable), shown only with a selection
-  - [ ] New strings in `Strings.resx`
-  - [ ] Check: before, running and results snapshots match the spec in Phoenix, Merlot and Linen
-  - [ ] Check: existing view model tests still pass
-- [ ] D3.2 Reference capture
-  - [ ] Mark the three table data compare images as the reference in docs/snapshots.md
+  - [x] Add the arrow-left-right icon through `eng/generate-icons.ps1`
+  - [x] One-line setup row: left database and table, swap button, right database and table, Compare
+  - [x] Swap command in the view model, with a test
+  - [x] Options row: "Match key: ID" disclosure and the omitted columns disclosure
+  - [x] Before comparing: result area collapsed, one muted guidance line
+  - [x] While comparing: activity line (after D4.2, a static placeholder until then) and Cancel in place of Compare
+  - [x] Counts in the view model (changed, only left, only right, identical), with tests
+  - [x] Summary chips that filter the grid, with tests
+  - [x] Differences grid with status dots, filling the width
+  - [x] Detail panel on the right (360 px, resizable), shown only with a selection
+  - [x] New strings in `Strings.resx`
+  - [x] Check: before, running and results snapshots match the spec in Phoenix, Merlot and Linen
+  - [x] Check: existing view model tests still pass
+- [x] D3.2 Reference capture
+  - [x] Mark the three table data compare images as the reference in docs/snapshots.md
 
 ### Phase D4: motion and the activity line
 
-- [ ] D4.1 Motion tokens
+- [x] D4.1 Motion tokens
   - Scope: `Theming/MotionTokens.cs`, `Theming/Motion.xaml`, every use of renamed tokens
-  - [ ] Rename Fast, Normal, Slow to Micro, Short, Long (250 ms); add Medium 200, Dialog 220, ActivityPass 1400
-  - [ ] Add `EmphasizedDecelerate` and `EmphasizedAccelerate`; keep `Exit` as an alias
-  - [ ] Update every use
-  - [ ] Check: no old names remain; `TemplateMotionTests` pass
-- [ ] D4.2 Activity line control
+  - [x] Rename Fast, Normal, Slow to Micro, Short, Long (250 ms); add Medium 200, Dialog 220, ActivityPass 1400
+  - [x] Add `EmphasizedDecelerate` and `EmphasizedAccelerate`; keep `Exit` as an alias
+  - [x] Update every use
+  - [x] Check: no old names remain; `TemplateMotionTests` pass
+- [x] D4.2 Activity line control
   - Scope: new `Theming/ActivityLine.cs` and template, attached `Activity.IsRunning`, `Border.Pane`, document island in `Docking.xaml`
-  - [ ] Control with the running pass (40 % segment, 1400 ms, 200 ms pause)
-  - [ ] End animation (widen 200 ms, fade 300 ms)
-  - [ ] Reduced motion: static full-width bar
-  - [ ] Hidden from UI Automation
-  - [ ] `Activity.IsRunning` on `Border.Pane` and the document island
-  - [ ] Check: a test drives running → done, with and without reduced motion
-- [ ] D4.3 Running work wired to the line
-  - [ ] SQL editor runs and scripts
-  - [ ] Table data loads
-  - [ ] Table data compare
-  - [ ] Schema compare
-  - [ ] Connecting (Connect dialog and explorer)
-  - [ ] Database documentation export
-  - [ ] Debugger launch and explain plan
-  - [ ] Remove the indeterminate progress bars from `ConnectDialog`, `SqlEditorView`, `TableDataView`, `WelcomeView`
-  - [ ] Determinate progress (script files) with a flame-filled bar
-  - [ ] Check: no indeterminate `ProgressBar` remains in views
-- [ ] D4.4 Transitions
-  - [ ] Menus and popups
-  - [ ] Tab indicator slide and content cross-fade
-  - [ ] Side pane content fade-in
-  - [ ] Result blocks (query, compare)
-  - [ ] Dialogs at 220 ms
+  - [x] Control with the running pass (40 % segment, 1400 ms, 200 ms pause)
+  - [x] End animation (widen 200 ms, fade 300 ms)
+  - [x] Reduced motion: static full-width bar
+  - [x] Hidden from UI Automation
+  - [x] `Activity.IsRunning` on `Border.Pane` and the document island
+  - [x] Check: a test drives running → done, with and without reduced motion
+- [x] D4.3 Running work wired to the line
+  - [x] SQL editor runs and scripts
+  - [x] Table data loads
+  - [x] Table data compare
+  - [x] Schema compare
+  - [x] Connecting (Connect dialog and explorer)
+  - [x] Database documentation export
+  - [x] Debugger launch and explain plan
+  - [x] Remove the indeterminate progress bars from `ConnectDialog`, `SqlEditorView`, `TableDataView`, `WelcomeView`
+  - [x] Determinate progress (script files) with a flame-filled bar
+  - [x] Check: no indeterminate `ProgressBar` remains in views
+- [x] D4.4 Transitions
+  - [x] Menus and popups
+  - [x] Tab indicator slide and content cross-fade
+  - [x] Side pane content fade-in
+  - [x] Result blocks (query, compare)
+  - [x] Dialogs at 220 ms
   - [ ] Toasts and the command palette, when they exist
-  - [ ] Check: each snaps with reduced motion; none animates data
+  - [x] Check: each snaps with reduced motion; none animates data
 
 ### Phase D5: windows and shell
 
-- [ ] D5.1 Shell chrome
+- [x] D5.1 Shell chrome
   - Scope: `MainWindow.xaml`, `Theming/Controls/Window.xaml`
-  - [ ] Title bar per section 3.8
-  - [ ] Activity bar: 20 px icons, accent pill for the active panel
-  - [ ] Status bar: 11 px muted, no separators
-  - [ ] Full main-window snapshot added
-  - [ ] Check: the main window snapshot matches section 3.8
-- [ ] D5.2 Launcher
+  - [x] Title bar per section 3.8
+  - [x] Activity bar: 20 px icons, accent pill for the active panel
+  - [x] Status bar: 11 px muted, no separators
+  - [x] Full main-window snapshot added
+  - [x] Check: the main window snapshot matches section 3.8
+- [x] D5.2 Launcher
   - Scope: new `Features/Launcher/`, `App.xaml.cs`, Preferences, strings, tests
-  - [ ] Launcher window (720 × 460, 16 px corners, own chrome)
-  - [ ] Brand column: logo, wordmark, version
-  - [ ] Actions: New connection, Open .fdb file
-  - [ ] Recent list (up to eight, production chip)
-  - [ ] Keyboard: arrows, Enter, Escape
-  - [ ] Startup flow in `App.xaml.cs` (skipped when a file is passed on the command line)
-  - [ ] Preferences: "Show launcher at startup", "Reopen last session instead"
-  - [ ] Check: snapshot in a dark and a light theme; keyboard-only use works
-  - [ ] D5.3 Welcome page
-  - [ ] When the app opens, just like in PhpStorm that a small loading window opens, the same should happen here, with a "Welcome to FireStudio" text,  then   the app opens to no editor open which is just a connect to a database pretty text and a small dropdown of the recent connections, if app hasnt been activated it should show days left on the trial
+  - [x] Launcher window (720 × 460, 16 px corners, own chrome)
+  - [x] Brand column: logo, wordmark, version
+  - [x] Actions: New connection, Open .fdb file
+  - [x] Recent list (up to eight, production chip)
+  - [x] Keyboard: arrows, Enter, Escape
+  - [x] Startup flow in `App.xaml.cs` (skipped when a file is passed on the command line)
+  - [x] Preferences: "Show launcher at startup", "Reopen last session instead"
+  - [x] Check: snapshot in a dark and a light theme; keyboard-only use works
+  - [x] D5.3 Welcome page
+  - [x] When the app opens, just like in PhpStorm that a small loading window opens, the same should happen here, with a "Welcome to FireStudio" text,  then   the app opens to no editor open which is just a connect to a database pretty text and a small dropdown of the recent connections, if app hasnt been activated it should show days left on the trial
   with a gradient starting on red and ending in yellow with a white or black background depending on their them, default black
   - [ ] 
 
 ### Phase D6: layout modes
 
-- [ ] D6.1 Density
+- [x] D6.1 Density
   - Scope: a Compact metrics dictionary, `AppearanceSettings.cs`, Preferences
-  - [ ] Compact values: Control 28, GridRow 24, TreeItem 22, Tab 30, button padding 12, island inset 12
-  - [ ] Live switch between Comfortable and Compact
-  - [ ] Preferences option
-  - [ ] Snapshots in both densities
-  - [ ] Check: no clipped text in either density on any snapshot screen
-- [ ] D6.2 Focus mode
-  - [ ] F11 command hides the activity bar and side panes
-  - [ ] F11 or Escape restores the exact previous layout
-  - [ ] View menu entry
-  - [ ] Check: tests for toggle and restore
+  - [x] Compact values: Control 28, GridRow 24, TreeItem 22, Tab 30, button padding 12, island inset 12
+  - [x] Live switch between Comfortable and Compact
+  - [x] Preferences option
+  - [x] Snapshots in both densities
+  - [x] Check: no clipped text in either density on any snapshot screen
+- [x] D6.2 Focus mode
+  - [x] F11 command hides the activity bar and side panes
+  - [x] F11 or Escape restores the exact previous layout
+  - [x] View menu entry
+  - [x] Check: tests for toggle and restore
 
 ### Phase D7: propagation and finish
 
-- [ ] D7.1 Screen passes, each checked against the table data compare reference
-  - [ ] SQL editor
-  - [ ] Table data
-  - [ ] Explorer
-  - [ ] Object editor forms
-  - [ ] Schema compare
-  - [ ] Query builder
-  - [ ] Preferences
-  - [ ] Other dialogs (Connect, blob editor, metadata, execution plan, debugger dialogs, choice)
-  - [ ] Dependencies
-  - [ ] Query history
-  - [ ] Output
-  - [ ] Database properties
-  - [ ] Database documentation
-  - [ ] Debugger and PSQL source
-- [ ] D7.2 Phoenix as the default theme
-  - [ ] New installations start in Phoenix; saved choices are kept
-  - [ ] Check: tests for the default and for a saved choice
-- [ ] D7.3 Accessibility pass
-  - [ ] Keyboard focus visible on every interactive element
-  - [ ] Every icon-only button has a tooltip and an automation name
-  - [ ] Check: a test enumerates icon-only buttons and asserts both
-  - [ ] Check: contrast tests pass for every theme
+- [x] D7.1 Screen passes, each checked against the table data compare reference
+  - [x] SQL editor
+  - [x] Table data
+  - [x] Explorer
+  - [x] Object editor forms
+  - [x] Schema compare
+  - [x] Query builder
+  - [x] Preferences
+  - [x] Other dialogs (Connect, blob editor, metadata, execution plan, debugger dialogs, choice)
+  - [x] Dependencies
+  - [x] Query history
+  - [x] Output
+  - [x] Database properties
+  - [x] Database documentation
+  - [x] Debugger and PSQL source
+- [x] D7.2 Phoenix as the default theme
+  - [x] New installations start in Phoenix; saved choices are kept
+  - [x] Check: tests for the default and for a saved choice
+- [x] D7.3 Accessibility pass
+  - [x] Keyboard focus visible on every interactive element
+  - [x] Every icon-only button has a tooltip and an automation name
+  - [x] Check: a test enumerates icon-only buttons and asserts both
+  - [x] Check: contrast tests pass for every theme

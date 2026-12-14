@@ -15,10 +15,11 @@
     </UserControl.Resources>
 
     <Grid ClipToBounds="True">
+        <theming:ActivityLine VerticalAlignment="Top" Panel.ZIndex="2" IsRunning="{Binding IsActivatingLicense}" />
         <!-- Faint burgundy radial glow behind the hero (docs/theme.md, sections 8 and 12): drifts slowly
              (WelcomeView.xaml.cs) and is off with reduced motion. -->
         <Ellipse x:Name="HeroGlow" Width="620" Height="340" HorizontalAlignment="Left" VerticalAlignment="Top"
-                 Margin="{DynamicResource Gap.WelcomeGlow}" IsHitTestVisible="False" Fill="{DynamicResource Brush.Welcome.Glow}">
+                 Margin="{DynamicResource Offset.WelcomeGlow}" IsHitTestVisible="False" Fill="{DynamicResource Brush.Welcome.Glow}">
             <Ellipse.RenderTransform>
                 <TranslateTransform x:Name="GlowDrift" X="0" Y="0" />
             </Ellipse.RenderTransform>
@@ -34,17 +35,18 @@
         </Ellipse>
 
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel x:Name="ContentRoot" Margin="{DynamicResource Inset.Welcome}" MaxWidth="760" HorizontalAlignment="Left">
+            <StackPanel x:Name="ContentRoot" Margin="{DynamicResource Inset.Horizontal.12.Vertical.10}" MaxWidth="760" HorizontalAlignment="Left">
                 <!-- Hero -->
                 <TextBlock Text="{Binding Greeting}" Style="{DynamicResource Text.Display}" />
-                <TextBlock Text="{x:Static res:Strings.Welcome_Subtitle}" Margin="{DynamicResource Gap.Top.2}" Style="{DynamicResource Text.Lead}" />
+                <TextBlock Text="{x:Static res:Strings.Welcome_Subtitle}" Margin="{DynamicResource Gap.Top.2}"
+                           FontSize="{DynamicResource FontSize.Lead}" Foreground="{DynamicResource Brush.Text.Secondary}" />
 
                 <StackPanel Orientation="Horizontal" Margin="{DynamicResource Gap.Top.6}">
-                    <Button x:Name="ConnectButton" Style="{DynamicResource Button.PrimaryLarge}"
+                    <Button x:Name="ConnectButton" Style="{DynamicResource Button.Primary}"
                             theming:ButtonIcon.Glyph="{DynamicResource Icon.Plug}"
                             Content="{x:Static res:Strings.Welcome_Connect}"
                             Command="{Binding ConnectCommand}" />
-                    <Button x:Name="OpenFileButton" Style="{DynamicResource Button.SecondaryLarge}" Margin="{DynamicResource Gap.Left.3}"
+                    <Button x:Name="OpenFileButton" Style="{DynamicResource Button.Secondary}" Margin="{DynamicResource Gap.Left.3}"
                             theming:ButtonIcon.Glyph="{DynamicResource Icon.FolderOpen}"
                             Content="{x:Static res:Strings.Welcome_OpenFile}"
                             Command="{Binding OpenLocalFileCommand}" />
@@ -52,7 +54,7 @@
 
                 <!-- Saved connections -->
                 <StackPanel Margin="{DynamicResource Gap.Top.9}">
-                    <TextBlock Text="{x:Static res:Strings.Welcome_Saved}" Margin="{DynamicResource Gap.Bottom.3}" Style="{DynamicResource Text.Subtitle}" />
+                    <TextBlock Text="{x:Static res:Strings.Welcome_Saved}" Margin="{DynamicResource Gap.Bottom.3}" Style="{DynamicResource Text.Lead}" />
                     <ItemsControl ItemsSource="{Binding Saved.Items}"
                                   Visibility="{Binding HasSavedConnections, Converter={StaticResource BoolToVisibility}}">
                         <ItemsControl.ItemTemplate>
@@ -108,12 +110,12 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel>
-                        <TextBlock Text="{x:Static res:Strings.Welcome_Recent}" Margin="{DynamicResource Gap.Bottom.2}" Style="{DynamicResource Text.Subtitle}" />
+                        <TextBlock Text="{x:Static res:Strings.Welcome_Recent}" Margin="{DynamicResource Gap.Bottom.2}" Style="{DynamicResource Text.Lead}" />
                         <ItemsControl ItemsSource="{Binding Recent.Items}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Button Style="{DynamicResource Button.Ghost}"
-                                            HorizontalContentAlignment="Stretch" Padding="{DynamicResource Inset.3.2}" Margin="{DynamicResource Gap.WelcomeConnectionBleed}"
+                                            HorizontalContentAlignment="Stretch" Padding="{DynamicResource Inset.Horizontal.3.Vertical.2}" Margin="{DynamicResource Offset.WelcomeShortcut}"
                                             ToolTip="{Binding Database}"
                                             Command="{Binding DataContext.OpenRecentCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                             CommandParameter="{Binding}">
@@ -145,11 +147,11 @@
                     </StackPanel>
 
                     <StackPanel Grid.Column="2">
-                        <TextBlock Text="{x:Static res:Strings.Welcome_Shortcuts}" Margin="{DynamicResource Gap.Bottom.2}" Style="{DynamicResource Text.Subtitle}" />
+                        <TextBlock Text="{x:Static res:Strings.Welcome_Shortcuts}" Margin="{DynamicResource Gap.Bottom.2}" Style="{DynamicResource Text.Lead}" />
                         <ItemsControl ItemsSource="{Binding Shortcuts}" Focusable="False">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type local:WelcomeShortcut}">
-                                    <DockPanel Margin="{DynamicResource Gap.Vertical.1}">
+                                    <DockPanel Margin="{DynamicResource Inset.Vertical.1}">
                                         <TextBlock DockPanel.Dock="Right" Text="{Binding Gesture}"
                                                    FontFamily="{DynamicResource Font.Code}"
                                                    FontSize="{DynamicResource FontSize.Caption}"
@@ -169,7 +171,7 @@
                 <Border Margin="{DynamicResource Gap.Top.9}" Padding="{DynamicResource Gap.Top.4}" BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="0,1,0,0">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal">
-                            <Ellipse Width="7" Height="7" Margin="{DynamicResource Gap.Edges.0.1.2.0}" VerticalAlignment="Center">
+                            <Ellipse Width="7" Height="7" Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Center">
                                 <Ellipse.Style>
                                     <Style TargetType="Ellipse">
                                         <Setter Property="Fill" Value="{DynamicResource Brush.Status.Info}" />
@@ -196,11 +198,11 @@
                                 CornerRadius="{DynamicResource Radius.Control}"
                                 Visibility="{Binding IsLicensed, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}">
                             <StackPanel>
-                                <TextBlock Text="{x:Static res:Strings.License_SectionTitle}" Style="{DynamicResource Text.Subtitle}" />
+                                <TextBlock Text="{x:Static res:Strings.License_SectionTitle}" Style="{DynamicResource Text.Lead}" />
 
                                 <!-- How the trial stands: always icon + text, never colour alone. -->
                                 <DockPanel Margin="{DynamicResource Gap.Top.2}">
-                                    <theming:Icon DockPanel.Dock="Left" Size="16" Margin="{DynamicResource Gap.Edges.0.1.2.0}" VerticalAlignment="Top">
+                                    <theming:Icon DockPanel.Dock="Left" Size="16" Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Top">
                                         <theming:Icon.Style>
                                             <Style TargetType="theming:Icon">
                                                 <Setter Property="Glyph" Value="{DynamicResource Icon.Clock}" />
@@ -221,12 +223,12 @@
                                     <TextBlock x:Name="TrialReminderText" Text="{Binding TrialReminder}" TextWrapping="Wrap"
                                                Foreground="{DynamicResource Brush.Text.Primary}" />
                                 </DockPanel>
-                                <TextBlock Text="{x:Static res:Strings.License_PurchaseInfo}" Margin="{DynamicResource Gap.Edges.6.1.0.0}"
+                                <TextBlock Text="{x:Static res:Strings.License_PurchaseInfo}" Margin="{DynamicResource Inset.Left.6.Top.1}"
                                            TextWrapping="Wrap" Style="{DynamicResource Text.Caption}" />
 
                                 <DockPanel Margin="{DynamicResource Gap.Top.3}">
                                     <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
-                                            Style="{DynamicResource Button.Primary}"
+                                            Style="{DynamicResource Button.Secondary}"
                                             Content="{x:Static res:Strings.License_Activate}"
                                             Command="{Binding ActivateLicenseCommand}" />
                                     <TextBox x:Name="LicenseKeyBox" Style="{DynamicResource TextBox.Code}"
@@ -238,15 +240,14 @@
 
                                 <StackPanel Orientation="Horizontal" Margin="{DynamicResource Gap.Top.2}"
                                             Visibility="{Binding IsActivatingLicense, Converter={StaticResource BoolToVisibility}}">
-                                    <ProgressBar Width="120" Height="4" IsIndeterminate="True" VerticalAlignment="Center" />
-                                    <TextBlock Margin="{DynamicResource Gap.Left.3}" Text="{x:Static res:Strings.License_Activating}"
+                                    <TextBlock Text="{x:Static res:Strings.License_Activating}"
                                                Style="{DynamicResource Text.Caption}" VerticalAlignment="Center" />
                                 </StackPanel>
 
                                 <!-- The answer to the last key tried: always icon + text, never colour alone. -->
                                 <DockPanel Margin="{DynamicResource Gap.Top.3}"
                                            Visibility="{Binding HasLicenseDetail, Converter={StaticResource BoolToVisibility}}">
-                                    <theming:Icon DockPanel.Dock="Left" Size="16" Margin="{DynamicResource Gap.Edges.0.1.2.0}" VerticalAlignment="Top">
+                                    <theming:Icon DockPanel.Dock="Left" Size="16" Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Top">
                                         <theming:Icon.Style>
                                             <Style TargetType="theming:Icon">
                                                 <Setter Property="Glyph" Value="{DynamicResource Icon.Info}" />

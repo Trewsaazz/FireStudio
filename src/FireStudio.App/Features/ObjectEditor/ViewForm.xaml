@@ -28,7 +28,7 @@
         <!-- Only for a new view. -->
         <Label Style="{DynamicResource Label.Form}" Target="{Binding ElementName=NameBox}" Content="{x:Static res:Strings.Editor_Name}"
                Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}}" />
-        <TextBox x:Name="NameBox" Grid.Column="1" Margin="{DynamicResource Gap.Vertical.1}" Style="{DynamicResource TextBox.Code}"
+        <TextBox x:Name="NameBox" Grid.Column="1" Margin="{DynamicResource Inset.Vertical.1}" Style="{DynamicResource TextBox.Code}"
                  Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}"
                  Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}}" />
         <TextBlock Grid.Row="1" Grid.Column="1" Margin="{DynamicResource Gap.Bottom.2}" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap"
@@ -36,7 +36,7 @@
                    Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}}" />
 
         <Label Grid.Row="2" Style="{DynamicResource Label.Form}" Target="{Binding ElementName=ColumnsBox}" Content="{x:Static res:Strings.View_Columns}" />
-        <TextBox x:Name="ColumnsBox" Grid.Row="2" Grid.Column="1" Margin="{DynamicResource Gap.Vertical.1}" Style="{DynamicResource TextBox.Code}"
+        <TextBox x:Name="ColumnsBox" Grid.Row="2" Grid.Column="1" Margin="{DynamicResource Inset.Vertical.1}" Style="{DynamicResource TextBox.Code}"
                  Text="{Binding ColumnNames, UpdateSourceTrigger=PropertyChanged}" />
         <TextBlock Grid.Row="3" Grid.Column="1" Margin="{DynamicResource Gap.Bottom.2}" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap"
                    Text="{x:Static res:Strings.View_ColumnsHint}" />
@@ -44,14 +44,14 @@
         <!-- The SELECT: code, so tabs and long lines are kept as typed. -->
         <Label Grid.Row="4" Style="{DynamicResource Label.Form}" Target="{Binding ElementName=SelectBox}"
                Content="{x:Static res:Strings.View_Select}" VerticalAlignment="Top" Margin="{DynamicResource Gap.Top.3}" />
-        <TextBox x:Name="SelectBox" Grid.Row="4" Grid.Column="1" Margin="{DynamicResource Gap.Vertical.1}" MinHeight="200" Style="{DynamicResource TextBox.Code}"
+        <TextBox x:Name="SelectBox" Grid.Row="4" Grid.Column="1" Margin="{DynamicResource Inset.Vertical.1}" MinHeight="200" Style="{DynamicResource TextBox.Code}"
                  Text="{Binding Select, UpdateSourceTrigger=PropertyChanged}"
                  AcceptsReturn="True" AcceptsTab="True" TextWrapping="NoWrap" VerticalContentAlignment="Top"
                  HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" />
 
         <Label Grid.Row="5" Style="{DynamicResource Label.Form}" Target="{Binding ElementName=DescriptionBox}"
                Content="{x:Static res:Strings.Editor_Description}" VerticalAlignment="Top" Margin="{DynamicResource Gap.Top.3}" />
-        <TextBox x:Name="DescriptionBox" Grid.Row="5" Grid.Column="1" Margin="{DynamicResource Gap.Vertical.1}" MinHeight="72"
+        <TextBox x:Name="DescriptionBox" Grid.Row="5" Grid.Column="1" Margin="{DynamicResource Inset.Vertical.1}" MinHeight="72"
                  Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
                  AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" />
     </Grid>

@@ -2,17 +2,17 @@ using System.Text;
 
 namespace FireStudio.DesignTokens;
 
-// Writes shared sizes, corner radii and spacing to Theming/Metrics.xaml.
+// Writes Theming/Metrics.xaml: the sizes, corner radii and spacing shared by controls and views.
 public static class XamlMetricsWriter
 {
     public static string Write(TokenFile tokens)
     {
         var text = new StringBuilder();
         text.Append("<!--\n");
-        text.Append("    Metrics for shared sizes, corner radii and spacing (docs/theme.md, section 6).\n");
+        text.Append("    Metrics (docs/theme.md, section 6): shared sizes, corner radii and spacing.\n");
         text.Append("    GENERATED from Theming/design-tokens.json by eng/generate-tokens.ps1: edit that file, not this one.\n");
-        text.Append("    Use the shared spacing keys for view margins and padding. A window can override a key\n");
-        text.Append("    in its own resources, for example a dialog sets Height.Control to 32 for larger controls.\n");
+        text.Append("    Views use Thickness resources for margins and padding. A window can override a key in its\n");
+        text.Append("    own resources, for example a dialog sets Height.Control to 32 so its controls are larger.\n");
         text.Append("-->\n");
         text.Append("<ResourceDictionary xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"\n");
         text.Append("                    xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\"\n");

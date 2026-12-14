@@ -76,7 +76,7 @@ public static class PaletteDeriver
 
         // The surfaces a text colour has to be readable on, and the ones a mark has to be visible on.
         private IReadOnlyList<Rgba> TextSurfaces => new[]
-            { "Brush.Surface.Window", "Brush.Surface.Panel", "Brush.Surface.Sunken", "Brush.Surface.Overlay", "Brush.Surface.Hover" }
+            { "Brush.Surface.Window", "Brush.Surface.Panel", "Brush.Surface.Sunken", "Brush.Surface.Input", "Brush.Surface.Overlay", "Brush.Surface.Hover" }
             .Select(C).ToList();
 
         private IReadOnlyList<Rgba> MarkSurfaces => new[]
@@ -132,6 +132,7 @@ public static class PaletteDeriver
                 case "Brush.Surface.Panel": return B(Seeds.Panel);
                 case "Brush.Surface.Overlay": return B(Dark ? Seeds.Elevated : Rgba.White);
                 case "Brush.Surface.Sunken": return B(Dark ? ColorMath.Mix(C("Brush.Surface.Window"), C("Brush.Surface.Panel"), 0.4) : Rgba.White);
+                case "Brush.Surface.Input": return B(C("Brush.Surface.Sunken"));
                 case "Brush.Surface.Hover": return B(Dark ? ColorMath.Mix(C("Brush.Surface.Panel"), Seeds.Text, 0.07) : Seeds.Elevated);
                 case "Brush.Surface.Pressed":
                     return B(Dark ? ColorMath.Mix(C("Brush.Surface.Panel"), Seeds.Text, 0.11) : ColorMath.Mix(C("Brush.Surface.Hover"), Seeds.Text, 0.08));
@@ -142,7 +143,7 @@ public static class PaletteDeriver
                 case "Brush.Border.Default": return B(Seeds.Border);
                 case "Brush.Border.Subtle": return B(ColorMath.Mix(C("Brush.Surface.Panel"), C("Brush.Border.Default"), 0.55));
                 case "Brush.Border.Control":
-                    return B(ColorMath.Settle(Seeds.Muted, [C("Brush.Surface.Panel"), C("Brush.Surface.Sunken")], MarkTarget, backgroundsAreDark: Dark));
+                    return B(ColorMath.Settle(Seeds.Muted, [C("Brush.Surface.Panel"), C("Brush.Surface.Sunken"), C("Brush.Surface.Input")], MarkTarget, backgroundsAreDark: Dark));
                 case "Brush.Border.Focus": return B(C("Brush.Accent.Indicator"));
                 case "Brush.Focus.Ring": return B(ColorMath.WithAlpha(C("Brush.Accent.Indicator"), 0.35));
 
@@ -162,6 +163,11 @@ public static class PaletteDeriver
                 case "Brush.Accent.Pressed": return B(Pressed(C("Brush.Accent"), C("Brush.Text.OnAccent")));
                 case "Brush.Accent.Text": return B(ColorMath.Reach(C("Brush.Accent"), TextSurfaces, TextTarget, lighter: Dark));
                 case "Brush.Accent.Indicator": return B(ColorMath.Reach(C("Brush.Accent"), MarkSurfaces, MarkTarget, lighter: Dark));
+
+                // Flame gradient: a shade before the accent, then the accent lifted toward amber.
+                case "Color.Flame.Start": return TokenValue.OfColour(ColorMath.ShiftLightness(C("Brush.Accent"), -0.15));
+                case "Color.Flame.Mid": return TokenValue.OfColour(C("Brush.Accent"));
+                case "Color.Flame.End": return TokenValue.OfColour(ColorMath.Mix(C("Brush.Accent"), Amber, 0.55));
 
                 // Status: the same hues in every theme of a kind, so a status never means two things.
                 case "Brush.Status.Success": return B(Dark ? Green : Rgba.Parse("#1A6E45"));
@@ -206,15 +212,15 @@ public static class PaletteDeriver
                 case "Brush.Debug.CurrentStatement": return B(StatementWash(0.14));
                 case "Brush.Debug.CallerStatement": return B(StatementWash(0.07));
 
-                // Tooltips are inverted against the theme.
-                case "Brush.Tooltip.Background": return B(Dark ? ColorMath.Mix(Seeds.Text, C("Brush.Surface.Window"), 0.06) : ColorMath.Mix(Seeds.Text, C("Brush.Surface.Panel"), 0.05));
-                case "Brush.Tooltip.Text": return B(Dark ? C("Brush.Surface.Window") : C("Brush.Surface.Panel"));
+                // Tooltips: Surface.Overlay with Primary text in dark themes; dark fill with light text in light themes.
+                case "Brush.Tooltip.Background": return B(Dark ? C("Brush.Surface.Overlay") : ColorMath.Mix(Seeds.Text, C("Brush.Surface.Panel"), 0.05));
+                case "Brush.Tooltip.Text": return B(Dark ? C("Brush.Text.Primary") : C("Brush.Surface.Panel"));
 
                 case "Brush.Scrollbar.Thumb": return B(ColorMath.WithAlpha(Seeds.Muted, 0.4));
                 case "Brush.Scrollbar.ThumbHover": return B(ColorMath.WithAlpha(Seeds.Muted, 0.7));
 
                 case "Color.Shadow": return TokenValue.OfColour(Dark ? Rgba.Black : Seeds.Text);
-                case "Opacity.Shadow": return TokenValue.OfNumber(Dark ? 0.4 : 0.14);
+                case "Opacity.Shadow": return TokenValue.OfNumber(Dark ? 0.4 : 0.12);
 
                 // The Close button is Windows' own red with white text in every theme.
                 case "Brush.Window.CloseHover": return B(Rgba.Parse("#C42B1C"));

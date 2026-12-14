@@ -10,6 +10,7 @@
         <ResourceDictionary Source="Motion.xaml" />
         <ResourceDictionary Source="Icons.xaml" />
         <ResourceDictionary Source="Controls/Base.xaml" />
+        <ResourceDictionary Source="Controls/StateLayer.xaml" />
         <ResourceDictionary Source="Controls/Buttons.xaml" />
         <ResourceDictionary Source="Controls/Inputs.xaml" />
         <ResourceDictionary Source="Controls/Choices.xaml" />
@@ -20,9 +21,17 @@
         <ResourceDictionary Source="Controls/DataGrid.xaml" />
         <ResourceDictionary Source="Controls/Tabs.xaml" />
         <ResourceDictionary Source="Controls/Progress.xaml" />
+        <ResourceDictionary Source="Controls/ActivityLine.xaml" />
         <ResourceDictionary Source="Controls/Window.xaml" />
         <ResourceDictionary Source="Controls/ObjectIcons.xaml" />
         <ResourceDictionary Source="Controls/SqlEditor.xaml" />
         <ResourceDictionary Source="Controls/QueryBuilder.xaml" />
     </ResourceDictionary.MergedDictionaries>
+
+    <!-- Flame gradient for the launcher wordmark/logo and trial banner. -->
+    <LinearGradientBrush x:Key="Brush.Flame" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="{DynamicResource Color.Flame.Start}" Offset="0" />
+        <GradientStop Color="{DynamicResource Color.Flame.Mid}" Offset="0.5" />
+        <GradientStop Color="{DynamicResource Color.Flame.End}" Offset="1" />
+    </LinearGradientBrush>
 </ResourceDictionary>

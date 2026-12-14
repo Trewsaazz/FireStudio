@@ -56,7 +56,7 @@
 
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <!-- Provisional mark until the logo exists (roadmap: App icon and wordmark). -->
-                <theming:Icon Glyph="{DynamicResource Icon.Flame}" Size="18" Margin="{DynamicResource Gap.Edges.4.0.2.0}"
+                <theming:Icon Glyph="{DynamicResource Icon.Flame}" Size="18" Margin="{DynamicResource Inset.Left.4.Right.2}"
                               Foreground="{DynamicResource Brush.Accent.Text}" />
                 <Menu x:Name="MainMenu" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
                     <MenuItem Header="{x:Static res:Strings.Menu_File}">
@@ -69,9 +69,6 @@
                         <MenuItem Command="{Binding Commands[file.connect]}" />
                         <MenuItem Command="{Binding Commands[database.disconnect]}" />
                         <MenuItem Command="{Binding Commands[database.properties]}" />
-                        <MenuItem Command="{Binding Commands[database.compare]}" />
-                        <MenuItem Command="{Binding Commands[table.compare]}" />
-                        <MenuItem Command="{Binding Commands[database.documentation]}" />
                         <Separator />
                         <MenuItem x:Name="RecentConnectionsMenu"
                                   Header="{x:Static res:Strings.Menu_RecentConnections}"
@@ -106,28 +103,39 @@
                         <MenuItem Command="{Binding Commands[sql.explainPlan]}" />
                         <MenuItem Command="{Binding Commands[sql.format]}" />
                     </MenuItem>
-                    <MenuItem Header="{x:Static res:Strings.Menu_Debug}">
-                        <MenuItem Command="{Binding Commands[debug.start]}" />
-                        <MenuItem Command="{Binding Commands[debug.pause]}" />
-                        <MenuItem Command="{Binding Commands[debug.stop]}" />
-                        <MenuItem Command="{Binding Commands[debug.restart]}" />
+                    <MenuItem Header="{x:Static res:Strings.Menu_Tools}">
+                        <MenuItem Command="{Binding Commands[database.compare]}" />
+                        <MenuItem Command="{Binding Commands[table.compare]}" />
+                        <MenuItem Command="{Binding Commands[database.documentation]}" />
                         <Separator />
-                        <MenuItem Command="{Binding Commands[debug.stepOver]}" />
-                        <MenuItem Command="{Binding Commands[debug.stepInto]}" />
-                        <MenuItem Command="{Binding Commands[debug.stepOut]}" />
-                        <MenuItem Command="{Binding Commands[debug.stepBack]}" />
-                        <MenuItem Command="{Binding Commands[debug.runToCursor]}" />
+                        <MenuItem Command="{Binding Commands[view.dependencies]}" />
                         <Separator />
-                        <MenuItem Command="{Binding Commands[debug.toggleBreakpoint]}" />
+                        <MenuItem Header="{x:Static res:Strings.Menu_Debug}">
+                            <MenuItem Command="{Binding Commands[debug.start]}" />
+                            <MenuItem Command="{Binding Commands[debug.pause]}" />
+                            <MenuItem Command="{Binding Commands[debug.stop]}" />
+                            <MenuItem Command="{Binding Commands[debug.restart]}" />
+                            <Separator />
+                            <MenuItem Command="{Binding Commands[debug.stepOver]}" />
+                            <MenuItem Command="{Binding Commands[debug.stepInto]}" />
+                            <MenuItem Command="{Binding Commands[debug.stepOut]}" />
+                            <MenuItem Command="{Binding Commands[debug.stepBack]}" />
+                            <MenuItem Command="{Binding Commands[debug.runToCursor]}" />
+                            <Separator />
+                            <MenuItem Command="{Binding Commands[debug.toggleBreakpoint]}" />
+                            <Separator />
+                            <MenuItem Command="{Binding Commands[view.debug]}" />
+                        </MenuItem>
+                        <Separator />
+                        <MenuItem Command="{Binding Commands[tools.preferences]}" />
                     </MenuItem>
                     <MenuItem Header="{x:Static res:Strings.Menu_View}">
                         <MenuItem Command="{Binding Commands[view.explorer]}" />
                         <MenuItem Command="{Binding Commands[view.output]}" />
-                        <MenuItem Command="{Binding Commands[view.dependencies]}" />
                         <MenuItem Command="{Binding Commands[view.history]}" />
-                        <MenuItem Command="{Binding Commands[view.debug]}" />
                         <Separator />
                         <MenuItem Command="{Binding Commands[view.welcome]}" />
+                        <MenuItem Command="{Binding Commands[view.focusMode]}" IsCheckable="True" IsChecked="{Binding IsFocusMode, Mode=OneWay}" />
                     </MenuItem>
                 </Menu>
             </StackPanel>
@@ -136,10 +144,10 @@
             <Border x:Name="ActiveConnectionChip" Grid.Column="1" Style="{DynamicResource Border.Chip}"
                     ToolTip="{x:Static res:Strings.TitleBar_ActiveConnection}"
                     Visibility="{Binding ActiveConnectionName, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}">
-                <StackPanel Orientation="Horizontal">
-                    <Ellipse Width="7" Height="7" Margin="{DynamicResource Gap.Edges.0.1.2.0}" VerticalAlignment="Center"
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse Width="7" Height="7" Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Center"
                              Fill="{DynamicResource Brush.Status.Success}" />
-                    <TextBlock Text="{Binding ActiveConnectionName}" FontSize="{DynamicResource FontSize.Grid}" />
+                    <TextBlock Text="{Binding ActiveConnectionName}" FontSize="{DynamicResource FontSize.Grid}" VerticalAlignment="Center" />
                 </StackPanel>
             </Border>
 
@@ -160,7 +168,7 @@
         <StatusBar DockPanel.Dock="Bottom">
             <StatusBarItem>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Ellipse Width="7" Height="7" Margin="{DynamicResource Gap.Edges.0.1.2.0}" VerticalAlignment="Center">
+                    <Ellipse Width="7" Height="7" Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Center">
                         <Ellipse.Style>
                             <Style TargetType="Ellipse">
                                 <Setter Property="Fill" Value="{DynamicResource Brush.Status.Neutral}" />
@@ -176,8 +184,8 @@
                 </StackPanel>
             </StatusBarItem>
             <StatusBarItem Visibility="{Binding Debugger.IsSessionActive, Converter={StaticResource BoolToVisibility}}">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="{DynamicResource Gap.Left.2}">
-                    <Ellipse Width="7" Height="7" Margin="{DynamicResource Gap.Edges.0.1.2.0}" VerticalAlignment="Center"
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="{DynamicResource Gap.Left.4}">
+                    <Ellipse Width="7" Height="7" Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Center"
                              Fill="{DynamicResource Brush.Accent.Indicator}" />
                     <TextBlock Text="{Binding Debugger.StatusText}" />
                     <TextBlock Margin="{DynamicResource Gap.Left.2}" Text="{Binding Debugger.ElapsedText}" Typography.NumeralAlignment="Tabular"
@@ -185,8 +193,8 @@
                 </StackPanel>
             </StatusBarItem>
             <StatusBarItem Visibility="{Binding IsActiveTransactionOpen, Converter={StaticResource BoolToVisibility}}">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="{DynamicResource Gap.Left.2}">
-                    <Ellipse Width="7" Height="7" Margin="{DynamicResource Gap.Edges.0.1.2.0}" VerticalAlignment="Center"
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="{DynamicResource Gap.Left.4}">
+                    <Ellipse Width="7" Height="7" Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Center"
                              Fill="{DynamicResource Brush.Status.Warning}" />
                     <TextBlock Text="{x:Static res:Strings.SqlEditor_TransactionOpen}"
                                Foreground="{DynamicResource Brush.Status.Warning}" />
@@ -212,7 +220,8 @@
         <!-- The theme is set from code (see MainWindow.xaml.cs) so it follows the palette. -->
         <!-- Activity bar: one button per tool panel, to show or hide it, and the Preferences gear pinned at the
              bottom (like VS Code's): a command, so it opens the dialog instead of toggling a panel. -->
-        <DockPanel x:Name="ActivityBar" DockPanel.Dock="Left" Width="44">
+        <DockPanel x:Name="ActivityBar" DockPanel.Dock="Left" Width="44"
+                   Visibility="{Binding IsFocusMode, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}">
             <Button x:Name="PreferencesButton" DockPanel.Dock="Bottom" Style="{DynamicResource Button.Activity}"
                     Command="{Binding Commands[tools.preferences]}"
                     ToolTip="{Binding PreferencesTooltip}" AutomationProperties.Name="{Binding PreferencesTooltip}">
@@ -252,8 +261,9 @@
             </ItemsControl>
         </DockPanel>
 
-        <!-- Docked panes are islands (Theming/Docking.xaml) on the canvas, 6 px from the window's edge. -->
-        <avalonDock:DockingManager x:Name="Dock" Margin="{DynamicResource Gap.Right.2}"
+        <!-- The canvas around and between islands uses the same 8 px spacing. -->
+        <avalonDock:DockingManager x:Name="Dock" Margin="{DynamicResource Inset.All.2}"
+                                   GridSplitterWidth="{DynamicResource Space.2}" GridSplitterHeight="{DynamicResource Space.2}"
                                    DocumentPaneControlStyle="{DynamicResource Dock.DocumentPane}"
                                    AnchorablePaneControlStyle="{DynamicResource Dock.ToolPane}"
                                    AnchorablesSource="{Binding Tools}"

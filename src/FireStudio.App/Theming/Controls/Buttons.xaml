@@ -2,10 +2,9 @@
     Buttons (docs/theme.md, section 9). One template; the variants only change colours:
       - Button (implicit): secondary, tonal, no border. A default button (IsDefault, Enter) looks
         primary, so dialogs get their primary action without extra markup.
-      - Button.Primary: filled with the accent. One per view.
-      - Button.PrimaryLarge, Button.SecondaryLarge: taller, with an optional icon, for a page's main
-        actions (the welcome page). Same 6 px corners as every button in the app.
-      - Button.Ghost: text only, tonal on hover.
+      - Button.Primary: inverted foreground and canvas. One per view.
+      - Button.PrimaryLarge: the launcher's primary action.
+      - Button.Ghost: text only at rest.
       - Button.Card: a bordered card that is one button.
       - Button.Icon: a ghost button with only an icon (ButtonIcon.Glyph) and a tooltip.
       - Button.Danger: error-coloured text, for destructive actions. Never the accent.
@@ -21,17 +20,21 @@
                 Background="{TemplateBinding Background}"
                 BorderBrush="{TemplateBinding BorderBrush}"
                 BorderThickness="{TemplateBinding BorderThickness}"
-                CornerRadius="{DynamicResource Radius.Control}"
+                CornerRadius="{DynamicResource Radius.Pill}"
                 SnapsToDevicePixels="True">
             <!-- Optional icon (ButtonIcon.Glyph) before the content. -->
-            <StackPanel Orientation="Horizontal" Margin="{TemplateBinding Padding}"
-                        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
-                <theming:Icon x:Name="Icon" Glyph="{TemplateBinding theming:ButtonIcon.Glyph}"
-                              Margin="0,0,6,0" VerticalAlignment="Center" />
-                <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="True"
-                                  SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
-            </StackPanel>
+            <Grid>
+                <theming:StateLayer x:Name="StateLayer" Background="{TemplateBinding Foreground}"
+                                    CornerRadius="{Binding CornerRadius, ElementName=Surface}" />
+                <StackPanel Orientation="Horizontal" Margin="{TemplateBinding Padding}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+                    <theming:Icon x:Name="Icon" Glyph="{TemplateBinding theming:ButtonIcon.Glyph}"
+                                  Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Center" />
+                    <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="True"
+                                      SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                </StackPanel>
+            </Grid>
         </Border>
         <ControlTemplate.Triggers>
             <Trigger Property="theming:ButtonIcon.Glyph" Value="{x:Null}">
@@ -39,8 +42,19 @@
             </Trigger>
             <Trigger Property="Content" Value="{x:Null}">
                 <Setter TargetName="Icon" Property="Margin" Value="0" />
+                <Setter TargetName="Surface" Property="CornerRadius" Value="{DynamicResource Radius.Pill.Icon}" />
+            </Trigger>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="StateLayer" Property="State" Value="Hover" />
+            </Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="StateLayer" Property="State" Value="Active" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="StateLayer" Property="State" Value="Active" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="StateLayer" Property="State" Value="Rest" />
                 <Setter TargetName="Surface" Property="Opacity" Value="0.45" />
             </Trigger>
         </ControlTemplate.Triggers>
@@ -59,103 +73,35 @@
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="FocusVisualStyle" Value="{DynamicResource Focus.Ring}" />
         <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource Brush.Surface.Pressed}" />
-            </Trigger>
-            <Trigger Property="IsPressed" Value="True">
-                <Setter Property="Background" Value="{DynamicResource Brush.Border.Default}" />
-            </Trigger>
             <!-- A default button is the primary action of its dialog. -->
             <Trigger Property="IsDefault" Value="True">
-                <Setter Property="Background" Value="{DynamicResource Brush.Accent}" />
-                <Setter Property="Foreground" Value="{DynamicResource Brush.Text.OnAccent}" />
+                <Setter Property="Background" Value="{DynamicResource Brush.Text.Primary}" />
+                <Setter Property="Foreground" Value="{DynamicResource Brush.Surface.Window}" />
             </Trigger>
-            <MultiTrigger>
-                <MultiTrigger.Conditions>
-                    <Condition Property="IsDefault" Value="True" />
-                    <Condition Property="IsMouseOver" Value="True" />
-                </MultiTrigger.Conditions>
-                <Setter Property="Background" Value="{DynamicResource Brush.Accent.Hover}" />
-            </MultiTrigger>
-            <MultiTrigger>
-                <MultiTrigger.Conditions>
-                    <Condition Property="IsDefault" Value="True" />
-                    <Condition Property="IsPressed" Value="True" />
-                </MultiTrigger.Conditions>
-                <Setter Property="Background" Value="{DynamicResource Brush.Accent.Pressed}" />
-            </MultiTrigger>
         </Style.Triggers>
     </Style>
 
     <Style x:Key="Button.Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="Background" Value="{DynamicResource Brush.Accent}" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.OnAccent}" />
-        <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource Brush.Accent.Hover}" />
-            </Trigger>
-            <Trigger Property="IsPressed" Value="True">
-                <Setter Property="Background" Value="{DynamicResource Brush.Accent.Pressed}" />
-            </Trigger>
-        </Style.Triggers>
+        <Setter Property="Background" Value="{DynamicResource Brush.Text.Primary}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Surface.Window}" />
     </Style>
-
-    <ControlTemplate x:Key="ButtonLargeTemplate" TargetType="ButtonBase">
-        <Border x:Name="Surface"
-                Background="{TemplateBinding Background}"
-                BorderBrush="{TemplateBinding BorderBrush}"
-                BorderThickness="{TemplateBinding BorderThickness}"
-                CornerRadius="{DynamicResource Radius.Control}"
-                SnapsToDevicePixels="True">
-            <StackPanel Orientation="Horizontal" Margin="{TemplateBinding Padding}"
-                        HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
-                <theming:Icon x:Name="Icon" Glyph="{TemplateBinding theming:ButtonIcon.Glyph}"
-                              Margin="0,0,8,0" VerticalAlignment="Center" />
-                <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="True"
-                                  SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
-            </StackPanel>
-        </Border>
-        <ControlTemplate.Triggers>
-            <Trigger Property="theming:ButtonIcon.Glyph" Value="{x:Null}">
-                <Setter TargetName="Icon" Property="Visibility" Value="Collapsed" />
-            </Trigger>
-            <Trigger Property="Content" Value="{x:Null}">
-                <Setter TargetName="Icon" Property="Margin" Value="0" />
-            </Trigger>
-            <Trigger Property="IsEnabled" Value="False">
-                <Setter TargetName="Surface" Property="Opacity" Value="0.45" />
-            </Trigger>
-        </ControlTemplate.Triggers>
-    </ControlTemplate>
 
     <Style x:Key="Button.PrimaryLarge" TargetType="Button" BasedOn="{StaticResource Button.Primary}">
-        <Setter Property="Template" Value="{StaticResource ButtonLargeTemplate}" />
-        <Setter Property="Padding" Value="18,0" />
         <Setter Property="MinHeight" Value="{DynamicResource Height.ControlLarge}" />
     </Style>
 
-    <Style x:Key="Button.SecondaryLarge" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="Template" Value="{StaticResource ButtonLargeTemplate}" />
-        <Setter Property="Padding" Value="18,0" />
-        <Setter Property="MinHeight" Value="{DynamicResource Height.ControlLarge}" />
-    </Style>
+    <Style x:Key="Button.Secondary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}" />
 
     <Style x:Key="Button.Ghost" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="Background" Value="Transparent" />
-        <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
-            </Trigger>
-            <Trigger Property="IsPressed" Value="True">
-                <Setter Property="Background" Value="{DynamicResource Brush.Surface.Pressed}" />
-            </Trigger>
-        </Style.Triggers>
     </Style>
 
     <Style x:Key="Button.Icon" TargetType="Button" BasedOn="{StaticResource Button.Ghost}">
         <Setter Property="Padding" Value="0" />
-        <Setter Property="MinWidth" Value="{DynamicResource Height.Control}" />
+        <Setter Property="MinWidth" Value="{DynamicResource Height.IconButton}" />
+        <Setter Property="MinHeight" Value="{DynamicResource Height.IconButton}" />
+        <Setter Property="Width" Value="{DynamicResource Height.IconButton}" />
+        <Setter Property="Height" Value="{DynamicResource Height.IconButton}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
     </Style>
 
@@ -166,14 +112,6 @@
     <Style x:Key="Button.DangerFilled" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="Background" Value="{DynamicResource Brush.Status.Error}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.OnError}" />
-        <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Opacity" Value="0.9" />
-            </Trigger>
-            <Trigger Property="IsPressed" Value="True">
-                <Setter Property="Opacity" Value="0.8" />
-            </Trigger>
-        </Style.Triggers>
     </Style>
 
     <!-- A whole card that is one button (the welcome page's saved connections): a window-coloured
@@ -192,16 +130,22 @@
                             CornerRadius="{DynamicResource Radius.Control}"
                             Padding="{TemplateBinding Padding}"
                             SnapsToDevicePixels="True">
-                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        <Grid>
+                            <theming:StateLayer x:Name="StateLayer" Background="{TemplateBinding Foreground}"
+                                                CornerRadius="{DynamicResource Radius.Control}" />
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
-                            <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
+                            <Setter TargetName="StateLayer" Property="State" Value="Hover" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="StateLayer" Property="State" Value="Active" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Brush.Surface.Pressed}" />
+                            <Setter TargetName="StateLayer" Property="State" Value="Active" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Surface" Property="Opacity" Value="0.45" />
@@ -221,15 +165,25 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <ContentPresenter RecognizesAccessKey="True" />
+                    <Grid>
+                        <theming:StateLayer x:Name="StateLayer" Background="{TemplateBinding Foreground}"
+                                            CornerRadius="{DynamicResource Radius.Small}" />
+                        <ContentPresenter RecognizesAccessKey="True" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="StateLayer" Property="State" Value="Hover" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="StateLayer" Property="State" Value="Active" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="StateLayer" Property="State" Value="Active" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
-        <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Foreground" Value="{DynamicResource Brush.Link.Hover}" />
-            </Trigger>
-        </Style.Triggers>
     </Style>
 
 </ResourceDictionary>

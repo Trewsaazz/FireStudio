@@ -11,14 +11,20 @@
     <!-- The corner above the row headers (selects every cell). -->
     <Style x:Key="DataGrid.SelectAllButton" TargetType="Button">
         <Setter Property="Focusable" Value="False" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="Surface" Background="{DynamicResource Brush.Surface.Panel}"
-                            BorderBrush="{DynamicResource Brush.Grid.Line}" BorderThickness="0,0,0,1" />
+                            BorderBrush="{DynamicResource Brush.Grid.Line}" BorderThickness="0,0,0,1">
+                        <theming:StateLayer x:Name="StateLayer" Background="{TemplateBinding Foreground}" />
+                    </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
+                            <Setter TargetName="StateLayer" Property="State" Value="Hover" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="StateLayer" Property="State" Value="Active" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -89,7 +95,7 @@
         </Setter>
     </Style>
 
-    <!-- The resize grip between two column headers: a short line, the only vertical line in the grid. -->
+    <!-- The resize grip between two column headers: appears only while the pointer is over the header row. -->
     <Style x:Key="DataGrid.HeaderGripper" TargetType="Thumb">
         <Setter Property="Width" Value="8" />
         <Setter Property="Cursor" Value="SizeWE" />
@@ -97,8 +103,14 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Thumb">
                     <Border Background="Transparent">
-                        <Border Width="1" Margin="0,8" HorizontalAlignment="Center" Background="{DynamicResource Brush.Border.Subtle}" />
+                        <Border x:Name="Separator" Width="1" Margin="0,8" HorizontalAlignment="Center"
+                                Background="{DynamicResource Brush.Border.Subtle}" Opacity="0" />
                     </Border>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=DataGridColumnHeadersPresenter}}" Value="True">
+                            <Setter TargetName="Separator" Property="Opacity" Value="1" />
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -118,17 +130,20 @@
                 <ControlTemplate TargetType="DataGridColumnHeader">
                     <Grid>
                         <Border x:Name="Surface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="0,0,0,1" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                                BorderThickness="0,0,0,1" SnapsToDevicePixels="True">
                             <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                                  RecognizesAccessKey="True" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
-                                <theming:Icon x:Name="SortIcon" Grid.Column="1" Size="12" Margin="6,0,0,0" VerticalAlignment="Center"
-                                              Foreground="{DynamicResource Brush.Accent.Text}" Visibility="Collapsed" />
+                                <theming:StateLayer x:Name="StateLayer" Background="{TemplateBinding Foreground}" />
+                                <Grid Margin="{TemplateBinding Padding}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                                      RecognizesAccessKey="True" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                                    <theming:Icon x:Name="SortIcon" Grid.Column="1" Size="12" Margin="6,0,0,0" VerticalAlignment="Center"
+                                                  Foreground="{DynamicResource Brush.Accent.Text}" Visibility="Collapsed" />
+                                </Grid>
                             </Grid>
                         </Border>
                         <Thumb x:Name="PART_LeftHeaderGripper" HorizontalAlignment="Left" Margin="-4,0,0,0" Style="{StaticResource DataGrid.HeaderGripper}" />
@@ -136,7 +151,10 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
+                            <Setter TargetName="StateLayer" Property="State" Value="Hover" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="StateLayer" Property="State" Value="Active" />
                         </Trigger>
                         <Trigger Property="SortDirection" Value="Ascending">
                             <Setter TargetName="SortIcon" Property="Glyph" Value="{DynamicResource Icon.ChevronUp}" />
@@ -152,7 +170,7 @@
         </Setter>
     </Style>
 
-    <!-- Rows draw the horizontal grid line under them. -->
+    <!-- Rows draw the horizontal grid line under them; hover uses the shared state layer. -->
     <Style TargetType="DataGridRow">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Grid.Line}" />
@@ -173,6 +191,8 @@
                                 <RowDefinition Height="*" />
                                 <RowDefinition Height="Auto" />
                             </SelectiveScrollingGrid.RowDefinitions>
+                            <theming:StateLayer x:Name="StateLayer" Grid.ColumnSpan="2" Grid.RowSpan="2"
+                                                Background="{TemplateBinding Foreground}" Panel.ZIndex="1" />
                             <DataGridCellsPresenter Grid.Column="1" ItemsPanel="{TemplateBinding ItemsPanel}"
                                                     SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
                             <DataGridDetailsPresenter Grid.Row="1" Grid.Column="1" Visibility="{TemplateBinding DetailsVisibility}"
@@ -181,12 +201,17 @@
                                                Visibility="{Binding HeadersVisibility, ConverterParameter={x:Static DataGridHeadersVisibility.Row}, Converter={x:Static DataGrid.HeadersVisibilityConverter}, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
                         </SelectiveScrollingGrid>
                     </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="StateLayer" Property="State" Value="Hover" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
         <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Background" Value="{DynamicResource Brush.Surface.Selection}" />
             </Trigger>
             <!-- Staged edits (GridRow.State, set by the view): a very subtle background. -->
             <Trigger Property="theming:GridRow.State" Value="Modified">
@@ -256,7 +281,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="DataGridCell">
                     <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="2" SnapsToDevicePixels="True">
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource Radius.Small}" SnapsToDevicePixels="True">
                         <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center"
                                           SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
                     </Border>
@@ -272,6 +297,15 @@
                 <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent.Indicator}" />
             </Trigger>
         </Style.Triggers>
+    </Style>
+
+    <!-- A 6 px status dot for status columns and list rows (docs/redesign-roadmap.md, section 3.5). -->
+    <Style x:Key="Ellipse.StatusDot" TargetType="Ellipse">
+        <Setter Property="Width" Value="6" />
+        <Setter Property="Height" Value="6" />
+        <Setter Property="Margin" Value="{DynamicResource Gap.Right.2}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Fill" Value="{DynamicResource Brush.Status.Neutral}" />
     </Style>
 
     <!-- A value shown as a chip inside a cell, such as "BLOB · 12 KB". -->

@@ -30,7 +30,7 @@
         <!-- Only for a new index. -->
         <Label Style="{DynamicResource Label.Form}" Target="{Binding ElementName=NameBox}" Content="{x:Static res:Strings.Editor_Name}"
                Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}}" />
-        <TextBox x:Name="NameBox" Grid.Column="1" Margin="{DynamicResource Gap.Vertical.1}" Style="{DynamicResource TextBox.Code}"
+        <TextBox x:Name="NameBox" Grid.Column="1" Margin="{DynamicResource Inset.Vertical.1}" Style="{DynamicResource TextBox.Code}"
                  Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}"
                  Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}}" />
         <TextBlock Grid.Row="1" Grid.Column="1" Margin="{DynamicResource Gap.Bottom.2}" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap"
@@ -39,15 +39,15 @@
 
         <!-- The table: chosen for a new index, fixed once it exists. -->
         <Label Grid.Row="2" Style="{DynamicResource Label.Form}" Target="{Binding ElementName=TableBox}" Content="{x:Static res:Strings.Index_Table}" />
-        <ComboBox x:Name="TableBox" Grid.Row="2" Grid.Column="1" Margin="{DynamicResource Gap.Vertical.1}" ItemsSource="{Binding Tables}"
+        <ComboBox x:Name="TableBox" Grid.Row="2" Grid.Column="1" Margin="{DynamicResource Inset.Vertical.1}" ItemsSource="{Binding Tables}"
                   SelectedItem="{Binding Table}" IsEnabled="{Binding IsNew}" />
 
         <!-- The key: columns to tick for a new index, the columns or expression of an existing one. -->
         <Label Grid.Row="3" Style="{DynamicResource Label.Form}" Target="{Binding ElementName=ColumnList}"
                Content="{x:Static res:Strings.Index_KeyLabel}" VerticalAlignment="Top" Margin="{DynamicResource Gap.Top.3}" />
-        <StackPanel Grid.Row="3" Grid.Column="1" Margin="{DynamicResource Gap.Vertical.1}">
+        <StackPanel Grid.Row="3" Grid.Column="1" Margin="{DynamicResource Inset.Vertical.1}">
             <!-- A new index is on columns or on an expression. -->
-            <StackPanel Orientation="Horizontal" Margin="{DynamicResource Gap.Edges.0.1.0.2}" Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel Orientation="Horizontal" Margin="{DynamicResource Inset.Top.1.Bottom.2}" Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}}">
                 <RadioButton Margin="{DynamicResource Gap.Right.5}" Content="{x:Static res:Strings.Index_OnColumns}" IsChecked="{Binding OnColumns}" />
                 <RadioButton Content="{x:Static res:Strings.Index_OnExpression}" IsChecked="{Binding OnExpression}" />
             </StackPanel>
@@ -74,10 +74,10 @@
                     </Style>
                 </Border.Style>
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <ItemsControl x:Name="ColumnList" ItemsSource="{Binding Columns}" Margin="{DynamicResource Inset.3.2}" Focusable="False">
+                    <ItemsControl x:Name="ColumnList" ItemsSource="{Binding Columns}" Margin="{DynamicResource Inset.Horizontal.3.Vertical.2}" Focusable="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type local:IndexColumnChoice}">
-                                <CheckBox Margin="{DynamicResource Gap.Vertical.1}" IsChecked="{Binding IsSelected}">
+                                <CheckBox Margin="{DynamicResource Inset.Vertical.1}" IsChecked="{Binding IsSelected}">
                                     <TextBlock Text="{Binding Name}" FontFamily="{DynamicResource Font.Code}" />
                                 </CheckBox>
                             </DataTemplate>
@@ -92,16 +92,16 @@
                        Visibility="{Binding IsNew, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}" />
         </StackPanel>
 
-        <StackPanel Grid.Row="4" Grid.Column="1" Margin="{DynamicResource Gap.Edges.0.2.0.1}">
-            <CheckBox Margin="{DynamicResource Gap.Vertical.1}" Content="{x:Static res:Strings.Index_Unique}" IsChecked="{Binding Unique}" IsEnabled="{Binding IsNew}" />
-            <CheckBox Margin="{DynamicResource Gap.Vertical.1}" Content="{x:Static res:Strings.Index_Descending}" IsChecked="{Binding Descending}" IsEnabled="{Binding IsNew}" />
-            <CheckBox Margin="{DynamicResource Gap.Vertical.1}" Content="{x:Static res:Strings.Index_Active}" IsChecked="{Binding Active}"
+        <StackPanel Grid.Row="4" Grid.Column="1" Margin="{DynamicResource Inset.Top.2.Bottom.1}">
+            <CheckBox Margin="{DynamicResource Inset.Vertical.1}" Content="{x:Static res:Strings.Index_Unique}" IsChecked="{Binding Unique}" IsEnabled="{Binding IsNew}" />
+            <CheckBox Margin="{DynamicResource Inset.Vertical.1}" Content="{x:Static res:Strings.Index_Descending}" IsChecked="{Binding Descending}" IsEnabled="{Binding IsNew}" />
+            <CheckBox Margin="{DynamicResource Inset.Vertical.1}" Content="{x:Static res:Strings.Index_Active}" IsChecked="{Binding Active}"
                       Visibility="{Binding IsNew, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}" />
         </StackPanel>
 
         <Label Grid.Row="6" Style="{DynamicResource Label.Form}" Target="{Binding ElementName=DescriptionBox}"
                Content="{x:Static res:Strings.Editor_Description}" VerticalAlignment="Top" Margin="{DynamicResource Gap.Top.3}" />
-        <TextBox x:Name="DescriptionBox" Grid.Row="6" Grid.Column="1" Margin="{DynamicResource Gap.Vertical.1}" MinHeight="72"
+        <TextBox x:Name="DescriptionBox" Grid.Row="6" Grid.Column="1" Margin="{DynamicResource Inset.Vertical.1}" MinHeight="72"
                  Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
                  AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" />
     </Grid>

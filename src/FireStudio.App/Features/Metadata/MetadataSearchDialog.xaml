@@ -38,7 +38,7 @@
             </ListBox.InputBindings>
             <ListBox.ItemTemplate>
                 <DataTemplate>
-                    <StackPanel Margin="{DynamicResource Gap.Vertical.1}">
+                    <StackPanel Margin="{DynamicResource Inset.Vertical.1}">
                         <TextBlock Text="{Binding Name}" FontWeight="{DynamicResource FontWeight.Strong}" />
                         <StackPanel Orientation="Horizontal" Margin="{DynamicResource Gap.Top.1}">
                             <TextBlock Text="{Binding Kind}" Style="{DynamicResource Text.Caption}" />

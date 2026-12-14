@@ -82,6 +82,8 @@ public sealed class SettingsStore
         return new AppSettings
         {
             Theme = Read(root, "theme", defaults.Theme),
+            InterfaceFont = Read(root, "interfaceFont", defaults.InterfaceFont),
+            CodeFont = Read(root, "codeFont", defaults.CodeFont),
             EditorFontSize = Read(root, "editorFontSize", defaults.EditorFontSize),
             CheckSqlAsYouType = Read(root, "checkSqlAsYouType", defaults.CheckSqlAsYouType),
             SuggestCompletions = Read(root, "suggestCompletions", defaults.SuggestCompletions),

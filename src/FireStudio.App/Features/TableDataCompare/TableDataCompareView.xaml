@@ -1,8 +1,10 @@
 <UserControl x:Class="FireStudio.App.Features.TableDataCompare.TableDataCompareView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:FireStudio.App.Features.TableDataCompare"
              xmlns:connect="clr-namespace:FireStudio.App.Features.Connect"
-             xmlns:res="clr-namespace:FireStudio.App.Resources">
+             xmlns:res="clr-namespace:FireStudio.App.Resources"
+             xmlns:theming="clr-namespace:FireStudio.App.Theming">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
         <DataTemplate x:Key="ConnectionItem">
@@ -14,153 +16,294 @@
         </Style>
     </UserControl.Resources>
 
-    <DockPanel Margin="{DynamicResource Inset.Island}">
-        <Grid DockPanel.Dock="Top" Margin="{DynamicResource Gap.Bottom.2}" IsEnabled="{Binding CanChangeInputs}">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <StackPanel Margin="{DynamicResource Gap.Right.2}">
-                <Label Target="{Binding ElementName=LeftDatabase}" Content="{x:Static res:Strings.DataCompare_LeftDatabase}" />
-                <ComboBox x:Name="LeftDatabase" ItemsSource="{Binding Connections}" ItemTemplate="{StaticResource ConnectionItem}"
-                          SelectedItem="{Binding Left.Connection, Mode=TwoWay}" />
-                <Label Target="{Binding ElementName=LeftTable}" Content="{x:Static res:Strings.DataCompare_LeftTable}" />
-                <ComboBox x:Name="LeftTable" ItemsSource="{Binding Left.Tables}" SelectedItem="{Binding Left.Table, Mode=TwoWay}" />
-                <TextBlock Text="{x:Static res:Strings.DataCompare_LoadingTables}" Style="{DynamicResource Text.Caption}"
-                           Visibility="{Binding Left.IsLoading, Converter={StaticResource BoolToVisibility}}" />
-                <TextBlock Text="{Binding Left.Error}" TextWrapping="Wrap" Style="{DynamicResource Text.Error}"
-                           Visibility="{Binding Left.Error, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
-            </StackPanel>
-            <StackPanel Grid.Column="1" Margin="{DynamicResource Gap.Left.2}">
-                <Label Target="{Binding ElementName=RightDatabase}" Content="{x:Static res:Strings.DataCompare_RightDatabase}" />
-                <ComboBox x:Name="RightDatabase" ItemsSource="{Binding Connections}" ItemTemplate="{StaticResource ConnectionItem}"
-                          SelectedItem="{Binding Right.Connection, Mode=TwoWay}" />
-                <Label Target="{Binding ElementName=RightTable}" Content="{x:Static res:Strings.DataCompare_RightTable}" />
-                <ComboBox x:Name="RightTable" ItemsSource="{Binding Right.Tables}" SelectedItem="{Binding Right.Table, Mode=TwoWay}" />
-                <TextBlock Text="{x:Static res:Strings.DataCompare_LoadingTables}" Style="{DynamicResource Text.Caption}"
-                           Visibility="{Binding Right.IsLoading, Converter={StaticResource BoolToVisibility}}" />
-                <TextBlock Text="{Binding Right.Error}" TextWrapping="Wrap" Style="{DynamicResource Text.Error}"
-                           Visibility="{Binding Right.Error, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
-            </StackPanel>
-        </Grid>
+    <DockPanel>
+        <theming:ActivityLine DockPanel.Dock="Top" IsRunning="{Binding IsComparing}" />
 
-        <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Bottom.2}" LastChildFill="False">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
-                <Button Content="{x:Static res:Strings.Compare_Cancel}" Command="{Binding CancelCommand}" Margin="{DynamicResource Gap.Right.2}"
-                        Visibility="{Binding IsComparing, Converter={StaticResource BoolToVisibility}}" />
-                <Button x:Name="CompareButton" Content="{x:Static res:Strings.Compare_Run}" Command="{Binding CompareCommand}"
-                        Style="{DynamicResource Button.Primary}" />
+        <DockPanel Margin="{DynamicResource Inset.Island}">
+            <!-- One-line setup row: left database & table, swap, right database & table, Compare/Cancel. -->
+            <Grid DockPanel.Dock="Top" Margin="{DynamicResource Gap.Bottom.2}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <ComboBox x:Name="LeftDatabase" Grid.Column="0" Margin="{DynamicResource Gap.Right.2}"
+                          ItemsSource="{Binding Connections}" ItemTemplate="{StaticResource ConnectionItem}"
+                          SelectedItem="{Binding Left.Connection, Mode=TwoWay}"
+                          IsEnabled="{Binding CanChangeInputs}"
+                          ToolTip="{x:Static res:Strings.DataCompare_LeftDatabase}"
+                          AutomationProperties.Name="{x:Static res:Strings.DataCompare_LeftDatabase}" />
+
+                <ComboBox x:Name="LeftTable" Grid.Column="1" Margin="{DynamicResource Gap.Right.2}"
+                          ItemsSource="{Binding Left.Tables}"
+                          SelectedItem="{Binding Left.Table, Mode=TwoWay}"
+                          IsEnabled="{Binding CanChangeInputs}"
+                          ToolTip="{x:Static res:Strings.DataCompare_LeftTable}"
+                          AutomationProperties.Name="{x:Static res:Strings.DataCompare_LeftTable}" />
+
+                <Button x:Name="SwapButton" Grid.Column="2" Margin="{DynamicResource Gap.Right.2}"
+                        Style="{DynamicResource Button.Icon}"
+                        theming:ButtonIcon.Glyph="{DynamicResource Icon.ArrowLeftRight}"
+                        Command="{Binding SwapCommand}"
+                        ToolTip="{x:Static res:Strings.DataCompare_Swap}"
+                        AutomationProperties.Name="{x:Static res:Strings.DataCompare_Swap}" />
+
+                <ComboBox x:Name="RightDatabase" Grid.Column="3" Margin="{DynamicResource Gap.Right.2}"
+                          ItemsSource="{Binding Connections}" ItemTemplate="{StaticResource ConnectionItem}"
+                          SelectedItem="{Binding Right.Connection, Mode=TwoWay}"
+                          IsEnabled="{Binding CanChangeInputs}"
+                          ToolTip="{x:Static res:Strings.DataCompare_RightDatabase}"
+                          AutomationProperties.Name="{x:Static res:Strings.DataCompare_RightDatabase}" />
+
+                <ComboBox x:Name="RightTable" Grid.Column="4" Margin="{DynamicResource Gap.Right.3}"
+                          ItemsSource="{Binding Right.Tables}"
+                          SelectedItem="{Binding Right.Table, Mode=TwoWay}"
+                          IsEnabled="{Binding CanChangeInputs}"
+                          ToolTip="{x:Static res:Strings.DataCompare_RightTable}"
+                          AutomationProperties.Name="{x:Static res:Strings.DataCompare_RightTable}" />
+
+                <Grid Grid.Column="5">
+                    <Button x:Name="CompareButton" Content="{x:Static res:Strings.Compare_Run}"
+                            Command="{Binding CompareCommand}"
+                            Style="{DynamicResource Button.Primary}"
+                            Visibility="{Binding IsComparing, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}" />
+                    <Button x:Name="CancelButton" Content="{x:Static res:Strings.Compare_Cancel}"
+                            Command="{Binding CancelCommand}"
+                            Style="{DynamicResource Button.Secondary}"
+                            Visibility="{Binding IsComparing, Converter={StaticResource BoolToVisibility}}" />
+                </Grid>
+            </Grid>
+
+            <!-- Inline table loading or error notices for either side. -->
+            <StackPanel DockPanel.Dock="Top">
+                <TextBlock Text="{Binding Left.Error}" Style="{DynamicResource Text.Error}" Margin="{DynamicResource Gap.Bottom.1}"
+                           Visibility="{Binding Left.Error, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+                <TextBlock Text="{Binding Right.Error}" Style="{DynamicResource Text.Error}" Margin="{DynamicResource Gap.Bottom.1}"
+                           Visibility="{Binding Right.Error, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+                <TextBlock Text="{x:Static res:Strings.DataCompare_LoadingTables}" Style="{DynamicResource Text.Caption}" Margin="{DynamicResource Gap.Bottom.1}"
+                           Visibility="{Binding Left.IsLoading, Converter={StaticResource BoolToVisibility}}" />
+                <TextBlock Text="{x:Static res:Strings.DataCompare_LoadingTables}" Style="{DynamicResource Text.Caption}" Margin="{DynamicResource Gap.Bottom.1}"
+                           Visibility="{Binding Right.IsLoading, Converter={StaticResource BoolToVisibility}}" />
             </StackPanel>
-            <StackPanel>
-                <Expander x:Name="KeyColumnsExpander" Header="{x:Static res:Strings.DataCompare_KeyColumns}"
-                          IsEnabled="{Binding CanChangeInputs}">
-                    <StackPanel Margin="{DynamicResource Gap.Edges.2.1.0.0}">
-                        <TextBlock Text="{x:Static res:Strings.DataCompare_KeyHint}" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap" />
-                        <ScrollViewer MaxHeight="100" VerticalScrollBarVisibility="Auto">
-                            <ItemsControl ItemsSource="{Binding KeyColumns}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
+
+            <!-- Options row: match key disclosure and omitted columns disclosure. -->
+            <StackPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Bottom.3}">
+                <WrapPanel>
+                    <Expander x:Name="KeyExpander" Header="{Binding MatchKeyLabel}" IsEnabled="{Binding CanChangeInputs}"
+                              Margin="{DynamicResource Gap.Right.4}">
+                        <StackPanel Margin="{DynamicResource Inset.Left.2.Top.1}">
+                            <TextBlock Text="{x:Static res:Strings.DataCompare_KeyHint}" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap" />
+                            <ScrollViewer MaxHeight="100" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding KeyColumns}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                      Margin="{DynamicResource Inset.Vertical.1.Right.3}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </StackPanel>
+                    </Expander>
+
+                    <Expander x:Name="OmissionsExpander" Header="{Binding OmissionsLabel}"
+                              Visibility="{Binding HasOmissions, Converter={StaticResource BoolToVisibility}}">
+                        <ScrollViewer MaxHeight="96" VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding Omissions}" Margin="{DynamicResource Inset.Left.2.Top.1}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <CheckBox Content="{Binding Name}" IsChecked="{Binding IsSelected, Mode=TwoWay}" Margin="{DynamicResource Gap.Edges.0.1.3.1}" />
+                                        <TextBlock Text="{Binding}" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap" />
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                         </ScrollViewer>
-                    </StackPanel>
-                </Expander>
-                <Expander x:Name="OmissionsExpander" Header="{Binding OmissionsLabel}"
-                          Visibility="{Binding HasOmissions, Converter={StaticResource BoolToVisibility}}">
-                    <ScrollViewer MaxHeight="96" VerticalScrollBarVisibility="Auto">
-                        <ItemsControl ItemsSource="{Binding Omissions}" Margin="{DynamicResource Gap.Edges.2.1.0.0}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding}" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                </Expander>
+                    </Expander>
+                </WrapPanel>
+
+                <TextBlock Text="{Binding Error}" Style="{DynamicResource Text.Error}" Margin="{DynamicResource Gap.Top.2}"
+                           AutomationProperties.LiveSetting="Polite"
+                           Visibility="{Binding Error, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
             </StackPanel>
-        </DockPanel>
 
-        <StackPanel DockPanel.Dock="Top">
-            <TextBlock Text="{Binding Status}" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap" Margin="{DynamicResource Gap.Bottom.2}"
-                       AutomationProperties.LiveSetting="Polite"
-                       Visibility="{Binding Status, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
-            <TextBlock Text="{Binding Error}" Style="{DynamicResource Text.Error}" TextWrapping="Wrap" Margin="{DynamicResource Gap.Bottom.2}"
-                       AutomationProperties.LiveSetting="Polite"
-                       Visibility="{Binding Error, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
-            <TextBlock Text="{Binding Summary}" Style="{DynamicResource Text.Caption}" Margin="{DynamicResource Gap.Bottom.2}"
-                       AutomationProperties.LiveSetting="Polite"
-                       Visibility="{Binding Summary, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
-        </StackPanel>
+            <!-- Summary filter chips (shown once a comparison has completed). -->
+            <WrapPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Bottom.3}"
+                       theming:Motion.ResultEntrance="True"
+                       Visibility="{Binding HasResults, Converter={StaticResource BoolToVisibility}}">
+                <ToggleButton x:Name="ChangedFilterChip" Style="{DynamicResource ToggleButton.FilterChip}"
+                              Margin="{DynamicResource Gap.Right.2}"
+                              IsChecked="{Binding IsFilterChanged, Mode=OneWay}"
+                              Command="{Binding ToggleFilterCommand}"
+                              CommandParameter="{x:Static local:TableCompareFilter.Changed}">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="6" Height="6" Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Center"
+                                 Fill="{DynamicResource Brush.Status.Warning}" />
+                        <TextBlock Text="{Binding ChangedChipLabel}" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
+                    </StackPanel>
+                </ToggleButton>
 
-        <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="2*" MinHeight="100" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="3*" MinHeight="115" />
-            </Grid.RowDefinitions>
-            <Border Style="{DynamicResource Border.Pane}">
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.DataCompare_Differences}"
-                               Style="{DynamicResource Text.Caption}" Margin="{DynamicResource Inset.3.2}" />
-                    <DataGrid x:Name="DifferenceGrid" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
+                <ToggleButton x:Name="LeftOnlyFilterChip" Style="{DynamicResource ToggleButton.FilterChip}"
+                              Margin="{DynamicResource Gap.Right.2}"
+                              IsChecked="{Binding IsFilterLeftOnly, Mode=OneWay}"
+                              Command="{Binding ToggleFilterCommand}"
+                              CommandParameter="{x:Static local:TableCompareFilter.LeftOnly}">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="6" Height="6" Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Center"
+                                 Fill="{DynamicResource Brush.Status.Info}" />
+                        <TextBlock Text="{Binding LeftOnlyChipLabel}" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
+                    </StackPanel>
+                </ToggleButton>
+
+                <ToggleButton x:Name="RightOnlyFilterChip" Style="{DynamicResource ToggleButton.FilterChip}"
+                              Margin="{DynamicResource Gap.Right.2}"
+                              IsChecked="{Binding IsFilterRightOnly, Mode=OneWay}"
+                              Command="{Binding ToggleFilterCommand}"
+                              CommandParameter="{x:Static local:TableCompareFilter.RightOnly}">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="6" Height="6" Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Center"
+                                 Fill="{DynamicResource Brush.Status.Success}" />
+                        <TextBlock Text="{Binding RightOnlyChipLabel}" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
+                    </StackPanel>
+                </ToggleButton>
+
+                <Border Style="{DynamicResource Border.Chip}">
+                    <TextBlock Text="{Binding IdenticalChipLabel}" Style="{DynamicResource Text.Muted}"
+                               FontSize="{DynamicResource FontSize.Grid}" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" />
+                </Border>
+            </WrapPanel>
+
+            <!-- Main body: either centered single-line guidance, or differences grid + optional right detail panel. -->
+            <Grid>
+                <TextBlock x:Name="EmptyStateText"
+                           Text="{Binding EmptyGuidance}"
+                           Style="{DynamicResource Text.Muted}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           TextAlignment="Center" TextWrapping="Wrap"
+                           AutomationProperties.LiveSetting="Polite"
+                           Visibility="{Binding ShowEmptyState, Converter={StaticResource BoolToVisibility}}" />
+
+                <Grid Visibility="{Binding ShowResultArea, Converter={StaticResource BoolToVisibility}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition>
+                            <ColumnDefinition.Style>
+                                <Style TargetType="ColumnDefinition">
+                                    <Setter Property="Width" Value="0" />
+                                    <Setter Property="MinWidth" Value="0" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasSelection}" Value="True">
+                                            <Setter Property="Width" Value="360" />
+                                            <Setter Property="MinWidth" Value="240" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ColumnDefinition.Style>
+                        </ColumnDefinition>
+                    </Grid.ColumnDefinitions>
+
+                    <DataGrid x:Name="DifferenceGrid"
+                              ItemsSource="{Binding FilteredRows}"
+                              SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
                               AutomationProperties.Name="{x:Static res:Strings.DataCompare_Differences}"
                               AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
-                              SelectionMode="Single" HeadersVisibility="Column" RowHeaderStyle="{StaticResource HiddenRowHeader}" EnableRowVirtualization="True"
-                              VirtualizingPanel.VirtualizationMode="Recycling">
+                              SelectionMode="Single" HeadersVisibility="Column"
+                              RowHeaderStyle="{StaticResource HiddenRowHeader}"
+                              EnableRowVirtualization="True" VirtualizingPanel.VirtualizationMode="Recycling">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="{x:Static res:Strings.DataCompare_StatusHeader}" Binding="{Binding Status}" Width="Auto" />
+                            <DataGridTemplateColumn Header="{x:Static res:Strings.DataCompare_StatusHeader}" SortMemberPath="Status" Width="Auto">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse Width="6" Height="6" Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Center">
+                                                <Ellipse.Style>
+                                                    <Style TargetType="Ellipse">
+                                                        <Setter Property="Fill" Value="{DynamicResource Brush.Status.Neutral}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding KindKey}" Value="Changed">
+                                                                <Setter Property="Fill" Value="{DynamicResource Brush.Status.Warning}" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding KindKey}" Value="LeftOnly">
+                                                                <Setter Property="Fill" Value="{DynamicResource Brush.Status.Info}" />
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding KindKey}" Value="RightOnly">
+                                                                <Setter Property="Fill" Value="{DynamicResource Brush.Status.Success}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Ellipse.Style>
+                                            </Ellipse>
+                                            <TextBlock Text="{Binding Status}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                             <DataGridTextColumn Header="{x:Static res:Strings.DataCompare_KeyHeader}" Binding="{Binding Key}" Width="*" CanUserSort="False" />
                         </DataGrid.Columns>
                     </DataGrid>
-                </DockPanel>
-            </Border>
-            <GridSplitter Grid.Row="1" Style="{DynamicResource GridSplitter.Pane}" HorizontalAlignment="Stretch"
-                          ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" Height="9" />
-            <Border Grid.Row="2" Style="{DynamicResource Border.Pane}">
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.DataCompare_Details}"
-                               Style="{DynamicResource Text.Caption}" Margin="{DynamicResource Inset.3.2}" />
-                    <DataGrid x:Name="DetailGrid" ItemsSource="{Binding Cells}"
-                              AutomationProperties.Name="{x:Static res:Strings.DataCompare_Details}"
-                              AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
-                              HeadersVisibility="Column" RowHeaderStyle="{StaticResource HiddenRowHeader}" SelectionUnit="Cell" ClipboardCopyMode="IncludeHeader"
-                              EnableRowVirtualization="True" VirtualizingPanel.VirtualizationMode="Recycling">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="{x:Static res:Strings.DataCompare_ColumnHeader}" Binding="{Binding Name}" Width="Auto" />
-                            <DataGridTextColumn Header="{x:Static res:Strings.DataCompare_Left}" Binding="{Binding Left}" Width="*">
-                                <DataGridTextColumn.ElementStyle>
-                                    <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-                                        <Setter Property="ToolTip" Value="{Binding Left}" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding LeftIsNull}" Value="True">
-                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Muted}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </DataGridTextColumn.ElementStyle>
-                            </DataGridTextColumn>
-                            <DataGridTextColumn Header="{x:Static res:Strings.DataCompare_Right}" Binding="{Binding Right}" Width="*">
-                                <DataGridTextColumn.ElementStyle>
-                                    <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-                                        <Setter Property="ToolTip" Value="{Binding Right}" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding RightIsNull}" Value="True">
-                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Muted}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </DataGridTextColumn.ElementStyle>
-                            </DataGridTextColumn>
-                            <DataGridTextColumn Header="{x:Static res:Strings.DataCompare_StatusHeader}" Binding="{Binding Status}" Width="Auto" />
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </DockPanel>
-            </Border>
-        </Grid>
+
+                    <GridSplitter Grid.Column="1" Style="{DynamicResource GridSplitter.Pane}"
+                                  ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
+                                  Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}" />
+
+                    <DockPanel Grid.Column="2" Visibility="{Binding HasSelection, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.DataCompare_Details}"
+                                   Style="{DynamicResource Text.Lead}" Margin="{DynamicResource Gap.Bottom.2}" />
+                        <DataGrid x:Name="DetailGrid" ItemsSource="{Binding Cells}"
+                                  AutomationProperties.Name="{x:Static res:Strings.DataCompare_Details}"
+                                  AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                                  HeadersVisibility="Column" RowHeaderStyle="{StaticResource HiddenRowHeader}"
+                                  SelectionUnit="Cell" ClipboardCopyMode="IncludeHeader"
+                                  EnableRowVirtualization="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="{x:Static res:Strings.DataCompare_ColumnHeader}" Binding="{Binding Name}" Width="Auto" />
+                                <DataGridTextColumn Header="{x:Static res:Strings.DataCompare_Left}" Binding="{Binding Left}" Width="*">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                            <Setter Property="ToolTip" Value="{Binding Left}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding LeftIsNull}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Muted}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="{x:Static res:Strings.DataCompare_Right}" Binding="{Binding Right}" Width="*">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                            <Setter Property="ToolTip" Value="{Binding Right}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding RightIsNull}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Muted}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
+                                <DataGridTemplateColumn Header="{x:Static res:Strings.DataCompare_StatusHeader}" SortMemberPath="Status" Width="Auto">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Ellipse Fill="{DynamicResource Brush.Status.Warning}"
+                                                         Width="6" Height="6" Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Center"
+                                                         Visibility="{Binding Status, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+                                                <TextBlock Text="{Binding Status}" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </Grid>
+            </Grid>
+        </DockPanel>
     </DockPanel>
 </UserControl>

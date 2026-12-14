@@ -119,13 +119,13 @@
                                     <VisualTransition To="Checked">
                                         <Storyboard>
                                             <DoubleAnimation Storyboard.TargetName="KnobSlide" Storyboard.TargetProperty="X" To="14"
-                                                             Duration="{StaticResource Motion.Fast}" EasingFunction="{StaticResource Easing.Standard}" />
+                                                             Duration="{StaticResource Motion.Short}" EasingFunction="{StaticResource Easing.Standard}" />
                                         </Storyboard>
                                     </VisualTransition>
                                     <VisualTransition To="Unchecked">
                                         <Storyboard>
                                             <DoubleAnimation Storyboard.TargetName="KnobSlide" Storyboard.TargetProperty="X" To="0"
-                                                             Duration="{StaticResource Motion.Fast}" EasingFunction="{StaticResource Easing.Standard}" />
+                                                             Duration="{StaticResource Motion.Short}" EasingFunction="{StaticResource Easing.Standard}" />
                                         </Storyboard>
                                     </VisualTransition>
                                 </VisualStateGroup.Transitions>
@@ -179,24 +179,73 @@
     <Style x:Key="ToggleButton.LogFilter" TargetType="RadioButton" BasedOn="{StaticResource {x:Type RadioButton}}">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
-        <Setter Property="Padding" Value="10,4" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSize.Grid}" />
+        <Setter Property="MinHeight" Value="24" />
+        <Setter Property="Padding" Value="10,0" />
         <Setter Property="Margin" Value="0,0,4,0" />
         <Setter Property="Focusable" Value="False" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
                     <Border x:Name="Surface" Background="{TemplateBinding Background}"
-                            CornerRadius="{DynamicResource Radius.Control}" Padding="{TemplateBinding Padding}"
+                            CornerRadius="{DynamicResource Radius.Pill.Chip}"
                             SnapsToDevicePixels="True">
-                        <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" />
+                        <Grid>
+                            <theming:StateLayer x:Name="StateLayer" Background="{TemplateBinding Foreground}"
+                                                CornerRadius="{DynamicResource Radius.Pill.Chip}" />
+                            <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                        </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
+                            <Setter TargetName="StateLayer" Property="State" Value="Hover" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="StateLayer" Property="State" Value="Active" />
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Brush.Surface.Selection}" />
-                            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- 24 px filter chip (table data compare summary filters): Surface.Hover at rest, Surface.Selection when active. -->
+    <Style x:Key="ToggleButton.FilterChip" TargetType="ToggleButton">
+        <Setter Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSize.Grid}" />
+        <Setter Property="MinHeight" Value="24" />
+        <Setter Property="Padding" Value="10,0" />
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource Focus.Ring}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Surface" Background="{TemplateBinding Background}"
+                            CornerRadius="{DynamicResource Radius.Pill.Chip}"
+                            SnapsToDevicePixels="True">
+                        <Grid>
+                            <theming:StateLayer x:Name="StateLayer" Background="{TemplateBinding Foreground}"
+                                                CornerRadius="{DynamicResource Radius.Pill.Chip}" />
+                            <ContentPresenter Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="StateLayer" Property="State" Value="Hover" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="StateLayer" Property="State" Value="Active" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="StateLayer" Property="State" Value="Active" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Brush.Surface.Selection}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

@@ -13,8 +13,9 @@
     </UserControl.Resources>
 
     <DockPanel>
+        <theming:ActivityLine DockPanel.Dock="Top" IsRunning="{Binding IsRunning}" />
         <!-- Start or continue, pause, stop, restart, step over, step into, step out; and what the run is doing. -->
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="{DynamicResource Inset.2.1}">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="{DynamicResource Inset.Horizontal.2.Vertical.1}">
             <Button Style="{DynamicResource Button.Icon}" theming:ButtonIcon.Glyph="{DynamicResource Icon.Play}"
                     Command="{Binding StartOrContinueCommand}"
                     ToolTip="{x:Static res:Strings.Debug_ToolStart}" AutomationProperties.Name="{x:Static res:Strings.Debug_ToolStart}" />
@@ -40,11 +41,11 @@
             <Button Style="{DynamicResource Button.Icon}" theming:ButtonIcon.Glyph="{DynamicResource Icon.Undo2}"
                     Command="{Binding StepBackCommand}"
                     ToolTip="{x:Static res:Strings.Debug_ToolStepBack}" AutomationProperties.Name="{x:Static res:Strings.Debug_ToolStepBack}" />
-            <Slider Width="120" Margin="{DynamicResource Gap.Edges.3.0.1.0}" VerticalAlignment="Center" Minimum="1" Maximum="{Binding TimelineMax}"
+            <Slider Width="120" Margin="{DynamicResource Inset.Left.3.Right.1}" VerticalAlignment="Center" Minimum="1" Maximum="{Binding TimelineMax}"
                     Value="{Binding TimelineStep, Mode=TwoWay}" IsSnapToTickEnabled="True" TickFrequency="1"
                     Visibility="{Binding HasTimeline, Converter={StaticResource BoolToVisibility}}"
                     AutomationProperties.Name="{Binding TimelineText}" />
-            <TextBlock Margin="{DynamicResource Gap.Edges.1.0.2.0}" VerticalAlignment="Center" Style="{DynamicResource Text.Caption}" Text="{Binding TimelineText}"
+            <TextBlock Margin="{DynamicResource Inset.Left.1.Right.2}" VerticalAlignment="Center" Style="{DynamicResource Text.Caption}" Text="{Binding TimelineText}"
                        Visibility="{Binding HasTimeline, Converter={StaticResource BoolToVisibility}}" />
             <Button Margin="{DynamicResource Gap.Right.2}" Content="{x:Static res:Strings.Debug_RerunToHere}" Command="{Binding RerunToHereCommand}"
                     Visibility="{Binding IsViewingPast, Converter={StaticResource BoolToVisibility}}" />
@@ -54,14 +55,18 @@
             <TextBlock Margin="{DynamicResource Gap.Left.3}" VerticalAlignment="Center" Style="{DynamicResource Text.Caption}" Text="{Binding StatusText}" />
         </StackPanel>
 
-        <TabControl Margin="{DynamicResource Gap.Edges.2.1.2.2}">
+        <TabControl Margin="{DynamicResource Inset.Horizontal.2.Top.1.Bottom.2}">
             <TabItem Header="{x:Static res:Strings.Debug_TabVariables}">
                 <DockPanel>
                     <Expander DockPanel.Dock="Bottom" IsExpanded="False" Margin="{DynamicResource Gap.Top.1}"
-                              Header="{x:Static res:Strings.Debug_ContextHeader}"
                               AutomationProperties.Name="{x:Static res:Strings.Debug_ContextHeader}">
+                        <Expander.Header>
+                            <TextBlock Text="{x:Static res:Strings.Debug_ContextHeader}"
+                                       Foreground="{DynamicResource Brush.Text.Secondary}" FontSize="{DynamicResource FontSize.Grid}"
+                                       FontWeight="{DynamicResource FontWeight.Medium}" />
+                        </Expander.Header>
                         <DockPanel MaxHeight="140">
-                            <Button DockPanel.Dock="Top" HorizontalAlignment="Left" Margin="{DynamicResource Gap.Vertical.1}" Content="{x:Static res:Strings.Debug_ContextRefresh}"
+                            <Button DockPanel.Dock="Top" HorizontalAlignment="Left" Margin="{DynamicResource Inset.Vertical.1}" Content="{x:Static res:Strings.Debug_ContextRefresh}"
                                     Command="{Binding RefreshContextCommand}" />
                             <DataGrid ItemsSource="{Binding ContextVariables}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
                                       SelectionMode="Single" GridLinesVisibility="None" CanUserAddRows="False"
@@ -117,7 +122,7 @@
 
             <TabItem Header="{x:Static res:Strings.Debug_TabWatch}">
                 <DockPanel>
-                    <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Vertical.1}">
+                    <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Inset.Vertical.1}">
                         <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}" Content="{x:Static res:Strings.Debug_WatchAdd}" Command="{Binding AddWatchCommand}" />
                         <TextBox x:Name="WatchBox" Text="{Binding NewWatch, UpdateSourceTrigger=PropertyChanged}" FontFamily="{DynamicResource Font.Code}"
                                  AutomationProperties.Name="{x:Static res:Strings.Debug_WatchHint}" ToolTip="{x:Static res:Strings.Debug_WatchHint}">

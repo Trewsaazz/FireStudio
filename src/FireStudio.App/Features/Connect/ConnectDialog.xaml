@@ -15,6 +15,7 @@
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
         FocusManager.FocusedElement="{Binding ElementName=DatabaseBox}"
+        theming:Activity.IsRunning="{Binding IsBusy}"
         Style="{DynamicResource Window.Dialog}">
 
     <Window.Resources>
@@ -26,16 +27,39 @@
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-            <Setter Property="Margin" Value="{DynamicResource Gap.Vertical.1}" />
+            <Setter Property="Margin" Value="{DynamicResource Inset.Vertical.1}" />
         </Style>
         <Style TargetType="PasswordBox" BasedOn="{StaticResource {x:Type PasswordBox}}">
-            <Setter Property="Margin" Value="{DynamicResource Gap.Vertical.1}" />
+            <Setter Property="Margin" Value="{DynamicResource Inset.Vertical.1}" />
         </Style>
         <Style x:Key="Hint" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Muted}" />
             <Setter Property="FontSize" Value="{DynamicResource FontSize.Caption}" />
             <Setter Property="Margin" Value="{DynamicResource Gap.Bottom.1}" />
             <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="ProductionRow" TargetType="Border">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding SaveConnection}" Value="True" />
+                        <Condition Binding="{Binding IsForSavedConnection}" Value="False" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Visibility" Value="Visible" />
+                </MultiDataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="RememberPasswordRow" TargetType="Border">
+            <Setter Property="Visibility" Value="Collapsed" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding SaveConnection}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsForSavedConnection}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
     </Window.Resources>
 
@@ -79,7 +103,7 @@
 
             <Label Grid.Row="1" Target="{Binding ElementName=DatabaseBox}" Content="{x:Static res:Strings.Connect_Database}" />
             <DockPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3">
-                <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Edges.2.1.0.1}" Padding="{DynamicResource Gap.Horizontal.3}"
+                <Button DockPanel.Dock="Right" Margin="{DynamicResource Inset.Vertical.1.Left.2}" Padding="{DynamicResource Padding.Button}"
                         theming:ButtonIcon.Glyph="{DynamicResource Icon.FolderOpen}" Content="{x:Static res:Strings.Connect_Browse}"
                         Click="OnBrowse"
                         Visibility="{Binding IsLocal, Converter={StaticResource BoolToVisibility}}" />
@@ -122,47 +146,20 @@
         </DockPanel>
 
         <!-- Offered when the connection will be saved. -->
-        <CheckBox Margin="{DynamicResource Gap.Top.2}"
-                  Content="{x:Static res:Strings.Connect_Production}"
-                  ToolTip="{x:Static res:Strings.Connect_ProductionHint}"
-                  IsChecked="{Binding IsProduction}"
-                  IsEnabled="{Binding IsBusy, Converter={x:Static local:InverseBooleanConverter.Instance}}">
-            <CheckBox.Style>
-                <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                    <Style.Triggers>
-                        <MultiDataTrigger>
-                            <MultiDataTrigger.Conditions>
-                                <Condition Binding="{Binding SaveConnection}" Value="True" />
-                                <Condition Binding="{Binding IsForSavedConnection}" Value="False" />
-                            </MultiDataTrigger.Conditions>
-                            <Setter Property="Visibility" Value="Visible" />
-                        </MultiDataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </CheckBox.Style>
-        </CheckBox>
+        <Border Margin="{DynamicResource Gap.Top.2}" Style="{StaticResource ProductionRow}">
+            <CheckBox Content="{x:Static res:Strings.Connect_Production}"
+                      ToolTip="{x:Static res:Strings.Connect_ProductionHint}"
+                      IsChecked="{Binding IsProduction}"
+                      IsEnabled="{Binding IsBusy, Converter={x:Static local:InverseBooleanConverter.Instance}}" />
+        </Border>
 
         <!-- Offered when the connection is or will be saved. -->
-        <CheckBox Margin="{DynamicResource Gap.Top.2}"
-                  Content="{x:Static res:Strings.Connect_RememberPassword}"
-                  ToolTip="{x:Static res:Strings.Connect_RememberPasswordHint}"
-                  IsChecked="{Binding RememberPassword}"
-                  IsEnabled="{Binding IsBusy, Converter={x:Static local:InverseBooleanConverter.Instance}}">
-            <CheckBox.Style>
-                <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                    <Style.Triggers>
-                        <DataTrigger Binding="{Binding SaveConnection}" Value="True">
-                            <Setter Property="Visibility" Value="Visible" />
-                        </DataTrigger>
-                        <DataTrigger Binding="{Binding IsForSavedConnection}" Value="True">
-                            <Setter Property="Visibility" Value="Visible" />
-                        </DataTrigger>
-                    </Style.Triggers>
-                </Style>
-            </CheckBox.Style>
-        </CheckBox>
+        <Border Margin="{DynamicResource Gap.Top.2}" Style="{StaticResource RememberPasswordRow}">
+            <CheckBox Content="{x:Static res:Strings.Connect_RememberPassword}"
+                      ToolTip="{x:Static res:Strings.Connect_RememberPasswordHint}"
+                      IsChecked="{Binding RememberPassword}"
+                      IsEnabled="{Binding IsBusy, Converter={x:Static local:InverseBooleanConverter.Instance}}" />
+        </Border>
 
         <TextBlock Margin="{DynamicResource Gap.Top.3}"
                    Style="{DynamicResource Text.Error}"
@@ -170,8 +167,6 @@
                    Visibility="{Binding ErrorMessage, Converter={x:Static local:NotEmptyToVisibilityConverter.Instance}}" />
 
         <DockPanel Margin="{DynamicResource Gap.Top.4}" LastChildFill="False">
-            <ProgressBar DockPanel.Dock="Left" Width="120" Height="4" IsIndeterminate="True"
-                         Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
             <Button DockPanel.Dock="Right" MinWidth="88" Margin="{DynamicResource Gap.Left.2}" IsCancel="True"
                     IsEnabled="{Binding IsBusy, Converter={x:Static local:InverseBooleanConverter.Instance}}"
                     Content="{x:Static res:Strings.Common_Cancel}" />

@@ -27,7 +27,7 @@
         <!-- Only for a new exception: an existing one cannot be renamed. -->
         <Label Style="{DynamicResource Label.Form}" Target="{Binding ElementName=NameBox}" Content="{x:Static res:Strings.Editor_Name}"
                Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}}" />
-        <TextBox x:Name="NameBox" Grid.Column="1" Margin="{DynamicResource Gap.Vertical.1}" Style="{DynamicResource TextBox.Code}" Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}"
+        <TextBox x:Name="NameBox" Grid.Column="1" Margin="{DynamicResource Inset.Vertical.1}" Style="{DynamicResource TextBox.Code}" Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}"
                  Visibility="{Binding IsNew, Converter={StaticResource BoolToVisibility}}" />
         <TextBlock Grid.Row="1" Grid.Column="1" Margin="{DynamicResource Gap.Bottom.2}" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap"
                    Text="{x:Static res:Strings.Editor_NameHint}"
@@ -35,7 +35,7 @@
 
         <Label Grid.Row="2" Style="{DynamicResource Label.Form}" Target="{Binding ElementName=MessageBox}"
                Content="{x:Static res:Strings.Exception_Message}" VerticalAlignment="Top" Margin="{DynamicResource Gap.Top.3}" />
-        <TextBox x:Name="MessageBox" Grid.Row="2" Grid.Column="1" Margin="{DynamicResource Gap.Vertical.1}" MinHeight="56" MaxLength="1021"
+        <TextBox x:Name="MessageBox" Grid.Row="2" Grid.Column="1" Margin="{DynamicResource Inset.Vertical.1}" MinHeight="56" MaxLength="1021"
                  Text="{Binding Message, UpdateSourceTrigger=PropertyChanged}"
                  AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" />
         <TextBlock Grid.Row="3" Grid.Column="1" Margin="{DynamicResource Gap.Bottom.2}" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap"
@@ -43,7 +43,7 @@
 
         <Label Grid.Row="4" Style="{DynamicResource Label.Form}" Target="{Binding ElementName=DescriptionBox}"
                Content="{x:Static res:Strings.Editor_Description}" VerticalAlignment="Top" Margin="{DynamicResource Gap.Top.3}" />
-        <TextBox x:Name="DescriptionBox" Grid.Row="4" Grid.Column="1" Margin="{DynamicResource Gap.Vertical.1}" MinHeight="72"
+        <TextBox x:Name="DescriptionBox" Grid.Row="4" Grid.Column="1" Margin="{DynamicResource Inset.Vertical.1}" MinHeight="72"
                  Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
                  AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" />
     </Grid>

@@ -13,7 +13,7 @@
 
         <!-- One statement: its SQL on one line, then when, where and how it went. -->
         <DataTemplate x:Key="EntryTemplate" DataType="{x:Type local:QueryHistoryEntry}">
-            <StackPanel Margin="{DynamicResource Gap.Vertical.1}" ToolTip="{Binding Sql}">
+            <StackPanel Margin="{DynamicResource Inset.Vertical.1}" ToolTip="{Binding Sql}">
                 <TextBlock Text="{Binding OneLine}" TextTrimming="CharacterEllipsis"
                            FontFamily="{DynamicResource Font.Code}" FontSize="{DynamicResource FontSize.Code}" />
                 <StackPanel Orientation="Horizontal" Margin="{DynamicResource Gap.Top.1}">
@@ -33,7 +33,7 @@
 
     <DockPanel>
         <!-- Search, and the switch to the active SQL tab's database. -->
-        <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Edges.2.2.2.1}" LastChildFill="False">
+        <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Inset.Horizontal.2.Top.2.Bottom.1}" LastChildFill="False">
             <theming:Icon DockPanel.Dock="Left" Glyph="{DynamicResource Icon.Search}" Foreground="{DynamicResource Brush.Text.Muted}"
                           Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Center" />
             <TextBox x:Name="SearchBox" DockPanel.Dock="Left" Width="260" VerticalAlignment="Center"
@@ -50,7 +50,7 @@
                        Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
 
             <!-- Enter or a double-click inserts the statement into the active SQL tab (QueryHistoryView.xaml.cs). -->
-            <ListBox x:Name="EntryList" BorderThickness="0" Margin="{DynamicResource Gap.Edges.1.0.1.1}" ItemTemplate="{StaticResource EntryTemplate}"
+            <ListBox x:Name="EntryList" BorderThickness="0" Margin="{DynamicResource Inset.Horizontal.1.Bottom.1}" ItemTemplate="{StaticResource EntryTemplate}"
                      ItemsSource="{Binding Shown}" SelectedItem="{Binding SelectedEntry}"
                      HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"

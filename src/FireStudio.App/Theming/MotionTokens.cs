@@ -7,31 +7,41 @@ namespace FireStudio.App.Theming;
 // Motion.xaml exposes them to XAML (Motion.*, Easing.*); code-behind transitions use them directly.
 public static class MotionTokens
 {
-    public static Duration Press { get; } = Milliseconds(50);
+    // Hover entrance and keyboard focus.
+    public static Duration Micro { get; } = Milliseconds(90);
 
-    // Hover, colour, small state changes (toggle knob, chevron, focus ring, activity bar).
-    public static Duration Fast { get; } = Milliseconds(90);
+    // Disclosure, toggles, inputs, and popup entrances.
+    public static Duration Short { get; } = Milliseconds(150);
 
-    // Menus, tooltips, tabs.
-    public static Duration Normal { get; } = Milliseconds(150);
+    // Tab indicator and result entrances.
+    public static Duration Medium { get; } = Milliseconds(200);
 
-    // Panels and page entrances.
-    public static Duration Slow { get; } = Milliseconds(240);
+    // Upper end of interaction transitions.
+    public static Duration Long { get; } = Milliseconds(250);
 
-    // Signature moment: dialogs and the command palette scale 0.97 -> 1 and fade in.
-    public static Duration Dialog { get; } = Milliseconds(160);
+    // Dialog and launcher entrance.
+    public static Duration Dialog { get; } = Milliseconds(220);
 
-    // One pass of the indeterminate progress bar's shimmer.
+    // Moving segment on the activity line.
+    public static Duration ActivityPass { get; } = Milliseconds(1400);
+
+    // One pass of the indeterminate progress bar's shimmer (used in ControlGallery).
     public static Duration Shimmer { get; } = Milliseconds(1600);
 
     // One leg of the welcome page's ambient glow drift (ambient effects may exceed 300 ms).
     public static Duration Glow { get; } = Milliseconds(24000);
 
-    // Enter: cubic-bezier(0.2, 0, 0, 1), a fast start that settles softly.
+    // Standard: cubic-bezier(0.2, 0, 0, 1).
     public static IEasingFunction Standard { get; } = new CubicBezierEase(0.2, 0, 0, 1);
 
-    // Exit: cubic-bezier(0.3, 0, 1, 1), accelerating away.
-    public static IEasingFunction Exit { get; } = new CubicBezierEase(0.3, 0, 1, 1);
+    // Emphasized decelerate: cubic-bezier(0.05, 0.7, 0.1, 1), for entrances and activity completion.
+    public static IEasingFunction EmphasizedDecelerate { get; } = new CubicBezierEase(0.05, 0.7, 0.1, 1);
+
+    // Emphasized accelerate: cubic-bezier(0.3, 0, 0.8, 0.15), for exits.
+    public static IEasingFunction EmphasizedAccelerate { get; } = new CubicBezierEase(0.3, 0, 0.8, 0.15);
+
+    // Exit alias of EmphasizedAccelerate.
+    public static IEasingFunction Exit => EmphasizedAccelerate;
 
     private static Duration Milliseconds(double value) => new(TimeSpan.FromMilliseconds(value));
 }

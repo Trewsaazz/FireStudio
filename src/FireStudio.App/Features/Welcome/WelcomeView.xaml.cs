@@ -34,7 +34,7 @@ public partial class WelcomeView : UserControl
         if (!_entered)
         {
             _entered = true;
-            Motion.RiseIn(ContentRoot, EntranceOffset, MotionTokens.Slow);
+            Motion.RiseIn(ContentRoot, EntranceOffset, MotionTokens.Long);
         }
 
         MotionSettings.Current.PropertyChanged += OnMotionChanged;

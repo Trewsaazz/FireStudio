@@ -1,7 +1,7 @@
 <!--
     Island docking (docs/theme.md, sections 6 and 8). DockTheme merges this over AvalonDock's VS2013
     theme, so the styles here win: docked panes become rounded islands on the canvas, separated by
-    AvalonDock's 6 px splitters; document tabs are editor style; tool windows get a quiet header.
+    8 px of canvas; document tabs are editor style; tool windows get a quiet header.
     Floating windows, the navigator and auto-hidden panes keep the VS2013 templates with our colours.
 
     Adapted from the VS2013 theme of AvalonDock 5.0.0 (Ms-PL, third_party/avalondock/LICENSE).
@@ -13,6 +13,7 @@
                     xmlns:avalonDockConverters="clr-namespace:AvalonDock.Converters;assembly=AvalonDock"
                     xmlns:avalonDockProperties="clr-namespace:AvalonDock.Properties;assembly=AvalonDock"
                     xmlns:shell="clr-namespace:FireStudio.App.Shell"
+                    xmlns:welcome="clr-namespace:FireStudio.App.Features.Welcome"
                     xmlns:theming="clr-namespace:FireStudio.App.Theming">
 
     <!-- Small icon buttons in pane headers: close a tab, pin, the pane menu. -->
@@ -27,18 +28,26 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ButtonBase">
                     <Border Background="{TemplateBinding Background}" CornerRadius="{DynamicResource Radius.Small}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Grid>
+                            <theming:StateLayer x:Name="StateLayer" Background="{TemplateBinding Foreground}"
+                                                CornerRadius="{DynamicResource Radius.Small}" />
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
                     </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="StateLayer" Property="State" Value="Hover" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="StateLayer" Property="State" Value="Active" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
                 <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
-            </Trigger>
-            <Trigger Property="IsPressed" Value="True">
-                <Setter Property="Background" Value="{DynamicResource Brush.Surface.Pressed}" />
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -85,14 +94,17 @@
                                 <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"
                                                   SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
                             </Border>
+                            <welcome:EmptyWorkspaceView x:Name="EmptyWorkspace" Grid.RowSpan="2" Visibility="Collapsed"
+                                                        DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=avalonDock:DockingManager}}" />
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
-                        <!-- An empty document area (every document closed) shows just the canvas. -->
+                        <!-- An empty document area (every document closed) shows the empty-workspace view on the canvas. -->
                         <DataTrigger Binding="{Binding Model.ChildrenCount, RelativeSource={RelativeSource Self}}" Value="0">
                             <Setter TargetName="Island" Property="Background" Value="Transparent" />
                             <Setter TargetName="ContentPanel" Property="Visibility" Value="Collapsed" />
                             <Setter TargetName="Header" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="EmptyWorkspace" Property="Visibility" Value="Visible" />
                         </DataTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -109,16 +121,21 @@
                         <Setter.Value>
                             <ControlTemplate TargetType="TabItem">
                                 <Grid MinHeight="{DynamicResource Height.Tab}" SnapsToDevicePixels="True">
+                                    <theming:StateLayer x:Name="StateLayer" Margin="0,4" Background="{TemplateBinding Foreground}"
+                                                        CornerRadius="{DynamicResource Radius.Control}" />
                                     <Border x:Name="Surface" Margin="0,4" Padding="10,0,4,0" Background="Transparent"
                                             CornerRadius="{DynamicResource Radius.Control}">
                                         <ContentPresenter ContentSource="Header" VerticalAlignment="Center" RecognizesAccessKey="True" />
                                     </Border>
-                                    <Border x:Name="Line" Height="2" VerticalAlignment="Bottom" Margin="6,0" CornerRadius="1"
+                                    <Border x:Name="Line" Width="16" Height="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" CornerRadius="1"
                                             Background="{DynamicResource Brush.Accent.Indicator}" Visibility="Collapsed" />
                                 </Grid>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
+                                        <Setter TargetName="StateLayer" Property="State" Value="Hover" />
+                                    </Trigger>
+                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                        <Setter TargetName="StateLayer" Property="State" Value="Active" />
                                     </Trigger>
                                     <Trigger Property="IsSelected" Value="True">
                                         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
@@ -292,7 +309,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="avalonDockControls:LayoutAnchorablePaneControl">
-                    <Border Background="{TemplateBinding Background}" CornerRadius="{DynamicResource Radius.Panel}"
+                    <Border x:Name="Island" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource Radius.Panel}"
                             SnapsToDevicePixels="True">
                         <Grid KeyboardNavigation.TabNavigation="Local">
                             <Grid.RowDefinitions>
@@ -323,14 +340,21 @@
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="TabItem">
-                                <Border x:Name="Surface" Margin="0,0,2,0" Padding="8,3" Background="Transparent"
+                                <Border x:Name="Surface" Margin="0,0,2,0" Background="Transparent"
                                         CornerRadius="{DynamicResource Radius.Control}" SnapsToDevicePixels="True">
-                                    <ContentPresenter ContentSource="Header" RecognizesAccessKey="True"
-                                                      TextElement.FontSize="{DynamicResource FontSize.Grid}" />
+                                    <Grid>
+                                        <theming:StateLayer x:Name="StateLayer" Background="{TemplateBinding Foreground}"
+                                                            CornerRadius="{DynamicResource Radius.Control}" />
+                                        <ContentPresenter Margin="8,3" ContentSource="Header" RecognizesAccessKey="True"
+                                                          TextElement.FontSize="{DynamicResource FontSize.Grid}" />
+                                    </Grid>
                                 </Border>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
+                                        <Setter TargetName="StateLayer" Property="State" Value="Hover" />
+                                    </Trigger>
+                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                        <Setter TargetName="StateLayer" Property="State" Value="Active" />
                                     </Trigger>
                                     <Trigger Property="IsSelected" Value="True">
                                         <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
@@ -380,6 +404,7 @@
                             <avalonDockControls:AnchorablePaneTitle Model="{Binding Model, RelativeSource={RelativeSource TemplatedParent}}" />
                         </Border>
                         <ContentPresenter Grid.Row="1" Margin="4,0"
+                                          theming:Motion.PaneFadeIn="True"
                                           Content="{Binding LayoutItem.View, RelativeSource={RelativeSource TemplatedParent}}"
                                           ContentTemplate="{Binding LayoutItem.View.ContentTemplate, RelativeSource={RelativeSource TemplatedParent}}"
                                           ContentTemplateSelector="{Binding LayoutItem.View.ContentTemplateSelector, RelativeSource={RelativeSource TemplatedParent}}"

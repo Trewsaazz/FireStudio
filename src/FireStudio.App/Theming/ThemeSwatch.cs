@@ -63,7 +63,7 @@ public sealed class ThemeSwatch : FrameworkElement
         dc.DrawRoundedRectangle(Get("Brush.Text.Secondary"), null, new Rect(document.Left + 8 + document.Width * 0.22, document.Top + 27, document.Width * 0.3, 3), 1.5, 1.5);
 
         var button = new Rect(document.Right - 38, document.Bottom - 20, 30, 12);
-        dc.DrawRoundedRectangle(Get("Brush.Accent"), null, button, 4, 4);
-        dc.DrawRoundedRectangle(Get("Brush.Text.OnAccent"), null, new Rect(button.Left + 8, button.Top + 4.5, 14, 3), 1.5, 1.5);
+        dc.DrawRoundedRectangle(Get("Brush.Text.Primary"), null, button, 6, 6);
+        dc.DrawRoundedRectangle(Get("Brush.Surface.Window"), null, new Rect(button.Left + 8, button.Top + 4.5, 14, 3), 1.5, 1.5);
     }
 }

@@ -16,6 +16,7 @@
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Padding" Value="0,8,0,0" />
+        <Setter Property="theming:Motion.TabContentFade" Value="True" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabControl">
@@ -58,9 +59,9 @@
                                     <VisualTransition To="Selected">
                                         <Storyboard>
                                             <DoubleAnimation Storyboard.TargetName="Line" Storyboard.TargetProperty="Opacity" To="1"
-                                                             Duration="{StaticResource Motion.Normal}" EasingFunction="{StaticResource Easing.Standard}" />
+                                                             Duration="{StaticResource Motion.Medium}" EasingFunction="{StaticResource Easing.EmphasizedDecelerate}" />
                                             <DoubleAnimation Storyboard.TargetName="LineScale" Storyboard.TargetProperty="ScaleX" To="1"
-                                                             Duration="{StaticResource Motion.Normal}" EasingFunction="{StaticResource Easing.Standard}" />
+                                                             Duration="{StaticResource Motion.Medium}" EasingFunction="{StaticResource Easing.EmphasizedDecelerate}" />
                                         </Storyboard>
                                     </VisualTransition>
                                     <VisualTransition To="Unselected" GeneratedDuration="0" />
@@ -74,13 +75,15 @@
                                 <VisualState x:Name="Unselected" />
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
-                        <Border x:Name="Surface" Margin="0,4" Padding="{TemplateBinding Padding}" Background="Transparent"
+                        <theming:StateLayer x:Name="StateLayer" Margin="0,4" Background="{TemplateBinding Foreground}"
+                                            CornerRadius="{DynamicResource Radius.Control}" />
+                        <Border Margin="0,4" Padding="{TemplateBinding Padding}" Background="Transparent"
                                 CornerRadius="{DynamicResource Radius.Control}">
                             <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" VerticalAlignment="Center" />
                         </Border>
-                        <Border x:Name="Line" Height="2" VerticalAlignment="Bottom" CornerRadius="1" Margin="4,0"
-                                Background="{DynamicResource Brush.Accent.Indicator}" Opacity="0" IsHitTestVisible="False"
-                                RenderTransformOrigin="0.5,0.5">
+                        <Border x:Name="Line" Width="16" Height="2" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                                CornerRadius="1" Background="{DynamicResource Brush.Accent.Indicator}"
+                                Opacity="0" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
                             <Border.RenderTransform>
                                 <ScaleTransform x:Name="LineScale" ScaleX="0.6" />
                             </Border.RenderTransform>
@@ -88,7 +91,10 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
+                            <Setter TargetName="StateLayer" Property="State" Value="Hover" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="StateLayer" Property="State" Value="Active" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />

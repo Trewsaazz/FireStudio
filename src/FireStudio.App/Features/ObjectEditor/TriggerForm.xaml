@@ -30,7 +30,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <Label Style="{DynamicResource Label.Form}" Target="{Binding ElementName=NameBox}" Content="{x:Static res:Strings.Editor_Name}" />
-                <TextBox x:Name="NameBox" Grid.Column="1" Margin="{DynamicResource Gap.Vertical.1}" Style="{DynamicResource TextBox.Code}"
+                <TextBox x:Name="NameBox" Grid.Column="1" Margin="{DynamicResource Inset.Vertical.1}" Style="{DynamicResource TextBox.Code}"
                          Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}" />
                 <TextBlock Grid.Row="1" Grid.Column="1" Margin="{DynamicResource Gap.Bottom.2}" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap"
                            Text="{x:Static res:Strings.Editor_NameHint}" />
@@ -51,7 +51,7 @@
 
                     <!-- Compact trigger metadata strip -->
                     <WrapPanel Margin="{DynamicResource Gap.Bottom.2}" Orientation="Horizontal">
-                        <StackPanel Orientation="Horizontal" Margin="{DynamicResource Gap.Edges.0.1.4.1}">
+                        <StackPanel Orientation="Horizontal" Margin="{DynamicResource Inset.Vertical.1.Right.4}">
                             <Label Style="{DynamicResource Label.Form}" Padding="{DynamicResource Gap.Right.2}" Target="{Binding ElementName=KindBox}"
                                    Content="{x:Static res:Strings.Trigger_Kind}" />
                             <ComboBox x:Name="KindBox" Width="154"
@@ -60,7 +60,7 @@
                                       IsEnabled="{Binding IsNew}" />
                         </StackPanel>
 
-                        <StackPanel Orientation="Horizontal" Margin="{DynamicResource Gap.Edges.0.1.4.1}"
+                        <StackPanel Orientation="Horizontal" Margin="{DynamicResource Inset.Vertical.1.Right.4}"
                                     Visibility="{Binding IsDmlKind, Converter={StaticResource BoolToVisibility}}">
                             <Label Style="{DynamicResource Label.Form}" Padding="{DynamicResource Gap.Right.2}" Target="{Binding ElementName=TableBox}"
                                    Content="{x:Static res:Strings.Trigger_Table}" />
@@ -68,7 +68,7 @@
                                       SelectedItem="{Binding Table}" IsEnabled="{Binding IsNew}" />
                         </StackPanel>
 
-                        <StackPanel Orientation="Horizontal" Margin="{DynamicResource Gap.Edges.0.1.4.1}"
+                        <StackPanel Orientation="Horizontal" Margin="{DynamicResource Inset.Vertical.1.Right.4}"
                                     Visibility="{Binding IsDatabaseKind, Converter={StaticResource BoolToVisibility}}">
                             <Label Style="{DynamicResource Label.Form}" Padding="{DynamicResource Gap.Right.2}" Target="{Binding ElementName=DbEventBox}"
                                    Content="{x:Static res:Strings.Trigger_DatabaseEvent}" />
@@ -77,7 +77,7 @@
                                       SelectedItem="{Binding DatabaseEvent}" IsEnabled="{Binding CanEditDefinition}" />
                         </StackPanel>
 
-                        <StackPanel Orientation="Horizontal" Margin="{DynamicResource Gap.Edges.0.1.4.1}"
+                        <StackPanel Orientation="Horizontal" Margin="{DynamicResource Inset.Vertical.1.Right.4}"
                                     Visibility="{Binding HasTiming, Converter={StaticResource BoolToVisibility}}">
                             <Label Style="{DynamicResource Label.Form}" Padding="{DynamicResource Gap.Right.2}" Target="{Binding ElementName=TimingBox}"
                                    Content="{x:Static res:Strings.Trigger_Timing}" />
@@ -87,7 +87,7 @@
                                       IsEnabled="{Binding CanEditDefinition}" />
                         </StackPanel>
 
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="{DynamicResource Gap.Edges.0.1.4.1}"
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="{DynamicResource Inset.Vertical.1.Right.4}"
                                     Visibility="{Binding IsDmlKind, Converter={StaticResource BoolToVisibility}}">
                             <CheckBox Margin="{DynamicResource Gap.Right.3}" Content="{x:Static res:Strings.Trigger_Insert}" IsChecked="{Binding OnInsert}"
                                       IsEnabled="{Binding CanEditDefinition}" />
@@ -97,7 +97,7 @@
                                       IsEnabled="{Binding CanEditDefinition}" />
                         </StackPanel>
 
-                        <StackPanel Orientation="Horizontal" Margin="{DynamicResource Gap.Edges.0.1.4.1}"
+                        <StackPanel Orientation="Horizontal" Margin="{DynamicResource Inset.Vertical.1.Right.4}"
                                     Visibility="{Binding IsDdlKind, Converter={StaticResource BoolToVisibility}}">
                             <Label Style="{DynamicResource Label.Form}" Padding="{DynamicResource Gap.Right.2}" Target="{Binding ElementName=DdlEventsBox}"
                                    Content="{x:Static res:Strings.Trigger_DdlEvents}" />
@@ -107,12 +107,12 @@
                                      IsEnabled="{Binding CanEditDefinition}" />
                         </StackPanel>
 
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="{DynamicResource Gap.Edges.0.1.4.1}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="{DynamicResource Inset.Vertical.1.Right.4}">
                             <CheckBox Content="{x:Static res:Strings.Trigger_Active}" IsChecked="{Binding Active}"
                                       IsEnabled="{Binding CanEditActive}" />
                         </StackPanel>
 
-                        <StackPanel Orientation="Horizontal" Margin="{DynamicResource Gap.Vertical.1}">
+                        <StackPanel Orientation="Horizontal" Margin="{DynamicResource Inset.Vertical.1}">
                             <Label Style="{DynamicResource Label.Form}" Padding="{DynamicResource Gap.Right.2}" Target="{Binding ElementName=PositionBox}"
                                    Content="{x:Static res:Strings.Trigger_Position}" />
                             <TextBox x:Name="PositionBox" Width="64" Style="{DynamicResource TextBox.Code}"
@@ -129,7 +129,7 @@
 
             <TabItem Header="{x:Static res:Strings.Trigger_TabDetails}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                    <Grid Margin="{DynamicResource Gap.Edges.0.3.0.2}" MaxWidth="640" HorizontalAlignment="Left">
+                    <Grid Margin="{DynamicResource Inset.Top.3.Bottom.2}" MaxWidth="640" HorizontalAlignment="Left">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" MinWidth="120" />
                             <ColumnDefinition Width="*" MinWidth="320" />
@@ -141,14 +141,14 @@
 
                         <Label Style="{DynamicResource Label.Form}" Target="{Binding ElementName=DescriptionBox}"
                                Content="{x:Static res:Strings.Editor_Description}" VerticalAlignment="Top" Margin="{DynamicResource Gap.Top.3}" />
-                        <TextBox x:Name="DescriptionBox" Grid.Column="1" Margin="{DynamicResource Gap.Vertical.1}" MinHeight="96"
+                        <TextBox x:Name="DescriptionBox" Grid.Column="1" Margin="{DynamicResource Inset.Vertical.1}" MinHeight="96"
                                  Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
                                  AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" />
 
                         <Label Grid.Row="1" Style="{DynamicResource Label.Form}" Target="{Binding ElementName=SecurityBox}"
                                Content="{x:Static res:Strings.Procedure_SqlSecurity}"
                                Visibility="{Binding SupportsSqlSecurity, Converter={StaticResource BoolToVisibility}}" />
-                        <ComboBox x:Name="SecurityBox" Grid.Row="1" Grid.Column="1" Margin="{DynamicResource Gap.Vertical.1}" Width="200" HorizontalAlignment="Left"
+                        <ComboBox x:Name="SecurityBox" Grid.Row="1" Grid.Column="1" Margin="{DynamicResource Inset.Vertical.1}" Width="200" HorizontalAlignment="Left"
                                   ItemsSource="{x:Static local:TriggerEditorViewModel.SqlSecurityChoices}"
                                   DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding SqlSecurity}"
                                   IsEnabled="{Binding CanEditDefinition}"

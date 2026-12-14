@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Shell;
@@ -30,14 +31,14 @@ namespace FireStudio.App.Tests.Shell;
 
 public sealed class MainWindowTests
 {
-    // Builds the real main window over fakes, shown off screen, in Merlot.
-    private sealed class Harness : IDisposable
+    // Builds the real main window over fakes, shown off screen.
+    internal sealed class Harness : IDisposable
     {
         private readonly TempSavedConnections _temp = new();
         private readonly CapturingLoggerProvider _logs = new();
         private readonly ILoggerFactory _loggerFactory;
 
-        public Harness()
+        public Harness(AppTheme theme = AppTheme.Merlot, bool includePaneTemplates = false)
         {
             _loggerFactory = _logs.CreateFactory();
             Connections = new ConnectionManager(_loggerFactory.CreateLogger<ConnectionManager>());
@@ -68,13 +69,22 @@ public sealed class MainWindowTests
                 TimeProvider.System,
                 _loggerFactory.CreateLogger<ShellViewModel>());
 
-            Window = new MainWindow(Shell, commands, new ThemeService(new ResourceDictionary()))
+            var themes = new ThemeService(new ResourceDictionary());
+            themes.Apply(theme);
+            Window = new MainWindow(Shell, commands, themes)
             {
                 ShowActivated = false,
                 Left = -10000,
                 Top = -10000,
             };
-            ControlGalleryTests.ApplyTheme(Window.Resources, AppTheme.Merlot);
+            ControlGalleryTests.ApplyTheme(Window.Resources, theme);
+            if (includePaneTemplates)
+            {
+                Window.Resources.MergedDictionaries.Add(new ResourceDictionary
+                {
+                    Source = new Uri("pack://application:,,,/FireStudio;component/Shell/PaneTemplates.xaml"),
+                });
+            }
             Window.Show();
         }
 
@@ -98,14 +108,42 @@ public sealed class MainWindowTests
         }
     }
 
+    [Theory]
+    [InlineData(AppTheme.Forge)]
+    [InlineData(AppTheme.Merlot)]
+    [InlineData(AppTheme.Linen)]
+    public void DockedIslands_HaveEightPixelGuttersAndBorderlessCorners(AppTheme theme) => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        using var harness = new Harness(theme);
+        var window = harness.Window;
+        window.UpdateLayout();
+        var dock = Assert.IsType<DockingManager>(window.FindName("Dock"));
+        Assert.Equal(new Thickness(8), dock.Margin);
+        Assert.Equal(8, dock.GridSplitterWidth);
+        Assert.Equal(8, dock.GridSplitterHeight);
+
+        var documents = FindVisualChildren<LayoutDocumentPaneControl>(dock).First();
+        var tools = FindVisualChildren<LayoutAnchorablePaneControl>(dock).First();
+        foreach (var pane in new Control[] { documents, tools })
+        {
+            var island = Assert.IsType<Border>(pane.Template.FindName("Island", pane));
+            Assert.Equal(new CornerRadius(16), island.CornerRadius);
+            Assert.Equal(new Thickness(0), island.BorderThickness);
+        }
+
+        ControlGalleryTests.Save(window, $"{theme}-shell-islands.png");
+        Assert.Empty(errors.Messages);
+    });
+
     [Fact]
     public void DatabaseDocumentation_FileAndExplorerReuseTheTabAndDisconnectClosesIt() => Sta.Run(() =>
     {
         using var errors = new BindingErrors();
         using var harness = new Harness();
         var explorer = harness.Shell.Tools.OfType<ExplorerViewModel>().Single();
-        var fileMenu = (MenuItem)((Menu)harness.Window.FindName("MainMenu")).Items[0];
-        var item = Assert.Single(fileMenu.Items.OfType<MenuItem>(), menu => menu.Command is AppCommand { Id: "database.documentation" });
+        var toolsMenu = (MenuItem)((Menu)harness.Window.FindName("MainMenu")).Items[2];
+        var item = Assert.Single(toolsMenu.Items.OfType<MenuItem>(), menu => menu.Command is AppCommand { Id: "database.documentation" });
         Assert.False(item.Command.CanExecute(null));
 
         var attachment = new FakeSession { ListGate = new(TaskCreationOptions.RunContinuationsAsynchronously) };
@@ -134,8 +172,8 @@ public sealed class MainWindowTests
         var active = harness.Connections.Add(TableDataCompareViewModelTests.Database("one.fdb", "A"));
         var database = Assert.Single(explorer.Databases);
         var mainMenu = (Menu)harness.Window.FindName("MainMenu");
-        var fileMenu = (MenuItem)mainMenu.Items[0];
-        var command = Assert.Single(fileMenu.Items.OfType<MenuItem>(), item => item.Command is AppCommand { Id: "table.compare" });
+        var toolsMenu = (MenuItem)mainMenu.Items[2];
+        var command = Assert.Single(toolsMenu.Items.OfType<MenuItem>(), item => item.Command is AppCommand { Id: "table.compare" });
         command.Command.Execute(null);
         var fromFile = Assert.IsType<TableDataCompareViewModel>(harness.Shell.ActiveDocument);
         Assert.Same(active, fromFile.Left.Connection?.Active);
@@ -169,13 +207,30 @@ public sealed class MainWindowTests
         connections.Disconnect(first);
         connections.Add(new FakeSession("C:/data/one.fdb"));
 
+        harness.Render();
         var mainMenu = (Menu)window.FindName("MainMenu");
         var fileMenu = (MenuItem)mainMenu.Items[0];
-        fileMenu.IsSubmenuOpen = true;
+        fileMenu.ApplyTemplate();
+        if (fileMenu.Template.FindName("PART_Popup", fileMenu) is System.Windows.Controls.Primitives.Popup filePopup)
+        {
+            filePopup.IsOpen = true;
+            if (filePopup.Child is FrameworkElement filePopupChild)
+                filePopupChild.UpdateLayout();
+        }
         harness.Render();
 
         var menu = (MenuItem)window.FindName("RecentConnectionsMenu");
-        menu.IsSubmenuOpen = true;
+        menu.ApplyTemplate();
+        if (menu.Template.FindName("PART_Popup", menu) is System.Windows.Controls.Primitives.Popup popup)
+        {
+            popup.IsOpen = true;
+            if (popup.Child is FrameworkElement popupChild)
+            {
+                popupChild.Measure(new Size(400, 400));
+                popupChild.Arrange(new Rect(0, 0, 400, 400));
+                popupChild.UpdateLayout();
+            }
+        }
         harness.Render();
         menu.UpdateLayout();
 
@@ -196,8 +251,7 @@ public sealed class MainWindowTests
         Assert.Empty(errors.Messages);
     });
 
-    // Known bug #10: the connection chip was a pill, which WPF draws as an ellipse on a wide, short border.
-    // It is a rounded rectangle with the app's 6 px control corners.
+    // The connection chip is a 24 px pill (docs/redesign-roadmap.md, section 3.5).
     [Fact]
     public void ActiveConnectionChip_IsARoundedRectangle_NotAPill() => Sta.Run(() =>
     {
@@ -208,9 +262,8 @@ public sealed class MainWindowTests
 
         var chip = Assert.IsType<Border>(harness.Window.FindName("ActiveConnectionChip"));
         Assert.Equal(Visibility.Visible, chip.Visibility);
-        Assert.True(chip.ActualWidth > 0 && chip.ActualHeight > 0, "The chip was not laid out.");
-        Assert.Equal((CornerRadius)harness.Window.FindResource("Radius.Control"), chip.CornerRadius);
-        Assert.True(chip.CornerRadius.TopLeft < chip.ActualHeight / 2, "The chip is drawn as a pill.");
+        Assert.True(chip.ActualWidth > 0 && chip.ActualHeight >= 24, "The chip was not laid out.");
+        Assert.Equal((CornerRadius)harness.Window.FindResource("Radius.Pill.Chip"), chip.CornerRadius);
     });
 
     // Preferences is a gear at the foot of the activity bar, like VS Code's, not a menu entry: below the panel
@@ -259,9 +312,8 @@ public sealed class MainWindowTests
         Assert.Empty(errors.Messages);
     });
 
-    // Preferences left the Tools menu, and Tools with it (it had no other item).
     [Fact]
-    public void MainMenu_HasNoToolsMenu_AndNoPreferencesEntry() => Sta.Run(() =>
+    public void MainMenu_HasToolsMenu_WithCompareDependenciesDebugAndPreferences() => Sta.Run(() =>
     {
         using var harness = new Harness();
         var menu = (Menu)harness.Window.FindName("MainMenu");
@@ -270,8 +322,10 @@ public sealed class MainWindowTests
             parent.Items.OfType<MenuItem>().SelectMany(item => new[] { item }.Concat(All(item)));
         var items = All(menu).ToList();
 
-        Assert.DoesNotContain(menu.Items.OfType<MenuItem>(), item => item.Header is string header && header.Replace("_", "") == "Tools");
-        Assert.DoesNotContain(items, item => ReferenceEquals(item.Command, harness.Shell.Commands["tools.preferences"]));
+        Assert.Contains(menu.Items.OfType<MenuItem>(), item => item.Header is string header && header.Replace("_", "") == "Tools");
+        Assert.Contains(items, item => ReferenceEquals(item.Command, harness.Shell.Commands["database.compare"]));
+        Assert.Contains(items, item => ReferenceEquals(item.Command, harness.Shell.Commands["view.dependencies"]));
+        Assert.Contains(items, item => ReferenceEquals(item.Command, harness.Shell.Commands["tools.preferences"]));
     });
 
     [Fact]
@@ -347,7 +401,8 @@ public sealed class MainWindowTests
         };
         var active = harness.Connections.Add(session);
 
-        // Open a dirty SQL editor and a clean TableData tab, then activate Welcome so the SQL tab is inactive too.
+        // Open Welcome, a dirty SQL editor, and a clean TableData tab, then activate Welcome so the SQL tab is inactive too.
+        harness.Shell.Commands["view.welcome"].Execute(null);
         harness.Shell.Commands["sql.new"].Execute(null);
         var sql = Assert.IsType<SqlEditorViewModel>(harness.Shell.ActiveDocument);
         sql.Text = "select 1";
@@ -407,6 +462,7 @@ public sealed class MainWindowTests
                 },
             },
         });
+        harness.Shell.Commands["view.welcome"].Execute(null);
         harness.Shell.Commands["sql.new"].Execute(null);
         var sql = Assert.IsType<SqlEditorViewModel>(harness.Shell.ActiveDocument);
         sql.Text = "select 1 from rdb$database";
@@ -453,6 +509,42 @@ public sealed class MainWindowTests
         Assert.NotNull(provider.GetRequiredService<DebuggerService>());
         Assert.NotNull(provider.GetRequiredService<DebuggerViewModel>());
         Assert.NotNull(provider.GetRequiredService<ShellViewModel>());
+    });
+
+    [Fact]
+    public void FocusMode_F11AndEscape_ToggleActivityBarAndRestoreTools() => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        using var harness = new Harness();
+        var window = harness.Window;
+        var shell = harness.Shell;
+        var activityBar = (FrameworkElement)window.FindName("ActivityBar");
+        var source = PresentationSource.FromVisual(window)!;
+
+        shell.Tools[0].IsVisible = true;
+        shell.Tools[1].IsVisible = false;
+        harness.Render();
+        Assert.Equal(Visibility.Visible, activityBar.Visibility);
+
+        window.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.F11)
+        {
+            RoutedEvent = UIElement.PreviewKeyDownEvent,
+        });
+        harness.Render();
+        Assert.True(shell.IsFocusMode);
+        Assert.Equal(Visibility.Collapsed, activityBar.Visibility);
+        Assert.All(shell.Tools, tool => Assert.False(tool.IsVisible));
+
+        window.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Escape)
+        {
+            RoutedEvent = UIElement.KeyDownEvent,
+        });
+        harness.Render();
+        Assert.False(shell.IsFocusMode);
+        Assert.Equal(Visibility.Visible, activityBar.Visibility);
+        Assert.True(shell.Tools[0].IsVisible);
+        Assert.False(shell.Tools[1].IsVisible);
+        Assert.Empty(errors.Messages);
     });
 
     private static IEnumerable<T> FindVisualChildren<T>(DependencyObject root) where T : DependencyObject

@@ -31,7 +31,7 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <Label Style="{DynamicResource Label.Form}" Target="{Binding ElementName=NameBox}" Content="{x:Static res:Strings.Editor_Name}" />
-            <TextBox x:Name="NameBox" Grid.Column="1" Margin="{DynamicResource Gap.Vertical.1}" Style="{DynamicResource TextBox.Code}"
+            <TextBox x:Name="NameBox" Grid.Column="1" Margin="{DynamicResource Inset.Vertical.1}" Style="{DynamicResource TextBox.Code}"
                      Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}" />
             <TextBlock Grid.Row="1" Grid.Column="1" Margin="{DynamicResource Gap.Bottom.3}" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap"
                        Text="{x:Static res:Strings.Editor_NameHint}" />
@@ -41,7 +41,7 @@
              share fixed column widths, so they line up whatever each row holds. Focusing a row
              selects it (TableForm.xaml.cs); its details show under the list. -->
         <Label Padding="0" Margin="{DynamicResource Gap.Bottom.2}" Target="{Binding ElementName=ColumnRows}" Content="{x:Static res:Strings.Table_Columns}" />
-        <Grid Margin="{DynamicResource Gap.Vertical.1}">
+        <Grid Margin="{DynamicResource Inset.Vertical.1}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="168" />
                 <ColumnDefinition Width="174" />
@@ -63,7 +63,7 @@
             <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type local:TableColumnRow}">
                     <!-- The selected row sits on the selection colour, a little wider than its fields. -->
-                    <Border x:Name="RowBorder" Margin="{DynamicResource Gap.TableRowBleed}" Padding="{DynamicResource Inset.All.1}" CornerRadius="{DynamicResource Radius.Small}">
+                    <Border x:Name="RowBorder" Margin="{DynamicResource Offset.ObjectEditorTabRow}" Padding="{DynamicResource Inset.All.1}" CornerRadius="{DynamicResource Radius.Small}">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="168" />
@@ -141,19 +141,19 @@
                             ToolTip="{x:Static res:Strings.Table_MoveDown}" AutomationProperties.Name="{x:Static res:Strings.Table_MoveDown}"
                             Command="{Binding DataContext.MoveColumnDownCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
                 </StackPanel>
-                <TextBlock VerticalAlignment="Center" Style="{DynamicResource Text.Subtitle}"
+                <TextBlock VerticalAlignment="Center" Style="{DynamicResource Text.Lead}"
                            Text="{Binding Name, StringFormat={x:Static res:Strings.Table_ColumnDetails}, FallbackValue=''}" />
             </DockPanel>
 
             <Label Grid.Row="1" Style="{DynamicResource Label.Form}" Target="{Binding ElementName=ColumnDescriptionBox}"
                    Content="{x:Static res:Strings.Table_ColumnDescription}" VerticalAlignment="Top" Margin="{DynamicResource Gap.Top.3}" />
-            <TextBox x:Name="ColumnDescriptionBox" Grid.Row="1" Grid.Column="1" Margin="{DynamicResource Gap.Vertical.1}" MinHeight="48"
+            <TextBox x:Name="ColumnDescriptionBox" Grid.Row="1" Grid.Column="1" Margin="{DynamicResource Inset.Vertical.1}" MinHeight="48"
                      Text="{Binding Description, UpdateSourceTrigger=PropertyChanged, FallbackValue=''}"
                      AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" />
 
             <Label Grid.Row="2" Style="{DynamicResource Label.Form}" Target="{Binding ElementName=CollationBox}"
                    Content="{x:Static res:Strings.Table_ColumnCollation}" />
-            <TextBox x:Name="CollationBox" Grid.Row="2" Grid.Column="1" Margin="{DynamicResource Gap.Vertical.1}" Style="{DynamicResource TextBox.Code}"
+            <TextBox x:Name="CollationBox" Grid.Row="2" Grid.Column="1" Margin="{DynamicResource Inset.Vertical.1}" Style="{DynamicResource TextBox.Code}"
                      Text="{Binding Collation, UpdateSourceTrigger=PropertyChanged, FallbackValue=''}"
                      IsEnabled="{Binding CanEditCollation, FallbackValue=False}" />
             <TextBlock Grid.Row="3" Grid.Column="1" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap"
@@ -161,8 +161,8 @@
         </Grid>
 
         <!-- CHECK constraints: name and condition. -->
-        <Label Padding="0" Margin="{DynamicResource Gap.Edges.0.5.0.2}" Target="{Binding ElementName=CheckRows}" Content="{x:Static res:Strings.Table_Checks}" />
-        <Grid Margin="{DynamicResource Gap.Vertical.1}">
+        <Label Padding="0" Margin="{DynamicResource Inset.Top.5.Bottom.2}" Target="{Binding ElementName=CheckRows}" Content="{x:Static res:Strings.Table_Checks}" />
+        <Grid Margin="{DynamicResource Inset.Vertical.1}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="168" />
                 <ColumnDefinition Width="*" />
@@ -174,7 +174,7 @@
         <ItemsControl x:Name="CheckRows" ItemsSource="{Binding Checks}" Focusable="False" Tag="{Binding}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type local:CheckConstraintRow}">
-                    <Grid Margin="{DynamicResource Gap.Vertical.1}">
+                    <Grid Margin="{DynamicResource Inset.Vertical.1}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="168" />
                             <ColumnDefinition Width="*" />
@@ -196,8 +196,8 @@
                 Content="{x:Static res:Strings.Table_AddCheck}" Command="{Binding AddCheckCommand}" />
 
         <!-- UNIQUE constraints: name and columns. -->
-        <Label Padding="0" Margin="{DynamicResource Gap.Edges.0.4.0.2}" Target="{Binding ElementName=UniqueRows}" Content="{x:Static res:Strings.Table_UniqueKeys}" />
-        <Grid Margin="{DynamicResource Gap.Vertical.1}">
+        <Label Padding="0" Margin="{DynamicResource Inset.Top.4.Bottom.2}" Target="{Binding ElementName=UniqueRows}" Content="{x:Static res:Strings.Table_UniqueKeys}" />
+        <Grid Margin="{DynamicResource Inset.Vertical.1}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="168" />
                 <ColumnDefinition Width="*" />
@@ -209,7 +209,7 @@
         <ItemsControl x:Name="UniqueRows" ItemsSource="{Binding UniqueKeys}" Focusable="False" Tag="{Binding}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type local:UniqueConstraintRow}">
-                    <Grid Margin="{DynamicResource Gap.Vertical.1}">
+                    <Grid Margin="{DynamicResource Inset.Vertical.1}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="168" />
                             <ColumnDefinition Width="*" />
@@ -231,8 +231,8 @@
                 Content="{x:Static res:Strings.Table_AddUniqueKey}" Command="{Binding AddUniqueKeyCommand}" />
 
         <!-- FOREIGN KEY constraints, on two lines each: what references what, then the rules. -->
-        <Label Padding="0" Margin="{DynamicResource Gap.Edges.0.4.0.2}" Target="{Binding ElementName=ForeignKeyRows}" Content="{x:Static res:Strings.Table_ForeignKeys}" />
-        <Grid Margin="{DynamicResource Gap.Vertical.1}">
+        <Label Padding="0" Margin="{DynamicResource Inset.Top.4.Bottom.2}" Target="{Binding ElementName=ForeignKeyRows}" Content="{x:Static res:Strings.Table_ForeignKeys}" />
+        <Grid Margin="{DynamicResource Inset.Vertical.1}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="140" />
                 <ColumnDefinition Width="146" />
@@ -249,7 +249,7 @@
         <ItemsControl x:Name="ForeignKeyRows" ItemsSource="{Binding ForeignKeys}" Focusable="False" Tag="{Binding}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type local:ForeignKeyRow}">
-                    <Grid Margin="{DynamicResource Gap.Edges.0.1.0.2}">
+                    <Grid Margin="{DynamicResource Inset.Top.1.Bottom.2}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="140" />
                             <ColumnDefinition Width="146" />
@@ -275,7 +275,7 @@
                                 Command="{Binding Tag.RemoveConstraintCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                 CommandParameter="{Binding}" />
 
-                        <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Margin="{DynamicResource Gap.Edges.2.1.0.0}" Orientation="Horizontal">
+                        <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Margin="{DynamicResource Inset.Left.2.Top.1}" Orientation="Horizontal">
                             <TextBlock VerticalAlignment="Center" Style="{DynamicResource Text.Caption}" Text="{x:Static res:Strings.Table_OnUpdate}" />
                             <ComboBox Width="120" Margin="{DynamicResource Gap.Left.2}" ItemsSource="{x:Static local:TableEditorViewModel.ReferentialActions}"
                                       DisplayMemberPath="Label" SelectedValuePath="Sql" SelectedValue="{Binding OnUpdate}"
@@ -303,7 +303,7 @@
             </Grid.ColumnDefinitions>
             <Label Style="{DynamicResource Label.Form}" Target="{Binding ElementName=DescriptionBox}"
                    Content="{x:Static res:Strings.Editor_Description}" VerticalAlignment="Top" Margin="{DynamicResource Gap.Top.3}" />
-            <TextBox x:Name="DescriptionBox" Grid.Column="1" Margin="{DynamicResource Gap.Vertical.1}" MinHeight="72"
+            <TextBox x:Name="DescriptionBox" Grid.Column="1" Margin="{DynamicResource Inset.Vertical.1}" MinHeight="72"
                      Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
                      AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" />
         </Grid>

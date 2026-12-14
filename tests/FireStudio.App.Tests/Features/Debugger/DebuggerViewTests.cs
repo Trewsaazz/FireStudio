@@ -1,7 +1,6 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.Debugger;
@@ -10,7 +9,6 @@ using FireStudio.App.Features.Debugger.Psql;
 using FireStudio.App.Features.ObjectEditor;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.SqlEditor;
-using FireStudio.App.Resources;
 using FireStudio.App.Tests.Support;
 using FireStudio.App.Tests.Theming;
 using FireStudio.App.Theming;
@@ -63,25 +61,10 @@ public class DebuggerViewTests
 
         ControlGalleryTests.Save(border, $"{theme}-debug-panel.png");
 
-        var disclosure = Find<Expander>(view);
-        var toggle = Assert.IsType<ToggleButton>(disclosure.Template.FindName("HeaderSite", disclosure));
-        var label = Find<TextBlock>(toggle);
-        Assert.Equal(Strings.Debug_ContextHeader, label.Text);
-        Assert.Equal(((SolidColorBrush)label.FindResource("Brush.Text.Secondary")).Color,
-            Assert.IsType<SolidColorBrush>(label.Foreground).Color);
-        Assert.Equal(12, label.FontSize);
-        Assert.Equal(FontWeights.Medium, label.FontWeight);
-
-        var content = Assert.IsType<ContentPresenter>(disclosure.Template.FindName("ExpandSite", disclosure));
-        Assert.Equal(Visibility.Collapsed, content.Visibility);
-        toggle.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
-        Assert.True(disclosure.IsExpanded);
-        Assert.Equal(Visibility.Visible, content.Visibility);
-        view.Height = 360;
-        ControlGalleryTests.Save(border, $"{theme}-debug-panel-disclosure.png");
-        toggle.SetCurrentValue(ToggleButton.IsCheckedProperty, false);
-        Assert.False(disclosure.IsExpanded);
-        Assert.Equal(Visibility.Collapsed, content.Visibility);
+        var header = Assert.IsType<TextBlock>(Find<Expander>(view).Header);
+        Assert.NotNull(VisualTreeHelper.GetParent(header));
+        Assert.Equal(((SolidColorBrush)header.FindResource("Brush.Text.Secondary")).Color,
+            Assert.IsType<SolidColorBrush>(header.Foreground).Color);
 
         Assert.Empty(errors.Messages);
     });

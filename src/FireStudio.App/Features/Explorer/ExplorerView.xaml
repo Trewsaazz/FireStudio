@@ -72,13 +72,6 @@
                     <theming:Icon Glyph="{DynamicResource Icon.Info}" />
                 </MenuItem.Icon>
             </MenuItem>
-            <MenuItem Header="{x:Static res:Strings.Command_CompareSchemas}"
-                      Command="{Binding PlacementTarget.Tag.CompareSchemasCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                      CommandParameter="{Binding}">
-                <MenuItem.Icon>
-                    <theming:Icon Glyph="{DynamicResource Icon.Database}" />
-                </MenuItem.Icon>
-            </MenuItem>
             <Separator />
             <MenuItem Header="{x:Static res:Strings.Command_Production}" IsCheckable="False"
                       IsChecked="{Binding IsProduction, Mode=OneWay}"
@@ -186,9 +179,9 @@
 
         <!-- A database: green dot while connected, hollow ring otherwise. -->
         <HierarchicalDataTemplate DataType="{x:Type local:DatabaseNodeViewModel}" ItemsSource="{Binding Children}">
-            <DockPanel Margin="{DynamicResource Gap.Vertical.1}" ToolTip="{Binding Details}" ContextMenu="{StaticResource DatabaseMenu}"
+            <DockPanel Margin="{DynamicResource Inset.Vertical.1}" ToolTip="{Binding Details}" ContextMenu="{StaticResource DatabaseMenu}"
                        Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TreeView}}">
-                <Ellipse x:Name="Dot" DockPanel.Dock="Left" Width="8" Height="8" Margin="{DynamicResource Gap.Edges.0.1.2.0}"
+                <Ellipse x:Name="Dot" DockPanel.Dock="Left" Width="8" Height="8" Margin="{DynamicResource Inset.Top.1.Right.2}"
                          VerticalAlignment="Top" Stroke="{DynamicResource Brush.Status.Neutral}" StrokeThickness="1" />
                 <StackPanel>
                     <TextBlock x:Name="NameText" Text="{Binding Name}" />
@@ -210,7 +203,7 @@
 
         <!-- A folder of objects, with the count once loaded. -->
         <HierarchicalDataTemplate DataType="{x:Type local:ObjectFolderNode}" ItemsSource="{Binding Children}">
-            <StackPanel Orientation="Horizontal" Margin="{DynamicResource Gap.Vertical.1}" ContextMenu="{StaticResource FolderMenu}"
+            <StackPanel Orientation="Horizontal" Margin="0" ContextMenu="{StaticResource FolderMenu}"
                         Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TreeView}}">
                 <theming:Icon x:Name="FolderIcon" Glyph="{DynamicResource Icon.Folder}" Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Center"
                               Foreground="{DynamicResource Brush.Text.Muted}" />
@@ -226,7 +219,7 @@
 
         <!-- An object; triggers and indices also show their table. -->
         <DataTemplate DataType="{x:Type local:ObjectNode}">
-            <StackPanel Orientation="Horizontal" Margin="{DynamicResource Gap.Vertical.1}" ToolTip="{Binding Description}"
+            <StackPanel Orientation="Horizontal" Margin="0" ToolTip="{Binding Description}"
                         Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TreeView}}">
                 <StackPanel.Style>
                     <Style TargetType="StackPanel">
@@ -260,6 +253,7 @@
     </UserControl.Resources>
 
     <Grid>
+        <theming:ActivityLine VerticalAlignment="Top" Panel.ZIndex="2" IsRunning="{Binding IsConnecting}" />
         <TextBlock Text="{x:Static res:Strings.Explorer_NoConnections}"
                    Foreground="{DynamicResource Brush.Text.Muted}"
                    TextAlignment="Center"

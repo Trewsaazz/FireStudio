@@ -1660,6 +1660,15 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Preferences_ThemesLight" xml:space="preserve">
     <value>Light</value>
   </data>
+  <data name="Preferences_ThemesDefault" xml:space="preserve">
+    <value>Default themes</value>
+  </data>
+  <data name="Preferences_ThemeForge" xml:space="preserve">
+    <value>Forge</value>
+  </data>
+  <data name="Preferences_ThemeIgnition" xml:space="preserve">
+    <value>Ignition</value>
+  </data>
   <data name="Preferences_ThemeMerlot" xml:space="preserve">
     <value>Merlot</value>
   </data>
@@ -1713,6 +1722,84 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Preferences_ThemeAqua" xml:space="preserve"><value>Aqua</value></data>
   <data name="Preferences_ThemeGlacier" xml:space="preserve"><value>Glacier</value></data>
   <data name="Preferences_ThemeOlive" xml:space="preserve"><value>Olive</value></data>
+  <data name="Preferences_InterfaceFont" xml:space="preserve">
+    <value>Interface font</value>
+  </data>
+  <data name="Preferences_CodeFont" xml:space="preserve">
+    <value>Code font</value>
+  </data>
+  <data name="Preferences_FontGoogleSansFlex" xml:space="preserve">
+    <value>Google Sans Flex</value>
+  </data>
+  <data name="Preferences_FontGeist" xml:space="preserve">
+    <value>Geist</value>
+  </data>
+  <data name="Preferences_FontInter" xml:space="preserve">
+    <value>Inter</value>
+  </data>
+  <data name="Preferences_FontManrope" xml:space="preserve">
+    <value>Manrope</value>
+  </data>
+  <data name="Preferences_FontPlusJakartaSans" xml:space="preserve">
+    <value>Plus Jakarta Sans</value>
+  </data>
+  <data name="Preferences_FontFigtree" xml:space="preserve">
+    <value>Figtree</value>
+  </data>
+  <data name="Preferences_FontDmSans" xml:space="preserve">
+    <value>DM Sans</value>
+  </data>
+  <data name="Preferences_FontIbmPlexSans" xml:space="preserve">
+    <value>IBM Plex Sans</value>
+  </data>
+  <data name="Preferences_FontMonaSans" xml:space="preserve">
+    <value>Mona Sans</value>
+  </data>
+  <data name="Preferences_FontInstrumentSans" xml:space="preserve">
+    <value>Instrument Sans</value>
+  </data>
+  <data name="Preferences_FontAtkinsonHyperlegibleNext" xml:space="preserve">
+    <value>Atkinson Hyperlegible Next</value>
+  </data>
+  <data name="Preferences_FontSegoeUiVariable" xml:space="preserve">
+    <value>Segoe UI Variable</value>
+  </data>
+  <data name="Preferences_FontGoogleSansCode" xml:space="preserve">
+    <value>Google Sans Code</value>
+  </data>
+  <data name="Preferences_FontGeistMono" xml:space="preserve">
+    <value>Geist Mono</value>
+  </data>
+  <data name="Preferences_FontCascadiaCode" xml:space="preserve">
+    <value>Cascadia Code</value>
+  </data>
+  <data name="Preferences_FontFiraCode" xml:space="preserve">
+    <value>Fira Code</value>
+  </data>
+  <data name="Preferences_FontIbmPlexMono" xml:space="preserve">
+    <value>IBM Plex Mono</value>
+  </data>
+  <data name="Preferences_FontMonaspaceNeon" xml:space="preserve">
+    <value>Monaspace Neon</value>
+  </data>
+  <data name="Preferences_FontCommitMono" xml:space="preserve">
+    <value>Commit Mono</value>
+  </data>
+  <data name="Preferences_FontIosevka" xml:space="preserve">
+    <value>Iosevka</value>
+  </data>
+  <data name="Preferences_FontSourceCodePro" xml:space="preserve">
+    <value>Source Code Pro</value>
+  </data>
+  <data name="Preferences_FontIntelOneMono" xml:space="preserve">
+    <value>Intel One Mono</value>
+  </data>
+  <data name="Preferences_FontJetBrainsMono" xml:space="preserve">
+    <value>JetBrains Mono</value>
+  </data>
+  <data name="Preferences_FontCascadiaMono" xml:space="preserve">
+    <value>Cascadia Mono</value>
+  </data>
   <data name="Preferences_FontSize" xml:space="preserve">
     <value>_Font size</value>
   </data>
@@ -2643,6 +2730,13 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="DataCompare_NoDifferences" xml:space="preserve"><value>The tables contain the same rows.</value></data>
   <data name="DataCompare_NoComparedDifferences" xml:space="preserve"><value>No row differences in the compared columns. See omitted columns for coverage.</value></data>
   <data name="DataCompare_Summary" xml:space="preserve"><value>{0:N0} left only · {1:N0} right only · {2:N0} changed · {3:N0} equal</value></data>
+  <data name="DataCompare_Swap" xml:space="preserve"><value>Swap left and right tables</value></data>
+  <data name="DataCompare_MatchKeyLabel" xml:space="preserve"><value>Match key: {0}</value></data>
+  <data name="DataCompare_EmptyGuidance" xml:space="preserve"><value>Choose two tables, then compare.</value></data>
+  <data name="DataCompare_ChipChanged" xml:space="preserve"><value>{0:N0} changed</value></data>
+  <data name="DataCompare_ChipLeftOnly" xml:space="preserve"><value>{0:N0} left only</value></data>
+  <data name="DataCompare_ChipRightOnly" xml:space="preserve"><value>{0:N0} right only</value></data>
+  <data name="DataCompare_ChipIdentical" xml:space="preserve"><value>{0:N0} identical</value></data>
   <data name="DataCompare_LeftOnly" xml:space="preserve"><value>Left only</value></data>
   <data name="DataCompare_RightOnly" xml:space="preserve"><value>Right only</value></data>
   <data name="DataCompare_Changed" xml:space="preserve"><value>Changed</value></data>
@@ -2695,4 +2789,21 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="Compare_BadgeIdentical" xml:space="preserve"><value>=</value></data>
   <data name="Compare_NeedTwoConnections" xml:space="preserve"><value>Connect two databases to compare their schemas.</value></data>
   <data name="Compare_NoDifferences" xml:space="preserve"><value>Schemas are identical.</value></data>
+  <data name="Launcher_WelcomeTo" xml:space="preserve"><value>Welcome to</value></data>
+  <data name="Launcher_NewConnection" xml:space="preserve"><value>New connection</value></data>
+  <data name="Launcher_OpenFile" xml:space="preserve"><value>Open .fdb file</value></data>
+  <data name="Launcher_Recent" xml:space="preserve"><value>Recent</value></data>
+  <data name="Launcher_NoRecent" xml:space="preserve"><value>Recent databases will appear here.</value></data>
+  <data name="Launcher_Close" xml:space="preserve"><value>Close launcher</value></data>
+  <data name="Preferences_Startup" xml:space="preserve"><value>Startup</value></data>
+  <data name="Preferences_ShowLauncher" xml:space="preserve"><value>Show launcher at startup</value></data>
+  <data name="Preferences_ReopenLastSession" xml:space="preserve"><value>Reopen last session instead</value></data>
+  <data name="EmptyWorkspace_Heading" xml:space="preserve"><value>Connect to a database</value></data>
+  <data name="EmptyWorkspace_RecentPrompt" xml:space="preserve"><value>Open a recent connection…</value></data>
+  <data name="Preferences_Density" xml:space="preserve"><value>Density</value></data>
+  <data name="Preferences_DensityComfortable" xml:space="preserve"><value>Comfortable</value></data>
+  <data name="Preferences_DensityCompact" xml:space="preserve"><value>Compact</value></data>
+  <data name="Command_ViewFocusMode" xml:space="preserve"><value>Focus Mode</value></data>
+  <data name="Gesture_F11" xml:space="preserve"><value>F11</value></data>
+  <data name="Menu_Tools" xml:space="preserve"><value>_Tools</value></data>
 </root>

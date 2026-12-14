@@ -32,7 +32,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <Label Style="{DynamicResource Label.Form}" Target="{Binding ElementName=NameBox}" Content="{x:Static res:Strings.Editor_Name}" />
-                <TextBox x:Name="NameBox" Grid.Column="1" Margin="{DynamicResource Gap.Vertical.1}" Style="{DynamicResource TextBox.Code}"
+                <TextBox x:Name="NameBox" Grid.Column="1" Margin="{DynamicResource Inset.Vertical.1}" Style="{DynamicResource TextBox.Code}"
                          Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}" />
                 <TextBlock Grid.Row="1" Grid.Column="1" Margin="{DynamicResource Gap.Bottom.2}" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap"
                            Text="{x:Static res:Strings.Editor_NameHint}" />
@@ -60,10 +60,10 @@
 
             <TabItem Header="{Binding ParametersTabHeader}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                    <StackPanel Margin="{DynamicResource Gap.Vertical.2}" MaxWidth="680" HorizontalAlignment="Left">
+                    <StackPanel Margin="{DynamicResource Inset.Vertical.2}" MaxWidth="680" HorizontalAlignment="Left">
                         <!-- Input parameters -->
                         <Label Padding="0" Margin="{DynamicResource Gap.Bottom.2}" Target="{Binding ElementName=InputRows}" Content="{x:Static res:Strings.Procedure_Inputs}" />
-                        <Grid Margin="{DynamicResource Gap.Vertical.1}">
+                        <Grid Margin="{DynamicResource Inset.Vertical.1}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="160" />
                                 <ColumnDefinition Width="196" />
@@ -81,7 +81,7 @@
                         <ItemsControl x:Name="InputRows" ItemsSource="{Binding Inputs}" Focusable="False" Tag="{Binding}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type local:ProcedureParameterRow}">
-                                    <Grid Margin="{DynamicResource Gap.Vertical.1}">
+                                    <Grid Margin="{DynamicResource Inset.Vertical.1}">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="160" />
                                             <ColumnDefinition Width="196" />
@@ -127,8 +127,8 @@
                                 IsEnabled="{Binding CanEditBody}" Command="{Binding AddInputCommand}" />
 
                         <!-- Output parameters -->
-                        <Label Padding="0" Margin="{DynamicResource Gap.Edges.0.5.0.2}" Target="{Binding ElementName=OutputRows}" Content="{x:Static res:Strings.Procedure_Outputs}" />
-                        <Grid Margin="{DynamicResource Gap.Vertical.1}">
+                        <Label Padding="0" Margin="{DynamicResource Inset.Top.5.Bottom.2}" Target="{Binding ElementName=OutputRows}" Content="{x:Static res:Strings.Procedure_Outputs}" />
+                        <Grid Margin="{DynamicResource Inset.Vertical.1}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="160" />
                                 <ColumnDefinition Width="196" />
@@ -144,7 +144,7 @@
                         <ItemsControl x:Name="OutputRows" ItemsSource="{Binding Outputs}" Focusable="False" Tag="{Binding}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type local:ProcedureParameterRow}">
-                                    <Grid Margin="{DynamicResource Gap.Vertical.1}">
+                                    <Grid Margin="{DynamicResource Inset.Vertical.1}">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="160" />
                                             <ColumnDefinition Width="196" />
@@ -190,7 +190,7 @@
 
             <TabItem Header="{x:Static res:Strings.Procedure_TabDetails}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
-                    <Grid Margin="{DynamicResource Gap.Edges.0.3.0.2}" MaxWidth="640" HorizontalAlignment="Left">
+                    <Grid Margin="{DynamicResource Inset.Top.3.Bottom.2}" MaxWidth="640" HorizontalAlignment="Left">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" MinWidth="120" />
                             <ColumnDefinition Width="*" MinWidth="320" />
@@ -202,14 +202,14 @@
 
                         <Label Style="{DynamicResource Label.Form}" Target="{Binding ElementName=DescriptionBox}"
                                Content="{x:Static res:Strings.Editor_Description}" VerticalAlignment="Top" Margin="{DynamicResource Gap.Top.3}" />
-                        <TextBox x:Name="DescriptionBox" Grid.Column="1" Margin="{DynamicResource Gap.Vertical.1}" MinHeight="96"
+                        <TextBox x:Name="DescriptionBox" Grid.Column="1" Margin="{DynamicResource Inset.Vertical.1}" MinHeight="96"
                                  Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
                                  AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" />
 
                         <Label Grid.Row="1" Style="{DynamicResource Label.Form}" Target="{Binding ElementName=SecurityBox}"
                                Content="{x:Static res:Strings.Procedure_SqlSecurity}"
                                Visibility="{Binding SupportsSqlSecurity, Converter={StaticResource BoolToVisibility}}" />
-                        <ComboBox x:Name="SecurityBox" Grid.Row="1" Grid.Column="1" Margin="{DynamicResource Gap.Vertical.1}" Width="200" HorizontalAlignment="Left"
+                        <ComboBox x:Name="SecurityBox" Grid.Row="1" Grid.Column="1" Margin="{DynamicResource Inset.Vertical.1}" Width="200" HorizontalAlignment="Left"
                                   ItemsSource="{x:Static local:ProcedureEditorViewModel.SqlSecurityChoices}"
                                   DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding SqlSecurity}"
                                   IsEnabled="{Binding CanEditBody}"

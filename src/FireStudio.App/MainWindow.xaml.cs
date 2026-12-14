@@ -90,6 +90,22 @@ public partial class MainWindow : Window
         StateChanged += (_, _) => UpdateFrame();
         DpiChanged += (_, _) => UpdateFrame();
         SourceInitialized += (_, _) => HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)?.AddHook(WndProc);
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.F11 && Keyboard.Modifiers == ModifierKeys.None && !shell.Debugger.StepIntoCommand.CanExecute(null))
+            {
+                shell.ToggleFocusModeCommand.Execute(null);
+                e.Handled = true;
+            }
+        };
+        KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape && Keyboard.Modifiers == ModifierKeys.None && shell.IsFocusMode)
+            {
+                shell.ExitFocusModeCommand.Execute(null);
+                e.Handled = true;
+            }
+        };
         UpdateFrame();
     }
 

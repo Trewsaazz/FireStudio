@@ -191,12 +191,18 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             Commands,
             license,
             clock);
-        OpenDocument(_welcome);
-        RestoreSession();
-        Documents.CollectionChanged += (_, _) => OnSessionChanged();
+        Documents.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(HasNoOpenDocuments));
+            OnSessionChanged();
+        };
 
         logger.LogInformation("FireStudio started (core v{CoreVersion})", CoreVersion);
     }
+
+    public WelcomeViewModel Welcome => _welcome;
+
+    public bool HasNoOpenDocuments => Documents.Count == 0;
 
     public CommandRegistry Commands { get; }
 
@@ -214,6 +220,11 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
 
     [ObservableProperty]
     public partial DocumentViewModel? ActiveDocument { get; set; }
+
+    private Dictionary<string, bool>? _preFocusToolVisibility;
+
+    [ObservableProperty]
+    public partial bool IsFocusMode { get; private set; }
 
     private SqlEditorViewModel? ActiveSqlEditor => ActiveDocument as SqlEditorViewModel;
 
@@ -518,7 +529,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
 
     // Reopens the SQL tabs and query builders of the last session, disconnected: each attaches when
     // its database connects.
-    private void RestoreSession()
+    internal void RestoreSession()
     {
         DocumentViewModel? active = null;
 
@@ -851,6 +862,42 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
 
         Commands.Register("view.welcome", Strings.Command_ViewWelcome,
             new RelayCommand(() => OpenDocument(_welcome)));
+
+        Commands.Register("view.focusMode", Strings.Command_ViewFocusMode,
+            ToggleFocusModeCommand, localGestureText: Strings.Gesture_F11);
+    }
+
+    [RelayCommand]
+    private void ToggleFocusMode()
+    {
+        if (IsFocusMode)
+        {
+            ExitFocusMode();
+            return;
+        }
+
+        _preFocusToolVisibility = Tools.ToDictionary(tool => tool.ContentId, tool => tool.IsVisible, StringComparer.Ordinal);
+        IsFocusMode = true;
+        foreach (var tool in Tools)
+            tool.IsVisible = false;
+    }
+
+    [RelayCommand]
+    private void ExitFocusMode()
+    {
+        if (!IsFocusMode)
+            return;
+
+        IsFocusMode = false;
+        if (_preFocusToolVisibility is { } saved)
+        {
+            foreach (var tool in Tools)
+            {
+                if (saved.TryGetValue(tool.ContentId, out var wasVisible))
+                    tool.IsVisible = wasVisible;
+            }
+            _preFocusToolVisibility = null;
+        }
     }
 
     // The dependencies panel's view of an explorer object; null unless it is in an open database.
@@ -923,6 +970,12 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     {
         if (_coordinator.ConnectNew() is not null)
             explorer.Show();
+    }
+
+    internal void OpenLocalFilePath(string path)
+    {
+        if (_coordinator.ConnectLocalFile(path) is not null)
+            _explorer.Show();
     }
 
     [RelayCommand]

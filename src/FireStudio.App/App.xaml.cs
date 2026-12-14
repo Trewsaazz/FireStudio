@@ -7,6 +7,7 @@ using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.Dependencies;
 using FireStudio.App.Features.Explorer;
 using FireStudio.App.Features.History;
+using FireStudio.App.Features.Launcher;
 using FireStudio.App.Features.Output;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.QueryBuilder;
@@ -77,9 +78,45 @@ public partial class App : Application
             logger.LogInformation("Theme {Theme} from {Variable}", previewTheme, ThemeService.PreviewVariable);
         }
 
+        var startupFile = e.Args.FirstOrDefault(arg => !string.IsNullOrWhiteSpace(arg) && File.Exists(arg));
+        LauncherResult? launcherResult = null;
+        if (startupFile is null && settings.Current.ShowLauncherAtStartup && !settings.Current.ReopenLastSession)
+        {
+            ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown;
+            var launcher = _services.GetRequiredService<LauncherWindow>();
+            launcher.ShowDialog();
+            launcherResult = launcher.Result;
+            ShutdownMode = System.Windows.ShutdownMode.OnMainWindowClose;
+        }
+
         var window = _services.GetRequiredService<MainWindow>();
+        var shell = _services.GetRequiredService<ShellViewModel>();
         MainWindow = window;
         window.Show();
+
+        if (startupFile is not null)
+        {
+            shell.OpenLocalFilePath(startupFile);
+        }
+        else if (settings.Current.ReopenLastSession)
+        {
+            shell.RestoreSession();
+        }
+        else if (launcherResult is not null)
+        {
+            switch (launcherResult.Kind)
+            {
+                case LauncherActionKind.NewConnection:
+                    shell.Commands["file.connect"].Execute(null);
+                    break;
+                case LauncherActionKind.OpenLocalFile:
+                    shell.OpenLocalFileCommand.Execute(null);
+                    break;
+                case LauncherActionKind.OpenRecent when launcherResult.Recent is { } recent:
+                    shell.OpenRecentCommand.Execute(recent);
+                    break;
+            }
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -141,6 +178,13 @@ public partial class App : Application
         services.AddSingleton<IDialogService, DialogService>();
         services.AddSingleton<ShellViewModel>();
         services.AddSingleton<MainWindow>();
+        services.AddTransient(provider => new LauncherViewModel(
+            provider.GetRequiredService<ShellViewModel>().CoreVersion,
+            provider.GetRequiredService<RecentConnections>(),
+            provider.GetRequiredService<SavedConnections>(),
+            provider.GetRequiredService<ILicenseService>(),
+            provider.GetRequiredService<TimeProvider>()));
+        services.AddTransient<LauncherWindow>();
 
         // Tool panels
         services.AddSingleton<ExplorerViewModel>();

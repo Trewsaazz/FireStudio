@@ -26,6 +26,7 @@ public sealed class SettingsStoreTests : IDisposable
     {
         var settings = Open().Current;
 
+        Assert.Equal(AppTheme.Forge, settings.Theme);
         Assert.Equal(ThemeService.Default, settings.Theme);
         Assert.Equal(13, settings.EditorFontSize);
         Assert.True(settings.CheckSqlAsYouType);
@@ -113,6 +114,7 @@ public sealed class SettingsStoreTests : IDisposable
 
         var settings = Open().Current;
 
+        Assert.Equal(AppTheme.Forge, settings.Theme);
         Assert.Equal(ThemeService.Default, settings.Theme);
         Assert.Equal(18, settings.EditorFontSize);
     }

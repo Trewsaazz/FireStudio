@@ -39,7 +39,7 @@
 
     <DockPanel>
         <!-- What is being edited, and the actions. -->
-        <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Edges.4.4.4.3}">
+        <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Inset.Horizontal.4.Top.4.Bottom.3}">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                 <!-- Destructive, so apart from the others and never the accent; asks first. -->
                 <Button Style="{DynamicResource Button.Danger}" Margin="{DynamicResource Gap.Right.5}"
@@ -60,7 +60,7 @@
             </StackPanel>
         </DockPanel>
 
-        <TextBlock DockPanel.Dock="Top" Margin="{DynamicResource Gap.Edges.4.0.4.3}" Style="{DynamicResource Text.Error}"
+        <TextBlock DockPanel.Dock="Top" Margin="{DynamicResource Inset.Horizontal.4.Bottom.3}" Style="{DynamicResource Text.Error}"
                    Text="{Binding ErrorMessage}"
                    Visibility="{Binding ErrorMessage, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
 
@@ -74,7 +74,7 @@
             </Grid.RowDefinitions>
 
             <ScrollViewer x:Name="FormScroller" VerticalScrollBarVisibility="Auto" Focusable="False">
-                <Border x:Name="FormHost" Margin="{DynamicResource Gap.Edges.4.1.4.3}" MaxWidth="640" HorizontalAlignment="Left">
+                <Border x:Name="FormHost" Margin="{DynamicResource Inset.Horizontal.4.Top.1.Bottom.3}" MaxWidth="640" HorizontalAlignment="Left">
                     <ContentControl Content="{Binding}" Focusable="False" />
                 </Border>
             </ScrollViewer>
@@ -82,12 +82,12 @@
             <GridSplitter x:Name="DdlSplitter" Grid.Row="1" Style="{DynamicResource GridSplitter.Pane}"
                           ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" />
 
-            <Border x:Name="DdlPane" Grid.Row="2" Style="{DynamicResource Border.Pane}" Margin="{DynamicResource Gap.Edges.4.0.4.3}">
+            <Border x:Name="DdlPane" Grid.Row="2" Style="{DynamicResource Border.Pane}" Margin="{DynamicResource Inset.Horizontal.4.Bottom.3}">
                 <DockPanel>
-                    <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Inset.3.2}">
+                    <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Inset.Horizontal.3.Vertical.2}">
                         <TextBlock DockPanel.Dock="Right" Style="{DynamicResource Text.Caption}"
                                    Foreground="{DynamicResource Brush.Status.Success}" Text="{Binding StatusText}" />
-                        <TextBlock Style="{DynamicResource Text.Caption}" Text="{x:Static res:Strings.Editor_Sql}" />
+                        <TextBlock Style="{DynamicResource Text.Lead}" Text="{x:Static res:Strings.Editor_Sql}" />
                     </DockPanel>
                     <TextBox Style="{DynamicResource TextBox.CodeInPane}" Text="{Binding Script, Mode=OneWay}"
                              AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
