@@ -146,7 +146,7 @@ FireStudio.App/
     ├── design-tokens.json          The single source of the look: themes (seed colours, overrides) and shared sizes
     ├── Palettes/<Name>.xaml        One per theme (Linen, Merlot, and the collection themes), GENERATED from design-tokens.json; ThemeService swaps between them
     ├── Typography.xaml             Font families and the type scale (hand-written: pack-URI fonts)
-    ├── Metrics.xaml                Sizes shared by control styles (generated)
+    ├── Metrics.xaml                Shared sizes, radii and layout spacing (generated)
     ├── AppThemes.cs, ThemePalettes.cs   What a theme is (dark or light), where its palette file is, which theme a palette is
     ├── ThemeSwatch.cs              A miniature window drawn from one theme's palette (the Preferences picker's tiles)
     ├── Motion.xaml, MotionTokens.cs, CubicBezierEase.cs   Motion durations and easing curves

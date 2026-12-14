@@ -239,10 +239,10 @@ A 4 px grid. Spacing tokens are generated from `design-tokens.json` into `Metric
 | `Space.6` | 24 | Dialog padding, gap between major sections |
 | `Space.8` | 32 | Launcher padding |
 
-Thickness tokens for the common patterns (also generated), for example `Inset.Island` (16,12),
-`Inset.Dialog` (24), `Gap.Right.2` (0,0,8,0), `Gap.Bottom.2` (0,0,0,8), `Gap.Bottom.4` (0,0,0,16). The
-full list is decided in task D0.2 from the values the views use, snapped to the grid. Value 2 is allowed
-only for optical nudges inside templates, never in views.
+Generated Thickness tokens include `Inset.Island` (16,12), `Inset.Dialog` (24), `Gap.Right.2` (0,0,8,0),
+`Gap.Bottom.2` (0,0,0,8), and `Gap.Bottom.4` (0,0,0,16). The [view spacing inventory](theme.md#d02-view-spacing-inventory)
+maps each existing literal to its snapped value and resource. Value 2 is allowed for optical nudges
+inside templates only.
 
 ### 3.4 Surfaces and shape
 
@@ -446,14 +446,14 @@ Linen and reviewed.
   - [x] Database properties
   - [x] Each screen added to the table in docs/snapshots.md
   - [x] Check: every screen renders in Merlot and Linen without binding errors
-- [ ] D0.2 Spacing tokens
+- [x] D0.2 Spacing tokens
   - Scope: `Theming/design-tokens.json` (metrics), generated `Theming/Metrics.xaml`, `src/FireStudio.DesignTokens` only if needed, theme.md section 6
-  - [ ] List the distinct `Margin` and `Padding` values in the views and snap them (3 → 4, 6 → 8, 10 → 12, 14 → 16)
-  - [ ] Add `Space.1`, `Space.2`, `Space.3`, `Space.4`, `Space.6`, `Space.8` (section 3.3)
-  - [ ] Add the Thickness tokens the snapped values need (`Inset.Island`, `Inset.Dialog`, `Gap.*`)
-  - [ ] Regenerate with `eng/generate-tokens.ps1`
-  - [ ] Document the tokens in theme.md section 6
-  - [ ] Check: `eng/generate-tokens.ps1 -Check` and `DesignTokensTests` pass
+  - [x] List the distinct `Margin` and `Padding` values in the views and snap them (3 → 4, 6 → 8, 10 → 12, 14 → 16)
+  - [x] Add `Space.1`, `Space.2`, `Space.3`, `Space.4`, `Space.6`, `Space.8` (section 3.3)
+  - [x] Add the Thickness tokens the snapped values need (`Inset.Island`, `Inset.Dialog`, `Gap.*`)
+  - [x] Regenerate with `eng/generate-tokens.ps1`
+  - [x] Document the tokens in theme.md section 6
+  - [x] Check: `eng/generate-tokens.ps1 -Check` and `DesignTokensTests` pass
 - [ ] D0.3 Margins and padding to tokens
   - Scope: every XAML file in `Features/`, `Shell/`, and `MainWindow.xaml`; `ThemeRulesTests.cs`
   - [ ] Add the rule test: no literal `Margin` or `Padding` other than `0` in those folders (file and line in the message)

@@ -327,7 +327,7 @@ family as the object colours (no red, no burgundy).
 | `Radius.Panel` | 10 | Islands |
 | `Radius.Dialog` | 12 | Dialogs |
 | `Radius.Pill` | 999 | Website only. Never in the app: WPF scales a radius larger than the element to an ellipse, so a wide, short chip or button is drawn as a lens (known-bugs #10; `ThemeRulesTests.Xaml_UsesNoPillRadius`) |
-| `Space.1` … `Space.8` | 4, 8, 12, 16, 24, 32 | 4 px base scale: 2, 4, 6, 8, 12, 16, 20, 24, 32, 48, 64 |
+| `Space.1`, `.2`, `.3`, `.4`, `.6`, `.8` | 4, 8, 12, 16, 24, 32 | Scalar spacing in device-independent pixels |
 | `Gap.Island` | 6 (4 compact) | Gap between islands |
 | `Height.Control` | 28 | Buttons, inputs (32 in dialogs: `Height.ControlLarge`) |
 | `Height.TitleBar` | 40 | |
@@ -344,6 +344,112 @@ family as the object colours (no red, no burgundy).
 - **Shadows only on floating elements.** Merlot: elevation is shown by a lighter surface
   (`Surface.Overlay`) + 1 px `Border.Default` + black shadow at 40 %, blur 24. Linen: soft shadow
   tinted with the text colour (`#1E181B` at 12–16 %), blur 16–24, offset y 4–8. Never pure black.
+
+### Spacing tokens
+
+`eng/generate-tokens.ps1` generates `Space.*`, `Inset.*`, and `Gap.*` in `Theming/Metrics.xaml`
+from `Theming/design-tokens.json`. Use `Space.*` for scalar sizes and `Inset.*` or `Gap.*` for
+`Margin` and `Padding`, which require a WPF `Thickness`. Use `DynamicResource` in XAML.
+
+- `Inset.Island` gives island content 16 px horizontally and 12 px vertically. `Inset.Dialog`
+  provides a 24 px inset on all sides. `Inset.All.n` sets all four edges, and `Inset.h.v` sets
+  horizontal and vertical pairs. The numbers in these keys count 4 px steps.
+- `Gap.<side>.n` sets one edge. `Gap.Horizontal.n` and `Gap.Vertical.n` set an opposing pair.
+  `Gap.Edges.l.t.r.b` sets mixed edges in WPF order (left, top, right, bottom). Each number counts
+  4 px steps. The table-row and Welcome bleed tokens name their specific layout roles.
+- Use literal `0` for an entirely empty thickness. A 2 px optical adjustment belongs inside a
+  control template. The control styles have their own `Padding.Button` and `Padding.Input` metrics.
+
+### D0.2 view spacing inventory
+
+The audit covers 575 `Margin` and `Padding` declarations in 36 XAML files under `Features/`,
+`Shell/`, and `MainWindow.xaml`, including local style setters. The table lists every distinct
+literal and its replacement for the D0.3 migration. Snap each nonzero edge to the nearest
+nonzero multiple of 4 px, rounding ties away from zero and preserving the sign. This maps 1–3
+to 4, 5 to 4, 6–7 to 8, 10 to 12, and 14 to 16. Zero edges stay at zero.
+
+| Current literals | Snapped thickness | Resource |
+| --- | --- | --- |
+| `0,0,0,4` | `0,0,0,4` | `Gap.Bottom.1` |
+| `0,0,0,6`, `0,0,0,8` | `0,0,0,8` | `Gap.Bottom.2` |
+| `0,0,0,10`, `0,0,0,12` | `0,0,0,12` | `Gap.Bottom.3` |
+| Specified in the roadmap | `0,0,0,16` | `Gap.Bottom.4` |
+| `0,0,0,18` | `0,0,0,20` | `Gap.Bottom.5` |
+| `0,2,0,8`, `0,4,0,8` | `0,4,0,8` | `Gap.Edges.0.1.0.2` |
+| `0,2,0,12`, `0,4,0,10` | `0,4,0,12` | `Gap.Edges.0.1.0.3` |
+| `0,1,6,0`, `0,1,7,0`, `0,1,8,0`, `0,5,6,0` | `0,4,8,0` | `Gap.Edges.0.1.2.0` |
+| `0,2,12,2` | `0,4,12,4` | `Gap.Edges.0.1.3.1` |
+| `0,2,14,2` | `0,4,16,4` | `Gap.Edges.0.1.4.1` |
+| `0,8,0,4` | `0,8,0,4` | `Gap.Edges.0.2.0.1` |
+| `0,10,0,2` | `0,12,0,4` | `Gap.Edges.0.3.0.1` |
+| `0,10,0,8` | `0,12,0,8` | `Gap.Edges.0.3.0.2` |
+| `0,16,0,6` | `0,16,0,8` | `Gap.Edges.0.4.0.2` |
+| `0,18,0,6`, `0,20,0,6` | `0,20,0,8` | `Gap.Edges.0.5.0.2` |
+| `4,0,4,4` | `4,0,4,4` | `Gap.Edges.1.0.1.1` |
+| `2,0,6,0` | `4,0,8,0` | `Gap.Edges.1.0.2.0` |
+| `4,0,8,4` | `4,0,8,4` | `Gap.Edges.1.0.2.1` |
+| `2,4,0,6` | `4,4,0,8` | `Gap.Edges.1.1.0.2` |
+| `2,6,0,2` | `4,8,0,4` | `Gap.Edges.1.2.0.1` |
+| `8,0,4,4` | `8,0,4,4` | `Gap.Edges.2.0.1.1` |
+| `8,0,8,6` | `8,0,8,8` | `Gap.Edges.2.0.2.2` |
+| `6,4,0,0`, `8,4,0,0` | `8,4,0,0` | `Gap.Edges.2.1.0.0` |
+| `8,4,0,4` | `8,4,0,4` | `Gap.Edges.2.1.0.1` |
+| `6,2,6,6` | `8,4,8,8` | `Gap.Edges.2.1.2.2` |
+| `8,6,8,4` | `8,8,8,4` | `Gap.Edges.2.2.2.1` |
+| `10,0,4,0` | `12,0,4,0` | `Gap.Edges.3.0.1.0` |
+| `12,0,12,4` | `12,0,12,4` | `Gap.Edges.3.0.3.1` |
+| `12,0,12,6`, `12,0,12,8` | `12,0,12,8` | `Gap.Edges.3.0.3.2` |
+| `12,0,12,12` | `12,0,12,12` | `Gap.Edges.3.0.3.3` |
+| `12,2,12,6`, `12,4,12,6` | `12,4,12,8` | `Gap.Edges.3.1.3.2` |
+| `12,8,8,6` | `12,8,8,8` | `Gap.Edges.3.2.2.2` |
+| `12,8,12,10` | `12,8,12,12` | `Gap.Edges.3.2.3.3` |
+| `14,0,8,0`, `16,0,6,0` | `16,0,8,0` | `Gap.Edges.4.0.2.0` |
+| `16,0,16,6`, `16,0,16,8` | `16,0,16,8` | `Gap.Edges.4.0.4.2` |
+| `16,0,16,10`, `16,0,16,12` | `16,0,16,12` | `Gap.Edges.4.0.4.3` |
+| `16,0,16,16` | `16,0,16,16` | `Gap.Edges.4.0.4.4` |
+| `16,4,16,12` | `16,4,16,12` | `Gap.Edges.4.1.4.3` |
+| `16,12,16,8` | `16,12,16,8` | `Gap.Edges.4.3.4.2` |
+| `16,14,16,10` | `16,16,16,12` | `Gap.Edges.4.4.4.3` |
+| `22,0,0,4` | `24,0,0,4` | `Gap.Edges.6.0.0.1` |
+| `24,4,0,0` | `24,4,0,0` | `Gap.Edges.6.1.0.0` |
+| `24,6,0,0` | `24,8,0,0` | `Gap.Edges.6.2.0.0` |
+| `26,2,0,8` | `28,4,0,8` | `Gap.Edges.7.1.0.2` |
+| `6,0`, `8,0` | `8,0` | `Gap.Horizontal.2` |
+| `10,0`, `12,0,12,0` | `12,0` | `Gap.Horizontal.3` |
+| `4,0,0,0` | `4,0,0,0` | `Gap.Left.1` |
+| `6,0,0,0`, `8,0,0,0` | `8,0,0,0` | `Gap.Left.2` |
+| `10,0,0,0`, `12,0,0,0` | `12,0,0,0` | `Gap.Left.3` |
+| `14,0,0,0`, `16,0,0,0` | `16,0,0,0` | `Gap.Left.4` |
+| `0,0,4,0`, `0,0,5,0` | `0,0,4,0` | `Gap.Right.1` |
+| `0,0,6,0`, `0,0,8,0` | `0,0,8,0` | `Gap.Right.2` |
+| `0,0,10,0`, `0,0,12,0` | `0,0,12,0` | `Gap.Right.3` |
+| `0,0,14,0`, `0,0,16,0` | `0,0,16,0` | `Gap.Right.4` |
+| `0,0,18,0`, `0,0,20,0` | `0,0,20,0` | `Gap.Right.5` |
+| `0,0,24,0` | `0,0,24,0` | `Gap.Right.6` |
+| `-4,0` | `-4,0` | `Gap.TableRowBleed` |
+| `0,2,0,0`, `0,4,0,0` | `0,4,0,0` | `Gap.Top.1` |
+| `0,6,0,0`, `0,8,0,0` | `0,8,0,0` | `Gap.Top.2` |
+| `0,10,0,0`, `0,12,0,0` | `0,12,0,0` | `Gap.Top.3` |
+| `0,16,0,0` | `0,16,0,0` | `Gap.Top.4` |
+| `0,24,0,0` | `0,24,0,0` | `Gap.Top.6` |
+| `0,28,0,0` | `0,28,0,0` | `Gap.Top.7` |
+| `0,34,0,0`, `0,36,0,0` | `0,36,0,0` | `Gap.Top.9` |
+| `0,40,0,0` | `0,40,0,0` | `Gap.Top.10` |
+| `0,1`, `0,2`, `0,2,0,2`, `0,2,0,4`, `0,3`, `0,4`, `0,4,0,4` | `0,4` | `Gap.Vertical.1` |
+| `0,8,0,8` | `0,8` | `Gap.Vertical.2` |
+| `-10,0,0,2` | `-12,0,0,4` | `Gap.WelcomeConnectionBleed` |
+| `-90,-60,0,0` | `-92,-60,0,0` | `Gap.WelcomeGlow` |
+| `6,4,6,2`, `8,2`, `8,2,8,4`, `8,4` | `8,4` | `Inset.2.1` |
+| `10,6`, `10,7`, `12,8`, `12,8,12,6`, `12,8,12,8` | `12,8` | `Inset.3.2` |
+| `4`, `4,2`, `4,3` | `4` | `Inset.All.1` |
+| `6,6`, `8`, `8,6` | `8` | `Inset.All.2` |
+| `12` | `12` | `Inset.All.3` |
+| `14`, `16` | `16` | `Inset.All.4` |
+| `20` | `20` | `Inset.All.5` |
+| Specified in the roadmap | `24` | `Inset.Dialog` |
+| `16,12,16,12` | `16,12` | `Inset.Island` |
+| `48,40` | `48,40` | `Inset.Welcome` |
+| `0` | `0` | Literal `0` |
 
 ## 7. Icons
 

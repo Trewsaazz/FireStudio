@@ -1,5 +1,8 @@
 using System.IO;
+using System.Windows;
+using System.Windows.Markup;
 using FireStudio.App.Features.Preferences;
+using FireStudio.App.Tests.Support;
 using FireStudio.App.Theming;
 using FireStudio.DesignTokens;
 
@@ -57,8 +60,33 @@ public class DesignTokensTests
         var now = Values(File.ReadAllText(Path.Combine(ThemingDirectory, "Metrics.xaml")));
 
         Assert.NotEmpty(before);
-        Assert.Equal(before.OrderBy(p => p.Key), now.OrderBy(p => p.Key));
+        foreach (var (key, value) in before)
+            Assert.Equal(value, now[key]);
     }
+
+    [Fact]
+    public void SpacingMetrics_LoadInWpfAndFollowTheFourPixelGrid() => Sta.Run(() =>
+    {
+        using var source = File.OpenRead(Path.Combine(ThemingDirectory, "Metrics.xaml"));
+        var resources = Assert.IsType<ResourceDictionary>(XamlReader.Load(source));
+
+        foreach (var step in new[] { 1, 2, 3, 4, 6, 8 })
+            Assert.Equal(4.0 * step, Assert.IsType<double>(resources[$"Space.{step}"]));
+
+        Assert.Equal(new Thickness(16, 12, 16, 12), resources["Inset.Island"]);
+        Assert.Equal(new Thickness(24), resources["Inset.Dialog"]);
+        Assert.Equal(new Thickness(0, 0, 8, 0), resources["Gap.Right.2"]);
+        Assert.Equal(new Thickness(0, 0, 0, 8), resources["Gap.Bottom.2"]);
+        Assert.Equal(new Thickness(0, 0, 0, 16), resources["Gap.Bottom.4"]);
+
+        foreach (var key in resources.Keys.OfType<string>()
+            .Where(key => key.StartsWith("Gap.", StringComparison.Ordinal) || key.StartsWith("Inset.", StringComparison.Ordinal)))
+        {
+            var value = Assert.IsType<Thickness>(resources[key]);
+            Assert.All(new[] { value.Left, value.Top, value.Right, value.Bottom },
+                edge => Assert.True(edge % 4 == 0, $"{key} has an off-grid edge ({edge})."));
+        }
+    });
 
     [Fact]
     public void EveryAppTheme_HasAJsonEntryAPaletteFileADisplayNameAndTheRightKind()
