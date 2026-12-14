@@ -9,6 +9,7 @@
                     xmlns:theming="clr-namespace:FireStudio.App.Theming">
 
     <!-- Durations -->
+    <x:Static x:Key="Motion.Press" Member="theming:MotionTokens.Press" />
     <x:Static x:Key="Motion.Fast" Member="theming:MotionTokens.Fast" />
     <x:Static x:Key="Motion.Normal" Member="theming:MotionTokens.Normal" />
     <x:Static x:Key="Motion.Slow" Member="theming:MotionTokens.Slow" />

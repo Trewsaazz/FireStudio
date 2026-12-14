@@ -7,6 +7,8 @@ namespace FireStudio.App.Theming;
 // Motion.xaml exposes them to XAML (Motion.*, Easing.*); code-behind transitions use them directly.
 public static class MotionTokens
 {
+    public static Duration Press { get; } = Milliseconds(50);
+
     // Hover, colour, small state changes (toggle knob, chevron, focus ring, activity bar).
     public static Duration Fast { get; } = Milliseconds(90);
 

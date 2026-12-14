@@ -93,6 +93,22 @@
             </StackPanel>
         </Border>
 
+        <!-- Disclosure -->
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Style="{StaticResource CardTitle}" Text="Disclosure" />
+                <Expander Header="Match key">
+                    <TextBlock Text="ID" Style="{DynamicResource Text.Caption}" Margin="24,4,0,4" />
+                </Expander>
+                <Expander Header="Omitted columns" IsExpanded="True">
+                    <TextBlock Text="LAST_UPDATED is a computed column." Style="{DynamicResource Text.Caption}" Margin="24,4,0,4" />
+                </Expander>
+                <Expander Header="Comparison options" IsEnabled="False">
+                    <TextBlock Text="Options are unavailable while comparing." Margin="24,4,0,4" />
+                </Expander>
+            </StackPanel>
+        </Border>
+
         <!-- Menus -->
         <Border Style="{StaticResource Card}">
             <StackPanel>

@@ -1,4 +1,7 @@
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -87,6 +90,142 @@ public class TemplateMotionTests
 
             Assert.False(Snaps(Expander(open), () => open.IsExpanded = false));
             WaitFor(() => Chevron(open).Angle == 0);
+        });
+    });
+
+    [Fact]
+    public void Disclosure_ShowsItsFirstStateWithoutTurning() => Sta.Run(() =>
+    {
+        using var motion = MotionSettings.Current.OverrideForTest(true);
+        var open = new Expander { Header = "Match key", Content = "ID", IsExpanded = true };
+        var closed = new Expander { Header = "Omitted columns", Content = "Notes" };
+        Show(new StackPanel { Children = { open, closed } }, () =>
+        {
+            Assert.Equal(90, DisclosureChevron(open).Angle);
+            Assert.Equal(0, DisclosureChevron(closed).Angle);
+            Assert.Equal(Visibility.Visible, Part<ContentPresenter>(open, "ExpandSite").Visibility);
+            Assert.Equal(Visibility.Collapsed, Part<ContentPresenter>(closed, "ExpandSite").Visibility);
+        });
+    });
+
+    [Fact]
+    public void Disclosure_ShowsTheOpenChevronDuringLayoutWithoutARenderTick() => Sta.Run(() =>
+    {
+        var disclosure = new Expander { Header = "Match key", Content = "ID", IsExpanded = true };
+        ControlGalleryTests.ApplyTheme(disclosure.Resources, AppTheme.Merlot);
+        disclosure.Measure(new Size(400, 300));
+        disclosure.Arrange(new Rect(disclosure.DesiredSize));
+        disclosure.UpdateLayout();
+
+        var header = Part<ToggleButton>(disclosure, "HeaderSite");
+        var animated = Part<Icon>(header, "Chevron");
+        var expanded = Part<Icon>(header, "StaticExpandedChevron");
+        Assert.Equal(Visibility.Hidden, animated.Visibility);
+        Assert.Equal(Visibility.Visible, expanded.Visibility);
+        Assert.Same(disclosure.FindResource("Icon.ChevronDown"), expanded.Glyph);
+
+        disclosure.IsExpanded = false;
+        Assert.Equal(Visibility.Visible, animated.Visibility);
+        Assert.Equal(Visibility.Collapsed, expanded.Visibility);
+    });
+
+    [Fact]
+    public void Disclosure_TurnsInBothDirections() => Sta.Run(() =>
+    {
+        using var motion = MotionSettings.Current.OverrideForTest(true);
+        var disclosure = new Expander { Header = "Match key", Content = "ID" };
+        Show(disclosure, () =>
+        {
+            var header = Part<ToggleButton>(disclosure, "HeaderSite");
+            var chevron = DisclosureChevron(disclosure);
+            Assert.False(Snaps(header, () => disclosure.IsExpanded = true));
+            Assert.True(chevron.HasAnimatedProperties);
+            Assert.InRange(chevron.Angle, 0, 89.99);
+            WaitFor(() => chevron.Angle == 90);
+
+            Assert.False(Snaps(header, () => disclosure.IsExpanded = false));
+            Assert.True(chevron.HasAnimatedProperties);
+            Assert.InRange(chevron.Angle, 0.01, 90);
+            WaitFor(() => chevron.Angle == 0);
+        });
+    });
+
+    [Fact]
+    public void Disclosure_SnapsInBothDirectionsWithReducedMotion() => Sta.Run(() =>
+    {
+        using var motion = MotionSettings.Current.OverrideForTest(false);
+        var disclosure = new Expander { Header = "Match key", Content = "ID" };
+        Show(disclosure, () =>
+        {
+            var header = Part<ToggleButton>(disclosure, "HeaderSite");
+            var chevron = DisclosureChevron(disclosure);
+            Assert.True(Snaps(header, () => disclosure.IsExpanded = true));
+            NextFrame();
+            Assert.Equal(90, chevron.Angle);
+
+            Assert.True(Snaps(header, () => disclosure.IsExpanded = false));
+            NextFrame();
+            Assert.Equal(0, chevron.Angle);
+        });
+    });
+
+    [Fact]
+    public void Disclosure_HeaderKeepsFocusAndTogglesWithSpaceAndAutomation() => Sta.Run(() =>
+    {
+        using var motion = MotionSettings.Current.OverrideForTest(false);
+        var disclosure = new Expander { Header = "Match key", Content = "ID" };
+        AutomationProperties.SetName(disclosure, "Choose match key columns");
+        Show(disclosure, () =>
+        {
+            var header = Part<ToggleButton>(disclosure, "HeaderSite");
+            var content = Part<ContentPresenter>(disclosure, "ExpandSite");
+            var peer = new ToggleButtonAutomationPeer(header);
+            var toggle = Assert.IsAssignableFrom<IToggleProvider>(peer.GetPattern(PatternInterface.Toggle));
+            Assert.Equal("Choose match key columns", peer.GetName());
+            Assert.Same(header, Keyboard.Focus(header));
+            var source = PresentationSource.FromVisual(header)!;
+
+            header.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Space) { RoutedEvent = Keyboard.KeyDownEvent });
+            header.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Space) { RoutedEvent = Keyboard.KeyUpEvent });
+            Assert.True(disclosure.IsExpanded);
+            Assert.Equal(Visibility.Visible, content.Visibility);
+            Assert.True(header.IsKeyboardFocused);
+            NextFrame();
+            Assert.Equal(0.10, Part<Border>(header, "FocusLayer").Opacity);
+
+            toggle.Toggle();
+            Assert.False(disclosure.IsExpanded);
+            Assert.Equal(Visibility.Collapsed, content.Visibility);
+            Assert.True(header.IsKeyboardFocused);
+
+            disclosure.IsEnabled = false;
+            Assert.False(header.IsEnabled);
+            Assert.Throws<ElementNotEnabledException>(toggle.Toggle);
+            Assert.False(disclosure.IsExpanded);
+        });
+    });
+
+    [Theory]
+    [InlineData(ExpandDirection.Down, Dock.Top)]
+    [InlineData(ExpandDirection.Up, Dock.Bottom)]
+    [InlineData(ExpandDirection.Left, Dock.Right)]
+    [InlineData(ExpandDirection.Right, Dock.Left)]
+    public void Disclosure_HonorsExpandDirectionAndTemplates(ExpandDirection direction, Dock headerDock) => Sta.Run(() =>
+    {
+        var headerTemplate = new DataTemplate();
+        var contentTemplate = new DataTemplate();
+        var disclosure = new Expander
+        {
+            Header = "Match key", HeaderTemplate = headerTemplate, Content = "ID", ContentTemplate = contentTemplate,
+            ExpandDirection = direction, IsExpanded = true,
+        };
+        Show(disclosure, () =>
+        {
+            var header = Part<ToggleButton>(disclosure, "HeaderSite");
+            var content = Part<ContentPresenter>(disclosure, "ExpandSite");
+            Assert.Equal(headerDock, DockPanel.GetDock(header));
+            Assert.Same(headerTemplate, header.ContentTemplate);
+            Assert.Same(contentTemplate, content.ContentTemplate);
         });
     });
 
@@ -200,6 +339,9 @@ public class TemplateMotionTests
     private static ToggleButton Expander(TreeViewItem item) => Part<ToggleButton>(item, "Expander");
 
     private static RotateTransform Chevron(TreeViewItem item) => Part<RotateTransform>(Expander(item), "ChevronAngle");
+
+    private static RotateTransform DisclosureChevron(Expander disclosure) =>
+        Part<RotateTransform>(Part<ToggleButton>(disclosure, "HeaderSite"), "ChevronAngle");
 
     private static void AssertLine(TabItem tab, bool selected)
     {

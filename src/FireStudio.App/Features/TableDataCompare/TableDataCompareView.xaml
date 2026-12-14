@@ -52,10 +52,8 @@
                         Style="{DynamicResource Button.Primary}" />
             </StackPanel>
             <StackPanel>
-                <Expander IsEnabled="{Binding CanChangeInputs}">
-                    <Expander.Header>
-                        <TextBlock Text="{x:Static res:Strings.DataCompare_KeyColumns}" Style="{DynamicResource Text.Caption}" />
-                    </Expander.Header>
+                <Expander x:Name="KeyColumnsExpander" Header="{x:Static res:Strings.DataCompare_KeyColumns}"
+                          IsEnabled="{Binding CanChangeInputs}">
                     <StackPanel Margin="{DynamicResource Gap.Edges.2.1.0.0}">
                         <TextBlock Text="{x:Static res:Strings.DataCompare_KeyHint}" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap" />
                         <ScrollViewer MaxHeight="100" VerticalScrollBarVisibility="Auto">
@@ -72,10 +70,8 @@
                         </ScrollViewer>
                     </StackPanel>
                 </Expander>
-                <Expander x:Name="OmissionsExpander" Visibility="{Binding HasOmissions, Converter={StaticResource BoolToVisibility}}">
-                    <Expander.Header>
-                        <TextBlock Text="{Binding OmissionsLabel}" Style="{DynamicResource Text.Caption}" />
-                    </Expander.Header>
+                <Expander x:Name="OmissionsExpander" Header="{Binding OmissionsLabel}"
+                          Visibility="{Binding HasOmissions, Converter={StaticResource BoolToVisibility}}">
                     <ScrollViewer MaxHeight="96" VerticalScrollBarVisibility="Auto">
                         <ItemsControl ItemsSource="{Binding Omissions}" Margin="{DynamicResource Gap.Edges.2.1.0.0}">
                             <ItemsControl.ItemTemplate>

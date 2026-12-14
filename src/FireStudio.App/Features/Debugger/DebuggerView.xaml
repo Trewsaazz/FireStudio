@@ -58,10 +58,8 @@
             <TabItem Header="{x:Static res:Strings.Debug_TabVariables}">
                 <DockPanel>
                     <Expander DockPanel.Dock="Bottom" IsExpanded="False" Margin="{DynamicResource Gap.Top.1}"
+                              Header="{x:Static res:Strings.Debug_ContextHeader}"
                               AutomationProperties.Name="{x:Static res:Strings.Debug_ContextHeader}">
-                        <Expander.Header>
-                            <TextBlock Text="{x:Static res:Strings.Debug_ContextHeader}" Foreground="{DynamicResource Brush.Text.Primary}" />
-                        </Expander.Header>
                         <DockPanel MaxHeight="140">
                             <Button DockPanel.Dock="Top" HorizontalAlignment="Left" Margin="{DynamicResource Gap.Vertical.1}" Content="{x:Static res:Strings.Debug_ContextRefresh}"
                                     Command="{Binding RefreshContextCommand}" />

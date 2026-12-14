@@ -1,9 +1,12 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Threading;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.TableDataCompare;
 using FireStudio.App.Resources;
 using FireStudio.App.Tests.Support;
+using FireStudio.App.Tests.Theming;
 using FireStudio.App.Theming;
 using FireStudio.Bridge;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -131,6 +134,7 @@ public sealed class TableDataCompareViewModelTests
 
         var view = new TableDataCompareView { DataContext = vm };
         var host = new Border { Width = 900, Height = 650, Child = view };
+        host.SetResourceReference(Border.BackgroundProperty, "Brush.Surface.Panel");
         host.Resources.MergedDictionaries.Add(ThemePalettes.Load(theme));
         host.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/FireStudio;component/Theming/Theme.xaml", UriKind.Relative) });
         host.Measure(new Size(900, 650));
@@ -147,9 +151,34 @@ public sealed class TableDataCompareViewModelTests
         Assert.Equal(string.Empty, note.Right);
         Assert.Equal("Changed", note.Status);
         Assert.IsType<TextBlock>(details.Columns[1].GetCellContent(note));
-        var omissions = (Expander)view.FindName("OmissionsExpander");
-        Assert.Equal(Visibility.Visible, omissions.Visibility);
-        Assert.Equal("Omitted columns (1)", Assert.IsType<TextBlock>(omissions.Header).Text);
+        var keys = Assert.IsType<Expander>(view.FindName("KeyColumnsExpander"));
+        var omissions = Assert.IsType<Expander>(view.FindName("OmissionsExpander"));
+        Assert.Equal(Strings.DataCompare_KeyColumns, keys.Header);
+        Assert.Equal("Omitted columns (1)", omissions.Header);
+        foreach (var disclosure in new[] { keys, omissions })
+        {
+            Assert.Equal(Visibility.Visible, disclosure.Visibility);
+            var toggle = Assert.IsType<ToggleButton>(disclosure.Template.FindName("HeaderSite", disclosure));
+            var content = Assert.IsType<ContentPresenter>(disclosure.Template.FindName("ExpandSite", disclosure));
+            Assert.Equal(Visibility.Collapsed, content.Visibility);
+
+            toggle.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
+            Assert.True(disclosure.IsExpanded);
+            Assert.Equal(Visibility.Visible, content.Visibility);
+            toggle.SetCurrentValue(ToggleButton.IsCheckedProperty, false);
+            Assert.False(disclosure.IsExpanded);
+            Assert.Equal(Visibility.Collapsed, content.Visibility);
+        }
+
+        keys.IsExpanded = true;
+        omissions.IsExpanded = true;
+        host.Width = 1280;
+        host.Height = 800;
+        var captureSize = new Size(host.Width, host.Height);
+        host.Measure(captureSize);
+        host.Arrange(new Rect(captureSize));
+        Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle, () => { });
+        ControlGalleryTests.Save(host, $"{theme}-table-data-compare-disclosures.png");
         Assert.Empty(errors.Messages);
     });
 }

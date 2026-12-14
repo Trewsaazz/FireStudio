@@ -157,6 +157,7 @@ FireStudio.App/
     ├── RoundedClip.cs              RoundedClip.IsEnabled: clips a border's child to its rounded inner edge (panes)
     ├── Placeholder.cs              Placeholder.Text: hint text in empty inputs
     ├── Controls/                   Control templates: Base (windows, dialogs, focus, text), Buttons, Inputs, Choices, SqlEditor, QueryBuilder, …
+    │   └── Disclosure.xaml         Implicit Expander template and animated toggle header
     ├── Theme.xaml                  Merges the dictionaries above (App.xaml adds the palette)
     ├── ThemeService.cs             IThemeService, AppTheme
     └── DockTheme.cs                AvalonDock theme fed by the palette

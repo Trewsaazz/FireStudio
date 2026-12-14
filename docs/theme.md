@@ -515,6 +515,11 @@ to 4, 5 to 4, 6–7 to 8, 10 to 12, and 14 to 16. Zero edges stay at zero.
   border + message with an icon below. Placeholder in `Text.Muted`.
 - **Checkbox** 16 px, 4 px corners, filled with the accent when checked. **Toggle** 32 × 18 px
   rounded rectangle (6 px corners, a rounded-square knob); toggles in Preferences, checkboxes in forms.
+- **Disclosure** uses the implicit `Expander` style. The whole header toggles the content. It has a
+  16 px Lucide chevron and 12 px Medium 500 text in `Text.Secondary`, with a rounded tint for hover,
+  press and focus. The header has no resting fill or outline. The chevron turns from right to down
+  in 150 ms with Standard easing. The initial state and reduced-motion changes apply immediately.
+  Keyboard focus uses the shared focus ring.
 - **Menus and context menus:** `Surface.Overlay`, 8 px corners, 1 px `Border.Default`, soft
   shadow, 4 px inner padding, 28 px items with a 6 px rounded hover inset (like Gemini or macOS),
   shortcuts in `Text.Muted` with tabular figures, separators with 4 px margin, submenus open after

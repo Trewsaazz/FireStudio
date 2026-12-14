@@ -88,8 +88,8 @@ These are the reasons the interface reads as a template, in order of impact.
 2. The hierarchy is inverted. Section titles such as "Row differences" use `Text.Caption` (11 px,
    muted) while the grid headers beneath them are 12 px Medium. Every field has a label stacked above
    it, at almost the size of its value.
-3. Expanders use WPF's default template. No themed `Expander` style exists, which is why the white
-   circular chevrons look foreign (table data compare, and any other view that uses an `Expander`).
+3. At the audit, expanders used WPF's circular chevrons. D0.4 replaces them with the shared disclosure
+   header in Table Data Compare and the Debugger.
 4. Empty states are large empty boxes. Result panes are drawn at full size before any result exists.
 5. Primary actions are isolated. The primary button floats at the far edge, away from the inputs it acts
    on.
@@ -406,7 +406,7 @@ name the files a task touches; the spec for each step is in section 3.
 
 ### Progress
 
-- [ ] D0 Foundations that do not depend on the look
+- [x] D0 Foundations that do not depend on the look
 - [ ] D1 Phoenix and type
 - [ ] D2 Surfaces and controls
 - [ ] D3 The pilot screen: table data compare
@@ -468,14 +468,14 @@ Linen and reviewed.
   - [x] Migrate `Shell/` and `MainWindow.xaml`
   - [x] Check: the rule test passes with no exclusions
   - [x] Check: before and after snapshots differ only by the snapping
-- [ ] D0.4 Themed disclosure (expander)
+- [x] D0.4 Themed disclosure (expander)
   - Scope: `Theming/Controls/Choices.xaml` or a new `Disclosure.xaml` merged in `Theme.xaml`, theme.md section 9
-  - [ ] Implicit `Expander` style: 16 px chevron, header 12/500 Secondary, state layer, no circle or border
-  - [ ] Chevron rotation 0° → 90° in 150 ms through `MotionVisualStateManager`
-  - [ ] Add the expander to the control gallery
-  - [ ] Document it in theme.md section 9
-  - [ ] Check: `TemplateMotionTests` cover the chevron (first state instant, changes animated, snaps with reduced motion)
-  - [ ] Check: no snapshot shows WPF's default expander
+  - [x] Implicit `Expander` style: 16 px chevron, header 12/500 Secondary, state layer, no circle or border
+  - [x] Chevron rotation 0° → 90° in 150 ms through `MotionVisualStateManager`
+  - [x] Add the expander to the control gallery
+  - [x] Document it in theme.md section 9
+  - [x] Check: `TemplateMotionTests` cover the chevron (first state instant, changes animated, snaps with reduced motion)
+  - [x] Check: no snapshot shows WPF's default expander
 
 ### Phase D1: Phoenix and type
 

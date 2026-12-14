@@ -13,6 +13,7 @@
         <ResourceDictionary Source="Controls/Buttons.xaml" />
         <ResourceDictionary Source="Controls/Inputs.xaml" />
         <ResourceDictionary Source="Controls/Choices.xaml" />
+        <ResourceDictionary Source="Controls/Disclosure.xaml" />
         <ResourceDictionary Source="Controls/Menus.xaml" />
         <ResourceDictionary Source="Controls/ScrollBars.xaml" />
         <ResourceDictionary Source="Controls/Lists.xaml" />
