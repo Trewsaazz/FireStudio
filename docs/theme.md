@@ -4,25 +4,24 @@ The agreed look and feel of FireStudio (app and website). It is the source of tr
 redesign: tokens in `src/FireStudio.App/Theming/`, control templates, icons, motion and the website
 all follow it. How the theme is wired in code is in [architecture.md](architecture.md#theming).
 
-Decided on 2026-12-02. Change it here first, then in code.
+Decided on 2026-12-02; updated for Weightless and Phoenix on 2026-12-14. Change it here first, then in code.
 
 ## 1. Direction
 
-- **Personality:** calm, precise, premium, with a touch of warmth from the burgundy. A modern
-  JetBrains-style IDE with the restraint of OpenAI's website: dark, quiet, very legible, very
-  little colour, so every touch of colour stands out.
-- **References (weight):** Antigravity / IntelliJ new UI "Islands" 45 % (structure and density:
-  floating panels on a dark canvas, high-contrast text, scarce accents) · OpenAI and Bending
-  Spoons 35 % (type first, space, almost monochrome, no decoration) · Google / Material 3 and
-  Gemini 20 % (motion: scale + fade, soft curves, shimmer while loading).
-  Secondary: Linear and Raycast (command palette), Zed (cleanliness).
-- **Density:** medium by default; tree and data grid one step denser. A Compact/Normal setting
-  comes later.
-- **Never:** decorative gradients (one exception: a very faint burgundy radial glow on the
-  welcome page and the website hero), hard shadows, borders everywhere, multicolour icons,
-  low-contrast grey text, interaction animations over 300 ms, bounces or springs, modal popups
-  for information that needs no decision, IBExpert-era chrome (Windows 2000 grey, crowded
-  toolbars).
+- **Weightless:** calm, near-monochrome interface inspired by Google's Antigravity and Gemini products, applied to a database tool. Surfaces are separated by tone rather than lines, corners are generous, primary actions are pills, and type is Google Sans Flex. Colour is earned: it marks selection and focus, and when work is running a thin flame-coloured light travels along the edge of the island doing that work. Data is never decorated and never animated. **Phoenix** is the hand-tuned flagship dark theme; the other themes stay, carry the same structure, and are generated as before.
+- **Density:** Comfortable by default; tree and data grid one step denser. A Compact mode option is available in Preferences.
+- **Never:**
+  - No gradients except the flame on the activity line, logo and launcher, and the existing welcome glow until the welcome page is redesigned.
+  - No glassmorphism, blur or acrylic. No glows around controls. No neon.
+  - No cards for content that is a list or a table.
+  - No all-caps labels, no labels stacked above every field in short setups, no decorative eyebrow text.
+  - No identical radius on everything: use the radius table in section 6.
+  - No borders around islands, inputs or grids. A hairline (`Border.Subtle`) needs a reason (section 6).
+  - No accent-coloured buttons. The accent marks selection, focus and links.
+  - No animated data, no animated brushes, no animation longer than 250 ms for an interaction, no bounces or springs.
+  - No literal colours, font sizes, radii or spacing in views: tokens only (rule tests enforce it).
+  - No native Windows title bar on any window, including development harnesses.
+  - No spinners. Running work shows the activity line; long operations also show progress text.
 
 ## 2. Brand
 
@@ -39,8 +38,12 @@ Decided on 2026-12-02. Change it here first, then in code.
 
 ## 3. Themes
 
-- **Merlot** (dark, default, designed first): near-black canvas tinted with wine, panels one
-  step lighter, lit burgundy accent.
+- **Phoenix** (dark, flagship, default for new installations): hand-tuned near-monochrome dark
+  palette (`Surface.Window` `#141217`, `Surface.Panel` `#1B191F`) with a warm pink accent
+  (`#EA74A6`) and flame stops (`#8A1D48`, `#E0445E`, `#F7A35C`) for the activity line, logo and
+  launcher.
+- **Merlot** (dark): near-black canvas tinted with wine, panels one step lighter, lit burgundy
+  accent.
 - **Linen** (light): warm off-white. Never pure white as a background; white only for inputs
   and menus.
 - **Obsidian** (dark): charcoal and steel with an electric blue accent. Professional, everyday.
@@ -58,10 +61,10 @@ Decided on 2026-12-02. Change it here first, then in code.
 - **Sandstone** (light): sand and stone with a terracotta accent.
 - **Sage** (light): natural white and botanical green with a sage accent.
 - **Rosewater** (light): blush white and warm grey with a dusty-rose accent.
-- Preferences: a picker of swatches, Dark themes above Light ones (each swatch is a miniature window
-  drawn from that theme's own palette), and Follow Windows later. Default Merlot, in the app and on
-  the website. Burgundy stays the **brand** colour (logo, website, Merlot); every other theme carries
-  its own accent.
+- Preferences: a picker of swatches, Dark themes above Light ones with **Phoenix** first in the
+  dark group (each swatch is a miniature window drawn from that theme's own palette), and Follow
+  Windows later. Default **Phoenix**, in the app and on the website. Burgundy stays the **brand**
+  colour (logo, Merlot); every other theme carries its own accent.
 - Neutrals are tinted with the accent hue at very low saturation (4–8 %).
 - Solid window background (no Mica). The app ignores the Windows accent colour.
 - **Accessibility:** WCAG AA is mandatory: 4.5:1 for normal text, 3:1 for control boundaries,
@@ -72,8 +75,8 @@ Decided on 2026-12-02. Change it here first, then in code.
   collection"); its second part, [theme-collection-accessible.md](theme-collection-accessible.md), adds ten more accessible themes. **High Contrast** (Windows system colours) stays a later item.
 - **The accent is never changed to pass a rule.** A theme's accent is used as the theme gives it, as
   `Brush.Accent`, whether it is a pastel on a dark theme or a gold on a light one. What adapts is
-  what sits on and beside it: `Brush.Text.OnAccent` is the foreground on an accent fill (buttons,
-  checkmarks, toggles, selected controls, docking), chosen per theme as white or the theme's darkest
+  what sits on and beside it: `Brush.Text.OnAccent` is the foreground on an accent fill (checkmarks,
+  toggles, selected controls, docking), chosen per theme as white or the theme's darkest
   tone, whichever contrasts more (at least 4.5:1 on the accent and on its hover and pressed
   states); `Brush.Text.OnError` does the same on the error colour. Accent as text or as a thin
   mark keeps the pastel where it is legible on the surfaces, and otherwise uses its nearest shade
@@ -292,58 +295,76 @@ family as the object colours (no red, no burgundy).
 
 ## 5. Typography
 
-- **UI:** Inter (OFL), bundled as static TTFs: Regular 400, Medium 500, SemiBold 600 (WPF does
-  not handle variable-font axes well). **Inter Display** (same family, OFL) for large titles.
-- **Code:** JetBrains Mono (OFL). Ligatures off by default, on in Preferences. 13 px in the
-  editor, 12 px in the grid and the log.
-- **Scale (app):** 11 caption · 12 secondary and grid · 13 body · 15 panel subtitle · 20 dialog
-  title · 28 page title · 44 welcome hero. Minimum 11 px.
+- **UI:** **Google Sans Flex** (SIL OFL 1.1). Because WPF cannot select axes of a variable font,
+  static instances are generated with `fontTools` and bundled (`Segoe UI` as fallback):
+  - `Font.UI` (`Google Sans Flex`): text optical size (`opsz` 14), default width and roundness,
+    weights Regular 400, Medium 500, SemiBold 600.
+  - `Font.Display` (`Google Sans Flex Display`): display optical size (`opsz` 36, or the axis
+    maximum if lower), weights Medium 500, SemiBold 600. If the font has no `opsz` axis, one
+    family is generated and `Font.Display` points to it.
+  - **Inter** stays bundled as a choice in the Preferences font picker alongside Segoe UI Variable.
+- **Code:** JetBrains Mono (OFL) (`Font.Code`), with Cascadia Code and Cascadia Mono offered in
+  Preferences when installed. Ligatures off by default, on in Preferences. 13 px in the editor,
+  12 px in the grid and the log.
+- **Scale** (device-independent pixels; WPF has no tracking / `letter-spacing` property for
+  `TextBlock`, so tight display spacing comes from the display optical size):
 
-  | Token | Size | Use |
-  | --- | --- | --- |
-  | `FontSize.Caption` | 11 | Footers, labels |
-  | `FontSize.Grid` *new* | 12 | Data grid, log, secondary text |
-  | `FontSize.Body` | 13 | Body |
-  | `FontSize.Code` | 13 | SQL editor |
-  | `FontSize.Lead` | 15 | Panel subtitle |
-  | `FontSize.Large` | 20 | Dialog title |
-  | `FontSize.Title` | 28 | Page title |
-  | `FontSize.Display` | 44 | Welcome hero (Inter Display) |
+  | Token | Size | Weight | Line height (multi-line only) | Colour | Use |
+  | --- | --- | --- | --- | --- | --- |
+  | `FontSize.Caption` | 11 | 400 | 16 | Muted | Status bar, hints, counts |
+  | `FontSize.Grid` | 12 | 400 (headers 500) | 16 | Primary (headers Secondary) | Grid cells, labels, chips |
+  | `FontSize.Body` | 13 | 400 | 18 | Primary | Body, controls, menus |
+  | `FontSize.Code` | 13 | 400 | — | Primary | SQL editor |
+  | `FontSize.Lead` | 14 | 500 | 20 | Primary | Section titles inside a document ("Row differences") |
+  | `FontSize.Large` | 16 | 500 | 22 | Primary | Pane and dialog section titles |
+  | `FontSize.Title` | 22 | 500 | 28 | Primary | Dialog and page titles |
+  | `FontSize.Display` | 40 | 500 | 46 | Primary | Launcher only |
 
-- **Line height:** 1.4 for body text, 1.15 for titles. **Tracking:** −1 % from 20 px, −2.5 % on
-  the hero.
-- **Weights:** titles and heroes Medium 500 (large and light, like OpenAI); SemiBold 600 only
-  for occasional emphasis (group headers, a key figure). Never 700 or more in the app.
-- **Numbers:** tabular figures (`Typography.NumeralAlignment="Tabular"`) for numbers, dates and
-  times; numbers right-aligned, text left-aligned.
+- **Hierarchy:** a label is always smaller or lighter than the value it labels (label 12 Secondary,
+  value 13 Primary). A section title always outranks the headers inside it (section title 14/500
+  Primary, grid header 12/500 Secondary).
+- **Weights:** titles and display use Medium 500; SemiBold 600 only for occasional emphasis. Never
+  700 or more in the app.
+- **Line height:** 1.4 applies to multi-line paragraphs only (`LineStackingStrategy="BlockLineHeight"`);
+  single-line text keeps the font's own height so control heights do not change.
+- **Case:** sentence case everywhere. No all-caps labels.
+- **Numbers:** tabular figures (`Typography.NumeralAlignment="Tabular"`) for numbers, dates,
+  times, counts and durations; numbers right-aligned, text left-aligned.
 
 ## 6. Shape and space
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `Radius.Small` | 4 | Checkbox, active cell, grid chips |
-| `Radius.Control` | 6 | Buttons, inputs, dropdowns, tooltips, list and menu item hover |
-| `Radius.Menu` | 8 | Menus, open dropdowns, toasts |
-| `Radius.Panel` | 10 | Islands |
-| `Radius.Dialog` | 12 | Dialogs |
-| `Radius.Pill` | 999 | Website only. Never in the app: WPF scales a radius larger than the element to an ellipse, so a wide, short chip or button is drawn as a lens (known-bugs #10; `ThemeRulesTests.Xaml_UsesNoPillRadius`) |
+| `Radius.Small` | 4 | Chips inside grids, checkbox, value chips |
+| `Radius.Control` | 8 | Inputs (top corners), menu items, list and tree items, tabs |
+| `Radius.Menu` | 12 | Menus, popovers, tooltips, toasts |
+| `Radius.Panel` | 16 | Islands, dialogs' inner cards |
+| `Radius.Pill` | half the height | Buttons, segmented controls, filter chips, the connection chip (allowed only in button, chip and segmented styles) |
 | `Space.1`, `.2`, `.3`, `.4`, `.6`, `.8` | 4, 8, 12, 16, 24, 32 | Scalar spacing in device-independent pixels |
-| `Gap.Island` | 6 (4 compact) | Gap between islands |
-| `Height.Control` | 28 | Buttons, inputs (32 in dialogs: `Height.ControlLarge`) |
+| `Gap.Island` | 8 | Gap between islands and between an island and the window edge |
+| `Height.Control` | 32 (28 compact) | Buttons, inputs |
 | `Height.TitleBar` | 40 | |
-| `Height.Tab` | 32 | |
+| `Height.Tab` | 32 (30 compact) | |
 | `Height.StatusBar` | 24 | |
 | `Height.TreeItem` | 24 (22 compact) | |
 | `Height.GridRow` | 28 (24 compact) | |
 | Menu item | 28 | |
 
-- **Islands:** the canvas (`Surface.Window`) is the darkest tone. Explorer, documents and output
-  are panels with 10 px corners, 6 px apart, no border. Inside an island, separate by tone and,
-  where needed, a 1 px `Border.Subtle` line. Title bar and status bar sit on the canvas, outside
-  the islands.
-- **Shadows only on floating elements.** Merlot: elevation is shown by a lighter surface
-  (`Surface.Overlay`) + 1 px `Border.Default` + black shadow at 40 %, blur 24. Linen: soft shadow
-  tinted with the text colour (`#1E181B` at 12–16 %), blur 16–24, offset y 4–8. Never pure black.
+- **Tonal layering and islands:** from back to front, `Surface.Window` (canvas) → `Surface.Panel`
+  (island) → `Surface.Input` or `Surface.Hover` → `Surface.Overlay`. Islands have 16 px corners,
+  no border, and 8 px of canvas separating two islands and an island from the window edge. Hairlines
+  (`Border.Subtle`) appear only where two areas of the same tone meet and must be told apart
+  (between a grid's header and its rows, between a pane's toolbar and its content). Title bar,
+  activity bar and status bar sit on the canvas outside the islands.
+- **Nested radius:** an element inside a rounded container uses the container's radius minus the
+  padding between them, never more. An item list inset 8 px inside a 16 px island uses 8; a menu
+  item inset 4 px inside a 12 px menu uses 8.
+- **Windows:** Windows 11 rounds top-level windows to 8 px; FireStudio does not try to change that,
+  except the launcher (16 px corners).
+- **Shadows only on floating elements** (menus, popovers, command palette, toasts, launcher): one
+  soft shadow token, `0 8 24` at 40 % black in dark themes, `0 8 24` at 12 % in light themes.
+  Floating menus and popovers use no border in dark themes and a `Border.Subtle` hairline in light
+  themes.
 
 ### Spacing tokens
 
@@ -505,60 +526,82 @@ to 4, 5 to 4, 6–7 to 8, 10 to 12, and 14 to 16. Zero edges stay at zero.
 
 ## 9. Components
 
-- **Buttons:** primary filled with the accent (one per view; the burgundy is the seal of the main
-  action). 6 px corners in the app, the welcome page's large buttons included; pills on the website. Secondary: tonal,
-  `Surface.Hover`, no border. Ghost: text only, tonal hover. Danger: error-coloured text; filled
-  with the error colour on the final confirmation. Icon only: a ghost button as wide as it is
-  tall, icon in `Text.Secondary`, always with a tooltip.
-- **Text fields:** `Border.Control` on `Surface.Sunken` (one step below the panel). Hover:
-  border one step lighter. Focus: `Border.Focus` + 2 px outer ring (accent at 35 %). Error: error
-  border + message with an icon below. Placeholder in `Text.Muted`.
+- **State layer:** every interactive element (buttons, menu items, list and tree items, grid rows,
+  tabs, activity buttons, chips, inputs) has a named state layer inside its template: a rectangle
+  with the element's corner radius, filled with the element's content brush (`Text.Primary`, or
+  `Text.OnAccent` on an accent fill), opacity 0 at rest, 0.08 on hover, 0.10 pressed or focused,
+  0.16 while dragging. Only its opacity is animated, through `MotionVisualStateManager`.
+- **Buttons** (height 32, 28 in Compact; horizontal padding 16, 12 in Compact; 16 px icon 8 px from
+  the text; pill shape via `Radius.Pill`):
+  - `Button.Primary` (one per view: the action the view exists for): inverted pill, `Text.Primary`
+    fill with `Surface.Window` text (works in every theme and frees the accent from buttons).
+    `Button.PrimaryLarge` is kept for the launcher only.
+  - `Button.Secondary` (replaces `Button.SecondaryLarge` at both heights): `Surface.Hover` fill,
+    `Text.Primary` text, pill.
+  - `Button.Ghost`: no resting fill, `Text.Primary` text, pill, for toolbar and inline actions.
+  - `Button.Icon`: no resting fill, `Text.Secondary` icon, 28 px circle; tooltip and automation
+    name required.
+  - `Button.Danger` (`Status.Error` text, no fill) and `Button.DangerFilled` (`Status.Error` fill,
+    `Text.OnError` text): pill, always icon plus text.
+- **Inputs and dropdowns (filled field):** filled with `Surface.Input`, top corners `Radius.Control`
+  (8 px), bottom corners square, no outline, with a 1 px bottom indicator line in `Border.Control`
+  (at least 3:1 contrast on the panel and input fill). Hover adds the state layer. On keyboard or
+  mouse focus the indicator becomes 2 px `Accent` (growing from the centre, `ScaleX` 0 → 1 in
+  150 ms). Placeholder in `Text.Muted`. Error: indicator in `Status.Error`, message below in
+  `Text.Error` with an icon. Dropdown chevron 16 px `Text.Secondary`, rotates 180° while open.
 - **Checkbox** 16 px, 4 px corners, filled with the accent when checked. **Toggle** 32 × 18 px
   rounded rectangle (6 px corners, a rounded-square knob); toggles in Preferences, checkboxes in forms.
 - **Disclosure** uses the implicit `Expander` style. The whole header toggles the content. It has a
-  16 px Lucide chevron and 12 px Medium 500 text in `Text.Secondary`, with a rounded tint for hover,
-  press and focus. The header has no resting fill or outline. The chevron turns from right to down
+  16 px Lucide chevron and 12 px Medium 500 text in `Text.Secondary`, with a state layer at
+  `Radius.Control`. The header has no resting fill or outline. The chevron turns from right to down
   in 150 ms with Standard easing. The initial state and reduced-motion changes apply immediately.
   Keyboard focus uses the shared focus ring.
-- **Menus and context menus:** `Surface.Overlay`, 8 px corners, 1 px `Border.Default`, soft
-  shadow, 4 px inner padding, 28 px items with a 6 px rounded hover inset (like Gemini or macOS),
-  shortcuts in `Text.Muted` with tabular figures, separators with 4 px margin, submenus open after
-  150 ms.
-- **Tooltips:** inverted against the theme (dark in Linen, light in Merlot), 6 px corners, 12 px
-  text, max 320 px wide, 400 ms delay; once one is showing, neighbours appear immediately
+- **Menus and popovers:** `Surface.Overlay`, `Radius.Menu` (12 px), 4 px inner padding, the floating
+  shadow, no border in dark themes (a `Border.Subtle` hairline in light themes). Items 28 px high,
+  `Radius.Control` (8 px), 8 px horizontal padding, shortcuts in `Text.Muted` right-aligned with
+  tabular figures, separators with 4 px margin, submenus open after 150 ms.
+- **Tooltips:** `Surface.Overlay` with `Text.Primary` in dark themes (replacing the light tooltip in
+  dark themes); light themes keep the dark tooltip. `Radius.Menu` (12 px), 12 px text, 6 px by 8 px
+  padding, max 320 px wide, 500 ms initial delay; once one is showing, neighbours appear immediately
   (`ToolTipService.BetweenShowDelay`).
-- **Dialogs:** short dialogs as overlays inside the main window over a scrim; large editors as
-  real windows. 12 px corners; appear with scale 0.98 → 1 + fade in 160 ms. Primary button on the
-  right; Enter = primary, Esc = cancel.
+- **Chips** (connection chip, filter chips, summary chips): height 24 px, pill (`Radius.Pill`),
+  `Surface.Hover` fill, 12 px text. A selected filter chip uses `Surface.Selection` and
+  `Text.Primary`.
+- **Dialogs:** short dialogs as overlays inside the main window over a scrim; large editors as real
+  windows. Appear with `scale 0.97 → 1` and fade in 220 ms (`EmphasizedDecelerate`). Primary button
+  on the right; Enter = primary, Esc = cancel.
 - **Notifications:** inline for errors in the current task; toasts for background events. Toasts
-  bottom right, above the status bar: 360 px, `Surface.Overlay`, status icon and an optional
-  action ("View", "Undo"). They hide after 5 s; errors stay until closed. At most 3 stacked.
-- **Empty states:** 32 px Lucide icon in `Text.Muted`, 15 px title, one line of explanation and a
-  button.
-- **Loading:** a thin progress bar for operations, skeletons for lists and tables. Long queries:
-  a shimmer sweep along the 2 px bar; skeletons with a soft shimmer in 1.6 s cycles. Spinners only
-  inside buttons.
+  bottom right, above the status bar: 360 px, `Surface.Overlay`, `Radius.Menu` (12 px), status icon
+  and an optional action ("View", "Undo"). They hide after 5 s; errors stay until closed. At most 3
+  stacked.
+- **Empty states:** a result area that has no result shows one line of `Text.Muted` guidance centred
+  in the space (for example "Choose two tables, then compare."), or the area collapses entirely.
+  Never a large empty grid with headers.
+- **Loading:** no spinners. Running work shows the 2 px flame activity line along the top edge of
+  the island (section 12); long operations also show progress text. Determinate progress (script
+  files) uses a flame-filled bar.
 - **Scrollbars:** 6 px, 10 px on hover, thumb `Text.Muted` at 40 % (70 % on hover), no arrows, no
   visible track.
 - **Keyboard focus:** 2 px ring in `Border.Focus` with a 2 px gap, keyboard only
-  (`FocusVisualStyle`).
+  (`FocusVisualStyle`), opacity 0 → 1 in 90 ms (`Motion.Micro`).
 - **Panes:** a secondary area inside a document (query results, the DDL preview of an object
-  editor, the query builder's lower tabs) is a card, `Border.Pane`: `Surface.Panel` with a 1 px
-  `Border.Subtle` frame and `Radius.Panel` corners, 12 px from the document's edges (16 px in
-  forms). What it holds is clipped to the rounded inner edge (`RoundedClip`), so a grid's square
-  header never pokes out. A pane that can be empty says so: a 32 px muted icon, a title, one line
-  of explanation and a secondary button (the SQL editor's results before the first run). The frame
-  and the tone are what show where the area starts and ends; without them the results blend into
-  the editor above (known bug #5).
+  editor, the query builder's lower tabs) is `Border.Pane`: `Surface.Panel` with `Radius.Panel`
+  (16 px) corners, 12 px from the document's edges (16 px in forms), and a `Border.Subtle` hairline
+  only where two areas of the same tone meet and must be told apart. What it holds is clipped to the
+  rounded inner edge (`RoundedClip`), so a grid's square header never pokes out. Empty result panes
+  follow the empty-state rule above.
 - **Splitters** between two areas of a document (`GridSplitter.Pane`): a 12 px grip with a small
   handle (32 × 4 px, `Radius.Small`, 4 × 32 for a vertical one) that is always visible in
   `Border.Default`, `Text.Muted` on hover and `Border.Focus` while dragging. The colours change
   at once. Every splitter in a view uses this style (a rule test checks it). Where the rows can be
   squeezed (the SQL editor's editor and results) they are proportional (3\* and 2\*) with a
   minimum each, so the pane never runs past the bottom of a short window.
-- **Forms** (object editors, settings): labels in a left column in `Text.Secondary`, centred on
-  their input, 16 px before it; inputs 4 px apart; hints under the input in 11 px caption; content
-  at most 640 px wide, aligned left. Values typed as code (numbers, names, SQL) use the code font.
+- **Forms:** short setups (two to six inputs) use inline groups: the label is the field's
+  placeholder or a 12 px `Text.Secondary` label to its left in the same row (never stacked above
+  every field). Long forms (object editors, Preferences) keep labels in a left column in
+  `Text.Secondary`, centred on their input, 16 px before it; inputs 4 px apart; hints under the input
+  in 11 px caption; content at most 640 px wide, aligned left. Values typed as code (numbers, names,
+  SQL) use the code font.
 
 ## 10. Data grid
 
@@ -607,26 +650,53 @@ case / whole words / regular expression switches (`Aa`, `ab`, `.*`), previous, n
 
 ## 12. Motion
 
+Principle: chrome moves, data does not. Motion explains a change in the interface (something opened,
+moved, started or finished). It never decorates and never delays reading data.
+
 | Token | Value | Use |
 | --- | --- | --- |
-| `Motion.Fast` | 90 ms | Hover, colour |
-| `Motion.Normal` | 150 ms | Menus, tooltips, tabs |
-| `Motion.Slow` | 240 ms | Panels, page entrances |
-| `Motion.Dialog` | 160 ms | Dialogs and the command palette (scale + fade) |
-| `Motion.Shimmer` | 1.6 s | One pass of the progress bar's shimmer |
-| `Motion.Glow` | 24 s | One leg of the welcome glow's drift (ambient) |
-| `Easing.Standard` | KeySpline `0.2,0 0,1` | Enter (cubic-bezier(0.2, 0, 0, 1)) |
-| `Easing.Exit` | KeySpline `0.3,0 1,1` | Exit, 30 % shorter than the enter |
+| `Motion.Micro` | 90 ms | Hover in, keyboard focus ring |
+| `Motion.Short` | 150 ms | Hover/press out, toggles, checkboxes, disclosure chevron, input focus indicator, menu/tooltip open |
+| `Motion.Medium` | 200 ms | Tab indicator slide, result block appear, toast enter, activity line end widen |
+| `Motion.Long` | 250 ms | Slow interaction transitions (ceiling) |
+| `Motion.Dialog` | 220 ms | Dialog and launcher open (scale 0.97 → 1 + fade) |
+| `Motion.ActivityPass` | 1400 ms | One pass of the activity line along an island's top edge (with 200 ms pause) |
+| `Motion.Glow` | 24 s | One leg of the existing welcome glow's drift (ambient until welcome page is redesigned) |
+| `Easing.Standard` | KeySpline `0.2,0 0,1` | `cubic-bezier(0.2, 0, 0, 1)` — state layers, toggles, disclosure, activity pass |
+| `Easing.EmphasizedDecelerate` | KeySpline `0.05,0.7 0.1,1` | `cubic-bezier(0.05, 0.7, 0.1, 1)` — entrances (menus, dialogs, tabs, toasts, results) |
+| `Easing.EmphasizedAccelerate` | KeySpline `0.3,0 0.8,0.15` | `cubic-bezier(0.3, 0, 0.8, 0.15)` — exits (menus, tooltips, toasts) |
+| `Easing.Exit` | alias of `Easing.EmphasizedAccelerate` | Kept for backwards compatibility |
 
 The values live in `Theming/MotionTokens.cs` (the curves as `CubicBezierEase`); `Theming/Motion.xaml`
-exposes them to templates, which animate state changes through visual states (see
-[architecture.md](architecture.md#theming)).
+exposes them to templates, which animate state changes through visual states
+(`MotionVisualStateManager`, see [architecture.md](architecture.md#theming)).
 
-- Subtle and fast, with three signature moments: command palette and dialogs (scale 0.97 → 1 +
-  fade, 160 ms), the Gemini-style shimmer on long loads, and the slow welcome glow.
-- Nothing above 300 ms except ambient effects. No bounces, no springs.
-- **Reduced motion is always respected:** when `SystemParameters.ClientAreaAnimation` is false,
-  every duration becomes 0 and the shimmer and glow are off.
+- **Where motion is used:** state-layer opacity on hover (90 ms in, 150 ms out) and press (50 ms in,
+  150 ms out), focus ring (90 ms), toggle/checkbox/disclosure chevron (150 ms), tab indicator slide
+  (200 ms) and content cross-fade (120 ms), menu/dropdown/tooltip open (150 ms) and close (100 ms),
+  dialog/launcher open (220 ms), command palette open (160 ms), side panel fade-in (120 ms), result
+  block appear (200 ms), toast enter/exit (200 ms / 150 ms), and the activity line.
+- **Where motion is never used:** data (cells, rows, values, sorting, filtering, loading more rows,
+  grid selection, staged-edit marks), text input/caret/SQL editor/completion filtering, scrolling
+  (native WPF scrolling only), theme/font/density changes, window move/resize/maximise, tree child
+  expansion (the chevron rotates; children appear instantly), errors/validation messages, and brush
+  colours (never animated so live palette swaps stay instant; hover and press animate state-layer
+  opacity instead).
+- **No springs and a 250 ms interaction ceiling:** WPF has no spring physics engine, and the
+  emphasized curves give damped settling without overshoot or bounce. Interaction transitions stay
+  at or under 250 ms; only the activity line and the existing welcome glow exceed it.
+- **The activity line:** a 2 px line at the top edge of the island whose work is running, clipped to
+  the island's top corners (one line per island; the status bar does not duplicate it):
+  - While running: a segment 40 % of the island's width, filled with a horizontal gradient
+    `Color.Flame.Start` → `Color.Flame.Mid` → `Color.Flame.End` with transparent ends, travels left
+    to right in 1400 ms (`Easing.Standard`), pauses 200 ms, and repeats.
+  - When work ends (whatever the outcome; the line never turns red): the segment widens to full
+    width in 200 ms (`Easing.EmphasizedDecelerate`), then the line fades in 300 ms.
+  - Hidden from UI Automation; running state stays announced through the existing status texts
+    (`AutomationProperties.LiveSetting`).
+- **Reduced motion is always respected:** when `MotionSettings.Current.IsEnabled == false`
+  (`SystemParameters.ClientAreaAnimation` off), every transition snaps to its end state, entrances
+  are skipped, and the activity line becomes a static full-width 2 px flame bar removed at the end.
 
 ## 13. Text and tone
 

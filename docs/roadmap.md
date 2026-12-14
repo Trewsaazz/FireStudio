@@ -11,7 +11,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 ## Where things stand
 
 - **Next up:** Database designer / ER diagram in [Phase 3](#phase-3--schema--metadata-tools). Design system polish continues between features.
-- **Design system:** step 5 of the [redesign order](#design-system--ui), polish, is the current step. The theme collection and the Preferences gear are done.
+- **Design system:** the Weightless and Phoenix redesign is tracked in [redesign-roadmap.md](redesign-roadmap.md) (Phase D0 is done; Phase D1 is in progress). The theme collection and the Preferences gear are done.
 - **Known bugs:** every entry in [known-bugs.md](known-bugs.md) is closed (including #12). New bugs are fixed before new features.
   - [x] Fix known runtime bugs ([known-bugs.md](known-bugs.md)) before continuing (#4 was not a bug; #5, the results pane, in `fix/sql-results-pane`)
 
@@ -112,7 +112,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 
 ## Design system & UI
 
-The new look, specified in [theme.md](theme.md): Merlot (dark, default) and Linen (light), burgundy accent, Inter and JetBrains Mono, Lucide icons, panels as islands. Done before the object editors so every new screen is built on it. How it is wired: [architecture.md](architecture.md#theming).
+The active Weightless and Phoenix redesign plan lives in [redesign-roadmap.md](redesign-roadmap.md) (Phases D0–D7). The underlying design specification is in [theme.md](theme.md), and how the theme is wired in code is in [architecture.md](architecture.md#theming).
 
 **Order.** First the pieces that change how screens are built, then the object editors, then the polish:
 

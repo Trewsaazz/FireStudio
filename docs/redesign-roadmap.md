@@ -479,16 +479,16 @@ Linen and reviewed.
 
 ### Phase D1: Phoenix and type
 
-- [ ] D1.1 Specification update
+- [x] D1.1 Specification update
   - Scope: theme.md sections 1, 3, 5, 6, 9, 12; roadmap.md (Design system section links here)
-  - [ ] Section 1: the Weightless direction and the new "never" list (section 3.9)
-  - [ ] Section 3: Phoenix as the flagship, Merlot kept
-  - [ ] Section 5: Google Sans Flex and the new scale
-  - [ ] Section 6: radius table, nested radius rule, pills allowed for buttons and chips, 8 px island gap
-  - [ ] Section 9: buttons, filled inputs, state layers, tooltips, chips, empty states, short forms
-  - [ ] Section 12: motion tokens and the activity line
-  - [ ] Link this document from roadmap.md's Design system section
-  - [ ] Check: superseded rules removed, not left beside the new ones
+  - [x] Section 1: the Weightless direction and the new "never" list (section 3.9)
+  - [x] Section 3: Phoenix as the flagship, Merlot kept
+  - [x] Section 5: Google Sans Flex and the new scale
+  - [x] Section 6: radius table, nested radius rule, pills allowed for buttons and chips, 8 px island gap
+  - [x] Section 9: buttons, filled inputs, state layers, tooltips, chips, empty states, short forms
+  - [x] Section 12: motion tokens and the activity line
+  - [x] Link this document from roadmap.md's Design system section
+  - [x] Check: superseded rules removed, not left beside the new ones
 - [ ] D1.2 Phoenix palette and new keys
   - Scope: `design-tokens.json`, `Theming/AppThemes.cs`, `src/FireStudio.DesignTokens`, generated palettes, theme picker
   - [ ] Add `Surface.Input` to every palette (equal to `Surface.Sunken` unless overridden)
