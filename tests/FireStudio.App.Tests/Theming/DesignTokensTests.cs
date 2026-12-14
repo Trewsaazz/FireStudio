@@ -24,13 +24,12 @@ public class DesignTokensTests
                 $"Theming/{relativePath} is out of date: run eng/generate-tokens.ps1 and commit the result.");
     }
 
-    // Merlot and Linen are written with every colour they had as overrides. Only what a step deliberately
-    // changed may differ from the files before design-tokens.json existed (docs/theme.md lists them).
+    // Preserve the original Merlot and Linen colours apart from the documented contrast adjustments.
     private static readonly Dictionary<string, string[]> DeliberateChanges = new()
     {
-        // Comments just under AA on the current line's band (4.45:1 and 4.48:1).
-        ["Merlot"] = ["Brush.Syntax.Comment"],
-        ["Linen"] = ["Brush.Syntax.Comment"],
+        // Comments just under AA on the current line's band (4.45:1 and 4.48:1); dark tooltips moved to Surface.Overlay + Text.Primary; light shadow opacity 0.12.
+        ["Merlot"] = ["Brush.Syntax.Comment", "Brush.Tooltip.Background", "Brush.Tooltip.Text"],
+        ["Linen"] = ["Brush.Syntax.Comment", "Opacity.Shadow"],
     };
 
     [Theory]
@@ -47,7 +46,7 @@ public class DesignTokensTests
     }
 
     [Fact]
-    public void Metrics_KeepEveryValueTheyHad()
+    public void Metrics_PreserveOriginalValuesExceptForTheRedesign()
     {
         static Dictionary<string, string> Values(string text) =>
             System.Text.RegularExpressions.Regex.Matches(text, "x:Key=\"(?<key>[^\"]+)\">(?<value>[^<]+)<")
@@ -57,7 +56,14 @@ public class DesignTokensTests
         var now = Values(File.ReadAllText(Path.Combine(ThemingDirectory, "Metrics.xaml")));
 
         Assert.NotEmpty(before);
-        Assert.Equal(before.OrderBy(p => p.Key), now.OrderBy(p => p.Key));
+        before["Radius.Control"] = "8";
+        before["Radius.Menu"] = "12";
+        before["Radius.Panel"] = "16";
+        before["Radius.Pill"] = "16";
+        before["Height.Control"] = "32";
+        before["Padding.Button"] = "16,0";
+        foreach (var (key, value) in before)
+            Assert.Equal(value, now[key]);
     }
 
     [Fact]
@@ -87,6 +93,46 @@ public class DesignTokensTests
         var expected = PaletteLayout.Entries.Select(e => e.Key).Order().ToList();
         foreach (var file in Directory.GetFiles(Path.Combine(ThemingDirectory, "Palettes"), "*.xaml"))
             Assert.Equal(expected, XamlPaletteReader.Read(file).Keys.Order().ToList());
+    }
+
+    [Theory]
+    [InlineData("Brush.Surface.Window", "#101012")]
+    [InlineData("Brush.Surface.Panel", "#18181B")]
+    [InlineData("Brush.Surface.Input", "#202024")]
+    [InlineData("Brush.Surface.Hover", "#242429")]
+    [InlineData("Brush.Surface.Overlay", "#27272A")]
+    [InlineData("Brush.Border.Subtle", "#2C2C32")]
+    [InlineData("Brush.Border.Default", "#2E2E33")]
+    [InlineData("Brush.Border.Control", "#6E6E78")]
+    [InlineData("Brush.Text.Primary", "#F5F5F6")]
+    [InlineData("Brush.Text.Secondary", "#B4B4BC")]
+    [InlineData("Brush.Text.Muted", "#9A9AA3")]
+    [InlineData("Brush.Accent", "#F7531E")]
+    [InlineData("Color.Flame.Start", "#E5162B")]
+    [InlineData("Color.Flame.Mid", "#F7531E")]
+    [InlineData("Color.Flame.End", "#FFB800")]
+    public void ForgePalette_UsesTheSpecifiedColours(string key, string colour) =>
+        Assert.Equal(Rgba.Parse(colour), XamlPaletteReader.Read(ThemingFiles.Palette(AppTheme.Forge)).Colour(key));
+
+    [Theory]
+    [InlineData("Brush.Surface.Window", "#F2F2F3")]
+    [InlineData("Brush.Surface.Panel", "#FFFFFF")]
+    [InlineData("Brush.Text.Primary", "#0A0A0B")]
+    [InlineData("Brush.Text.Secondary", "#5C5C63")]
+    [InlineData("Color.Flame.Start", "#E5162B")]
+    [InlineData("Color.Flame.Mid", "#F7531E")]
+    [InlineData("Color.Flame.End", "#FFB800")]
+    public void IgnitionPalette_UsesTheSpecifiedColours(string key, string colour) =>
+        Assert.Equal(Rgba.Parse(colour), XamlPaletteReader.Read(ThemingFiles.Palette(AppTheme.Ignition)).Colour(key));
+
+    [Fact]
+    public void ForgeAndIgnition_LeadDefaultThemesGroup_AndForgeIsDefault()
+    {
+        Assert.Equal(AppTheme.Forge, ThemeChoice.All[0].Value);
+        Assert.Equal(AppTheme.Ignition, ThemeChoice.All[1].Value);
+        Assert.Equal("Default themes", ThemeChoice.All[0].Group);
+        Assert.Equal("Default themes", ThemeChoice.All[1].Group);
+        Assert.Equal(AppTheme.Forge, ThemeService.Default);
     }
 
     [Fact]

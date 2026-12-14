@@ -17,9 +17,9 @@
         <!-- An island: a panel on the canvas. -->
         <Style x:Key="Card" TargetType="Border">
             <Setter Property="Background" Value="{DynamicResource Brush.Surface.Panel}" />
-            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="CornerRadius" Value="{DynamicResource Radius.Panel}" />
             <Setter Property="Padding" Value="16" />
-            <Setter Property="Margin" Value="6" />
+            <Setter Property="Margin" Value="8" />
             <Setter Property="Width" Value="376" />
             <Setter Property="VerticalAlignment" Value="Top" />
         </Style>
@@ -43,8 +43,7 @@
                 <StackPanel Style="{StaticResource Row}">
                     <Button Content="Primary" Style="{DynamicResource Button.Primary}" Margin="0,0,8,0" />
                     <Button Content="Secondary" Margin="0,0,8,0" />
-                    <Button Content="Ghost" Style="{DynamicResource Button.Ghost}" Margin="0,0,8,0" />
-                    <Button Content="Danger" Style="{DynamicResource Button.Danger}" />
+                    <Button Content="Ghost" Style="{DynamicResource Button.Ghost}" />
                 </StackPanel>
                 <StackPanel Style="{StaticResource Row}">
                     <Button Content="Default (Enter)" IsDefault="True" Margin="0,0,8,0" />
@@ -53,9 +52,16 @@
                 </StackPanel>
                 <StackPanel Style="{StaticResource Row}">
                     <Button Content="Primary large" Style="{DynamicResource Button.PrimaryLarge}" Margin="0,0,8,0" />
-                    <Button Content="Secondary large" Style="{DynamicResource Button.SecondaryLarge}" />
+                    <Button Content="Danger" Style="{DynamicResource Button.Danger}" theming:ButtonIcon.Glyph="{DynamicResource Icon.Trash}" Margin="0,0,8,0" />
+                    <Button Style="{DynamicResource Button.Icon}" theming:ButtonIcon.Glyph="{DynamicResource Icon.RefreshCw}"
+                            ToolTip="Refresh" AutomationProperties.Name="Refresh" />
                 </StackPanel>
-                <Button Content="A button that looks like a link" Style="{DynamicResource Button.Link}" />
+                <StackPanel Style="{StaticResource Row}">
+                    <Button Content="A button that looks like a link" Style="{DynamicResource Button.Link}" Margin="0,0,12,0" />
+                    <Border Style="{DynamicResource Border.Chip}">
+                        <TextBlock Text="employee.fdb" FontSize="{DynamicResource FontSize.Grid}" VerticalAlignment="Center" />
+                    </Border>
+                </StackPanel>
             </StackPanel>
         </Border>
 
@@ -89,7 +95,12 @@
                     <RadioButton Content="Local file" />
                 </StackPanel>
                 <CheckBox Content="Toggle on" IsChecked="True" Style="{DynamicResource CheckBox.Toggle}" Margin="0,0,0,8" />
-                <CheckBox Content="Toggle off" IsChecked="False" Style="{DynamicResource CheckBox.Toggle}" />
+                <CheckBox Content="Toggle off" IsChecked="False" Style="{DynamicResource CheckBox.Toggle}" Margin="0,0,0,8" />
+                <Expander Header="Advanced options" />
+                <Expander x:Name="OpenDisclosure" Header="Match key" IsExpanded="True">
+                    <TextBlock Text="Selected column: ID" Margin="{DynamicResource Gap.Left.2}"
+                               Foreground="{DynamicResource Brush.Text.Primary}" />
+                </Expander>
             </StackPanel>
         </Border>
 

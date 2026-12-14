@@ -25,21 +25,26 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Grid>
+                            <theming:StateLayer x:Name="StateLayer" Background="{TemplateBinding Foreground}" />
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
                     </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="StateLayer" Property="State" Value="Hover" />
+                        </Trigger>
+                        <Trigger Property="theming:Chrome.IsHot" Value="True">
+                            <Setter TargetName="StateLayer" Property="State" Value="Hover" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="StateLayer" Property="State" Value="Active" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
         <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
-            </Trigger>
-            <Trigger Property="theming:Chrome.IsHot" Value="True">
-                <Setter Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
-            </Trigger>
-            <Trigger Property="IsPressed" Value="True">
-                <Setter Property="Background" Value="{DynamicResource Brush.Surface.Pressed}" />
-            </Trigger>
             <!-- Like Windows, the buttons dim while the window is inactive. -->
             <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType=Window}}" Value="False">
                 <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Muted}" />
@@ -48,9 +53,21 @@
     </Style>
 
     <Style x:Key="Button.CaptionClose" TargetType="Button" BasedOn="{StaticResource Button.Caption}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
+                        <Grid>
+                            <theming:StateLayer x:Name="StateLayer" Background="{TemplateBinding Foreground}" />
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource Brush.Window.CloseHover}" />
+                <Setter Property="Background" Value="{DynamicResource Brush.Status.Error}" />
                 <Setter Property="Foreground" Value="{DynamicResource Brush.Window.CloseText}" />
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
@@ -67,7 +84,7 @@
         <Setter Property="Height" Value="36" />
         <Setter Property="Margin" Value="0,0,0,4" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Muted}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
         <Setter Property="FocusVisualStyle" Value="{DynamicResource Focus.Ring}" />
         <Setter Property="Template">
             <Setter.Value>
@@ -83,9 +100,9 @@
                                     <VisualTransition To="Checked">
                                         <Storyboard>
                                             <DoubleAnimation Storyboard.TargetName="Bar" Storyboard.TargetProperty="Opacity" To="1"
-                                                             Duration="{StaticResource Motion.Fast}" EasingFunction="{StaticResource Easing.Standard}" />
+                                                             Duration="{StaticResource Motion.Micro}" EasingFunction="{StaticResource Easing.Standard}" />
                                             <DoubleAnimation Storyboard.TargetName="BarScale" Storyboard.TargetProperty="ScaleY" To="1"
-                                                             Duration="{StaticResource Motion.Fast}" EasingFunction="{StaticResource Easing.Standard}" />
+                                                             Duration="{StaticResource Motion.Micro}" EasingFunction="{StaticResource Easing.Standard}" />
                                         </Storyboard>
                                     </VisualTransition>
                                     <VisualTransition To="Unchecked" GeneratedDuration="0" />
@@ -101,10 +118,14 @@
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
                         <Border x:Name="Surface" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource Radius.Control}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Grid>
+                                <theming:StateLayer x:Name="StateLayer" Background="{TemplateBinding Foreground}"
+                                                    CornerRadius="{DynamicResource Radius.Control}" />
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Grid>
                         </Border>
-                        <Border x:Name="Bar" Width="2" Height="16" Margin="-4,0,0,0" HorizontalAlignment="Left"
-                                CornerRadius="1" Background="{DynamicResource Brush.Accent.Indicator}" Opacity="0" IsHitTestVisible="False"
+                        <Border x:Name="Bar" Width="3" Height="16" Margin="-4,0,0,0" HorizontalAlignment="Left"
+                                CornerRadius="1.5" Background="{DynamicResource Brush.Accent.Indicator}" Opacity="0" IsHitTestVisible="False"
                                 RenderTransformOrigin="0.5,0.5">
                             <Border.RenderTransform>
                                 <ScaleTransform x:Name="BarScale" ScaleY="0.4" />
@@ -113,13 +134,16 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
+                            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
+                            <Setter TargetName="StateLayer" Property="State" Value="Hover" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="StateLayer" Property="State" Value="Active" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Brush.Surface.Pressed}" />
+                            <Setter TargetName="StateLayer" Property="State" Value="Active" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -135,22 +159,29 @@
         <Setter Property="Height" Value="36" />
         <Setter Property="Margin" Value="0,0,0,4" />
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Muted}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
         <Setter Property="FocusVisualStyle" Value="{DynamicResource Focus.Ring}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="Surface" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource Radius.Control}"
                             SnapsToDevicePixels="True">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Grid>
+                            <theming:StateLayer x:Name="StateLayer" Background="{TemplateBinding Foreground}"
+                                                CornerRadius="{DynamicResource Radius.Control}" />
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
+                            <Setter TargetName="StateLayer" Property="State" Value="Hover" />
                             <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
                         </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="StateLayer" Property="State" Value="Active" />
+                        </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Surface" Property="Background" Value="{DynamicResource Brush.Surface.Pressed}" />
+                            <Setter TargetName="StateLayer" Property="State" Value="Active" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -158,14 +189,14 @@
         </Setter>
     </Style>
 
-    <!-- A small rounded rectangle with a status dot and a label, on the canvas. Never a pill: a corner
-         radius larger than half the height makes WPF draw a wide, short border as an ellipse (known-bugs #10). -->
+    <!-- A 24 px pill chip on the canvas (active connection, production badge). -->
     <Style x:Key="Border.Chip" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
-        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Control}" />
+        <Setter Property="CornerRadius" Value="{DynamicResource Radius.Pill.Chip}" />
+        <Setter Property="MinHeight" Value="24" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="UseLayoutRounding" Value="True" />
-        <Setter Property="Padding" Value="10,3,12,3" />
+        <Setter Property="Padding" Value="10,0" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="HorizontalAlignment" Value="Center" />
     </Style>

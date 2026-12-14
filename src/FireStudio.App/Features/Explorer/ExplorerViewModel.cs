@@ -183,6 +183,9 @@ public sealed partial class ExplorerViewModel : ToolViewModel
     // Commands act on the node passed in (context menu, double-click) or else the selected one.
     private DatabaseNodeViewModel? Target(DatabaseNodeViewModel? node) => node ?? SelectedDatabase;
 
+    [ObservableProperty]
+    public partial bool IsConnecting { get; private set; }
+
     private bool CanConnect(DatabaseNodeViewModel? node) =>
         Target(node) is { IsSaved: true, IsConnected: false, IsConnecting: false };
 
@@ -193,6 +196,7 @@ public sealed partial class ExplorerViewModel : ToolViewModel
             return;
 
         target.IsConnecting = true;
+        IsConnecting = true;
         RefreshCommands();
         try
         {
@@ -201,6 +205,7 @@ public sealed partial class ExplorerViewModel : ToolViewModel
         finally
         {
             target.IsConnecting = false;
+            IsConnecting = Databases.Any(d => d.IsConnecting);
             RefreshCommands();
         }
     }

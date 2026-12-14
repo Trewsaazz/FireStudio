@@ -41,6 +41,7 @@ public class PaletteContrastTests
     [InlineData("Brush.Surface.Hover", "#F4F2F0", "hover visible on a panel")]
     [InlineData("Brush.Border.Subtle", "#F2F0EE", "separators visible on a panel")]
     [InlineData("Brush.Surface.Sunken", "#F7F5F3", "inputs visible on a panel")]
+    [InlineData("Brush.Surface.Input", "#F7F5F3", "filled inputs visible on a panel")]
     [InlineData("Brush.Surface.Overlay", "#F7F5F3", "menus visible on a panel")]
     public void ToneRule_CatchesASurfaceThatBlendsIntoItsNeighbour(string key, string colour, string rule)
     {

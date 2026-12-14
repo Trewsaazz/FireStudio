@@ -10,9 +10,9 @@
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
     </Window.Resources>
 
-    <DockPanel Margin="12">
-        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" LastChildFill="False">
-            <Button DockPanel.Dock="Right" Margin="6,0,0,0" IsCancel="True"
+    <DockPanel Margin="{DynamicResource Inset.All.3}">
+        <DockPanel DockPanel.Dock="Bottom" Margin="{DynamicResource Gap.Top.3}" LastChildFill="False">
+            <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}" IsCancel="True"
                     Content="{x:Static res:Strings.Dialog_Close}" Click="OnClose" />
             <Button x:Name="CopyPlanButton" DockPanel.Dock="Right" IsEnabled="{Binding HasPlan}"
                     Content="{x:Static res:Strings.SqlPlan_Copy}" Click="OnCopy" />
@@ -20,7 +20,7 @@
                       Content="{x:Static res:Strings.SqlPlan_Compact}" IsChecked="{Binding ShowCompact}"
                       Visibility="{Binding HasBothFormats, Converter={StaticResource BoolToVisibility}}" />
         </DockPanel>
-        <TextBlock DockPanel.Dock="Top" Margin="0,0,0,8" Text="{Binding Summary}" TextWrapping="Wrap"
+        <TextBlock DockPanel.Dock="Top" Margin="{DynamicResource Gap.Bottom.2}" Text="{Binding Summary}" TextWrapping="Wrap"
                    Visibility="{Binding Summary, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
         <Grid>
             <TextBlock x:Name="PlanStatus" Text="{Binding Status}" TextWrapping="Wrap"

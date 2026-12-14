@@ -56,6 +56,7 @@ public static class Snapshot
         host.SetResourceReference(TextElement.FontFamilyProperty, "Font.UI");
         host.SetResourceReference(TextElement.FontSizeProperty, "FontSize.Body");
         host.SetResourceReference(TextElement.ForegroundProperty, "Brush.Text.Primary");
+        Typography.SetNumeralAlignment(host, FontNumeralAlignment.Tabular);
         ControlGalleryTests.ApplyTheme(host.Resources, theme);
         configure?.Invoke(host);
 
@@ -69,6 +70,35 @@ public static class Snapshot
         var bitmap = new RenderTargetBitmap((int)Math.Ceiling(area.Width * Scale), (int)Math.Ceiling(area.Height * Scale),
             96 * Scale, 96 * Scale, PixelFormats.Pbgra32);
         bitmap.Render(host);
+
+        var folder = Path.Combine(OutputDirectory, theme.ToString());
+        Directory.CreateDirectory(folder);
+        var file = Path.Combine(folder, screen + ".png");
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using (var stream = File.Create(file))
+            encoder.Save(stream);
+        return file;
+    }
+
+    public static string RenderWindow(Window window, AppTheme theme, string screen)
+    {
+        window.UpdateLayout();
+        Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle, () => { });
+        window.UpdateLayout();
+
+        var width = window.ActualWidth > 0 ? window.ActualWidth : window.Width;
+        var height = window.ActualHeight > 0 ? window.ActualHeight : window.Height;
+        var rect = new Rect(0, 0, width, height);
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            dc.DrawRectangle(window.Background, null, rect);
+            dc.DrawRectangle(new VisualBrush(window), null, rect);
+        }
+        var bitmap = new RenderTargetBitmap((int)Math.Ceiling(width * Scale), (int)Math.Ceiling(height * Scale),
+            96 * Scale, 96 * Scale, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
 
         var folder = Path.Combine(OutputDirectory, theme.ToString());
         Directory.CreateDirectory(folder);

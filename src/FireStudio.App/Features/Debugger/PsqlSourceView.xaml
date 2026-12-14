@@ -12,19 +12,19 @@
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
     </UserControl.Resources>
 
-    <DockPanel Margin="12">
-        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+    <DockPanel Margin="{DynamicResource Inset.All.3}">
+        <StackPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Bottom.2}">
             <TextBlock Style="{DynamicResource Text.Caption}" Text="{Binding Caption}" />
-            <DockPanel Margin="0,2,0,0">
-                <ComboBox DockPanel.Dock="Right" Width="260" Margin="12,0,0,0"
+            <DockPanel Margin="{DynamicResource Gap.Top.1}">
+                <ComboBox DockPanel.Dock="Right" Width="260" Margin="{DynamicResource Gap.Left.3}"
                           ItemsSource="{Binding Routines}" SelectedItem="{Binding SelectedRoutine, Mode=TwoWay}"
                           DisplayMemberPath="Label"
                           Visibility="{Binding IsPackage, Converter={StaticResource BoolToVisibility}}" />
                 <TextBlock Style="{DynamicResource Text.Subtitle}" Text="{Binding ObjectName}" VerticalAlignment="Center" />
             </DockPanel>
-            <TextBlock Margin="0,4,0,0" Style="{DynamicResource Text.Caption}" FontFamily="{DynamicResource Font.Code}"
+            <TextBlock Margin="{DynamicResource Gap.Top.1}" Style="{DynamicResource Text.Caption}" FontFamily="{DynamicResource Font.Code}"
                        Text="{Binding SignatureSummary}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SignatureSummary}" />
-            <TextBlock Margin="0,4,0,0" Style="{DynamicResource Text.Error}" TextWrapping="Wrap" Text="{Binding ErrorMessage}"
+            <TextBlock Margin="{DynamicResource Gap.Top.1}" Style="{DynamicResource Text.Error}" TextWrapping="Wrap" Text="{Binding ErrorMessage}"
                        Visibility="{Binding ErrorMessage, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
         </StackPanel>
 

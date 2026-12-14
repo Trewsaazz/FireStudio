@@ -85,6 +85,7 @@ public sealed class SqlTextEditor : TextEditor
         _problemTip.SetResourceReference(StyleProperty, typeof(ToolTip));
         MouseHover += OnMouseHover;
         MouseHoverStopped += (_, _) => _problemTip.IsOpen = false;
+        TextArea.SelectionForeground = null;
     }
 
     // ---- Completion ----
@@ -616,6 +617,13 @@ public sealed class SqlTextEditor : TextEditor
     private static DependencyProperty BrushProperty(string name) => DependencyProperty.Register(
         name, typeof(Brush), typeof(SqlTextEditor),
         new PropertyMetadata(null, (d, _) => ((SqlTextEditor)d).TextArea.TextView.Redraw()));
+
+    protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.Property == ForegroundProperty)
+            TextArea.TextView.Redraw();
+    }
 
     private static DependencyProperty MarkBrushProperty(string name) => DependencyProperty.Register(
         name, typeof(Brush), typeof(SqlTextEditor),

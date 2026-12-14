@@ -1,7 +1,11 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.Scripts;
+using FireStudio.App.Tests.Support;
+using FireStudio.App.Tests.Theming;
 using FireStudio.App.Theming;
 using FireStudio.Bridge;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -66,6 +70,62 @@ public sealed class PreferencesViewModelTests : IDisposable
     }
 
     [Fact]
+    public void FontChoices_SurviveReloadAndOfferInstalledCodeFonts() => Sta.Run(() =>
+    {
+        var preferences = new PreferencesViewModel(_store);
+        var installed = Fonts.SystemFontFamilies.Select(font => font.Source).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Assert.Contains(preferences.CodeFonts, choice => choice.Value == AppCodeFont.CascadiaCode);
+        Assert.Equal(installed.Contains("Cascadia Mono"), preferences.CodeFonts.Any(choice => choice.Value == AppCodeFont.CascadiaMono));
+        Assert.Equal(AppInterfaceFont.GoogleSansFlex, preferences.InterfaceFonts[0].Value);
+        Assert.Equal(AppCodeFont.GoogleSansCode, preferences.CodeFonts[0].Value);
+
+        preferences.InterfaceFont = AppInterfaceFont.Inter;
+        preferences.CodeFont = preferences.CodeFonts[^1].Value;
+        var reopenedStore = new SettingsStore(_store.FilePath, NullLogger<SettingsStore>.Instance);
+        var reopened = new PreferencesViewModel(reopenedStore);
+        Assert.Equal(AppInterfaceFont.Inter, reopened.InterfaceFont);
+        Assert.Equal(preferences.CodeFont, reopened.CodeFont);
+    });
+
+    [Fact]
+    public void FontChoices_ChangeOpenContentAndRestoreTheBundledDefaults() => Sta.Run(() =>
+    {
+        var ui = new TextBlock();
+        var display = new TextBlock();
+        var code = new TextBlock();
+        var host = new StackPanel { Children = { ui, display, code } };
+        ControlGalleryTests.ApplyTheme(host.Resources, AppTheme.Forge);
+        ui.SetResourceReference(TextBlock.FontFamilyProperty, "Font.UI");
+        display.SetResourceReference(TextBlock.FontFamilyProperty, "Font.Display");
+        code.SetResourceReference(TextBlock.FontFamilyProperty, "Font.Code");
+        var themes = new RecordingThemes();
+        var defaults = new AppSettings();
+        var choices = new PreferencesViewModel(_store).CodeFonts;
+        var changed = defaults with { InterfaceFont = AppInterfaceFont.Inter, CodeFont = choices[^1].Value };
+        var originalUi = ui.FontFamily;
+        var originalDisplay = display.FontFamily;
+        var originalCode = code.FontFamily;
+
+        AppearanceSettings.Apply(changed, defaults, themes, host.Resources);
+
+        Assert.Contains("#Inter,", ui.FontFamily.Source);
+        Assert.Contains("#Inter Display,", display.FontFamily.Source);
+        var typeface = new Typeface(display.FontFamily, FontStyles.Normal, FontWeights.Medium, FontStretches.Normal);
+        Assert.True(typeface.TryGetGlyphTypeface(out var glyphs));
+        Assert.Equal("InterDisplay-Medium.ttf", Path.GetFileName(glyphs.FontUri.LocalPath), ignoreCase: true);
+        if (changed.CodeFont == AppCodeFont.CascadiaMono)
+            Assert.Equal(choices[^1].Label, code.FontFamily.Source);
+        else if (changed.CodeFont != AppCodeFont.GoogleSansCode)
+            Assert.Contains($"#{choices[^1].Label},", code.FontFamily.Source);
+
+        AppearanceSettings.Apply(defaults, changed, themes, host.Resources);
+
+        Assert.Same(originalUi, ui.FontFamily);
+        Assert.Same(originalDisplay, display.FontFamily);
+        Assert.Same(originalCode, code.FontFamily);
+    });
+
+    [Fact]
     public void Appearance_AppliesTheThemeAndTheCodeFontSize()
     {
         var resources = new ResourceDictionary();
@@ -113,6 +173,57 @@ public sealed class PreferencesViewModelTests : IDisposable
         Assert.Equal(50, _store.Current.ScriptCommitEvery);
         Assert.Equal(250, _store.Current.ScriptRowsPerResult);
     }
+
+    [Fact]
+    public void StartupOptions_DefaultToLauncher_AndMutuallyExcludeReopen()
+    {
+        var preferences = new PreferencesViewModel(_store);
+
+        Assert.True(preferences.ShowLauncherAtStartup);
+        Assert.False(preferences.ReopenLastSession);
+
+        preferences.ReopenLastSession = true;
+        Assert.False(preferences.ShowLauncherAtStartup);
+        Assert.True(_store.Current.ReopenLastSession);
+        Assert.False(_store.Current.ShowLauncherAtStartup);
+
+        preferences.ShowLauncherAtStartup = true;
+        Assert.False(preferences.ReopenLastSession);
+        Assert.True(_store.Current.ShowLauncherAtStartup);
+        Assert.False(_store.Current.ReopenLastSession);
+    }
+
+    [Fact]
+    public void Density_DefaultsToComfortable_AndLiveSwitchesMetrics() => Support.Sta.Run(() =>
+    {
+        var preferences = new PreferencesViewModel(_store);
+        Assert.Equal(AppDensity.Comfortable, preferences.Density);
+
+        var resources = new System.Windows.ResourceDictionary();
+        resources.MergedDictionaries.Add(new System.Windows.ResourceDictionary
+        {
+            Source = new Uri("pack://application:,,,/FireStudio;component/Theming/Theme.xaml"),
+        });
+        var themes = new RecordingThemes();
+
+        AppearanceSettings.Apply(_store.Current, previous: null, themes, resources);
+        Assert.Equal(32d, resources["Height.Control"]);
+        Assert.Equal(28d, resources["Height.GridRow"]);
+
+        var previous = _store.Current;
+        preferences.Density = AppDensity.Compact;
+        Assert.Equal(AppDensity.Compact, _store.Current.Density);
+
+        AppearanceSettings.Apply(_store.Current, previous, themes, resources);
+        Assert.Equal(28d, resources["Height.Control"]);
+        Assert.Equal(24d, resources["Height.GridRow"]);
+
+        previous = _store.Current;
+        preferences.Density = AppDensity.Comfortable;
+        AppearanceSettings.Apply(_store.Current, previous, themes, resources);
+        Assert.Equal(32d, resources["Height.Control"]);
+        Assert.Equal(28d, resources["Height.GridRow"]);
+    });
 
     private sealed class RecordingThemes : IThemeService
     {

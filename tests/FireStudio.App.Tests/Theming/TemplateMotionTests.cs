@@ -1,4 +1,6 @@
 using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -90,6 +92,39 @@ public class TemplateMotionTests
         });
     });
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Disclosure_ShowsInitialStateAndFollowsReducedMotion(bool motionOn) => Sta.Run(() =>
+    {
+        using var motion = MotionSettings.Current.OverrideForTest(motionOn);
+        var open = new Expander { Header = "Match key", IsExpanded = true, Content = new TextBlock { Text = "ID" } };
+        var closed = new Expander { Header = "Advanced options" };
+
+        Show(new StackPanel { Children = { open, closed } }, () =>
+        {
+            var header = Part<ToggleButton>(open, "HeaderSite");
+            var glyph = Part<RotateTransform>(header, "ChevronAngle");
+            var content = Part<ContentPresenter>(open, "ExpandSite");
+            var toggle = Assert.IsAssignableFrom<IToggleProvider>(
+                new ToggleButtonAutomationPeer(header).GetPattern(PatternInterface.Toggle));
+
+            Assert.True(header.Focusable);
+            Assert.Equal(90, glyph.Angle);
+            Assert.Equal(0, Part<RotateTransform>(Part<ToggleButton>(closed, "HeaderSite"), "ChevronAngle").Angle);
+            Assert.Equal(Visibility.Visible, content.Visibility);
+
+            Assert.Equal(!motionOn, Snaps(header, toggle.Toggle));
+            Assert.False(open.IsExpanded);
+            Assert.Equal(Visibility.Collapsed, content.Visibility);
+            WaitFor(() => glyph.Angle == 0);
+
+            Assert.Equal(!motionOn, Snaps(header, () => open.IsExpanded = true));
+            Assert.Equal(Visibility.Visible, content.Visibility);
+            WaitFor(() => glyph.Angle == 90);
+        });
+    });
+
     [Fact]
     public void TabLine_ShowsOnTheSelectedTab_AndMovesAtOnceWithReducedMotion() => Sta.Run(() =>
     {
@@ -160,7 +195,7 @@ public class TemplateMotionTests
     [InlineData(typeof(TextBox), false)]
     [InlineData(typeof(PasswordBox), true)]
     [InlineData(typeof(PasswordBox), false)]
-    public void Inputs_ShowTheFocusRingOnlyWithKeyboardFocus(Type type, bool motionOn) => Sta.Run(() =>
+    public void Inputs_GrowBottomIndicatorOnFocus_AndSnapWithReducedMotion(Type type, bool motionOn) => Sta.Run(() =>
     {
         using var motion = MotionSettings.Current.OverrideForTest(motionOn);
         var input = (Control)Activator.CreateInstance(type)!;
@@ -168,18 +203,204 @@ public class TemplateMotionTests
 
         Show(new StackPanel { Children = { input, other } }, () =>
         {
-            var ring = Part<UIElement>(input, "Ring");
-            Assert.Equal(0, ring.Opacity);
+            var indicator = Part<UIElement>(input, "FocusIndicator");
+            var scale = Part<ScaleTransform>(input, "FocusScale");
+            Assert.Equal(0, indicator.Opacity);
+            Assert.Equal(0, scale.ScaleX);
 
             Assert.Equal(!motionOn, Snaps(input, () => Keyboard.Focus(input)));
             Assert.True(input.IsKeyboardFocused);
-            WaitFor(() => ring.Opacity == 1);
-            Assert.Equal(Visibility.Visible, ring.Visibility);
+            WaitFor(() => indicator.Opacity == 1 && scale.ScaleX == 1);
 
             Assert.True(Snaps(input, () => Keyboard.Focus(other)));
             NextFrame();
-            Assert.Equal(0, ring.Opacity);
-            Assert.Equal(Visibility.Collapsed, ring.Visibility);
+            Assert.Equal(0, indicator.Opacity);
+            Assert.Equal(0, scale.ScaleX);
+        });
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ComboBox_RotatesChevronOnOpenAndClose(bool motionOn) => Sta.Run(() =>
+    {
+        using var motion = MotionSettings.Current.OverrideForTest(motionOn);
+        var combo = new ComboBox { Items = { "UTF8", "WIN1252" }, SelectedIndex = 0 };
+
+        Show(combo, () =>
+        {
+            var toggle = Part<ToggleButton>(combo, "Toggle");
+            var chevron = Part<RotateTransform>(toggle, "ChevronAngle");
+            Assert.Equal(0, chevron.Angle);
+
+            Assert.Equal(!motionOn, Snaps(toggle, () => combo.IsDropDownOpen = true));
+            WaitFor(() => chevron.Angle == 180);
+
+            Assert.Equal(!motionOn, Snaps(toggle, () => combo.IsDropDownOpen = false));
+            WaitFor(() => chevron.Angle == 0);
+        });
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void StateLayer_AnimatesHoverInAndOut_AndSnapsWithReducedMotion(bool motionOn) => Sta.Run(() =>
+    {
+        using var motion = MotionSettings.Current.OverrideForTest(motionOn);
+        var layer = new StateLayer { Width = 80, Height = 32, Background = Brushes.White };
+
+        Show(layer, () =>
+        {
+            var tone = Part<Border>(layer, "Tone");
+            Assert.Equal(0, tone.Opacity);
+
+            Assert.Equal(!motionOn, Snaps(layer, () => layer.State = InteractionState.Hover));
+            WaitFor(() => Math.Abs(tone.Opacity - 0.08) < 0.001);
+
+            Assert.Equal(!motionOn, Snaps(layer, () => layer.State = InteractionState.Rest));
+            WaitFor(() => tone.Opacity == 0);
+        });
+    });
+
+    [Fact]
+    public void StateLayer_UpdatesColorOnLivePaletteSwapWhileHovering() => Sta.Run(() =>
+    {
+        using var motion = MotionSettings.Current.OverrideForTest(false);
+        var button = new Button { Content = "Compare" };
+        var window = new Window { Content = button, Width = 300, Height = 200, ShowActivated = false, Left = -10000, Top = -10000 };
+        ControlGalleryTests.ApplyTheme(window.Resources, AppTheme.Forge);
+        try
+        {
+            window.Show();
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);
+
+            var layer = Part<StateLayer>(button, "StateLayer");
+            layer.State = InteractionState.Hover;
+            NextFrame();
+
+            var forgeText = ((SolidColorBrush)window.FindResource("Brush.Text.Primary")).Color;
+            Assert.Equal(forgeText, ((SolidColorBrush)layer.Background).Color);
+
+            new ThemeService(window.Resources).Apply(AppTheme.Linen);
+            NextFrame();
+
+            var linenText = ((SolidColorBrush)window.FindResource("Brush.Text.Primary")).Color;
+            Assert.NotEqual(forgeText, linenText);
+            Assert.Equal(linenText, ((SolidColorBrush)layer.Background).Color);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PopupEntrance_RespectsReducedMotion(bool motionOn) => Sta.Run(() =>
+    {
+        using var motion = MotionSettings.Current.OverrideForTest(motionOn);
+        var child = new Border { Width = 100, Height = 60, Background = Brushes.Gray };
+        var popup = new Popup { Child = child, Placement = PlacementMode.Bottom, StaysOpen = true };
+        Motion.SetPopupEntrance(popup, true);
+
+        Show(new Grid { Children = { popup } }, () =>
+        {
+            popup.IsOpen = true;
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);
+
+            if (motionOn)
+            {
+                Assert.True(child.HasAnimatedProperties || child.Opacity == 1);
+                WaitFor(() => child.Opacity == 1);
+            }
+            else
+            {
+                Assert.False(child.HasAnimatedProperties);
+                Assert.Equal(1, child.Opacity);
+            }
+            popup.IsOpen = false;
+        });
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ActivityLine_RunsAndCompletes_WithAndWithoutReducedMotion(bool motionOn) => Sta.Run(() =>
+    {
+        using var motion = MotionSettings.Current.OverrideForTest(motionOn);
+        var line = new ActivityLine { Width = 300 };
+
+        var peer = UIElementAutomationPeer.CreatePeerForElement(line);
+        Assert.NotNull(peer);
+        Assert.False(peer.IsControlElement());
+        Assert.False(peer.IsContentElement());
+
+        Show(line, () =>
+        {
+            var root = Part<FrameworkElement>(line, "PART_Root");
+            var segment = Part<FrameworkElement>(line, "PART_Segment");
+            var fullBar = Part<FrameworkElement>(line, "PART_FullBar");
+
+            Assert.Equal(Visibility.Collapsed, root.Visibility);
+
+            line.IsRunning = true;
+            NextFrame();
+            Assert.Equal(Visibility.Visible, root.Visibility);
+            Assert.Equal(1, root.Opacity);
+            if (motionOn)
+            {
+                Assert.Equal(Visibility.Visible, segment.Visibility);
+                Assert.Equal(Visibility.Collapsed, fullBar.Visibility);
+            }
+            else
+            {
+                Assert.Equal(Visibility.Collapsed, segment.Visibility);
+                Assert.Equal(Visibility.Visible, fullBar.Visibility);
+            }
+
+            line.IsRunning = false;
+            if (motionOn)
+            {
+                Assert.Equal(Visibility.Visible, fullBar.Visibility);
+                WaitFor(() => root.Visibility == Visibility.Collapsed);
+            }
+            else
+            {
+                NextFrame();
+                Assert.Equal(Visibility.Collapsed, root.Visibility);
+            }
+        });
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ResultEntrance_AndPaneFadeIn_RespectReducedMotion(bool motionOn) => Sta.Run(() =>
+    {
+        using var motion = MotionSettings.Current.OverrideForTest(motionOn);
+        var result = new Border { Width = 100, Height = 24, Visibility = Visibility.Collapsed };
+        var pane = new Border { Width = 100, Height = 24, Visibility = Visibility.Collapsed };
+        Motion.SetResultEntrance(result, true);
+        Motion.SetPaneFadeIn(pane, true);
+
+        Show(new StackPanel { Children = { result, pane } }, () =>
+        {
+            result.Visibility = Visibility.Visible;
+            pane.Visibility = Visibility.Visible;
+            if (motionOn)
+            {
+                Assert.True(result.HasAnimatedProperties || result.Opacity == 1);
+                Assert.True(pane.HasAnimatedProperties || pane.Opacity == 1);
+                WaitFor(() => result.Opacity == 1 && pane.Opacity == 1);
+            }
+            else
+            {
+                Assert.False(result.HasAnimatedProperties);
+                Assert.False(pane.HasAnimatedProperties);
+                Assert.Equal(1, result.Opacity);
+                Assert.Equal(1, pane.Opacity);
+            }
         });
     });
 

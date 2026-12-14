@@ -10,6 +10,14 @@ using FireStudio.Bridge;
 
 namespace FireStudio.App.Features.TableDataCompare;
 
+public enum TableCompareFilter
+{
+    All,
+    Changed,
+    LeftOnly,
+    RightOnly,
+}
+
 public sealed record TableCompareConnection(ActiveConnection Active)
 {
     public string Name { get; } = DatabaseNames.FromPath(Active.Session.Settings.Database);
@@ -42,6 +50,18 @@ public sealed partial class TableCompareInput(Action changed, string? preferredT
     public partial bool IsLoading { get; private set; }
 
     partial void OnTableChanged(string? value) => changed();
+
+    internal void Set(TableCompareConnection? connection, string? table)
+    {
+        if (ReferenceEquals(Connection, connection))
+        {
+            Table = table;
+            return;
+        }
+
+        preferredTable = table;
+        Connection = connection;
+    }
 
     partial void OnConnectionChanged(TableCompareConnection? value)
     {
@@ -119,6 +139,8 @@ public sealed class TableCompareRow
         _keys = keys;
     }
 
+    public string KindKey => Difference.Kind.ToString();
+
     public string Status => Difference.Kind switch
     {
         RowDifferenceKind.LeftOnly => Strings.DataCompare_LeftOnly,
@@ -139,6 +161,7 @@ public sealed partial class TableDataCompareViewModel : DocumentViewModel, IDisp
     private CancellationTokenSource? _prepare;
     private CancellationTokenSource? _compare;
     private bool _disposed;
+    private bool _swapping;
 
     public TableDataCompareViewModel(ConnectionManager manager, int number, ActiveConnection? source = null, string? table = null)
         : base($"data-compare:{number}", string.Format(CultureInfo.CurrentCulture, Strings.DataCompare_Title, number))
@@ -178,12 +201,24 @@ public sealed partial class TableDataCompareViewModel : DocumentViewModel, IDisp
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanChangeInputs))]
-    [NotifyCanExecuteChangedFor(nameof(CompareCommand), nameof(CancelCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CompareCommand), nameof(CancelCommand), nameof(SwapCommand))]
     public partial bool IsComparing { get; private set; }
 
     public bool CanChangeInputs => !IsComparing;
 
+    public string MatchKeyLabel
+    {
+        get
+        {
+            var selected = KeyColumns.Where(column => column.IsSelected).Select(column => column.Name).ToArray();
+            return selected.Length == 0
+                ? Strings.DataCompare_KeyColumns
+                : string.Format(CultureInfo.CurrentCulture, Strings.DataCompare_MatchKeyLabel, string.Join(", ", selected));
+        }
+    }
+
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EmptyGuidance))]
     public partial string? Status { get; private set; }
 
     [ObservableProperty]
@@ -193,10 +228,51 @@ public sealed partial class TableDataCompareViewModel : DocumentViewModel, IDisp
     public partial string? Summary { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ChangedChipLabel))]
+    public partial int ChangedCount { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LeftOnlyChipLabel))]
+    public partial int LeftOnlyCount { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RightOnlyChipLabel))]
+    public partial int RightOnlyCount { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IdenticalChipLabel))]
+    public partial int EqualCount { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowResultArea), nameof(ShowEmptyState))]
+    public partial bool HasResults { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsFilterChanged), nameof(IsFilterLeftOnly), nameof(IsFilterRightOnly))]
+    public partial TableCompareFilter ActiveFilter { get; private set; } = TableCompareFilter.All;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowResultArea), nameof(ShowEmptyState))]
     public partial IReadOnlyList<TableCompareRow> Rows { get; private set; } = [];
 
     [ObservableProperty]
+    public partial IReadOnlyList<TableCompareRow> FilteredRows { get; private set; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelection))]
     public partial TableCompareRow? SelectedRow { get; set; }
+
+    public bool HasSelection => SelectedRow is not null;
+    public bool ShowResultArea => HasResults && Rows.Count > 0;
+    public bool ShowEmptyState => !ShowResultArea;
+    public string EmptyGuidance => !string.IsNullOrEmpty(Status) ? Status : Strings.DataCompare_EmptyGuidance;
+    public bool IsFilterChanged => ActiveFilter == TableCompareFilter.Changed;
+    public bool IsFilterLeftOnly => ActiveFilter == TableCompareFilter.LeftOnly;
+    public bool IsFilterRightOnly => ActiveFilter == TableCompareFilter.RightOnly;
+    public string ChangedChipLabel => string.Format(CultureInfo.CurrentCulture, Strings.DataCompare_ChipChanged, ChangedCount);
+    public string LeftOnlyChipLabel => string.Format(CultureInfo.CurrentCulture, Strings.DataCompare_ChipLeftOnly, LeftOnlyCount);
+    public string RightOnlyChipLabel => string.Format(CultureInfo.CurrentCulture, Strings.DataCompare_ChipRightOnly, RightOnlyCount);
+    public string IdenticalChipLabel => string.Format(CultureInfo.CurrentCulture, Strings.DataCompare_ChipIdentical, EqualCount);
 
     [ObservableProperty]
     public partial IReadOnlyList<TableCompareCell> Cells { get; private set; } = [];
@@ -228,18 +304,20 @@ public sealed partial class TableDataCompareViewModel : DocumentViewModel, IDisp
 
     private void SelectionChanged()
     {
-        if (_disposed)
+        if (_disposed || _swapping)
             return;
         _prepare?.Cancel();
         _prepare = null;
         _compare?.Cancel();
         _shape = null;
         KeyColumns = [];
+        OnPropertyChanged(nameof(MatchKeyLabel));
         Omissions = [];
         HasKey = false;
         Error = null;
         ClearResults();
         Status = Strings.DataCompare_SelectTables;
+        SwapCommand.NotifyCanExecuteChanged();
         if (Left.Connection is { } left && Right.Connection is { } right && Left.Table is { } a && Right.Table is { } b)
             Preparing = Task.WhenAll(Preparing, PrepareAsync(left.Active.Session, right.Active.Session, a, b));
     }
@@ -287,14 +365,68 @@ public sealed partial class TableDataCompareViewModel : DocumentViewModel, IDisp
         ClearResults();
         Error = null;
         HasKey = KeyColumns.Any(column => column.IsSelected);
+        OnPropertyChanged(nameof(MatchKeyLabel));
         Status = HasKey ? null : KeyColumns.Count == 0 ? Strings.DataCompare_NoColumns : Strings.DataCompare_ChooseKey;
     }
 
     private void ClearResults()
     {
+        HasResults = false;
+        ChangedCount = 0;
+        LeftOnlyCount = 0;
+        RightOnlyCount = 0;
+        EqualCount = 0;
+        ActiveFilter = TableCompareFilter.All;
         SelectedRow = null;
+        FilteredRows = [];
         Rows = [];
         Summary = null;
+    }
+
+    private bool CanSwap() => !_disposed && !IsComparing && (Left.Connection is not null || Right.Connection is not null);
+
+    [RelayCommand(CanExecute = nameof(CanSwap))]
+    private void Swap()
+    {
+        if (!CanSwap())
+            return;
+        var leftConnection = Left.Connection;
+        var leftTable = Left.Table;
+        var rightConnection = Right.Connection;
+        var rightTable = Right.Table;
+
+        _swapping = true;
+        try
+        {
+            Left.Set(rightConnection, rightTable);
+            Right.Set(leftConnection, leftTable);
+        }
+        finally
+        {
+            _swapping = false;
+        }
+        SelectionChanged();
+    }
+
+    [RelayCommand]
+    private void ToggleFilter(TableCompareFilter filter)
+    {
+        ActiveFilter = ActiveFilter == filter ? TableCompareFilter.All : filter;
+        ApplyFilter();
+    }
+
+    private void ApplyFilter()
+    {
+        var filtered = ActiveFilter switch
+        {
+            TableCompareFilter.Changed => Rows.Where(row => row.Difference.Kind == RowDifferenceKind.Changed).ToArray(),
+            TableCompareFilter.LeftOnly => Rows.Where(row => row.Difference.Kind == RowDifferenceKind.LeftOnly).ToArray(),
+            TableCompareFilter.RightOnly => Rows.Where(row => row.Difference.Kind == RowDifferenceKind.RightOnly).ToArray(),
+            _ => Rows,
+        };
+        FilteredRows = filtered;
+        if (SelectedRow is null || !filtered.Contains(SelectedRow))
+            SelectedRow = filtered.FirstOrDefault();
     }
 
     private bool CanCompare() => !_disposed && !IsComparing && HasKey;
@@ -323,6 +455,13 @@ public sealed partial class TableDataCompareViewModel : DocumentViewModel, IDisp
             var rows = await Task.Run(() => result.Differences.Select(row => new TableCompareRow(row, indexes)).ToArray(), cts.Token);
             cts.Token.ThrowIfCancellationRequested();
             Rows = rows;
+            ChangedCount = result.Changed;
+            LeftOnlyCount = result.LeftOnly;
+            RightOnlyCount = result.RightOnly;
+            EqualCount = result.Equal;
+            HasResults = true;
+            ActiveFilter = TableCompareFilter.All;
+            FilteredRows = rows;
             SelectedRow = rows.FirstOrDefault();
             Summary = string.Format(CultureInfo.CurrentCulture, Strings.DataCompare_Summary, result.LeftOnly, result.RightOnly, result.Changed, result.Equal);
             Status = rows.Length != 0 ? null : shape.Omissions.Count == 0 ? Strings.DataCompare_NoDifferences : Strings.DataCompare_NoComparedDifferences;

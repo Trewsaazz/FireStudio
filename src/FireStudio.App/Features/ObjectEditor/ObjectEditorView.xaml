@@ -39,14 +39,14 @@
 
     <DockPanel>
         <!-- What is being edited, and the actions. -->
-        <DockPanel DockPanel.Dock="Top" Margin="16,14,16,10">
+        <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Inset.Horizontal.4.Top.4.Bottom.3}">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                 <!-- Destructive, so apart from the others and never the accent; asks first. -->
-                <Button Style="{DynamicResource Button.Danger}" Margin="0,0,18,0"
+                <Button Style="{DynamicResource Button.Danger}" Margin="{DynamicResource Gap.Right.5}"
                         theming:ButtonIcon.Glyph="{DynamicResource Icon.Trash}" Content="{x:Static res:Strings.Editor_Drop}"
                         ToolTip="{x:Static res:Strings.Editor_DropHint}" Command="{Binding DropCommand}"
                         Visibility="{Binding IsNew, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}" />
-                <Button Style="{DynamicResource Button.Ghost}" Margin="0,0,6,0"
+                <Button Style="{DynamicResource Button.Ghost}" Margin="{DynamicResource Gap.Right.2}"
                         theming:ButtonIcon.Glyph="{DynamicResource Icon.Undo2}" Content="{x:Static res:Strings.Editor_Revert}"
                         ToolTip="{x:Static res:Strings.Editor_RevertHint}" Command="{Binding RevertCommand}" />
                 <Button Style="{DynamicResource Button.Primary}"
@@ -60,7 +60,7 @@
             </StackPanel>
         </DockPanel>
 
-        <TextBlock DockPanel.Dock="Top" Margin="16,0,16,10" Style="{DynamicResource Text.Error}"
+        <TextBlock DockPanel.Dock="Top" Margin="{DynamicResource Inset.Horizontal.4.Bottom.3}" Style="{DynamicResource Text.Error}"
                    Text="{Binding ErrorMessage}"
                    Visibility="{Binding ErrorMessage, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
 
@@ -74,7 +74,7 @@
             </Grid.RowDefinitions>
 
             <ScrollViewer x:Name="FormScroller" VerticalScrollBarVisibility="Auto" Focusable="False">
-                <Border x:Name="FormHost" Margin="16,4,16,12" MaxWidth="640" HorizontalAlignment="Left">
+                <Border x:Name="FormHost" Margin="{DynamicResource Inset.Horizontal.4.Top.1.Bottom.3}" MaxWidth="640" HorizontalAlignment="Left">
                     <ContentControl Content="{Binding}" Focusable="False" />
                 </Border>
             </ScrollViewer>
@@ -82,12 +82,12 @@
             <GridSplitter x:Name="DdlSplitter" Grid.Row="1" Style="{DynamicResource GridSplitter.Pane}"
                           ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" />
 
-            <Border x:Name="DdlPane" Grid.Row="2" Style="{DynamicResource Border.Pane}" Margin="16,0,16,12">
+            <Border x:Name="DdlPane" Grid.Row="2" Style="{DynamicResource Border.Pane}" Margin="{DynamicResource Inset.Horizontal.4.Bottom.3}">
                 <DockPanel>
-                    <DockPanel DockPanel.Dock="Top" Margin="12,8,12,6">
+                    <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Inset.Horizontal.3.Vertical.2}">
                         <TextBlock DockPanel.Dock="Right" Style="{DynamicResource Text.Caption}"
                                    Foreground="{DynamicResource Brush.Status.Success}" Text="{Binding StatusText}" />
-                        <TextBlock Style="{DynamicResource Text.Caption}" Text="{x:Static res:Strings.Editor_Sql}" />
+                        <TextBlock Style="{DynamicResource Text.Lead}" Text="{x:Static res:Strings.Editor_Sql}" />
                     </DockPanel>
                     <TextBox Style="{DynamicResource TextBox.CodeInPane}" Text="{Binding Script, Mode=OneWay}"
                              AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"

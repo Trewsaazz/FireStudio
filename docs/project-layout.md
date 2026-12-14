@@ -31,6 +31,7 @@ FireStudio/
 │   ├── build.cmd                   Finds Visual Studio and builds the solution from any shell
 │   ├── generate-icons.ps1          Regenerates Theming/Icons.xaml from third_party/lucide/icons
 │   ├── generate-tokens.ps1         Regenerates Theming/Palettes/*.xaml and Metrics.xaml from Theming/design-tokens.json (-Check, -Report)
+│   ├── generate-fonts.ps1          Builds FireStudio's static Google Sans Flex faces with fontTools
 │   ├── generate-app-icon.ps1       Regenerates Assets/FireStudio.ico from Assets/FireStudioLogo.png
 │   ├── make-test-databases.ps1     Rebuilds tests/fixtures with Firebird 3.0 and 4.0 (by hand only)
 │   ├── run-tests.ps1               Runs both test suites against an existing build
@@ -39,7 +40,7 @@ FireStudio/
 ├── .github/workflows/build.yml     CI: build Debug + Release, run tests, upload the app
 ├── third_party/firebird/<ver>/     Downloaded Firebird 5 kit (not checked in)
 ├── third_party/firebird-engine12/<ver>/  Downloaded Firebird 3.0 kit, source of Engine12 (not checked in)
-├── third_party/fonts/              Inter and JetBrains Mono (OFL), embedded into the app
+├── third_party/fonts/              Google Sans Flex, Inter and JetBrains Mono (OFL), embedded into the app
 ├── third_party/lucide/             The Lucide icons the app uses (ISC), source of Theming/Icons.xaml
 ├── third_party/avalondock/         Licence of the AvalonDock templates adapted in Theming/Docking.xaml
 │
@@ -137,8 +138,9 @@ FireStudio.App/
 │   ├── Metadata/                   DDL extraction, clipboard and file export, metadata search and result navigation
 │   ├── ObjectEditor/               Object editors: ObjectEditorViewModel (base), one view model + form per type (including ProcedureEditorViewModel/ProcedureForm, TriggerEditorViewModel/TriggerForm, PsqlBodyBinding), Ddl
 │   ├── TableData/                  Table grid: TableQuery, TableRow, TableEdit, ValueFormatter, ValueParser
+│   ├── Launcher/                   Unified animated startup/launcher window (LauncherViewModel, LauncherWindow)
 │   ├── Output/                     Log panel
-│   └── Welcome/                    Start page: greeting, connect / open file, saved connections, recent, shortcuts, trial and license key
+│   └── Welcome/                    WelcomeView (full start page) and EmptyWorkspaceView (shown when no tabs are open)
 ├── Licensing/                      ILicenseService (trial, license standing, activation) and LocalLicenseService (license.json) until the backend exists
 ├── Resources/Strings.resx          Every UI string
 ├── Shell/                          ShellViewModel, WindowProgressState, pane base classes, dialogs, pane templates
@@ -146,17 +148,20 @@ FireStudio.App/
     ├── design-tokens.json          The single source of the look: themes (seed colours, overrides) and shared sizes
     ├── Palettes/<Name>.xaml        One per theme (Linen, Merlot, and the collection themes), GENERATED from design-tokens.json; ThemeService swaps between them
     ├── Typography.xaml             Font families and the type scale (hand-written: pack-URI fonts)
-    ├── Metrics.xaml                Sizes shared by control styles (generated)
+    ├── Metrics.xaml                Radii, heights and spacing shared by control styles and views (generated)
+    ├── Metrics.Compact.xaml        Compact density overrides (Control 28, GridRow 24, TreeItem 22, Tab 30, button padding 12, island inset 12,8)
     ├── AppThemes.cs, ThemePalettes.cs   What a theme is (dark or light), where its palette file is, which theme a palette is
     ├── ThemeSwatch.cs              A miniature window drawn from one theme's palette (the Preferences picker's tiles)
     ├── Motion.xaml, MotionTokens.cs, CubicBezierEase.cs   Motion durations and easing curves
     ├── MotionSettings.cs           Reduced motion (Windows' animation setting), live
     ├── MotionVisualStateManager.cs Visual state transitions that snap with reduced motion
-    ├── Motion.cs                   Dialog entrance and page rise-in from code
+    ├── Motion.cs                   Dialog entrance, popup entrance, tab cross-fade, pane fade-in, and result rise-in from code
+    ├── ActivityLine.cs             2 px top-edge flame activity line and Activity.IsRunning adorner
     ├── DialogChrome.cs             Dialog title bar support: the close command, re-measure of self-sizing dialogs
     ├── RoundedClip.cs              RoundedClip.IsEnabled: clips a border's child to its rounded inner edge (panes)
     ├── Placeholder.cs              Placeholder.Text: hint text in empty inputs
-    ├── Controls/                   Control templates: Base (windows, dialogs, focus, text), Buttons, Inputs, Choices, SqlEditor, QueryBuilder, …
+    ├── StateLayer.cs               StateLayer: shared hover, active and drag opacity overlay for interactive templates
+    ├── Controls/                   Control templates: Base (windows, dialogs, focus, text), StateLayer, Buttons, Inputs, Choices, Disclosure (Expander), SqlEditor, QueryBuilder, …
     ├── Theme.xaml                  Merges the dictionaries above (App.xaml adds the palette)
     ├── ThemeService.cs             IThemeService, AppTheme
     └── DockTheme.cs                AvalonDock theme fed by the palette
@@ -197,7 +202,7 @@ tests/
     ├── Support/WpfTracing.cs       Enables binding traces once at test-module initialization
     ├── Licensing/LocalLicenseServiceTests.cs  The trial starts on first launch, lasts 14 days, is remembered; keys get no fake validation
     ├── Shell/AppIconTests.cs       The exe and every window carry the app icon, in every size Windows asks for
-    ├── Theming/ThemeRulesTests.cs  No colour/font literals, no unknown resource keys, no Radius.Pill, styles BasedOn the theme, palettes generated and alike, accent marks use the indicator
+    ├── Theming/ThemeRulesTests.cs  No colour/font literals or nonzero view spacing literals, known resource keys, pill radii scoped to pill styles, theme styles and generated palettes
     ├── Theming/DesignTokensTests.cs  The committed XAML is what design-tokens.json generates; Merlot and Linen keep their colours (Fixtures/); enum, JSON, files and names agree
     ├── Theming/PaletteContrastTests.cs  Every palette meets the WCAG AA text and mark rules, the distinctness rules and the tone separation rules (each proven to catch its case)
     ├── Theming/WheelPassThroughTests.cs  A text box or list with nothing to scroll lets the mouse wheel through to the page around it

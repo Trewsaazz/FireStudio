@@ -36,6 +36,32 @@ public partial class ThemeRulesTests
         AssertNoViolations(PropertyLiterals(IsFontProperty));
 
     [Fact]
+    public void Views_UseSpacingResources()
+    {
+        var violations =
+            from file in SourceFiles("*.xaml")
+            where IsUnder(file, "Features") || IsUnder(file, "Shell") || Relative(file) == "MainWindow.xaml"
+            from element in Load(file).Descendants()
+            from violation in SpacingLiterals(element)
+            select $"{Relative(file)}({Line(element)}): {violation}";
+
+        AssertNoViolations(violations);
+    }
+
+    [Theory]
+    [InlineData("<Border Margin=\"4\" />", true)]
+    [InlineData("<Border Padding=\"0\" />", false)]
+    [InlineData("<Border Margin=\"{DynamicResource Gap.Left.1}\" />", false)]
+    [InlineData("<Setter Property=\"Control.Padding\" Value=\"8,4\" />", true)]
+    [InlineData("<Setter Property=\"Padding\" Value=\"{DynamicResource Padding.Input}\" />", false)]
+    [InlineData("<Border.Margin>0,4</Border.Margin>", true)]
+    [InlineData("<Border.Margin><Thickness>4</Thickness></Border.Margin>", true)]
+    [InlineData("<Border.Margin><DynamicResource ResourceKey=\"Gap.Left.1\" /></Border.Margin>", false)]
+    [InlineData("<Setter Property=\"Padding\"><Setter.Value><Thickness>4</Thickness></Setter.Value></Setter>", true)]
+    public void SpacingRule_RecognizesLiteralValues(string xaml, bool expected) =>
+        Assert.Equal(expected, SpacingLiterals(XElement.Parse(xaml)).Any());
+
+    [Fact]
     public void Code_UsesNoColourOrFontLiterals()
     {
         var violations =
@@ -127,13 +153,15 @@ public partial class ThemeRulesTests
     }
 
     // Windows' standard title bar stays light in a dark theme (known-bugs #9). Window.Dialog draws the
-    // title bar in the palette, so every window but the main one, which draws its own, must use it.
+    // title bar in the palette, so every window but the main one (which draws its own) and the
+    // LauncherWindow (fixed-size 16 px own chrome per section 3.8) must use it.
     [Fact]
     public void Windows_ExceptTheMainOne_UseTheDialogStyle()
     {
         var violations =
             from file in SourceFiles("*.xaml")
-            where Path.GetFileName(file) != "MainWindow.xaml"
+            let name = Path.GetFileName(file)
+            where name is not ("MainWindow.xaml" or "LauncherWindow.xaml")
             let root = Load(file).Root!
             where root.Name.LocalName == "Window"
                 && root.Attribute("Style")?.Value != "{DynamicResource Window.Dialog}"
@@ -158,22 +186,155 @@ public partial class ThemeRulesTests
         AssertNoViolations(violations);
     }
 
-    // Known bug #10: WPF scales a corner radius larger than the element down to an ellipse's arc, so a
-    // wide, short border with Radius.Pill is drawn as a lens, not a pill. The app has no pills (docs/theme.md,
-    // section 6): chips, toggles and buttons use Radius.Control. Radius.Pill stays a token for the website.
     [Fact]
-    public void Xaml_UsesNoPillRadius()
+    public void PillRadius_IsUsedOnlyInButtonChipAndSegmentedStyles()
     {
         var violations =
             from file in SourceFiles("*.xaml", includeTheme: true)
-            from line in File.ReadLines(file).Select((text, index) => (text, number: index + 1))
-            from Match match in ResourceReference().Matches(line.text)
-            where match.Groups["key"].Value == "Radius.Pill"
-            select $"{Relative(file)}({line.number}): Radius.Pill draws a wide, short border as an ellipse; use Radius.Control (or Radius.Small)";
+            from element in Load(file).Descendants()
+            where element.Attributes().SelectMany(attribute => ResourceReference().Matches(attribute.Value))
+                .Any(match => match.Groups["key"].Value is var key && (key == "Radius.Pill" || key.StartsWith("Radius.Pill.", StringComparison.Ordinal)))
+            where !element.AncestorsAndSelf().Any(IsPillStyle)
+            select $"{Relative(file)}({Line(element)}): pill radii belong in button, chip and segmented styles";
 
-        var list = violations.ToList();
-        Assert.True(list.Count == 0, string.Join(Environment.NewLine, list));
+        AssertNoViolations(violations);
     }
+
+    [Fact]
+    public void Views_HaveAtMostOnePrimaryButton()
+    {
+        var violations =
+            from file in SourceFiles("*.xaml")
+            from button in Load(file).Descendants().Where(element => element.Name.LocalName == "Button"
+                && element.Attribute("Style")?.Value == "{DynamicResource Button.Primary}").Skip(1)
+            select $"{Relative(file)}({Line(button)}): choose one primary button for the view";
+
+        AssertNoViolations(violations);
+    }
+
+    [Fact]
+    public void Views_DoNotUseAccentFilledButtons()
+    {
+        var violations =
+            from file in SourceFiles("*.xaml")
+            from button in Load(file).Descendants().Where(element => element.Name.LocalName == "Button")
+            let background = button.Attribute("Background")?.Value
+            where background is not null && background.Contains("Brush.Accent", StringComparison.Ordinal)
+            select $"{Relative(file)}({Line(button)}): buttons use inverted Primary or tonal Secondary, never Brush.Accent";
+
+        AssertNoViolations(violations);
+    }
+
+    [Fact]
+    public void Xaml_UsesNoOldMotionTokenNames()
+    {
+        var oldNames = new HashSet<string>(StringComparer.Ordinal) { "Motion.Fast", "Motion.Normal", "Motion.Slow" };
+        var violations =
+            from file in SourceFiles("*.xaml", includeTheme: true)
+            from element in Load(file).Descendants()
+            from attribute in element.Attributes()
+            from Match match in ResourceReference().Matches(attribute.Value)
+            where oldNames.Contains(match.Groups["key"].Value)
+            select $"{Relative(file)}({Line(element)}): replace {match.Groups["key"].Value} with Micro/Short/Medium/Long";
+
+        AssertNoViolations(violations);
+    }
+
+    [Fact]
+    public void Views_UseNoIndeterminateProgressBar()
+    {
+        var violations =
+            from file in SourceFiles("*.xaml")
+            from bar in Load(file).Descendants().Where(element => element.Name.LocalName == "ProgressBar")
+            where bar.Attribute("IsIndeterminate") is not null
+            select $"{Relative(file)}({Line(bar)}): use ActivityLine for indeterminate running work";
+
+        AssertNoViolations(violations);
+    }
+
+    [Fact]
+    public void IconOnlyButtons_HaveToolTipAndAutomationName()
+    {
+        var nsPresentation = XNamespace.Get("http://schemas.microsoft.com/winfx/2006/xaml/presentation");
+        var iconStyles = new[] { "Button.Icon", "Button.Activity", "ToggleButton.Activity" };
+
+        var violations =
+            from file in SourceFiles("*.xaml")
+            from element in Load(file).Descendants()
+            where element.Name.LocalName is "Button" or "ToggleButton"
+            let style = element.Attribute("Style")?.Value ?? string.Empty
+            where iconStyles.Any(key => style.Contains(key, StringComparison.Ordinal))
+            let hasToolTip = element.Attribute("ToolTip") is { Value: { Length: > 0 } }
+                || element.Element(nsPresentation + $"{element.Name.LocalName}.ToolTip") is not null
+            let hasAutomation = element.Attributes().Any(a => a.Name.LocalName == "AutomationProperties.Name" && !string.IsNullOrEmpty(a.Value))
+            where !hasToolTip || !hasAutomation
+            select $"{Relative(file)}({Line(element)}): icon-only button needs both ToolTip and AutomationProperties.Name";
+
+        AssertNoViolations(violations);
+    }
+
+    [Fact]
+    public void InteractiveTemplates_UseStateLayerInsteadOfBrushSwaps()
+    {
+        var files = new[]
+        {
+            "Controls/Buttons.xaml",
+            "Controls/Menus.xaml",
+            "Controls/Lists.xaml",
+            "Controls/DataGrid.xaml",
+            "Controls/Tabs.xaml",
+            "Controls/Window.xaml",
+            "Controls/Inputs.xaml",
+            "Controls/Disclosure.xaml",
+            "Controls/Choices.xaml",
+            "Docking.xaml",
+        };
+
+        var violations = new List<string>();
+        foreach (var relative in files)
+        {
+            var path = Path.Combine(ThemeDirectory, relative.Replace('/', Path.DirectorySeparatorChar));
+            var doc = Load(path);
+            foreach (var template in doc.Descendants().Where(e => e.Name.LocalName == "ControlTemplate"))
+            {
+                var triggers = template.Descendants().Where(e => e.Name.LocalName == "Trigger").ToList();
+                var hasHoverOrPress = triggers.Any(t => t.Attribute("Property")?.Value is "IsMouseOver" or "IsPressed" or "IsHighlighted");
+                if (!hasHoverOrPress)
+                    continue;
+
+                var targetType = template.Attribute("TargetType")?.Value;
+                var styleKey = template.Ancestors().FirstOrDefault(e => e.Name.LocalName == "Style")
+                    ?.Attribute(XName.Get("Key", "http://schemas.microsoft.com/winfx/2006/xaml"))?.Value;
+                var templateKey = template.Attribute(XName.Get("Key", "http://schemas.microsoft.com/winfx/2006/xaml"))?.Value;
+
+                if (targetType is "Thumb" or "CheckBox" or "avalonDockControls:LayoutDocumentTabItem"
+                    || (targetType == "RadioButton" && styleKey != "ToggleButton.LogFilter")
+                    || templateKey == "TreeView.Expander" || styleKey == "TreeView.Expander")
+                    continue;
+
+                if (!template.Descendants().Any(e => e.Name.LocalName == "StateLayer"))
+                    violations.Add($"{Relative(path)}({Line(template)}): interactive template is missing StateLayer");
+
+                var badBrushSwap = triggers
+                    .Where(t => t.Attribute("Property")?.Value is "IsMouseOver" or "IsPressed" or "IsHighlighted")
+                    .SelectMany(t => t.Elements().Where(e => e.Name.LocalName == "Setter"))
+                    .FirstOrDefault(s => s.Attribute("Property")?.Value == "Background"
+                        && s.Attribute("Value")?.Value is "{DynamicResource Brush.Surface.Hover}" or "{DynamicResource Brush.Surface.Pressed}");
+                if (badBrushSwap is not null)
+                    violations.Add($"{Relative(path)}({Line(badBrushSwap)}): use StateLayer instead of swapping {badBrushSwap.Attribute("Value")?.Value}");
+            }
+        }
+
+        AssertNoViolations(violations);
+    }
+
+    private static bool IsPillStyle(XElement element) =>
+        element.Name.LocalName is "Style" or "ControlTemplate" &&
+        (element.Attribute("TargetType")?.Value is "Button" or "ButtonBase" or "ToggleButton"
+            || element.Attribute(XName.Get("Key", "http://schemas.microsoft.com/winfx/2006/xaml"))?.Value is var key
+                && (key?.StartsWith("Border.Chip", StringComparison.Ordinal) == true
+                    || key?.StartsWith("Segmented.", StringComparison.Ordinal) == true
+                    || key == "ToggleButton.LogFilter"));
 
     // Setting MarkerCornerRadius in an implicit SearchPanel style crashes AvalonEdit during
     // SearchPanel.Install before its internal renderer is constructed.
@@ -200,19 +361,46 @@ public partial class ThemeRulesTests
         from violation in ElementLiterals(element, isProperty)
         select $"{Relative(file)}({Line(element)}): {violation}";
 
-    private static IEnumerable<string> ElementLiterals(XElement element, Func<string, bool> isProperty)
+    private static IEnumerable<string> ElementLiterals(XElement element, Func<string, bool> isProperty,
+        Func<string, bool>? isAllowed = null)
     {
+        bool IsForbidden(string value) => !IsMarkupExtension(value) && isAllowed?.Invoke(value) != true;
+
         foreach (var attribute in element.Attributes())
         {
-            if (!attribute.IsNamespaceDeclaration && isProperty(attribute.Name.LocalName) && !IsMarkupExtension(attribute.Value))
+            if (!attribute.IsNamespaceDeclaration && isProperty(attribute.Name.LocalName) && IsForbidden(attribute.Value))
                 yield return $"{attribute.Name.LocalName}=\"{attribute.Value}\"";
         }
 
         if (element.Name.LocalName == "Setter"
             && element.Attribute("Property")?.Value is { } property && isProperty(property)
-            && element.Attribute("Value")?.Value is { } value && !IsMarkupExtension(value))
+            && element.Attribute("Value")?.Value is { } value && IsForbidden(value))
         {
             yield return $"Setter {property} = \"{value}\"";
+        }
+    }
+
+    private static IEnumerable<string> SpacingLiterals(XElement element)
+    {
+        static bool IsSpacing(string name) => Last(name) is "Margin" or "Padding";
+        static bool IsZero(string value) => value.Trim() == "0";
+
+        foreach (var violation in ElementLiterals(element, IsSpacing, IsZero))
+            yield return violation;
+
+        var name = element.Name.LocalName;
+        var valueElement = name.Contains('.') && IsSpacing(name) ? element : null;
+        if (name == "Setter" && element.Attribute("Property")?.Value is { } property && IsSpacing(property))
+        {
+            name = property;
+            valueElement = element.Element(element.Name.Namespace + "Setter.Value");
+        }
+
+        if (valueElement is not null
+            && (!valueElement.HasElements || valueElement.Elements().Any(child => child.Name.LocalName == "Thickness"))
+            && !IsMarkupExtension(valueElement.Value) && !IsZero(valueElement.Value))
+        {
+            yield return $"{name} = \"{valueElement.Value.Trim()}\"";
         }
     }
 

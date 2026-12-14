@@ -19,7 +19,7 @@ public static class PaletteLayout
     [
         new("Surfaces, darkest (canvas) to lightest (floating)", "Surfaces: the canvas is the darker tone, islands lighter; pure white only for inputs and floating surfaces",
         [
-            B("Brush.Surface.Window"), B("Brush.Surface.Sunken"), B("Brush.Surface.Panel"), B("Brush.Surface.Overlay"),
+            B("Brush.Surface.Window"), B("Brush.Surface.Sunken"), B("Brush.Surface.Panel"), B("Brush.Surface.Input"), B("Brush.Surface.Overlay"),
             B("Brush.Surface.Hover"), B("Brush.Surface.Pressed"), B("Brush.Surface.Selection"), B("Brush.Overlay.Scrim"),
         ]),
         S("Borders", B("Brush.Border.Subtle"), B("Brush.Border.Default"), B("Brush.Border.Control"), B("Brush.Border.Focus")),
@@ -29,6 +29,8 @@ public static class PaletteLayout
             B("Brush.Link"), B("Brush.Link.Hover")),
         S("Accent: the theme's own colour as a fill (Accent, with Hover and Pressed), as text (Accent.Text) and as a thin mark\n         such as a tab line, a focus border or a progress bar (Accent.Indicator: the accent itself when it is visible enough\n         on the surfaces, else its nearest shade that is).",
             B("Brush.Accent"), B("Brush.Accent.Hover"), B("Brush.Accent.Pressed"), B("Brush.Accent.Text"), B("Brush.Accent.Indicator")),
+        S("Flame gradient stops for the activity line and launcher.",
+            new Entry("Color.Flame.Start", TokenKind.Colour), new Entry("Color.Flame.Mid", TokenKind.Colour), new Entry("Color.Flame.End", TokenKind.Colour)),
         S("Status", B("Brush.Status.Success"), B("Brush.Status.Warning"), B("Brush.Status.Error"), B("Brush.Status.Info"), B("Brush.Status.Neutral")),
         S("Data grid", B("Brush.Grid.Line"), B("Brush.Grid.RowAlternate")),
         S("Staged row edits in the data grid", B("Brush.Row.Modified"), B("Brush.Row.Added"), B("Brush.Row.Deleted"), B("Brush.Row.DeletedText")),

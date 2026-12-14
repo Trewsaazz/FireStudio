@@ -17,7 +17,7 @@
             <StackPanel Orientation="Horizontal" ToolTip="{Binding Detail}">
                 <theming:Icon Style="{DynamicResource ObjectIcon}" />
                 <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center" />
-                <TextBlock Margin="8,0,0,0" VerticalAlignment="Center" Text="{Binding Detail}"
+                <TextBlock Margin="{DynamicResource Gap.Left.2}" VerticalAlignment="Center" Text="{Binding Detail}"
                            Foreground="{DynamicResource Brush.Text.Muted}" TextTrimming="CharacterEllipsis" />
             </StackPanel>
         </DataTemplate>
@@ -25,30 +25,30 @@
 
     <DockPanel>
         <!-- The object: Back, its name and kind, Refresh. -->
-        <DockPanel DockPanel.Dock="Top" Margin="8,6,8,4" Visibility="{Binding HasSubject, Converter={StaticResource BoolToVisibility}}">
-            <Button DockPanel.Dock="Left" Margin="0,0,8,0" Style="{DynamicResource Button.Ghost}" Content="{x:Static res:Strings.Dependencies_Back}"
+        <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Inset.Horizontal.2.Top.2.Bottom.1}" Visibility="{Binding HasSubject, Converter={StaticResource BoolToVisibility}}">
+            <Button DockPanel.Dock="Left" Margin="{DynamicResource Gap.Right.2}" Style="{DynamicResource Button.Ghost}" Content="{x:Static res:Strings.Dependencies_Back}"
                     ToolTip="{x:Static res:Strings.Dependencies_BackHint}" Command="{Binding GoBackCommand}"
                     Visibility="{Binding CanGoBack, Converter={StaticResource BoolToVisibility}}" />
             <Button DockPanel.Dock="Right" Style="{DynamicResource Button.Icon}" theming:ButtonIcon.Glyph="{DynamicResource Icon.RefreshCw}"
                     ToolTip="{x:Static res:Strings.Dependencies_RefreshHint}" AutomationProperties.Name="{x:Static res:Strings.Dependencies_RefreshHint}"
                     Command="{Binding RefreshCommand}" />
-            <TextBlock DockPanel.Dock="Right" Margin="0,0,12,0" VerticalAlignment="Center" Style="{DynamicResource Text.Caption}"
+            <TextBlock DockPanel.Dock="Right" Margin="{DynamicResource Gap.Right.3}" VerticalAlignment="Center" Style="{DynamicResource Text.Caption}"
                        Text="{x:Static res:Strings.Dependencies_OpenHint}" TextTrimming="CharacterEllipsis" />
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Style="{DynamicResource Text.Subtitle}" Text="{Binding Header}" VerticalAlignment="Center" />
-                <TextBlock Margin="10,0,0,0" Style="{DynamicResource Text.Caption}" Text="{Binding Caption}" VerticalAlignment="Center" />
+                <TextBlock Margin="{DynamicResource Gap.Left.3}" Style="{DynamicResource Text.Caption}" Text="{Binding Caption}" VerticalAlignment="Center" />
             </StackPanel>
         </DockPanel>
 
-        <TextBlock DockPanel.Dock="Top" Margin="8,2,8,4" Style="{DynamicResource Text.Error}" TextWrapping="Wrap"
+        <TextBlock DockPanel.Dock="Top" Margin="{DynamicResource Inset.Horizontal.2.Vertical.1}" Style="{DynamicResource Text.Error}" TextWrapping="Wrap"
                    Text="{Binding ErrorMessage}" Visibility="{Binding ErrorMessage, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
 
-        <TextBlock DockPanel.Dock="Top" Margin="8,2,8,4" Style="{DynamicResource Text.Caption}" Text="{x:Static res:Strings.Dependencies_Loading}"
+        <TextBlock DockPanel.Dock="Top" Margin="{DynamicResource Inset.Horizontal.2.Vertical.1}" Style="{DynamicResource Text.Caption}" Text="{x:Static res:Strings.Dependencies_Loading}"
                    Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" />
 
         <Grid>
             <!-- Nothing selected yet. -->
-            <TextBlock Margin="8" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap" Text="{x:Static res:Strings.Dependencies_NoSubject}"
+            <TextBlock Margin="{DynamicResource Inset.All.2}" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap" Text="{x:Static res:Strings.Dependencies_NoSubject}"
                        Visibility="{Binding HasSubject, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}" />
 
             <!-- What it uses, and what uses it, side by side. -->
@@ -58,8 +58,8 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <DockPanel Margin="8,0,4,4">
-                    <TextBlock DockPanel.Dock="Top" Margin="0,4,0,4" Style="{DynamicResource Text.Caption}" Text="{Binding UsesTitle}" />
+                <DockPanel Margin="{DynamicResource Inset.Left.2.Right.1.Bottom.1}">
+                    <TextBlock DockPanel.Dock="Top" Margin="{DynamicResource Inset.Vertical.1}" Style="{DynamicResource Text.Lead}" Text="{Binding UsesTitle}" />
                     <TextBlock DockPanel.Dock="Top" Style="{DynamicResource Text.Muted}" Text="{x:Static res:Strings.Dependencies_UsesNothing}"
                                Visibility="{Binding UsesNothing, Converter={StaticResource BoolToVisibility}}" />
                     <!-- Enter or a double-click opens the entry (DependenciesView.xaml.cs). -->
@@ -68,8 +68,8 @@
                              AutomationProperties.Name="{Binding UsesTitle}" />
                 </DockPanel>
 
-                <DockPanel Grid.Column="1" Margin="4,0,8,4">
-                    <TextBlock DockPanel.Dock="Top" Margin="0,4,0,4" Style="{DynamicResource Text.Caption}" Text="{Binding UsedByTitle}" />
+                <DockPanel Grid.Column="1" Margin="{DynamicResource Inset.Left.1.Right.2.Bottom.1}">
+                    <TextBlock DockPanel.Dock="Top" Margin="{DynamicResource Inset.Vertical.1}" Style="{DynamicResource Text.Lead}" Text="{Binding UsedByTitle}" />
                     <TextBlock DockPanel.Dock="Top" Style="{DynamicResource Text.Muted}" Text="{x:Static res:Strings.Dependencies_UsedByNothing}"
                                Visibility="{Binding UsedByNothing, Converter={StaticResource BoolToVisibility}}" />
                     <!-- Enter or a double-click opens the entry (DependenciesView.xaml.cs). -->

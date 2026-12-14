@@ -36,7 +36,7 @@ public static class ContrastRules
     public const double SurfaceApart = 0.015;
 
     private static readonly string[] TextSurfaces =
-        ["Brush.Surface.Window", "Brush.Surface.Panel", "Brush.Surface.Sunken", "Brush.Surface.Overlay", "Brush.Surface.Hover"];
+        ["Brush.Surface.Window", "Brush.Surface.Panel", "Brush.Surface.Sunken", "Brush.Surface.Input", "Brush.Surface.Overlay", "Brush.Surface.Hover"];
 
     private static readonly string[] Syntax =
     [
@@ -77,7 +77,7 @@ public static class ContrastRules
         foreach (var syntax in Syntax)
             OnAll("text", syntax, ["Brush.Surface.Panel", "Brush.Editor.CurrentLine", "Brush.Debug.CurrentStatement", "Brush.Debug.CallerStatement"], Text);
 
-        OnAll("a mark", "Brush.Border.Control", ["Brush.Surface.Panel", "Brush.Surface.Sunken"], Mark);
+        OnAll("a mark", "Brush.Border.Control", ["Brush.Surface.Panel", "Brush.Surface.Sunken", "Brush.Surface.Input"], Mark);
         OnAll("a mark", "Brush.Border.Focus", ["Brush.Surface.Window", "Brush.Surface.Panel", "Brush.Surface.Overlay"], Mark);
         OnAll("a mark", "Brush.Accent.Indicator", ["Brush.Surface.Window", "Brush.Surface.Panel", "Brush.Surface.Sunken", "Brush.Surface.Overlay"], Mark);
         foreach (var kind in new[] { "Table", "View", "Routine", "Trigger", "Generator" })
@@ -100,6 +100,7 @@ public static class ContrastRules
         Apart("hover visible on a panel (OKLab lightness)", "Brush.Surface.Hover", HoverApart);
         Apart("separators visible on a panel (OKLab lightness)", "Brush.Border.Subtle", SeparatorApart);
         Apart("inputs visible on a panel (OKLab lightness)", "Brush.Surface.Sunken", SurfaceApart);
+        Apart("filled inputs visible on a panel (OKLab lightness)", "Brush.Surface.Input", SurfaceApart);
         Apart("menus visible on a panel (OKLab lightness)", "Brush.Surface.Overlay", SurfaceApart);
 
         var disabled = ColorMath.Contrast(ColorMath.WithAlpha(palette.Colour("Brush.Text.Primary"), 0.45), panel);

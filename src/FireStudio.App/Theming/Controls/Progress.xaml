@@ -12,10 +12,18 @@
     </ResourceDictionary.MergedDictionaries>
 
     <Style TargetType="ProgressBar">
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Indicator}" />
         <Setter Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="MinHeight" Value="2" />
+        <Setter Property="Foreground">
+            <Setter.Value>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                    <GradientStop Color="{DynamicResource Color.Flame.Start}" Offset="0" />
+                    <GradientStop Color="{DynamicResource Color.Flame.Mid}" Offset="0.5" />
+                    <GradientStop Color="{DynamicResource Color.Flame.End}" Offset="1" />
+                </LinearGradientBrush>
+            </Setter.Value>
+        </Setter>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ProgressBar">
@@ -76,8 +84,8 @@
 
     <Style TargetType="StatusBar">
         <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
-        <Setter Property="FontSize" Value="{DynamicResource FontSize.Grid}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Muted}" />
+        <Setter Property="FontSize" Value="{DynamicResource FontSize.Caption}" />
         <Setter Property="MinHeight" Value="{DynamicResource Height.StatusBar}" />
         <Setter Property="Padding" Value="8,0" />
         <Setter Property="Template">

@@ -8,9 +8,9 @@
         ResizeMode="CanResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
         FocusManager.FocusedElement="{Binding ElementName=SearchBox}"
         Style="{DynamicResource Window.Dialog}">
-    <DockPanel Margin="12">
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-            <Button DockPanel.Dock="Right" Margin="6,0,0,0" Content="{x:Static res:Strings.MetadataSearch_Search}"
+    <DockPanel Margin="{DynamicResource Inset.All.3}">
+        <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Bottom.2}">
+            <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}" Content="{x:Static res:Strings.MetadataSearch_Search}"
                     Command="{Binding SearchCommand}" />
             <TextBox x:Name="SearchBox" MaxLength="512" IsEnabled="{Binding IsConnected}"
                      Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
@@ -21,13 +21,13 @@
                 </TextBox.InputBindings>
             </TextBox>
         </DockPanel>
-        <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
+        <StackPanel DockPanel.Dock="Bottom" Margin="{DynamicResource Gap.Top.3}" Orientation="Horizontal" HorizontalAlignment="Right">
             <Button x:Name="RevealButton" Content="{x:Static res:Strings.MetadataSearch_Reveal}" Command="{Binding RevealCommand}" />
-            <Button Margin="6,0,0,0" IsCancel="True" Content="{x:Static res:Strings.Dialog_Close}" Click="OnClose" />
+            <Button Margin="{DynamicResource Gap.Left.2}" IsCancel="True" Content="{x:Static res:Strings.Dialog_Close}" Click="OnClose" />
         </StackPanel>
-        <TextBlock DockPanel.Dock="Top" Text="{Binding Status}" Margin="0,0,0,8" TextWrapping="Wrap"
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Status}" Margin="{DynamicResource Gap.Bottom.2}" TextWrapping="Wrap"
                    Visibility="{Binding Status, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
-        <TextBlock DockPanel.Dock="Top" Text="{Binding Error}" Style="{DynamicResource Text.Error}" Margin="0,0,0,8" TextWrapping="Wrap"
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Error}" Style="{DynamicResource Text.Error}" Margin="{DynamicResource Gap.Bottom.2}" TextWrapping="Wrap"
                    Visibility="{Binding Error, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
         <ListBox x:Name="MatchesList" ItemsSource="{Binding Results}" SelectedItem="{Binding SelectedMatch}"
                  HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -38,13 +38,13 @@
             </ListBox.InputBindings>
             <ListBox.ItemTemplate>
                 <DataTemplate>
-                    <StackPanel Margin="0,3">
+                    <StackPanel Margin="{DynamicResource Inset.Vertical.1}">
                         <TextBlock Text="{Binding Name}" FontWeight="{DynamicResource FontWeight.Strong}" />
-                        <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                        <StackPanel Orientation="Horizontal" Margin="{DynamicResource Gap.Top.1}">
                             <TextBlock Text="{Binding Kind}" Style="{DynamicResource Text.Caption}" />
-                            <TextBlock Text="{Binding Field}" Margin="12,0,0,0" Style="{DynamicResource Text.Caption}" />
+                            <TextBlock Text="{Binding Field}" Margin="{DynamicResource Gap.Left.3}" Style="{DynamicResource Text.Caption}" />
                         </StackPanel>
-                        <TextBlock Text="{Binding Excerpt}" Margin="0,2,0,0" TextWrapping="Wrap"
+                        <TextBlock Text="{Binding Excerpt}" Margin="{DynamicResource Gap.Top.1}" TextWrapping="Wrap"
                                    FontFamily="{DynamicResource Font.Code}" FontSize="{DynamicResource FontSize.Code}" />
                     </StackPanel>
                 </DataTemplate>

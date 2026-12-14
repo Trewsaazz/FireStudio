@@ -56,13 +56,17 @@ public class CubicBezierEaseTests
     {
         var resources = new ResourceDictionary { Source = new Uri("pack://application:,,,/FireStudio;component/Theming/Motion.xaml") };
 
-        Assert.Equal(MotionTokens.Fast, resources["Motion.Fast"]);
-        Assert.Equal(MotionTokens.Normal, resources["Motion.Normal"]);
-        Assert.Equal(MotionTokens.Slow, resources["Motion.Slow"]);
+        Assert.Equal(MotionTokens.Micro, resources["Motion.Micro"]);
+        Assert.Equal(MotionTokens.Short, resources["Motion.Short"]);
+        Assert.Equal(MotionTokens.Medium, resources["Motion.Medium"]);
+        Assert.Equal(MotionTokens.Long, resources["Motion.Long"]);
         Assert.Equal(MotionTokens.Dialog, resources["Motion.Dialog"]);
+        Assert.Equal(MotionTokens.ActivityPass, resources["Motion.ActivityPass"]);
         Assert.Equal(MotionTokens.Shimmer, resources["Motion.Shimmer"]);
         Assert.Equal(MotionTokens.Glow, resources["Motion.Glow"]);
         Assert.Same(MotionTokens.Standard, resources["Easing.Standard"]);
+        Assert.Same(MotionTokens.EmphasizedDecelerate, resources["Easing.EmphasizedDecelerate"]);
+        Assert.Same(MotionTokens.EmphasizedAccelerate, resources["Easing.EmphasizedAccelerate"]);
         Assert.Same(MotionTokens.Exit, resources["Easing.Exit"]);
     });
 }

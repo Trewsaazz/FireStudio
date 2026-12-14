@@ -112,7 +112,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 
 ## Design system & UI
 
-The new look, specified in [theme.md](theme.md): Merlot (dark, default) and Linen (light), burgundy accent, Inter and JetBrains Mono, Lucide icons, panels as islands. Done before the object editors so every new screen is built on it. How it is wired: [architecture.md](architecture.md#theming).
+The [Weightless design roadmap](redesign-roadmap.md#4-ordered-tasks) tracks the active redesign in order. The design specification is [theme.md](theme.md), and the theming implementation is documented in [architecture.md](architecture.md#theming).
 
 **Order.** First the pieces that change how screens are built, then the object editors, then the polish:
 
@@ -120,7 +120,7 @@ The new look, specified in [theme.md](theme.md): Merlot (dark, default) and Line
 2. Island docking and the custom title bar (the riskiest part, so it goes early) — done
 3. Data grid restyle — after it, Merlot becomes the default theme — done
 4. Object editors (Phase 1), already on the final design — done
-5. Polish, interleaved with features: command palette, toasts, welcome page, Preferences (started), motion, connection colours — **current step**
+5. Polish: current work is tracked in the Weightless design roadmap above.
 
 New screens get the later polish for free: the theme rule tests make them use the tokens and base styles.
 

@@ -13,16 +13,16 @@
         <sys:Double x:Key="Height.Control">32</sys:Double>
         <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="MinWidth" Value="80" />
-            <Setter Property="Margin" Value="6,0,0,0" />
+            <Setter Property="Margin" Value="{DynamicResource Gap.Left.2}" />
         </Style>
     </Window.Resources>
 
-    <DockPanel Margin="16">
-        <StackPanel x:Name="Buttons" x:FieldModifier="public" DockPanel.Dock="Bottom" Margin="0,16,0,0"
+    <DockPanel Margin="{DynamicResource Inset.All.4}">
+        <StackPanel x:Name="Buttons" x:FieldModifier="public" DockPanel.Dock="Bottom" Margin="{DynamicResource Gap.Top.4}"
                     Orientation="Horizontal" HorizontalAlignment="Right" />
         <StackPanel>
             <TextBlock x:Name="Message" TextWrapping="Wrap" />
-            <TextBox x:Name="TypedInput" x:FieldModifier="public" Margin="0,12,0,0" Visibility="Collapsed" />
+            <TextBox x:Name="TypedInput" x:FieldModifier="public" Margin="{DynamicResource Gap.Top.3}" Visibility="Collapsed" />
         </StackPanel>
     </DockPanel>
 </Window>

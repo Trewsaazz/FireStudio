@@ -13,6 +13,7 @@
     <SolidColorBrush x:Key="Brush.Surface.Window" Color="#141011" />
     <SolidColorBrush x:Key="Brush.Surface.Sunken" Color="#181315" />
     <SolidColorBrush x:Key="Brush.Surface.Panel" Color="#1F181A" />
+    <SolidColorBrush x:Key="Brush.Surface.Input" Color="#181315" />
     <SolidColorBrush x:Key="Brush.Surface.Overlay" Color="#2C2225" />
     <SolidColorBrush x:Key="Brush.Surface.Hover" Color="#2B2426" />
     <SolidColorBrush x:Key="Brush.Surface.Pressed" Color="#332B2D" />
@@ -46,6 +47,11 @@
     <SolidColorBrush x:Key="Brush.Accent.Pressed" Color="#CE203D" />
     <SolidColorBrush x:Key="Brush.Accent.Text" Color="#F84F5E" />
     <SolidColorBrush x:Key="Brush.Accent.Indicator" Color="#DC3248" />
+
+    <!-- Flame gradient stops for the activity line and launcher. -->
+    <Color x:Key="Color.Flame.Start">#9D0026</Color>
+    <Color x:Key="Color.Flame.Mid">#DC3248</Color>
+    <Color x:Key="Color.Flame.End">#E37E45</Color>
 
     <!-- Status -->
     <SolidColorBrush x:Key="Brush.Status.Success" Color="#4CC38A" />
@@ -96,8 +102,8 @@
     <SolidColorBrush x:Key="Brush.Debug.CallerStatement" Color="#2B1B1D" />
 
     <!-- Tooltips are inverted against the theme. -->
-    <SolidColorBrush x:Key="Brush.Tooltip.Background" Color="#E6DDDF" />
-    <SolidColorBrush x:Key="Brush.Tooltip.Text" Color="#141011" />
+    <SolidColorBrush x:Key="Brush.Tooltip.Background" Color="#2C2225" />
+    <SolidColorBrush x:Key="Brush.Tooltip.Text" Color="#F6ECEE" />
 
     <!-- Scrollbar thumb: muted text at 40 %, 70 % on hover. -->
     <SolidColorBrush x:Key="Brush.Scrollbar.Thumb" Color="#66B29EA3" />

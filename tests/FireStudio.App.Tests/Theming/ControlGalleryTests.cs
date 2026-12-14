@@ -2,9 +2,11 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Tests.Support;
 using FireStudio.App.Theming;
@@ -31,8 +33,14 @@ public class ControlGalleryTests
         var gallery = new ControlGallery();
         ApplyTheme(gallery.Resources, theme);
 
+        // Let the chevron's initial visual-state clock apply before capturing the detached gallery.
+        Layout(gallery);
+        Dispatcher.CurrentDispatcher.Invoke(DispatcherPriority.ApplicationIdle, () => { });
         Save(gallery, $"{theme}.png");
 
+        var disclosure = gallery.OpenDisclosure;
+        var header = Assert.IsType<ToggleButton>(disclosure.Template.FindName("HeaderSite", disclosure));
+        Assert.Equal(90, Assert.IsType<RotateTransform>(header.Template.FindName("ChevronAngle", header)).Angle);
         Assert.Empty(errors.Messages);
     });
 

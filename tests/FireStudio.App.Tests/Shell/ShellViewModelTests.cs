@@ -38,11 +38,16 @@ public sealed class ShellViewModelTests : IDisposable
 
     // A shell as the app starts one (it restores the SQL tabs of the last session). A restarted
     // shell gets its own command registry, as a new process would.
-    private ShellViewModel NewShell(CommandRegistry? commands = null) =>
-        new(commands ?? _commands, _coordinator, _connections, _temp.CreateRecent(_connections), _explorer, _output, _dependencies,
+    private ShellViewModel NewShell(CommandRegistry? commands = null, bool restoreSession = false)
+    {
+        var shell = new ShellViewModel(commands ?? _commands, _coordinator, _connections, _temp.CreateRecent(_connections), _explorer, _output, _dependencies,
             new DebuggerViewModel(new DebuggerService(), _dialogs, new BreakpointStore(null), _temp.Settings), _dialogs,
             _temp.History, _temp.Session, _temp.Builders, _temp.Settings, _temp.Saved, _temp.License(), TimeProvider.System,
             _loggerFactory.CreateLogger<ShellViewModel>());
+        if (restoreSession)
+            shell.RestoreSession();
+        return shell;
+    }
 
     public ShellViewModelTests()
     {
@@ -61,10 +66,11 @@ public sealed class ShellViewModelTests : IDisposable
     }
 
     [Fact]
-    public void Startup_OpensWelcomePage()
+    public void Startup_StartsWithEmptyDocuments()
     {
-        var welcome = Assert.IsType<WelcomeViewModel>(Assert.Single(_shell.Documents));
-        Assert.Same(welcome, _shell.ActiveDocument);
+        Assert.Empty(_shell.Documents);
+        Assert.True(_shell.HasNoOpenDocuments);
+        Assert.Null(_shell.ActiveDocument);
     }
 
     [Fact]
@@ -109,6 +115,7 @@ public sealed class ShellViewModelTests : IDisposable
     [Fact]
     public void ClosingADocument_RemovesIt()
     {
+        _commands["view.welcome"].Execute(null);
         var welcome = _shell.Documents[0];
 
         welcome.CloseCommand.Execute(null);
@@ -119,6 +126,7 @@ public sealed class ShellViewModelTests : IDisposable
     [Fact]
     public void ViewWelcome_ReopensClosedWelcomePage()
     {
+        _commands["view.welcome"].Execute(null);
         var welcome = _shell.Documents[0];
         welcome.CloseCommand.Execute(null);
 
@@ -131,6 +139,7 @@ public sealed class ShellViewModelTests : IDisposable
     [Fact]
     public void ViewWelcome_WhenAlreadyOpen_DoesNotDuplicateIt()
     {
+        _commands["view.welcome"].Execute(null);
         _commands["view.welcome"].Execute(null);
 
         Assert.Single(_shell.Documents);
@@ -540,7 +549,7 @@ public sealed class ShellViewModelTests : IDisposable
         _connections.Disconnect(_connections.Connections.Single());
 
         Assert.Empty(_shell.Documents.OfType<TableDataViewModel>());
-        Assert.Single(_shell.Documents); // The welcome page stays.
+        Assert.Empty(_shell.Documents);
     }
 
     [Theory]
@@ -690,7 +699,7 @@ public sealed class ShellViewModelTests : IDisposable
         _shell.SaveSession();
         _connections.Disconnect(connection);
 
-        var restarted = NewShell(new CommandRegistry());
+        var restarted = NewShell(new CommandRegistry(), restoreSession: true);
         var restored = Assert.Single(restarted.Documents.OfType<QueryBuilderViewModel>());
 
         Assert.Same(restored, restarted.ActiveDocument);
@@ -1159,7 +1168,7 @@ public sealed class ShellViewModelTests : IDisposable
         _shell.ActiveDocument = _shell.Documents.OfType<SqlEditorViewModel>().First();
 
         _shell.SaveSession();
-        var restarted = NewShell(new CommandRegistry());
+        var restarted = NewShell(new CommandRegistry(), restoreSession: true);
 
         var tabs = restarted.Documents.OfType<SqlEditorViewModel>().ToList();
         Assert.Equal(["select 1", "select 2"], tabs.Select(tab => tab.Text));
@@ -1174,7 +1183,7 @@ public sealed class ShellViewModelTests : IDisposable
         var state = new SqlTabState { Number = 7, Target = new SqlEditorTarget(null, "localhost", 3050, "C:/data/employee.fdb", "SYSDBA", "employee.fdb") };
         _temp.Session.Save([state]);
         var commands = new CommandRegistry();
-        var restarted = NewShell(commands);
+        var restarted = NewShell(commands, restoreSession: true);
         var connection = _connections.Add(new FakeSession());
         _explorer.SelectedDatabase = _explorer.Databases.Single(node => node.Active == connection);
 
@@ -1274,7 +1283,7 @@ public sealed class ShellViewModelTests : IDisposable
         var editor = await RunInNewTabAsync("select 1 from rdb$database");
 
         Assert.Equal(editor.Target, _temp.History.CurrentTarget);
-        _shell.ActiveDocument = _shell.Documents.First();
+        _shell.ActiveDocument = null;
         Assert.Null(_temp.History.CurrentTarget);
     }
 
@@ -1361,7 +1370,7 @@ public sealed class ShellViewModelTests : IDisposable
         ((SqlEditorViewModel)_shell.ActiveDocument!).Zoom = 1.3;
 
         _shell.SaveSession();
-        var restarted = NewShell(new CommandRegistry());
+        var restarted = NewShell(new CommandRegistry(), restoreSession: true);
 
         Assert.Equal(1.3, restarted.Documents.OfType<SqlEditorViewModel>().Single().Zoom);
     }
@@ -1449,7 +1458,7 @@ public sealed class ShellViewModelTests : IDisposable
     {
         _dialogs.FileToOpen = @"C:\Data\sample.fdb";
         _dialogs.ConnectResult = new ConnectResult(new FakeSession(@"C:\Data\sample.fdb"), SavedAs: null);
-        var welcome = Assert.IsType<WelcomeViewModel>(_shell.Documents.First());
+        var welcome = _shell.Welcome;
 
         welcome.OpenLocalFileCommand.Execute(null);
 
@@ -1465,7 +1474,7 @@ public sealed class ShellViewModelTests : IDisposable
     {
         var saved = TestData.Saved() with { ProtectedPassword = "protected:secret" };
         _temp.Saved.Add(saved);
-        var welcome = Assert.IsType<WelcomeViewModel>(_shell.Documents.First());
+        var welcome = _shell.Welcome;
 
         await ((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)welcome.OpenSavedCommand).ExecuteAsync(saved);
 
@@ -1854,9 +1863,9 @@ public sealed class ShellViewModelTests : IDisposable
         _commands["sql.new"].Execute(null);
         var sql = Assert.IsType<SqlEditorViewModel>(_shell.ActiveDocument);
 
-        // Welcome with 2 open databases: ambiguous.
+        // No active document with 2 open databases: ambiguous.
         _connections.Add(two);
-        _shell.ActiveDocument = _shell.Documents[0];
+        _shell.ActiveDocument = null;
         Assert.Null(_shell.ActiveConnectionName);
         Assert.Null(_shell.StatusCursorText);
         Assert.Null(_shell.StatusQueryText);
@@ -1969,6 +1978,37 @@ public sealed class ShellViewModelTests : IDisposable
         Assert.DoesNotContain(connection, _connections.Connections);
         Assert.False(_shell.Debugger.IsSessionActive);
     }
+
+    [Fact]
+    public void FocusMode_HidesAllTools_AndRestoresExactPreviousVisibility()
+    {
+        _explorer.IsVisible = true;
+        _output.IsVisible = false;
+        _dependencies.IsVisible = true;
+        _temp.History.IsVisible = false;
+        _shell.Debugger.IsVisible = false;
+
+        _commands["view.focusMode"].Execute(null);
+        Assert.True(_shell.IsFocusMode);
+        Assert.All(_shell.Tools, tool => Assert.False(tool.IsVisible));
+
+        _commands["view.focusMode"].Execute(null);
+        Assert.False(_shell.IsFocusMode);
+        Assert.True(_explorer.IsVisible);
+        Assert.False(_output.IsVisible);
+        Assert.True(_dependencies.IsVisible);
+        Assert.False(_temp.History.IsVisible);
+        Assert.False(_shell.Debugger.IsVisible);
+
+        _commands["view.focusMode"].Execute(null);
+        Assert.True(_shell.IsFocusMode);
+        _shell.ExitFocusModeCommand.Execute(null);
+        Assert.False(_shell.IsFocusMode);
+        Assert.True(_explorer.IsVisible);
+        Assert.False(_output.IsVisible);
+        Assert.True(_dependencies.IsVisible);
+    }
+
     private static async Task WaitUntilAsync(Func<bool> condition, CancellationToken ct)
     {
         var deadline = DateTime.UtcNow.AddSeconds(15);

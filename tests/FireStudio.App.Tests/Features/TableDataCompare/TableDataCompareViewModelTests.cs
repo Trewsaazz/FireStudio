@@ -149,7 +149,89 @@ public sealed class TableDataCompareViewModelTests
         Assert.IsType<TextBlock>(details.Columns[1].GetCellContent(note));
         var omissions = (Expander)view.FindName("OmissionsExpander");
         Assert.Equal(Visibility.Visible, omissions.Visibility);
-        Assert.Equal("Omitted columns (1)", Assert.IsType<TextBlock>(omissions.Header).Text);
+        Assert.Equal("Omitted columns (1)", Assert.IsType<string>(omissions.Header));
         Assert.Empty(errors.Messages);
     });
+
+    [Fact]
+    public async Task Swap_ExchangesLeftAndRightConnectionsAndTables_AndClearsResults()
+    {
+        using var connections = new ConnectionManager(NullLogger<ConnectionManager>.Instance);
+        var a = connections.Add(Database("one.fdb", "A", "B"));
+        var b = connections.Add(Database("two.fdb", "C", "D"));
+        using var vm = new TableDataCompareViewModel(connections, 1, a, "A");
+        await Task.WhenAll(vm.Left.Loading, vm.Right.Loading);
+        vm.Right.Set(vm.Connections.Single(c => c.Active == b), "D");
+        await Task.WhenAll(vm.Left.Loading, vm.Right.Loading);
+        await vm.Preparing;
+
+        Assert.Equal("one.fdb", vm.Left.Connection!.Name);
+        Assert.Equal("A", vm.Left.Table);
+        Assert.Equal("two.fdb", vm.Right.Connection!.Name);
+        Assert.Equal("D", vm.Right.Table);
+
+        vm.SwapCommand.Execute(null);
+        await Task.WhenAll(vm.Left.Loading, vm.Right.Loading);
+        await vm.Preparing;
+
+        Assert.Equal("two.fdb", vm.Left.Connection!.Name);
+        Assert.Equal("D", vm.Left.Table);
+        Assert.Equal("one.fdb", vm.Right.Connection!.Name);
+        Assert.Equal("A", vm.Right.Table);
+        Assert.False(vm.HasResults);
+    }
+
+    [Fact]
+    public async Task CountsMatchKeyLabelAndFilterChips_UpdateAndFilterDifferences()
+    {
+        using var connections = new ConnectionManager(NullLogger<ConnectionManager>.Instance);
+        var active = connections.Add(PeopleDatabase(
+            leftRows: [[1L, "A"], [2L, "B"], [3L, "C"]],
+            rightRows: [[1L, "A"], [2L, "B2"], [4L, "D"]]));
+        using var vm = new TableDataCompareViewModel(connections, 1, active, "L");
+        await Task.WhenAll(vm.Left.Loading, vm.Right.Loading);
+        vm.Right.Table = "R";
+        await vm.Preparing;
+
+        Assert.Equal("Match key: ID", vm.MatchKeyLabel);
+
+        await vm.CompareCommand.ExecuteAsync(null);
+        Assert.True(vm.HasResults);
+        Assert.Equal(1, vm.ChangedCount);
+        Assert.Equal(1, vm.LeftOnlyCount);
+        Assert.Equal(1, vm.RightOnlyCount);
+        Assert.Equal(1, vm.EqualCount);
+        Assert.Equal(3, vm.FilteredRows.Count);
+
+        vm.ToggleFilterCommand.Execute(TableCompareFilter.LeftOnly);
+        Assert.True(vm.IsFilterLeftOnly);
+        var onlyLeft = Assert.Single(vm.FilteredRows);
+        Assert.Equal(RowDifferenceKind.LeftOnly, onlyLeft.Difference.Kind);
+        Assert.Same(onlyLeft, vm.SelectedRow);
+
+        // Clicking the active chip again clears the filter back to All.
+        vm.ToggleFilterCommand.Execute(TableCompareFilter.LeftOnly);
+        Assert.Equal(TableCompareFilter.All, vm.ActiveFilter);
+        Assert.Equal(3, vm.FilteredRows.Count);
+    }
+
+    private static FakeSession PeopleDatabase(object?[][] leftRows, object?[][] rightRows)
+    {
+        var columns = new ResultColumn[]
+        {
+            new() { Name = "ID", TypeName = "INTEGER", Kind = ResultColumnKind.Integer },
+            new() { Name = "VAL", TypeName = "VARCHAR(20)", Kind = ResultColumnKind.Text },
+        };
+        var defs = columns.Select(c => new FireStudio.Bridge.ColumnDefinition { Name = c.Name, DataType = c.TypeName }).ToList();
+        var attachment = new FakeSession("people.fdb").WithObjects(DatabaseObjectType.Table, "L", "R");
+        attachment.Definitions["L"] = new TableDefinition { Name = "L", Columns = defs, PrimaryKey = ["ID"] };
+        attachment.Definitions["R"] = new TableDefinition { Name = "R", Columns = defs, PrimaryKey = ["ID"] };
+        attachment.Query = (_, _) => new QueryResultData { Columns = columns, Rows = [] };
+        attachment.TransactionQuery = (sql, _) => new QueryResultData
+        {
+            Columns = columns,
+            Rows = sql.Contains("\"L\"", StringComparison.Ordinal) ? leftRows : rightRows,
+        };
+        return new FakeSession("people.fdb") { Another = attachment };
+    }
 }

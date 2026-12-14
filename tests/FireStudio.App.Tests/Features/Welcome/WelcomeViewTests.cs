@@ -60,7 +60,7 @@ public sealed class WelcomeViewTests : IDisposable
         Assert.Empty(errors.Messages);
     });
 
-    // The main actions are rounded rectangles with the app's button corners, not pills.
+    // The main actions are pill buttons (docs/redesign-roadmap.md, section 3.5).
     [Theory]
     [InlineData("ConnectButton")]
     [InlineData("OpenFileButton")]
@@ -74,8 +74,7 @@ public sealed class WelcomeViewTests : IDisposable
 
         var button = Assert.IsAssignableFrom<System.Windows.Controls.Button>(view.FindName(name));
         var surface = Assert.IsAssignableFrom<System.Windows.Controls.Border>(button.Template.FindName("Surface", button));
-        Assert.Equal((CornerRadius)view.FindResource("Radius.Control"), surface.CornerRadius);
-        Assert.True(surface.CornerRadius.TopLeft < button.ActualHeight / 2, "The button is drawn as a pill.");
+        Assert.Equal((CornerRadius)view.FindResource("Radius.Pill"), surface.CornerRadius);
     });
 
     [Fact]

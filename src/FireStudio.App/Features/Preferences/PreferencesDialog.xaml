@@ -21,29 +21,29 @@
         <!-- Dialogs use the larger control height. -->
         <sys:Double x:Key="Height.Control">32</sys:Double>
         <Style TargetType="Label" BasedOn="{StaticResource {x:Type Label}}">
-            <Setter Property="Padding" Value="0,0,12,0" />
+            <Setter Property="Padding" Value="{DynamicResource Gap.Right.3}" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
-            <Setter Property="Margin" Value="0,4" />
+            <Setter Property="Margin" Value="{DynamicResource Inset.Vertical.1}" />
             <Setter Property="Width" Value="200" />
             <Setter Property="HorizontalAlignment" Value="Left" />
         </Style>
         <Style x:Key="Hint" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Muted}" />
             <Setter Property="FontSize" Value="{DynamicResource FontSize.Caption}" />
-            <Setter Property="Margin" Value="26,2,0,8" />
+            <Setter Property="Margin" Value="{DynamicResource Inset.Left.7.Top.1.Bottom.2}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
     </Window.Resources>
 
-    <DockPanel Margin="16">
-        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+    <DockPanel Margin="{DynamicResource Inset.All.4}">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="{DynamicResource Gap.Top.4}">
             <Button x:Name="CloseButton" Content="{x:Static res:Strings.Dialog_Close}" MinWidth="80" IsDefault="True" IsCancel="True"
                     Click="OnCloseClick" />
         </StackPanel>
 
-        <ListBox x:Name="Pages" DockPanel.Dock="Left" Width="150" Margin="0,0,16,0" SelectedIndex="0"
+        <ListBox x:Name="Pages" DockPanel.Dock="Left" Width="150" Margin="{DynamicResource Gap.Right.4}" SelectedIndex="0"
                  SelectionChanged="OnPageChanged">
             <ListBoxItem Content="{x:Static res:Strings.Preferences_Appearance}" />
             <ListBoxItem Content="{x:Static res:Strings.Preferences_Editor}" />
@@ -53,9 +53,22 @@
 
         <!-- A page taller than the window scrolls (known-bugs #8); the hints keep wrapping. -->
         <ScrollViewer x:Name="PageScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <Grid Margin="0,0,8,0">
+            <Grid Margin="{DynamicResource Gap.Right.2}">
                 <StackPanel x:Name="AppearancePage">
-                    <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="0,0,0,12" Text="{x:Static res:Strings.Preferences_Appearance}" />
+                    <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="{DynamicResource Gap.Bottom.3}" Text="{x:Static res:Strings.Preferences_Appearance}" />
+                    <Label Target="{Binding ElementName=InterfaceFontBox}" Content="{x:Static res:Strings.Preferences_InterfaceFont}" />
+                    <ComboBox x:Name="InterfaceFontBox" ItemsSource="{Binding InterfaceFonts}" SelectedValue="{Binding InterfaceFont}"
+                              SelectedValuePath="Value" DisplayMemberPath="Label" Width="240" HorizontalAlignment="Left"
+                              Margin="{DynamicResource Gap.Bottom.2}" />
+                    <Label Target="{Binding ElementName=DensityBox}" Content="{x:Static res:Strings.Preferences_Density}" />
+                    <ComboBox x:Name="DensityBox" ItemsSource="{Binding Densities}" SelectedValue="{Binding Density}"
+                              SelectedValuePath="Value" DisplayMemberPath="Label" Width="220" HorizontalAlignment="Left"
+                              Margin="{DynamicResource Gap.Bottom.2}" />
+                    <TextBlock Style="{DynamicResource Text.Lead}" Margin="{DynamicResource Inset.Top.3.Bottom.1}" Text="{x:Static res:Strings.Preferences_Startup}" />
+                    <CheckBox x:Name="ShowLauncherCheck" IsChecked="{Binding ShowLauncherAtStartup}"
+                              Content="{x:Static res:Strings.Preferences_ShowLauncher}" Margin="{DynamicResource Gap.Bottom.1}" />
+                    <CheckBox x:Name="ReopenSessionCheck" IsChecked="{Binding ReopenLastSession}"
+                              Content="{x:Static res:Strings.Preferences_ReopenLastSession}" Margin="{DynamicResource Gap.Bottom.3}" />
                     <Label Target="{Binding ElementName=ThemeTiles}" Content="{x:Static res:Strings.Preferences_Theme}" />
                     <!-- Dark and Light groups of swatches; the dialog sets the grouped ItemsSource (PreferencesDialog.xaml.cs). -->
                     <ListBox x:Name="ThemeTiles" Style="{DynamicResource ListBox.ThemeTiles}" SelectedItem="{Binding Theme}"
@@ -71,7 +84,7 @@
                             <GroupStyle>
                                 <GroupStyle.HeaderTemplate>
                                     <DataTemplate>
-                                        <TextBlock Style="{DynamicResource Text.Caption}" Margin="2,4,0,6" Text="{Binding Name}" />
+                                        <TextBlock Style="{DynamicResource Text.Lead}" Margin="{DynamicResource Inset.Left.1.Top.1.Bottom.2}" Text="{Binding Name}" />
                                     </DataTemplate>
                                 </GroupStyle.HeaderTemplate>
                                 <GroupStyle.Panel>
@@ -85,7 +98,7 @@
                             <DataTemplate>
                                 <StackPanel Width="148">
                                     <theming:ThemeSwatch Theme="{Binding Value}" Height="76" />
-                                    <TextBlock Margin="2,6,0,2" Text="{Binding Label}" />
+                                    <TextBlock Margin="{DynamicResource Inset.Left.1.Top.2.Bottom.1}" Text="{Binding Label}" />
                                 </StackPanel>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
@@ -93,10 +106,14 @@
                 </StackPanel>
 
                 <StackPanel x:Name="EditorPage" Visibility="Collapsed">
-                    <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="0,0,0,12" Text="{x:Static res:Strings.Preferences_Editor}" />
+                    <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="{DynamicResource Gap.Bottom.3}" Text="{x:Static res:Strings.Preferences_Editor}" />
+                    <Label Target="{Binding ElementName=CodeFontBox}" Content="{x:Static res:Strings.Preferences_CodeFont}" />
+                    <ComboBox x:Name="CodeFontBox" ItemsSource="{Binding CodeFonts}" SelectedValue="{Binding CodeFont}"
+                              SelectedValuePath="Value" DisplayMemberPath="Label" Width="240" HorizontalAlignment="Left"
+                              Margin="{DynamicResource Gap.Bottom.2}" />
                     <Label Target="{Binding ElementName=FontSizeBox}" Content="{x:Static res:Strings.Preferences_FontSize}" />
                     <ComboBox x:Name="FontSizeBox" ItemsSource="{Binding FontSizes}" SelectedItem="{Binding EditorFontSize}" Width="100" />
-                    <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,12" Text="{x:Static res:Strings.Preferences_FontSizeHint}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="{DynamicResource Inset.Top.1.Bottom.3}" Text="{x:Static res:Strings.Preferences_FontSizeHint}" />
 
                     <CheckBox x:Name="CheckBox" Content="{x:Static res:Strings.Preferences_CheckAsYouType}" IsChecked="{Binding CheckSqlAsYouType}" />
                     <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.Preferences_CheckAsYouTypeHint}" />
@@ -104,24 +121,24 @@
                     <CheckBox x:Name="SuggestBox" Content="{x:Static res:Strings.Preferences_SuggestCompletions}" IsChecked="{Binding SuggestCompletions}" />
                     <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.Preferences_SuggestCompletionsHint}" />
 
-                    <Label Target="{Binding ElementName=KeywordCaseBox}" Margin="0,4,0,0" Content="{x:Static res:Strings.Preferences_KeywordCase}" />
+                    <Label Target="{Binding ElementName=KeywordCaseBox}" Margin="{DynamicResource Gap.Top.1}" Content="{x:Static res:Strings.Preferences_KeywordCase}" />
                     <ComboBox x:Name="KeywordCaseBox" ItemsSource="{Binding KeywordCases}" SelectedItem="{Binding KeywordCase}" DisplayMemberPath="Label" />
                 </StackPanel>
 
                 <StackPanel x:Name="ScriptsPage" Visibility="Collapsed">
-                    <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="0,0,0,12" Text="{x:Static res:Strings.Preferences_Scripts}" />
+                    <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="{DynamicResource Gap.Bottom.3}" Text="{x:Static res:Strings.Preferences_Scripts}" />
                     <Label Target="{Binding ElementName=ScriptModeBox}" Content="{x:Static res:Strings.Preferences_ScriptMode}" />
                     <ComboBox x:Name="ScriptModeBox" Width="280" ItemsSource="{Binding ScriptModes}" SelectedItem="{Binding ScriptMode}" DisplayMemberPath="Label" />
-                    <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,8" Text="{x:Static res:Strings.Preferences_ScriptModeHint}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="{DynamicResource Inset.Top.1.Bottom.2}" Text="{x:Static res:Strings.Preferences_ScriptModeHint}" />
 
                     <Label Target="{Binding ElementName=ScriptIsolationBox}" Content="{x:Static res:Strings.Preferences_ScriptIsolation}" />
                     <ComboBox x:Name="ScriptIsolationBox" Width="280" ItemsSource="{Binding ScriptIsolations}" SelectedItem="{Binding ScriptIsolation}" DisplayMemberPath="Label"
                               IsEnabled="{Binding ScriptUsesTransaction}" />
 
-                    <Label Target="{Binding ElementName=ScriptOnErrorBox}" Margin="0,4,0,0" Content="{x:Static res:Strings.Preferences_ScriptOnError}" />
+                    <Label Target="{Binding ElementName=ScriptOnErrorBox}" Margin="{DynamicResource Gap.Top.1}" Content="{x:Static res:Strings.Preferences_ScriptOnError}" />
                     <ComboBox x:Name="ScriptOnErrorBox" Width="280" ItemsSource="{Binding ScriptOnErrors}" SelectedItem="{Binding ScriptOnError}" DisplayMemberPath="Label" />
 
-                    <CheckBox x:Name="ScriptIgnoreHarmlessBox" Margin="0,6,0,0" Content="{x:Static res:Strings.Preferences_ScriptIgnoreHarmless}"
+                    <CheckBox x:Name="ScriptIgnoreHarmlessBox" Margin="{DynamicResource Gap.Top.2}" Content="{x:Static res:Strings.Preferences_ScriptIgnoreHarmless}"
                               IsChecked="{Binding ScriptIgnoreHarmlessErrors}" />
                     <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.Preferences_ScriptIgnoreHarmlessHint}" />
 
@@ -129,53 +146,53 @@
                     <ComboBox x:Name="ScriptAtEndBox" Width="280" ItemsSource="{Binding ScriptAtEnds}" SelectedItem="{Binding ScriptAtEnd}" DisplayMemberPath="Label"
                               IsEnabled="{Binding ScriptUsesTransaction}" />
 
-                    <Label Target="{Binding ElementName=ScriptCommitEveryBox}" Margin="0,4,0,0" Content="{x:Static res:Strings.Preferences_ScriptCommitEvery}" />
-                    <TextBox x:Name="ScriptCommitEveryBox" Width="100" HorizontalAlignment="Left" Margin="0,4,0,0"
+                    <Label Target="{Binding ElementName=ScriptCommitEveryBox}" Margin="{DynamicResource Gap.Top.1}" Content="{x:Static res:Strings.Preferences_ScriptCommitEvery}" />
+                    <TextBox x:Name="ScriptCommitEveryBox" Width="100" HorizontalAlignment="Left" Margin="{DynamicResource Gap.Top.1}"
                              Text="{Binding ScriptCommitEveryText, UpdateSourceTrigger=PropertyChanged}"
                              IsEnabled="{Binding ScriptUsesTransaction}" />
-                    <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,8" Text="{x:Static res:Strings.Preferences_ScriptCommitEveryHint}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="{DynamicResource Inset.Top.1.Bottom.2}" Text="{x:Static res:Strings.Preferences_ScriptCommitEveryHint}" />
 
                     <Label Target="{Binding ElementName=ScriptRowsPerResultBox}" Content="{x:Static res:Strings.Preferences_ScriptRowsPerResult}" />
-                    <TextBox x:Name="ScriptRowsPerResultBox" Width="100" HorizontalAlignment="Left" Margin="0,4,0,0"
+                    <TextBox x:Name="ScriptRowsPerResultBox" Width="100" HorizontalAlignment="Left" Margin="{DynamicResource Gap.Top.1}"
                              Text="{Binding ScriptRowsPerResultText, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
 
                 <StackPanel x:Name="DebuggerPage" Visibility="Collapsed">
-                    <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="0,0,0,12" Text="{x:Static res:Strings.Preferences_Debugger}" />
-                    <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,8" Text="{x:Static res:Strings.Preferences_DebuggerHint}" />
+                    <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="{DynamicResource Gap.Bottom.3}" Text="{x:Static res:Strings.Preferences_Debugger}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="{DynamicResource Gap.Bottom.2}" Text="{x:Static res:Strings.Preferences_DebuggerHint}" />
 
                     <CheckBox x:Name="DebugContainAutonomousBox" Content="{x:Static res:Strings.Preferences_DebugContainAutonomous}"
                               IsChecked="{Binding DebugContainAutonomous}" />
                     <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.Preferences_DebugContainAutonomousHint}" />
 
-                    <CheckBox x:Name="DebugBreakOnHandledBox" Margin="0,6,0,0" Content="{x:Static res:Strings.Preferences_DebugBreakOnHandled}"
+                    <CheckBox x:Name="DebugBreakOnHandledBox" Margin="{DynamicResource Gap.Top.2}" Content="{x:Static res:Strings.Preferences_DebugBreakOnHandled}"
                               IsChecked="{Binding DebugBreakOnHandled}" />
                     <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.Preferences_DebugBreakOnHandledHint}" />
 
-                    <Label Target="{Binding ElementName=DebugLockWaitBox}" Margin="0,4,0,0" Content="{x:Static res:Strings.Preferences_DebugLockWait}" />
-                    <TextBox x:Name="DebugLockWaitBox" Width="100" HorizontalAlignment="Left" Margin="0,4,0,0"
+                    <Label Target="{Binding ElementName=DebugLockWaitBox}" Margin="{DynamicResource Gap.Top.1}" Content="{x:Static res:Strings.Preferences_DebugLockWait}" />
+                    <TextBox x:Name="DebugLockWaitBox" Width="100" HorizontalAlignment="Left" Margin="{DynamicResource Gap.Top.1}"
                              Text="{Binding DebugLockWaitText, UpdateSourceTrigger=PropertyChanged}" />
-                    <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,8" Text="{x:Static res:Strings.Preferences_DebugLockWaitHint}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="{DynamicResource Inset.Top.1.Bottom.2}" Text="{x:Static res:Strings.Preferences_DebugLockWaitHint}" />
 
                     <Label Target="{Binding ElementName=DebugMaxValueLengthBox}" Content="{x:Static res:Strings.Preferences_DebugMaxValueLength}" />
-                    <TextBox x:Name="DebugMaxValueLengthBox" Width="100" HorizontalAlignment="Left" Margin="0,4,0,0"
+                    <TextBox x:Name="DebugMaxValueLengthBox" Width="100" HorizontalAlignment="Left" Margin="{DynamicResource Gap.Top.1}"
                              Text="{Binding DebugMaxValueLengthText, UpdateSourceTrigger=PropertyChanged}" />
-                    <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,8" Text="{x:Static res:Strings.Preferences_DebugMaxValueLengthHint}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="{DynamicResource Inset.Top.1.Bottom.2}" Text="{x:Static res:Strings.Preferences_DebugMaxValueLengthHint}" />
 
                     <Label Target="{Binding ElementName=DebugMaxEventsBox}" Content="{x:Static res:Strings.Preferences_DebugMaxEvents}" />
-                    <TextBox x:Name="DebugMaxEventsBox" Width="100" HorizontalAlignment="Left" Margin="0,4,0,0"
+                    <TextBox x:Name="DebugMaxEventsBox" Width="100" HorizontalAlignment="Left" Margin="{DynamicResource Gap.Top.1}"
                              Text="{Binding DebugMaxEventsText, UpdateSourceTrigger=PropertyChanged}" />
-                    <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,8" Text="{x:Static res:Strings.Preferences_DebugMaxEventsHint}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="{DynamicResource Inset.Top.1.Bottom.2}" Text="{x:Static res:Strings.Preferences_DebugMaxEventsHint}" />
 
                     <Label Target="{Binding ElementName=DebugT2BufferCapBox}" Content="{x:Static res:Strings.Preferences_DebugT2BufferCap}" />
-                    <TextBox x:Name="DebugT2BufferCapBox" Width="100" HorizontalAlignment="Left" Margin="0,4,0,0"
+                    <TextBox x:Name="DebugT2BufferCapBox" Width="100" HorizontalAlignment="Left" Margin="{DynamicResource Gap.Top.1}"
                              Text="{Binding DebugT2BufferCapText, UpdateSourceTrigger=PropertyChanged}" />
-                    <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,8" Text="{x:Static res:Strings.Preferences_DebugT2BufferCapHint}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="{DynamicResource Inset.Top.1.Bottom.2}" Text="{x:Static res:Strings.Preferences_DebugT2BufferCapHint}" />
 
                     <Label Target="{Binding ElementName=DebugAutoStopIdleMinutesBox}" Content="{x:Static res:Strings.Preferences_DebugAutoStopIdleMinutes}" />
-                    <TextBox x:Name="DebugAutoStopIdleMinutesBox" Width="100" HorizontalAlignment="Left" Margin="0,4,0,0"
+                    <TextBox x:Name="DebugAutoStopIdleMinutesBox" Width="100" HorizontalAlignment="Left" Margin="{DynamicResource Gap.Top.1}"
                              Text="{Binding DebugAutoStopIdleMinutesText, UpdateSourceTrigger=PropertyChanged}" />
-                    <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0" Text="{x:Static res:Strings.Preferences_DebugAutoStopIdleMinutesHint}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="{DynamicResource Gap.Top.1}" Text="{x:Static res:Strings.Preferences_DebugAutoStopIdleMinutesHint}" />
                 </StackPanel>
             </Grid>
         </ScrollViewer>

@@ -16,9 +16,9 @@
         </Style>
     </Window.Resources>
 
-    <DockPanel Margin="12">
-        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0" LastChildFill="False">
-            <Button DockPanel.Dock="Right" Margin="6,0,0,0" IsCancel="True" IsDefault="True" Content="{x:Static res:Strings.Dialog_Close}" Click="OnClose" />
+    <DockPanel Margin="{DynamicResource Inset.All.3}">
+        <DockPanel DockPanel.Dock="Bottom" Margin="{DynamicResource Gap.Top.3}" LastChildFill="False">
+            <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}" IsCancel="True" IsDefault="True" Content="{x:Static res:Strings.Dialog_Close}" Click="OnClose" />
             <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.Debug_CopySql}" Click="OnCopy" />
         </DockPanel>
         <TextBox x:Name="SqlBox" IsReadOnly="True" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"

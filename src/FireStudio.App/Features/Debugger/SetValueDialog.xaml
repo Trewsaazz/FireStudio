@@ -18,16 +18,16 @@
         </Style>
     </Window.Resources>
 
-    <DockPanel Margin="16">
-        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+    <DockPanel Margin="{DynamicResource Inset.All.4}">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="{DynamicResource Gap.Top.4}">
             <Button x:Name="OkButton" IsDefault="True" Click="OnOk" Content="{x:Static res:Strings.Common_Ok}" Style="{DynamicResource Button.Primary}" />
-            <Button Margin="8,0,0,0" IsCancel="True" Content="{x:Static res:Strings.Debug_Cancel}" />
+            <Button Margin="{DynamicResource Gap.Left.2}" IsCancel="True" Content="{x:Static res:Strings.Debug_Cancel}" />
         </StackPanel>
 
         <StackPanel>
-            <TextBlock x:Name="PromptText" TextWrapping="Wrap" Margin="0,0,0,10" />
-            <TextBlock x:Name="TypeText" Style="{DynamicResource Text.Caption}" Margin="0,0,0,6" />
-            <TextBox x:Name="ValueBox" FontFamily="{DynamicResource Font.Code}" Margin="0,0,0,8" />
+            <TextBlock x:Name="PromptText" TextWrapping="Wrap" Margin="{DynamicResource Gap.Bottom.3}" />
+            <TextBlock x:Name="TypeText" Style="{DynamicResource Text.Caption}" Margin="{DynamicResource Gap.Bottom.2}" />
+            <TextBox x:Name="ValueBox" FontFamily="{DynamicResource Font.Code}" Margin="{DynamicResource Gap.Bottom.2}" />
             <CheckBox x:Name="NullBox" Content="{x:Static res:Strings.Debug_ParamNull}" Checked="OnNullChanged" Unchecked="OnNullChanged" />
         </StackPanel>
     </DockPanel>

@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Media;
 
 namespace FireStudio.App.Theming;
 
@@ -87,6 +88,12 @@ public enum AppTheme
 
     // Light theme: warm cream-stone with a deep botanical olive accent.
     Olive,
+
+    // Flagship dark theme: neutral graphite islands with white pill buttons and fire activity colours.
+    Forge,
+
+    // Flagship light theme: cool light canvas with white islands, black pill buttons and fire activity colours.
+    Ignition,
 }
 
 public interface IThemeService
@@ -110,7 +117,7 @@ public sealed class ThemeService : IThemeService
     private ResourceDictionary _palette;
 
     // The theme the app starts in (docs/theme.md, section 3). App.xaml merges its palette.
-    public const AppTheme Default = AppTheme.Merlot;
+    public const AppTheme Default = AppTheme.Forge;
 
     // Takes over the palette already merged into the resources (App.xaml merges the default one),
     // or adds the default palette if there is none.
@@ -128,6 +135,7 @@ public sealed class ThemeService : IThemeService
         _palette = existing;
         Current = ThemePalettes.ThemeOf(existing) ?? Default;
         DockTheme = DockTheme.Create(Current, _palette);
+        UpdateFlameBrush(_palette);
     }
 
     public AppTheme Current { get; private set; }
@@ -154,7 +162,26 @@ public sealed class ThemeService : IThemeService
         _palette = palette;
         Current = theme;
         DockTheme = DockTheme.Create(theme, palette);
+        UpdateFlameBrush(palette);
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void UpdateFlameBrush(ResourceDictionary palette)
+    {
+        if (palette["Color.Flame.Start"] is Color start
+            && palette["Color.Flame.Mid"] is Color mid
+            && palette["Color.Flame.End"] is Color end)
+        {
+            _resources["Brush.Flame"] = new LinearGradientBrush(
+                new GradientStopCollection
+                {
+                    new(start, 0),
+                    new(mid, 0.5),
+                    new(end, 1),
+                },
+                new Point(0, 0),
+                new Point(1, 0));
+        }
     }
 
 }

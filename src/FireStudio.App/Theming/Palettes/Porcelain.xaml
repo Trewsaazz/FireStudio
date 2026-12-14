@@ -13,6 +13,7 @@
     <SolidColorBrush x:Key="Brush.Surface.Window" Color="#E9EDF2" />
     <SolidColorBrush x:Key="Brush.Surface.Sunken" Color="#FFFFFF" />
     <SolidColorBrush x:Key="Brush.Surface.Panel" Color="#F7F9FB" />
+    <SolidColorBrush x:Key="Brush.Surface.Input" Color="#FFFFFF" />
     <SolidColorBrush x:Key="Brush.Surface.Overlay" Color="#FFFFFF" />
     <SolidColorBrush x:Key="Brush.Surface.Hover" Color="#DFE5ED" />
     <SolidColorBrush x:Key="Brush.Surface.Pressed" Color="#CED4DD" />
@@ -46,6 +47,11 @@
     <SolidColorBrush x:Key="Brush.Accent.Pressed" Color="#5E80AE" />
     <SolidColorBrush x:Key="Brush.Accent.Text" Color="#476794" />
     <SolidColorBrush x:Key="Brush.Accent.Indicator" Color="#6486B5" />
+
+    <!-- Flame gradient stops for the activity line and launcher. -->
+    <Color x:Key="Color.Flame.Start">#3A5A86</Color>
+    <Color x:Key="Color.Flame.Mid">#6486B5</Color>
+    <Color x:Key="Color.Flame.End">#AA9F83</Color>
 
     <!-- Status -->
     <SolidColorBrush x:Key="Brush.Status.Success" Color="#1A6E45" />
@@ -105,7 +111,7 @@
 
     <!-- Shadow of floating elements: soft, tinted with the text colour, never pure black. -->
     <Color x:Key="Color.Shadow">#242B36</Color>
-    <sys:Double x:Key="Opacity.Shadow">0.14</sys:Double>
+    <sys:Double x:Key="Opacity.Shadow">0.12</sys:Double>
 
     <!-- The window's Close button: Windows' own red, with white text, the same in every theme. -->
     <SolidColorBrush x:Key="Brush.Window.CloseHover" Color="#C42B1C" />

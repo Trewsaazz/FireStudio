@@ -63,7 +63,7 @@ public class DebuggerViewTests
 
         var header = Assert.IsType<TextBlock>(Find<Expander>(view).Header);
         Assert.NotNull(VisualTreeHelper.GetParent(header));
-        Assert.Equal(((SolidColorBrush)header.FindResource("Brush.Text.Primary")).Color,
+        Assert.Equal(((SolidColorBrush)header.FindResource("Brush.Text.Secondary")).Color,
             Assert.IsType<SolidColorBrush>(header.Foreground).Color);
 
         Assert.Empty(errors.Messages);

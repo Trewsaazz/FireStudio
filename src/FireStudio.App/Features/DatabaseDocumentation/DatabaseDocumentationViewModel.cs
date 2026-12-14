@@ -31,12 +31,16 @@ public sealed partial class DatabaseDocumentationViewModel(ActiveConnection conn
     public partial string? Html { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsBusy))]
     [NotifyCanExecuteChangedFor(nameof(CancelCommand))]
     public partial bool IsLoading { get; private set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsBusy))]
     [NotifyCanExecuteChangedFor(nameof(RefreshCommand), nameof(SaveHtmlCommand), nameof(SavePdfCommand), nameof(CancelCommand))]
     public partial bool IsSaving { get; private set; }
+
+    public bool IsBusy => IsLoading || IsSaving;
 
     [ObservableProperty]
     public partial string? Status { get; private set; }

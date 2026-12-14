@@ -38,18 +38,26 @@
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
         <Setter Property="Padding" Value="8,3" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource Focus.Ring}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="Row" Background="Transparent" Padding="{TemplateBinding Padding}"
+                    <Border x:Name="Row" Background="Transparent"
                             CornerRadius="{DynamicResource Radius.Control}" SnapsToDevicePixels="True">
-                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        <Grid>
+                            <theming:StateLayer x:Name="StateLayer" Background="{TemplateBinding Foreground}"
+                                                CornerRadius="{DynamicResource Radius.Control}" />
+                            <ContentPresenter Margin="{TemplateBinding Padding}"
+                                              HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Row" Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
+                            <Setter TargetName="StateLayer" Property="State" Value="Hover" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="StateLayer" Property="State" Value="Active" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="Row" Property="Background" Value="{DynamicResource Brush.Surface.Selection}" />
@@ -93,9 +101,11 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
                     <Border x:Name="Tile" Background="Transparent" BorderBrush="Transparent" BorderThickness="2"
-                            Padding="{TemplateBinding Padding}" CornerRadius="{DynamicResource Radius.Menu}" SnapsToDevicePixels="True">
+                            CornerRadius="{DynamicResource Radius.Menu}" SnapsToDevicePixels="True">
                         <Grid>
-                            <ContentPresenter />
+                            <theming:StateLayer x:Name="StateLayer" Background="{TemplateBinding Foreground}"
+                                                CornerRadius="{DynamicResource Radius.Control}" />
+                            <ContentPresenter Margin="{TemplateBinding Padding}" />
                             <Border x:Name="Check" Visibility="Collapsed" Width="18" Height="18" Margin="0,6,6,0"
                                     HorizontalAlignment="Right" VerticalAlignment="Top" CornerRadius="9"
                                     Background="{DynamicResource Brush.Accent}">
@@ -106,14 +116,14 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Tile" Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
+                            <Setter TargetName="StateLayer" Property="State" Value="Hover" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource Brush.Accent.Indicator}" />
                             <Setter TargetName="Check" Property="Visibility" Value="Visible" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Tile" Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
+                            <Setter TargetName="StateLayer" Property="State" Value="Active" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -164,13 +174,13 @@
                                     <VisualTransition To="Checked">
                                         <Storyboard>
                                             <DoubleAnimation Storyboard.TargetName="ChevronAngle" Storyboard.TargetProperty="Angle" To="90"
-                                                             Duration="{StaticResource Motion.Fast}" EasingFunction="{StaticResource Easing.Standard}" />
+                                                             Duration="{StaticResource Motion.Short}" EasingFunction="{StaticResource Easing.Standard}" />
                                         </Storyboard>
                                     </VisualTransition>
                                     <VisualTransition To="Unchecked">
                                         <Storyboard>
                                             <DoubleAnimation Storyboard.TargetName="ChevronAngle" Storyboard.TargetProperty="Angle" To="0"
-                                                             Duration="{StaticResource Motion.Fast}" EasingFunction="{StaticResource Easing.Standard}" />
+                                                             Duration="{StaticResource Motion.Short}" EasingFunction="{StaticResource Easing.Standard}" />
                                         </Storyboard>
                                     </VisualTransition>
                                 </VisualStateGroup.Transitions>
@@ -183,18 +193,18 @@
                                 <VisualState x:Name="Indeterminate" />
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
-                        <Path x:Name="Chevron" Data="M 0,0 L 4,4 L 0,8" HorizontalAlignment="Center" VerticalAlignment="Center"
-                              Stroke="{DynamicResource Brush.Text.Muted}" StrokeThickness="1.5"
-                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                              RenderTransformOrigin="0.5,0.5">
-                            <Path.RenderTransform>
+                        <theming:Icon x:Name="Chevron" Glyph="{DynamicResource Icon.ChevronRight}" Size="14"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                                      Foreground="{DynamicResource Brush.Text.Muted}"
+                                      RenderTransformOrigin="0.5,0.5">
+                            <theming:Icon.RenderTransform>
                                 <RotateTransform x:Name="ChevronAngle" Angle="0" />
-                            </Path.RenderTransform>
-                        </Path>
+                            </theming:Icon.RenderTransform>
+                        </theming:Icon>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Chevron" Property="Stroke" Value="{DynamicResource Brush.Text.Primary}" />
+                            <Setter TargetName="Chevron" Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -212,7 +222,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="TreeViewItem">
                     <StackPanel>
-                        <Border x:Name="Row" Background="Transparent" Padding="{TemplateBinding Padding}"
+                        <Border x:Name="Row" Background="Transparent"
                                 MinHeight="{TemplateBinding MinHeight}" CornerRadius="{DynamicResource Radius.Control}"
                                 SnapsToDevicePixels="True">
                             <Grid>
@@ -220,9 +230,11 @@
                                     <ColumnDefinition Width="16" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <ToggleButton x:Name="Expander" Style="{StaticResource TreeView.Expander}" ClickMode="Press"
+                                <theming:StateLayer x:Name="StateLayer" Grid.ColumnSpan="2" Background="{TemplateBinding Foreground}"
+                                                    CornerRadius="{DynamicResource Radius.Control}" />
+                                <ToggleButton x:Name="Expander" Style="{StaticResource TreeView.Expander}" ClickMode="Press" Margin="4,0,0,0"
                                               IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}}" />
-                                <ContentPresenter x:Name="PART_Header" Grid.Column="1" ContentSource="Header" Margin="4,0,0,0"
+                                <ContentPresenter x:Name="PART_Header" Grid.Column="1" ContentSource="Header" Margin="4,0"
                                                   VerticalAlignment="Center"
                                                   HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
                             </Grid>
@@ -237,7 +249,10 @@
                             <Setter TargetName="Expander" Property="Visibility" Value="Hidden" />
                         </Trigger>
                         <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Row" Property="Background" Value="{DynamicResource Brush.Surface.Hover}" />
+                            <Setter TargetName="StateLayer" Property="State" Value="Hover" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="StateLayer" Property="State" Value="Active" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="Row" Property="Background" Value="{DynamicResource Brush.Surface.Selection}" />
