@@ -35,6 +35,16 @@ trait `Category=Snapshots`, so they also run with the rest of the app tests and 
 | `TableDataCompare_BeforeCompare` | `table-data-compare-before.png` | Two tables picked, nothing compared yet |
 | `TableDataCompare_Results` | `table-data-compare-results.png` | Changed, left-only and right-only rows, first one selected |
 | `WelcomePage` | `welcome.png` | Two saved connections, one marked production |
+| `SqlEditor` | `sql-editor.png` | Statement selected with result grid populated |
+| `TableData` | `table-data.png` | Staged modified, deleted and added rows, NULLs and BLOB chip |
+| `Explorer` | `explorer.png` | Connected database expanded to its tables |
+| `ObjectEditor_Table` | `object-editor-table.png` | Table editor with constraints, selected column details and DDL preview |
+| `SchemaCompare` | `schema-compare.png` | Added, modified and removed objects with first difference selected |
+| `QueryBuilder` | `query-builder.png` | Two joined tables with aggregate, alias, criterion and sort |
+| `PreferencesDialog` | `preferences-dialog.png` | Preferences dialog content on the Appearance page |
+| `ConnectDialog` | `connect-dialog.png` | Connect dialog content with server connection fields |
+| `Dependencies` | `dependencies.png` | Uses and Used by entries for a table |
+| `DatabaseProperties` | `database-properties.png` | Database properties document with description and secondary file |
 
 ## Adding a screen
 

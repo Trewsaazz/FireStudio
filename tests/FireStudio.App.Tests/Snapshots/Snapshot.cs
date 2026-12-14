@@ -48,7 +48,7 @@ public static class Snapshot
 
     // Hosts the view on a panel-coloured island of the given size (the document area by default)
     // in the theme, lets deferred layout run, and writes the PNG. Returns the file's path.
-    public static string Render(FrameworkElement view, AppTheme theme, string screen, Size? size = null)
+    public static string Render(FrameworkElement view, AppTheme theme, string screen, Size? size = null, Action<Border>? configure = null)
     {
         var area = size ?? Document;
         var host = new Border { Width = area.Width, Height = area.Height, Child = view };
@@ -57,6 +57,7 @@ public static class Snapshot
         host.SetResourceReference(TextElement.FontSizeProperty, "FontSize.Body");
         host.SetResourceReference(TextElement.ForegroundProperty, "Brush.Text.Primary");
         ControlGalleryTests.ApplyTheme(host.Resources, theme);
+        configure?.Invoke(host);
 
         host.Measure(area);
         host.Arrange(new Rect(area));

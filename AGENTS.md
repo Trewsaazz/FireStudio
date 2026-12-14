@@ -38,6 +38,7 @@
 
 ## Git and collaboration
 
+- USE A BRANCH FOR YOUR IMPLEMENTATION DO NOT COMMIT/PUSH TO MAIN
 - Check `git status` and the current branch before modifying anything.
 - Always work on a dedicated branch when implementing changes.
 - Never commit, push, merge or rewrite Git history without explicit approval.

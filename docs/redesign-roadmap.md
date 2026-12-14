@@ -432,20 +432,20 @@ Linen and reviewed.
 
 ### Phase D0: foundations that do not depend on the look
 
-- [ ] D0.1 Snapshot coverage
+- [x] D0.1 Snapshot coverage
   - Scope: `tests/FireStudio.App.Tests/Snapshots/ScreenSnapshots.cs`, `docs/snapshots.md`
-  - [ ] SQL editor with a result grid and a statement selected
-  - [ ] Table data with staged edits (modified, added, deleted rows)
-  - [ ] Explorer with a database expanded to its tables
-  - [ ] Object editor, table form, with a column selected
-  - [ ] Schema compare with differences listed
-  - [ ] Query builder with two joined tables
-  - [ ] Preferences dialog content
-  - [ ] Connect dialog content
-  - [ ] Dependencies panel
-  - [ ] Database properties
-  - [ ] Each screen added to the table in docs/snapshots.md
-  - [ ] Check: every screen renders in Merlot and Linen without binding errors
+  - [x] SQL editor with a result grid and a statement selected
+  - [x] Table data with staged edits (modified, added, deleted rows)
+  - [x] Explorer with a database expanded to its tables
+  - [x] Object editor, table form, with a column selected
+  - [x] Schema compare with differences listed
+  - [x] Query builder with two joined tables
+  - [x] Preferences dialog content
+  - [x] Connect dialog content
+  - [x] Dependencies panel
+  - [x] Database properties
+  - [x] Each screen added to the table in docs/snapshots.md
+  - [x] Check: every screen renders in Merlot and Linen without binding errors
 - [ ] D0.2 Spacing tokens
   - Scope: `Theming/design-tokens.json` (metrics), generated `Theming/Metrics.xaml`, `src/FireStudio.DesignTokens` only if needed, theme.md section 6
   - [ ] List the distinct `Margin` and `Padding` values in the views and snap them (3 → 4, 6 → 8, 10 → 12, 14 → 16)
@@ -661,9 +661,10 @@ Linen and reviewed.
   - [ ] Startup flow in `App.xaml.cs` (skipped when a file is passed on the command line)
   - [ ] Preferences: "Show launcher at startup", "Reopen last session instead"
   - [ ] Check: snapshot in a dark and a light theme; keyboard-only use works
-- [ ] D5.3 Welcome page
-  - [ ] Owner decides what the main window shows with no document open
-  - [ ] Plan and implement that decision
+  - [ ] D5.3 Welcome page
+  - [ ] When the app opens, just like in PhpStorm that a small loading window opens, the same should happen here, with a "Welcome to FireStudio" text,  then   the app opens to no editor open which is just a connect to a database pretty text and a small dropdown of the recent connections, if app hasnt been activated it should show days left on the trial
+  with a gradient starting on red and ending in yellow with a white or black background depending on their them, default black
+  - [ ] 
 
 ### Phase D6: layout modes
 
