@@ -35,7 +35,7 @@ instead of a dozen greps. It is gitignored, so it may be missing on a fresh clon
 | [theme.md](theme.md) | The design specification: brand, themes, palette rules, type, shape, icons, components, motion. Code comments cite it as "docs/theme.md, section N" |
 | [theme-collection.md](theme-collection.md) | The draft behind the fifteen collection themes (implemented; `design-tokens.json` holds the real values) |
 | [theme-collection-accessible.md](theme-collection-accessible.md) | The ten accessible themes (implemented; `design-tokens.json` holds the real values) |
-| [design-roadmap.md](design-roadmap.md) | The Weightless redesign and the Phoenix theme: audit, motion map, design system brief and the ordered design tasks (D0 to D7) |
+| [redesign-roadmap.md](redesign-roadmap.md) | The Weightless redesign and the Phoenix theme: audit, motion map, design system brief and the ordered design tasks (D0 to D7) |
 | [snapshots.md](snapshots.md) | How to render screens to PNG to review the design, and how to add a screen |
 | [roadmap.md](roadmap.md) | What is done, what is next, and the order of work |
 | [known-bugs.md](known-bugs.md) | Runtime bugs found while testing. Code comments cite them as "known-bugs #N" |

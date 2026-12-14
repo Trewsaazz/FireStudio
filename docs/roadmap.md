@@ -424,14 +424,15 @@ What it takes to ship FireStudio to other people; needed for 1.0, and the first 
 
 ## After 1.0
 
-### Visual design & polish
+### FireStudio cli
 
-Follow-ups after the redesign above; the main selling point, so more ideas belong here.
+Where a CLI would be valuable is automation of what FireStudio does better than Firebird's own tools. You've already built most of it:
 
-- [ ] Compact density setting (Compact / Normal)
-- [x] Paper theme from the same keys (Graphite and Abyss, planned here first, shipped with the theme collection; Paper shipped with `feature/themes-accessible`)
-- [ ] High contrast palette from Windows system colours
-- [ ] Optional Mica background for Linen
+Schema compare in a pipeline. firestudio diff --source dev.fdb --target prod.fdb --out sync.sql, with a non-zero exit code when they differ. That catches schema drift before a deploy. In an Azure DevOps pipeline like the ones you use at AFEX, it's a real reason for a company to pay.
+Run migration scripts with your script engine's error policies (stop, continue, ignore harmless errors) and a log file, which is nicer than isql in CI.
+Table data compare as a report, for example checking that a copied table matches.
+Documentation export (HTML/PDF) on every release, generated automatically.
+A health check with exit codes: gap between the oldest and newest transactions, sweep settings, forced writes, page usage. Monitoring tools like Zabbix or Nagios could call it. This is the "database status" idea, but useful because it gives a pass or fail, not a dashboard.
 
 ## Explicitly out of scope for now
 
