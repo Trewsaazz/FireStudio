@@ -340,6 +340,8 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
 
     // When set, BeginTransactionAsync fails with this instead of returning a transaction.
     public Exception? BeginTransactionFailure { get; set; }
+    public TaskCompletionSource<QueryResultData>? TransactionPending { get; set; }
+    public bool TransactionPendingIgnoresCancel { get; set; }
 
     // Every transaction BeginTransactionAsync handed out, in order.
     public List<FakeTransaction> Transactions { get; } = [];
@@ -355,6 +357,7 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
         LastTransaction = new FakeTransaction
         {
             Query = TransactionQuery, QueryFailure = TransactionFailure, CommitFailure = TransactionCommitFailure, Isolation = isolation,
+            Pending = TransactionPending, PendingIgnoresCancel = TransactionPendingIgnoresCancel,
         };
         Transactions.Add(LastTransaction);
         return Task.FromResult<IDatabaseTransaction>(LastTransaction);
@@ -491,6 +494,8 @@ public sealed class FakeTransaction : IDatabaseTransaction
 
     public int CancelledCount { get; private set; }
 
+    public bool PendingIgnoresCancel { get; set; }
+
     // When set, CommitAsync fails with this and the transaction stays open.
     public Exception? CommitFailure { get; set; }
 
@@ -501,6 +506,8 @@ public sealed class FakeTransaction : IDatabaseTransaction
         ExecutedParameters.Add(parameters ?? []);
         if (Pending is { } pending)
         {
+            if (PendingIgnoresCancel)
+                return await pending.Task;
             try
             {
                 return await pending.Task.WaitAsync(cancellationToken);

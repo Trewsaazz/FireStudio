@@ -10,7 +10,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 
 ## Where things stand
 
-- **Next up:** Active transaction monitor in [Phase 5](#phase-5--monitoring--performance).
+- **Next up:** Live SQL monitor in [Phase 5](#phase-5--monitoring--performance).
 - **Design system:** the [Weightless redesign](redesign-roadmap.md#4-ordered-tasks) is complete. Remaining UI enhancements are tracked below.
 - **Known bugs:** every entry in [known-bugs.md](known-bugs.md) is closed (including #12). New bugs are fixed before new features.
   - [x] Fix known runtime bugs ([known-bugs.md](known-bugs.md)) before continuing (#4 was not a bug; #5, the results pane, in `fix/sql-results-pane`)
@@ -250,7 +250,7 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 
 ## Phase 5 — Monitoring & Performance
 
-- [ ] Active transaction monitor
+- [x] Active transaction monitor — inspect open transactions from Tools or Explorer, with manual refresh and optional polling. Verified on embedded Firebird 3 and 5, with login visibility checked on an isolated Firebird 5 server.
 - [ ] SQL monitor — see live queries hitting the database in real time
 - [ ] Database statistics (page usage, fragmentation, record versions)
 - [ ] Index selectivity recompute

@@ -13,6 +13,7 @@ using FireStudio.App.Features.Scripts;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Features.TableData;
 using FireStudio.App.Features.Maintenance;
+using FireStudio.App.Features.Monitoring;
 using FireStudio.App.Features.Welcome;
 using FireStudio.App.Shell;
 using FireStudio.App.Tests.Support;
@@ -581,6 +582,33 @@ public sealed class ShellViewModelTests : IDisposable
         Assert.False(maintenance.HasDatabase);
         Assert.True(maintenance.IsLocal);
         Assert.Same(maintenance, _shell.ActiveDocument);
+    }
+
+    [Fact]
+    public void ActiveTransactionsRoutesBothCommandsToOneTabAndClosesOnDisconnect()
+    {
+        var command = _commands["database.activeTransactions"];
+        Assert.False(command.CanExecute(null));
+
+        var observer = new FakeSession();
+        var session = new FakeSession { Another = observer };
+        _connections.Add(session);
+        var database = Assert.Single(_explorer.Databases);
+        _explorer.SelectedDatabase = database;
+        Assert.True(command.CanExecute(null));
+        command.Execute(null);
+        _explorer.OpenActiveTransactionsCommand.Execute(database);
+
+        var monitor = Assert.IsType<ActiveTransactionsViewModel>(Assert.Single(_shell.Documents));
+        Assert.Same(monitor, _shell.ActiveDocument);
+        Assert.NotNull(monitor.LastRefresh);
+        Assert.Single(observer.Transactions);
+
+        _connections.Disconnect(_connections.Connections.Single());
+
+        Assert.Empty(_shell.Documents);
+        Assert.False(command.CanExecute(null));
+        Assert.Equal(1, observer.DisposeCount);
     }
 
     [Fact]

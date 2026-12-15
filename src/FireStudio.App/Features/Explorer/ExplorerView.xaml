@@ -80,6 +80,9 @@
                       CommandParameter="{Binding}">
                 <MenuItem.Icon><theming:Icon Glyph="{DynamicResource Icon.Settings}" /></MenuItem.Icon>
             </MenuItem>
+            <MenuItem Header="{x:Static res:Strings.Command_ActiveTransactions}"
+                      Command="{Binding PlacementTarget.Tag.OpenActiveTransactionsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding}" />
             <MenuItem Header="{x:Static res:Strings.Command_GenerateDatabaseDocumentation}"
                       Command="{Binding PlacementTarget.Tag.GenerateDatabaseDocumentationCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                       CommandParameter="{Binding}">

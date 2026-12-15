@@ -42,6 +42,7 @@ instead of a dozen greps. It is gitignored, so it may be missing on a fresh clon
 | [plans/execution-plan-viewer.md](plans/execution-plan-viewer.md) | Implementation plan for debugger bug #12 and the estimated execution plan viewer |
 | [plans/design-spacing.md](plans/design-spacing.md) | Implementation plan for design roadmap D0.2 and D0.3 |
 | [plans/weightless-redesign.md](plans/weightless-redesign.md) | Phase gates and dependencies for the remaining Weightless and Phoenix redesign |
+| [plans/monitoring-performance.md](plans/monitoring-performance.md) | Phase 5 implementation plan, starting with the active transaction monitor |
 
 ## Quick jumps
 
@@ -57,6 +58,7 @@ instead of a dozen greps. It is gitignored, so it may be missing on a fresh clon
 | What should I work on next? | [roadmap.md#where-things-stand](roadmap.md#where-things-stand) |
 | How do I create an ER diagram or change a relationship? | [architecture.md#database-designer](architecture.md#database-designer) |
 | Where do I manage accounts, permissions, backups and Firebird instances? | [architecture.md#administration](architecture.md#administration) |
+| How do I inspect open transactions? | [architecture.md#active-transactions](architecture.md#active-transactions) |
 
 ## Other notes in the repo
 

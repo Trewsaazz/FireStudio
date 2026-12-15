@@ -2807,6 +2807,30 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="Gesture_F11" xml:space="preserve"><value>F11</value></data>
   <data name="Menu_Tools" xml:space="preserve"><value>_Tools</value></data>
   <data name="Command_DatabaseDesigner" xml:space="preserve"><value>Database Designer…</value></data>
+  <data name="Command_ActiveTransactions" xml:space="preserve"><value>Active Transactions</value></data>
+  <data name="Monitor_Tab" xml:space="preserve"><value>Transactions · {0}</value></data>
+  <data name="Monitor_AutoRefresh" xml:space="preserve"><value>Refresh every 5 seconds</value></data>
+  <data name="Monitor_Visibility" xml:space="preserve"><value>Shows open transactions visible to your Firebird login.</value></data>
+  <data name="Monitor_LastRefresh" xml:space="preserve"><value>Last refreshed {0:G}</value></data>
+  <data name="Monitor_Empty" xml:space="preserve"><value>No open transactions are visible.</value></data>
+  <data name="Monitor_TransactionId" xml:space="preserve"><value>Transaction ID</value></data>
+  <data name="Monitor_AttachmentId" xml:space="preserve"><value>Attachment ID</value></data>
+  <data name="Monitor_User" xml:space="preserve"><value>User</value></data>
+  <data name="Monitor_State" xml:space="preserve"><value>State</value></data>
+  <data name="Monitor_Started" xml:space="preserve"><value>Started (session time)</value></data>
+  <data name="Monitor_Age" xml:space="preserve"><value>Age</value></data>
+  <data name="Monitor_Isolation" xml:space="preserve"><value>Isolation</value></data>
+  <data name="Monitor_Access" xml:space="preserve"><value>Access</value></data>
+  <data name="Monitor_Idle" xml:space="preserve"><value>Idle</value></data>
+  <data name="Monitor_Active" xml:space="preserve"><value>Active</value></data>
+  <data name="Monitor_Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="Monitor_SnapshotTableStability" xml:space="preserve"><value>Snapshot table stability</value></data>
+  <data name="Monitor_Snapshot" xml:space="preserve"><value>Snapshot</value></data>
+  <data name="Monitor_ReadCommittedRecordVersion" xml:space="preserve"><value>Read committed (record version)</value></data>
+  <data name="Monitor_ReadCommittedNoRecordVersion" xml:space="preserve"><value>Read committed (no record version)</value></data>
+  <data name="Monitor_ReadCommittedReadConsistency" xml:space="preserve"><value>Read committed (read consistency)</value></data>
+  <data name="Monitor_ReadOnly" xml:space="preserve"><value>Read-only</value></data>
+  <data name="Monitor_ReadWrite" xml:space="preserve"><value>Read/write</value></data>
   <data name="Designer_Title" xml:space="preserve"><value>Database Designer</value></data>
   <data name="Designer_Tab" xml:space="preserve"><value>ER Diagram · {0}</value></data>
   <data name="Designer_Summary" xml:space="preserve"><value>{0:N0} tables · {1:N0} relationships</value></data>
