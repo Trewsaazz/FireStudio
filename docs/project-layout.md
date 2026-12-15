@@ -127,6 +127,9 @@ FireStudio.App/
 │   ├── Connect/                    Connect dialog (+ shared converters)
 │   ├── DatabaseProperties/         Read-only properties document of an open database (Alt+Enter)
 │   ├── DatabaseDocumentation/      Schema report renderer, document view and model, WebView2 preview and PDF export
+│   ├── DatabaseDesigner/           ER document and inspector, schema graph layout and drawing surface
+│   ├── Security/                   Account and role editor, permission catalog, access diagram and grant/revoke SQL
+│   ├── Maintenance/                Firebird utility runner, offline maintenance, secondary files and Windows instances
 │   ├── SqlEditor/                  SQL editor tabs: lexer, statement splitter, AvalonEdit control, ScriptGutterMargin, completion, SqlEditorViewModel.Run.cs adapter, ScriptOptionChoices, ScriptResultTab, ScriptLogRow, SqlResultsTabItem, ScriptEditorEvents, the Run Script File document, and ExecutionPlanViewModel/Dialog
 │   ├── Scripts/                    UI-free engine: DatabaseLocation, HarmlessErrors, ScriptAnalyzer, ScriptCommand(s), ScriptFileEncoding (BOM / strict UTF-8 / SET NAMES / ANSI detection), ScriptLogEntry, ScriptLogExport, ScriptOptions, ScriptOutput (OUTPUT CSV writer), ScriptOutputFile (checkpointed output file), ScriptReader, ScriptRunFiles (held input handles and revisions), ScriptRunOutcome, ScriptRunner, ScriptSource, ScriptStatement, ScriptSummaryFormatter, SessionScriptConnection, StatementFeed and IScriptHost/IScriptConnection
 │   ├── QueryBuilder/               Query builder tabs: QueryModel, QuerySql, the canvas (QueryCanvas, JoinLayer), session store

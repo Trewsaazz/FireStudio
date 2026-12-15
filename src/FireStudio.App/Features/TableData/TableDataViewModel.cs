@@ -25,12 +25,14 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
     private bool _keysLoaded;
     private TimeSpan? _lastElapsed;
 
-    public TableDataViewModel(ActiveConnection connection, string databaseName, string table, IDialogService dialogs)
+    public TableDataViewModel(ActiveConnection connection, string databaseName, string table, IDialogService dialogs,
+        DatabaseObjectType objectType = DatabaseObjectType.Table)
         : base(ContentIdFor(connection, table), $"{table} ({databaseName})")
     {
         _dialogs = dialogs;
         Connection = connection;
         Table = table;
+        ObjectType = objectType;
         Filter = string.Empty;
         AppliedFilter = string.Empty;
     }
@@ -38,6 +40,7 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
     public ActiveConnection Connection { get; }
 
     public string Table { get; }
+    public DatabaseObjectType ObjectType { get; }
 
     public override DocumentIcon Icon => DocumentIcon.Table;
 

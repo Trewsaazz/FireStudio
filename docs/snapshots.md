@@ -46,6 +46,9 @@ trait `Category=Snapshots`, so they also run with the rest of the app tests and 
 | `ConnectDialog` | `connect-dialog.png` | Connect dialog content with server connection fields |
 | `Dependencies` | `dependencies.png` | Uses and Used by entries for a table |
 | `DatabaseProperties` | `database-properties.png` | Database properties document with description and secondary file |
+| `DesignerRendersRelationshipsAndInspector` | `database-designer.png` | ER diagram with an isolated table, a composite foreign key and a self-reference |
+| `SecurityDocumentRendersGrantAndAccessViews` | `database-security.png`, `database-security-diagram.png` | Direct, role and PUBLIC grants, with the paths shown in a separate diagram |
+| `MaintenanceViewRendersInForge` | `database-maintenance.png` | Backup and restore setup with an operation output panel |
 
 ## Adding a screen
 

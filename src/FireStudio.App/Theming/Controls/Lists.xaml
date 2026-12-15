@@ -266,4 +266,7 @@
         </Setter>
     </Style>
 
+    <Style x:Key="TreeViewItem.Expanded" TargetType="TreeViewItem" BasedOn="{StaticResource {x:Type TreeViewItem}}">
+        <Setter Property="IsExpanded" Value="True" />
+    </Style>
 </ResourceDictionary>

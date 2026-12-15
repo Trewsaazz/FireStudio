@@ -8,8 +8,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FireStudio.App.Tests.Features.SqlEditor;
 
+[CollectionDefinition(nameof(FileRunLargeFileTests), DisableParallelization = true)]
+public sealed class FileRunMemoryCollection { }
+
 // Run Script File promises "large files streamed from disk": the run must not hold the file (or one entry per
 // statement) in memory. A real ~64 MB file goes through the real encoding probe, hash, analysis and run passes.
+[Collection(nameof(FileRunLargeFileTests))]
 public sealed class FileRunLargeFileTests : IDisposable
 {
     private const int Statements = 8_000;
@@ -57,6 +61,7 @@ public sealed class FileRunLargeFileTests : IDisposable
         editor.ConfigureFileRun(_path, new UTF8Encoding(false, true), size);
         editor.ScriptMode = ScriptMode.EachStatement;
 
+        // The entire process contributes to this measurement. The collection runs without other tests.
         baseline = GC.GetTotalMemory(forceFullCollection: true);
         var clock = System.Diagnostics.Stopwatch.StartNew();
         await editor.RunScriptCommand.ExecuteAsync(null);

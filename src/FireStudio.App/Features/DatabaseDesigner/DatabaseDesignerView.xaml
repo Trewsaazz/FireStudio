@@ -1,0 +1,236 @@
+<UserControl x:Class="FireStudio.App.Features.DatabaseDesigner.DatabaseDesignerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:FireStudio.App.Features.DatabaseDesigner"
+             xmlns:connect="clr-namespace:FireStudio.App.Features.Connect"
+             xmlns:theming="clr-namespace:FireStudio.App.Theming"
+             xmlns:res="clr-namespace:FireStudio.App.Resources">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="DesignerVisibility" />
+        <DataTemplate x:Key="DesignerColumn">
+            <Grid Height="24" Margin="{DynamicResource Inset.Horizontal.2}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="30" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" MaxWidth="110" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <theming:Icon Glyph="{DynamicResource Icon.KeyRound}" Size="12" Margin="{DynamicResource Gap.Right.1}"
+                                  Foreground="{DynamicResource Brush.Accent.Indicator}" ToolTip="{x:Static res:Strings.Designer_PrimaryKey}"
+                                  Visibility="{Binding IsPrimary, Converter={StaticResource DesignerVisibility}}" />
+                    <theming:Icon Glyph="{DynamicResource Icon.Link}" Size="12"
+                                  Foreground="{DynamicResource Brush.Text.Muted}" ToolTip="{x:Static res:Strings.Designer_ForeignKey}"
+                                  Visibility="{Binding IsForeign, Converter={StaticResource DesignerVisibility}}" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           ToolTip="{Binding Name}" Margin="{DynamicResource Gap.Right.2}" />
+                <TextBlock Grid.Column="2" Text="{Binding DataType}" Style="{DynamicResource Text.Caption}" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" ToolTip="{Binding DataType}" />
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+    <DockPanel>
+        <theming:ActivityLine DockPanel.Dock="Top" IsRunning="{Binding IsBusy}" />
+        <DockPanel Margin="{DynamicResource Inset.Island}">
+            <Grid DockPanel.Dock="Top" Margin="{DynamicResource Gap.Bottom.3}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="{x:Static res:Strings.Designer_Title}" Style="{DynamicResource Text.Title}" />
+                    <TextBlock Text="{Binding Summary}" Style="{DynamicResource Text.Caption}" />
+                </StackPanel>
+                <WrapPanel Grid.Column="1" VerticalAlignment="Center">
+                    <Button Content="{x:Static res:Strings.Designer_Refresh}" Command="{Binding RefreshCommand}" Margin="{DynamicResource Gap.Right.2}" />
+                    <Button Content="{x:Static res:Strings.Designer_Arrange}" Command="{Binding ArrangeCommand}" Margin="{DynamicResource Gap.Right.2}" />
+                    <Button Content="{x:Static res:Strings.Designer_Fit}" Click="FitDiagram" Margin="{DynamicResource Gap.Right.2}" />
+                    <Button Content="{x:Static res:Strings.Designer_NewTable}" Command="{Binding NewTableCommand}" />
+                </WrapPanel>
+            </Grid>
+            <TextBlock DockPanel.Dock="Top" Text="{Binding Error}" Style="{DynamicResource Text.Error}" TextWrapping="Wrap"
+                       AutomationProperties.LiveSetting="Polite" Margin="{DynamicResource Gap.Bottom.2}"
+                       Visibility="{Binding Error, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+            <Border DockPanel.Dock="Bottom" Margin="{DynamicResource Gap.Top.2}" Padding="{DynamicResource Inset.Horizontal.2}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Click="ZoomOut" Style="{DynamicResource Button.Ghost}" ToolTip="{x:Static res:Strings.Designer_ZoomOut}"
+                                AutomationProperties.Name="{x:Static res:Strings.Designer_ZoomOut}">
+                            <theming:Icon Glyph="{DynamicResource Icon.Minus}" />
+                        </Button>
+                        <TextBlock Text="{Binding ScaleX, ElementName=BoardScale, StringFormat=P0}" MinWidth="46"
+                                   TextAlignment="Center" VerticalAlignment="Center" Style="{DynamicResource Text.Caption}" />
+                        <Button Click="ZoomIn" Style="{DynamicResource Button.Ghost}" ToolTip="{x:Static res:Strings.Designer_ZoomIn}"
+                                AutomationProperties.Name="{x:Static res:Strings.Designer_ZoomIn}">
+                            <theming:Icon Glyph="{DynamicResource Icon.Plus}" />
+                        </Button>
+                    </StackPanel>
+                    <TextBlock Text="{x:Static res:Strings.Designer_CanvasHint}" Style="{DynamicResource Text.Caption}" VerticalAlignment="Center" />
+                </DockPanel>
+            </Border>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="176" />
+                    <ColumnDefinition Width="*" MinWidth="170" />
+                    <ColumnDefinition Width="256" />
+                </Grid.ColumnDefinitions>
+                <Border Style="{DynamicResource Border.Pane}" Margin="{DynamicResource Gap.Right.2}" Padding="{DynamicResource Inset.All.2}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="{x:Static res:Strings.Designer_Tables}" Style="{DynamicResource Text.Title}" />
+                        <TextBox DockPanel.Dock="Top" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"
+                                 Margin="{DynamicResource Gap.Top.2}" AutomationProperties.Name="{x:Static res:Strings.Designer_FindTable}"
+                                 theming:Placeholder.Text="{x:Static res:Strings.Designer_FindTable}" />
+                        <Button DockPanel.Dock="Bottom" Click="LocateTable" Content="{x:Static res:Strings.Designer_Locate}"
+                                Margin="{DynamicResource Gap.Top.2}" />
+                        <ListBox ItemsSource="{Binding VisibleTables}" SelectedItem="{Binding SelectedTable}" DisplayMemberPath="Name"
+                                 AutomationProperties.Name="{x:Static res:Strings.Designer_Tables}"
+                                 Margin="{DynamicResource Gap.Top.2}" />
+                    </DockPanel>
+                </Border>
+                <Border Grid.Column="1" Style="{DynamicResource Border.Pane}">
+                    <Grid>
+                        <ScrollViewer x:Name="Viewport" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                      PreviewMouseWheel="ZoomAtPointer" PreviewMouseDown="PanStart"
+                                      PreviewMouseMove="PanMove" PreviewMouseUp="PanEnd"
+                                      AutomationProperties.Name="{x:Static res:Strings.Designer_Title}">
+                            <Grid x:Name="Board" HorizontalAlignment="Left" VerticalAlignment="Top">
+                                <Grid.LayoutTransform>
+                                    <ScaleTransform x:Name="BoardScale" />
+                                </Grid.LayoutTransform>
+                                <local:DiagramSurface x:Name="Links"
+                                                      GridBrush="{DynamicResource Brush.Border.Subtle}"
+                                                      LinkBrush="{DynamicResource Brush.Text.Muted}"
+                                                      SelectedBrush="{DynamicResource Brush.Accent.Indicator}" />
+                                <ItemsControl ItemsSource="{Binding Diagram.Tables}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><Canvas /></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemContainerStyle>
+                                        <Style TargetType="ContentPresenter">
+                                            <Setter Property="Canvas.Left" Value="{Binding X}" />
+                                            <Setter Property="Canvas.Top" Value="{Binding Y}" />
+                                        </Style>
+                                    </ItemsControl.ItemContainerStyle>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Width="252">
+                                            <Border Style="{DynamicResource Border.Pane}" BorderThickness="1">
+                                                <StackPanel Margin="{DynamicResource Gap.Bottom.2}">
+                                                    <Grid Height="37" Background="{DynamicResource Brush.Surface.Input}">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="34" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Button Style="{DynamicResource Button.Ghost}" Click="ChooseTable" Height="34"
+                                                                HorizontalContentAlignment="Left" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <theming:Icon Glyph="{DynamicResource Icon.Table}" Foreground="{DynamicResource Brush.Accent.Indicator}"
+                                                                              Margin="{DynamicResource Gap.Right.2}" />
+                                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="166"
+                                                                           FontWeight="{DynamicResource FontWeight.Strong}" />
+                                                            </StackPanel>
+                                                        </Button>
+                                                        <Thumb Grid.Column="1" Cursor="SizeAll" DragDelta="MoveTable"
+                                                               AutomationProperties.Name="{x:Static res:Strings.Designer_MoveTable}">
+                                                            <Thumb.Template>
+                                                                <ControlTemplate TargetType="Thumb">
+                                                                    <Border Background="{DynamicResource Brush.Surface.Input}">
+                                                                        <theming:Icon Glyph="{DynamicResource Icon.ArrowLeftRight}" Size="13"
+                                                                                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                                      Foreground="{DynamicResource Brush.Text.Muted}" />
+                                                                    </Border>
+                                                                </ControlTemplate>
+                                                            </Thumb.Template>
+                                                        </Thumb>
+                                                    </Grid>
+                                                    <ItemsControl ItemsSource="{Binding Preview}" ItemTemplate="{StaticResource DesignerColumn}" />
+                                                    <TextBlock Height="24" VerticalAlignment="Center" Margin="{DynamicResource Inset.Horizontal.2}"
+                                                               Style="{DynamicResource Text.Caption}"
+                                                               Text="{Binding HiddenColumnCount, StringFormat={x:Static res:Strings.Designer_HiddenColumns}}"
+                                                               Visibility="{Binding HasHiddenColumns, Converter={StaticResource DesignerVisibility}}" />
+                                                </StackPanel>
+                                            </Border>
+                                            <Border CornerRadius="{DynamicResource Radius.Panel}" BorderThickness="2"
+                                                    BorderBrush="{DynamicResource Brush.Accent.Indicator}" IsHitTestVisible="False"
+                                                    Visibility="{Binding IsSelected, Converter={StaticResource DesignerVisibility}}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Grid>
+                        </ScrollViewer>
+                        <Border IsHitTestVisible="False" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Diagram.Tables.Count}" Value="0"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Text="{x:Static res:Strings.Designer_Empty}" Style="{DynamicResource Text.Muted}" />
+                        </Border>
+                    </Grid>
+                </Border>
+                <Border Grid.Column="2" Margin="{DynamicResource Gap.Left.2}" Style="{DynamicResource Border.Pane}">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="{DynamicResource Inset.All.3}">
+                            <TextBlock Text="{Binding SelectedTable.Name, TargetNullValue={x:Static res:Strings.Designer_Inspector}}"
+                                       Style="{DynamicResource Text.Title}" TextWrapping="Wrap" />
+                            <Button Content="{x:Static res:Strings.Designer_EditTable}" Command="{Binding EditTableCommand}"
+                                    Margin="{DynamicResource Gap.Top.2}" HorizontalAlignment="Left" />
+                            <ItemsControl ItemsSource="{Binding SelectedTable.Columns}" ItemTemplate="{StaticResource DesignerColumn}"
+                                          Margin="{DynamicResource Gap.Top.3}" />
+                            <TextBlock Text="{x:Static res:Strings.Designer_Relationships}" FontWeight="{DynamicResource FontWeight.Strong}"
+                                       Margin="{DynamicResource Gap.Top.4}" />
+                            <ListBox ItemsSource="{Binding Relationships}" SelectedItem="{Binding SelectedRelationship}"
+                                     AutomationProperties.Name="{x:Static res:Strings.Designer_Relationships}"
+                                     Margin="{DynamicResource Gap.Top.2}">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel ToolTip="{Binding Mapping}">
+                                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Style="{DynamicResource Text.Caption}" TextTrimming="CharacterEllipsis">
+                                                <Run Text="{Binding Source.Name, Mode=OneWay}" /><Run Text=" → " /><Run Text="{Binding Target.Name, Mode=OneWay}" />
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <TextBlock Text="{Binding SelectedRelationship.Mapping}" Style="{DynamicResource Text.Caption}"
+                                       TextWrapping="Wrap" Margin="{DynamicResource Gap.Top.2}" />
+                            <Button Content="{x:Static res:Strings.Designer_Remove}" Command="{Binding RemoveRelationshipCommand}"
+                                    Margin="{DynamicResource Gap.Top.2}" HorizontalAlignment="Left" />
+                            <Expander Header="{x:Static res:Strings.Designer_AddRelationship}" Margin="{DynamicResource Gap.Top.4}">
+                                <StackPanel>
+                                    <TextBlock Text="{x:Static res:Strings.Designer_Target}" Margin="{DynamicResource Gap.Top.2}" />
+                                    <ComboBox ItemsSource="{Binding Targets}" SelectedItem="{Binding Target}" DisplayMemberPath="Name"
+                                              AutomationProperties.Name="{x:Static res:Strings.Designer_Target}" />
+                                    <TextBlock Text="{x:Static res:Strings.Designer_ConstraintName}" Margin="{DynamicResource Gap.Top.2}" />
+                                    <TextBox Text="{Binding ConstraintName, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="{x:Static res:Strings.Designer_ConstraintName}" />
+                                    <ItemsControl ItemsSource="{Binding Pairs}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Margin="{DynamicResource Gap.Top.2}">
+                                                    <TextBlock Text="{Binding TargetColumn}" Style="{DynamicResource Text.Caption}" />
+                                                    <ComboBox ItemsSource="{Binding DataContext.SourceColumns, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                              SelectedItem="{Binding SourceColumn}" AutomationProperties.Name="{Binding TargetColumn}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBox Text="{Binding PreviewSql, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
+                                             FontFamily="{DynamicResource Font.Code}" Margin="{DynamicResource Gap.Top.2}"
+                                             Visibility="{Binding PreviewSql, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+                                    <Button Content="{x:Static res:Strings.Designer_Apply}" Command="{Binding ApplyRelationshipCommand}"
+                                            Style="{DynamicResource Button.Primary}" Margin="{DynamicResource Gap.Top.2}" />
+                                </StackPanel>
+                            </Expander>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
+        </DockPanel>
+    </DockPanel>
+</UserControl>

@@ -46,6 +46,8 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     private CancellationTokenSource? _stop;
     private Encoding _fileEncoding = new UTF8Encoding(false, true);
     private EditorConnection? _fileConnection;
+    // Disposing a script-file session can wait behind a cursor or transaction release.
+    internal Task WhenFileConnectionClosed { get; private set; } = Task.CompletedTask;
     private EditorConnection ExecutionConnection => IsFileRun
         ? _fileConnection ??= new EditorConnection(Connection!.Session)
         : Connection!.Editor;
@@ -1018,8 +1020,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         // The shown result's query belongs to the old database's connection.
         CloseQuery();
         ClearContinueState();
-        _fileConnection?.Dispose();
-        _fileConnection = null;
+        CloseFileConnection();
         Target = SqlEditorTarget.Of(connection, databaseName);
         Connection = connection;
         UpdateTitle();
@@ -1050,8 +1051,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
             if (wasOpen)
                 Summary = Strings.SqlEditor_TransactionRolledBackOnDisconnect;
         }
-        _fileConnection?.Dispose();
-        _fileConnection = null;
+        CloseFileConnection();
         Connection = null;
     }
 
@@ -1463,10 +1463,18 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         // Rolls back an open transaction (after the cancelled statement has ended).
         _transaction?.Dispose();
         _transaction = null;
-        _fileConnection?.Dispose();
-        _fileConnection = null;
+        CloseFileConnection();
         _connections.Added -= OnConnectionAdded;
         _connections.Removed -= OnConnectionRemoved;
+    }
+
+    private void CloseFileConnection()
+    {
+        if (_fileConnection is not { } connection)
+            return;
+        _fileConnection = null;
+        connection.Dispose();
+        WhenFileConnectionClosed = Task.WhenAll(WhenFileConnectionClosed, connection.Closed);
     }
 }
 

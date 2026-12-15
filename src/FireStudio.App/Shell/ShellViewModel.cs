@@ -5,6 +5,8 @@ using System.Windows;
 using System.Windows.Input;
 using FireStudio.App.Commands;
 using FireStudio.App.Connections;
+using FireStudio.App.Features.DatabaseDesigner;
+using FireStudio.App.Features.Security;
 using FireStudio.App.Features.DatabaseDocumentation;
 using FireStudio.App.Features.DatabaseProperties;
 using FireStudio.App.Features.Debugger;
@@ -12,6 +14,7 @@ using FireStudio.App.Features.Debugger.Psql;
 using FireStudio.App.Features.Dependencies;
 using FireStudio.App.Features.Explorer;
 using FireStudio.App.Features.History;
+using FireStudio.App.Features.Maintenance;
 using FireStudio.App.Features.Metadata;
 using FireStudio.App.Features.ObjectEditor;
 using FireStudio.App.Features.Output;
@@ -142,7 +145,11 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         explorer.ShowPropertiesRequested += (_, database) => OpenProperties(database);
         explorer.CompareSchemasRequested += (_, database) => OpenDatabaseCompare(database);
         explorer.CompareTableDataRequested += (_, table) => OpenTableDataCompare(table.Database.Active, table.Name);
+        explorer.CountRowsRequested += node => CountTableRowsAsync(output, node);
         explorer.GenerateDatabaseDocumentationRequested += (_, database) => OpenDatabaseDocumentation(database);
+        explorer.OpenDatabaseDesignerRequested += (_, database) => OpenDatabaseDesigner(database);
+        explorer.OpenSecurityRequested += (_, database) => OpenSecurity(database);
+        explorer.OpenMaintenanceRequested += (_, database) => OpenMaintenance(database);
         explorer.NewSqlEditorRequested += (_, database) => NewSqlEditor(database);
         explorer.NewQueryBuilderRequested += (_, database) => NewQueryBuilder(database);
         explorer.OpenInQueryBuilderRequested += (_, node) =>
@@ -170,7 +177,13 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         };
         connections.Added += (_, _) => NotifyConnectionPropertiesChanged();
         // Created, changed or dropped objects show in the explorer, wherever the DDL came from.
-        connections.Added += (_, connection) => connection.SchemaChanged += (_, type) => _ = _explorer.ReloadFolderAsync(connection, type);
+        connections.Added += (_, connection) => connection.SchemaChanged += (_, type) =>
+        {
+            _ = _explorer.ReloadFolderAsync(connection, type);
+            if (Documents.OfType<DatabaseDesignerViewModel>().FirstOrDefault(designer => designer.Connection == connection) is { } designer &&
+                designer.RefreshCommand.CanExecute(null))
+                _ = designer.RefreshCommand.ExecuteAsync(null);
+        };
         connections.Removed += (_, _) => NotifyConnectionPropertiesChanged();
         CoreVersion = CoreInfo.Version;
 
@@ -377,6 +390,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         ExplainPlanCommand.NotifyCanExecuteChanged();
         ContinueScriptCommand.NotifyCanExecuteChanged();
         FormatCommand.NotifyCanExecuteChanged();
+        RevealActiveObjectCommand.NotifyCanExecuteChanged();
         UpdateWindowProgress();
     }
 
@@ -390,6 +404,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             OnPropertyChanged(nameof(StatusCursorText));
         else if (e.PropertyName == nameof(DocumentViewModel.StatusQueryText))
             OnPropertyChanged(nameof(StatusQueryText));
+        if (e.PropertyName is nameof(DatabaseDesignerViewModel.SelectedTable) or nameof(ObjectEditorViewModel.Name))
+            RevealActiveObjectCommand.NotifyCanExecuteChanged();
     }
 
     private void OnEditorRunChanged(object? sender, EventArgs e) => RunCommand.NotifyCanExecuteChanged();
@@ -425,6 +441,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     // or rolled back as the user says, then unsaved or unapplied changes are confirmed. True to quit.
     public async Task<bool> ConfirmExitAsync()
     {
+        var maintenance = Documents.OfType<MaintenanceViewModel>().Where(document => document.IsBusy).ToArray();
+        if (maintenance.Length > 0 && !_dialogs.Confirm(Strings.Maintenance_Title, Strings.Maintenance_CancelPrompt))
+            return false;
         var debugConfirmed = _debugger.IsSessionActive;
         if (debugConfirmed && !_debugger.ConfirmStopForExit())
             return false;
@@ -448,6 +467,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             await _debugger.StopAsync();
         await Task.WhenAll(Documents.OfType<TableDataCompareViewModel>().Select(compare => compare.StopAsync()));
         await Task.WhenAll(Documents.OfType<DatabaseDocumentationViewModel>().Select(documentation => documentation.StopAsync()));
+        await Task.WhenAll(maintenance.Select(document => document.StopAsync()));
         return true;
     }
 
@@ -812,6 +832,11 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             new RelayCommand(() => OpenTableDataCompare(explorer.SelectedDatabase?.Active)));
         Commands.Register("database.documentation", Strings.Command_GenerateDatabaseDocumentation,
             explorer.GenerateDatabaseDocumentationCommand);
+        Commands.Register("database.designer", Strings.Command_DatabaseDesigner, explorer.OpenDatabaseDesignerCommand);
+        Commands.Register("database.security", Strings.Command_DatabaseSecurity, explorer.OpenSecurityCommand);
+        Commands.Register("database.maintenance", Strings.Command_DatabaseMaintenance,
+            new RelayCommand(() => OpenMaintenance(explorer.SelectedDatabase)));
+        Commands.Register("firebird.instances", Strings.Command_FirebirdInstances, new RelayCommand(OpenInstances));
 
         Commands.Register("file.exit", Strings.Command_FileExit,
             new RelayCommand(() => Application.Current.MainWindow?.Close())); // Closing asks about unsaved work.
@@ -819,6 +844,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         Commands.Register("view.explorer", Strings.Command_ViewExplorer,
             new RelayCommand(explorer.Show),
             new KeyGesture(Key.L, ModifierKeys.Control | ModifierKeys.Alt));
+        Commands.Register("view.revealObject", Strings.Command_RevealObject, RevealActiveObjectCommand);
 
         Commands.Register("view.output", Strings.Command_ViewOutput,
             new RelayCommand(output.Show),
@@ -1096,6 +1122,123 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         _ = documentation.RefreshCommand.ExecuteAsync(null);
     }
 
+    private void OpenDatabaseDesigner(DatabaseNodeViewModel database)
+    {
+        if (database.Active is not { } connection)
+            return;
+        if (Documents.FirstOrDefault(document => document.ContentId == DatabaseDesignerViewModel.ContentIdFor(connection)) is { } existing)
+        {
+            ActiveDocument = existing;
+            return;
+        }
+
+        var designer = new DatabaseDesignerViewModel(connection, database.Name, _dialogs,
+            name => OpenEditor(database, DatabaseObjectType.Table, name));
+        OpenDocument(designer);
+        _ = designer.RefreshCommand.ExecuteAsync(null);
+    }
+
+    private void OpenSecurity(DatabaseNodeViewModel database)
+    {
+        if (database.Active is not { } connection)
+            return;
+        if (Documents.FirstOrDefault(document => document.ContentId == SecurityViewModel.ContentIdFor(connection)) is { } existing)
+        {
+            ActiveDocument = existing;
+            return;
+        }
+
+        var security = new SecurityViewModel(connection, database.Name, _dialogs);
+        OpenDocument(security);
+        _ = security.RefreshCommand.ExecuteAsync(null);
+    }
+
+    private void OpenMaintenance(DatabaseNodeViewModel? database)
+    {
+        var active = database?.Active;
+        var registration = database?.Saved;
+        var id = registration?.Id ?? active?.Id;
+        var contentId = id is { } connectionId ? $"database.maintenance:{connectionId:D}" : "database.maintenance:local";
+        if (Documents.FirstOrDefault(document => document.ContentId == contentId) is { } existing)
+        {
+            ActiveDocument = existing;
+            return;
+        }
+
+        var settings = active?.Session.Settings is { } current
+            ? new ConnectionSettings
+            {
+                Host = current.Host, Port = current.Port, Database = current.Database,
+                User = current.User, Password = current.Password, Role = current.Role, Charset = current.Charset
+            }
+            : registration is { } saved ? _coordinator.MaintenanceSettings(saved)
+            : new ConnectionSettings { Database = "", User = "SYSDBA" };
+        var maintenance = new MaintenanceViewModel(contentId, id is null ? Strings.Explorer_Local : database!.Name, settings,
+            () => database?.Active, DisconnectForMaintenanceAsync, _dialogs);
+        OpenDocument(maintenance);
+    }
+
+    private async Task<bool> DisconnectForMaintenanceAsync(ActiveConnection connection)
+    {
+        var hasChanges = Documents.OfType<IDatabaseDocument>().Any(document => document.Connection == connection && document.HasChanges);
+        if (hasChanges && !_dialogs.Confirm(Strings.Maintenance_Title, Strings.Maintenance_DetachPrompt))
+            return false;
+        if (_connections.ConfirmDisconnect is { } confirm && !await confirm(connection))
+            return false;
+        var editors = Documents.OfType<SqlEditorViewModel>().Where(editor => editor.Connection == connection).ToArray();
+        _connections.Disconnect(connection);
+        await Task.WhenAll(editors.Select(editor => editor.WhenFileConnectionClosed)
+            .Append(connection.Editor.Closed).Append(connection.Checker.WhenClosed));
+        return true;
+    }
+
+    private void OpenInstances()
+    {
+        if (Documents.FirstOrDefault(document => document.ContentId == InstancesViewModel.DocumentId) is { } existing)
+        {
+            ActiveDocument = existing;
+            return;
+        }
+        var instances = new InstancesViewModel(_dialogs);
+        OpenDocument(instances);
+        _ = instances.RefreshCommand.ExecuteAsync(null);
+    }
+
+    private static async Task CountTableRowsAsync(OutputViewModel output, ObjectNode node)
+    {
+        if (node.Database.Active is not { } connection)
+            return;
+        output.Show();
+        try
+        {
+            var result = await connection.Session.ExecuteAsync($"select count(*) from {TableQuery.Quote(node.Name)}");
+            var count = Convert.ToInt64(result.Rows[0][0], CultureInfo.InvariantCulture);
+            output.WriteLine(string.Format(CultureInfo.CurrentCulture, Strings.Explorer_TableRowCount, node.Database.Name, node.Name, count));
+        }
+        catch (CoreException error)
+        {
+            output.WriteLine(string.Format(CultureInfo.CurrentCulture, Strings.Explorer_TableRowCountError, node.Name, error.Message));
+        }
+    }
+
+    private bool CanRevealActiveObject() => ActiveExplorerObject() is not null;
+
+    private (DatabaseObjectType Type, string Name)? ActiveExplorerObject() => ActiveDocument switch
+    {
+        TableDataViewModel table => (table.ObjectType, table.Table),
+        ObjectEditorViewModel { Name: { } name } editor => (editor.Type, name),
+        PsqlSourceDocumentViewModel source => (source.ObjectType, source.ObjectName),
+        DatabaseDesignerViewModel { SelectedTable: { } table } => (DatabaseObjectType.Table, table.Name),
+        _ => null
+    };
+
+    [RelayCommand(CanExecute = nameof(CanRevealActiveObject))]
+    private async Task RevealActiveObjectAsync()
+    {
+        if (ActiveExplorerObject() is { } subject && ActiveDatabaseNode is { Active: { } connection } database)
+            await _explorer.RevealObjectAsync(database, connection, subject.Type, subject.Name, CancellationToken.None);
+    }
+
     // Shows a table's or view's rows, reusing its tab if already open.
     private void OpenTableData(ObjectNode node)
     {
@@ -1109,7 +1252,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             return;
         }
 
-        var document = new TableDataViewModel(connection, node.Database.Name, node.Name, _dialogs);
+        var document = new TableDataViewModel(connection, node.Database.Name, node.Name, _dialogs, node.Type);
         OpenDocument(document);
         _ = document.LoadAsync();
     }
@@ -1208,6 +1351,10 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         {
             if (document is DatabaseDocumentationViewModel documentation)
                 documentation.Dispose();
+            if (document is DatabaseDesignerViewModel designer)
+                designer.Dispose();
+            if (document is SecurityViewModel security)
+                security.Dispose();
             document.CloseRequested -= OnDocumentCloseRequested;
             Documents.Remove(document);
         }
@@ -1266,6 +1413,12 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             await compare.StopAsync();
         if (document is DatabaseDocumentationViewModel documentation)
             await documentation.StopAsync();
+        if (document is MaintenanceViewModel { IsBusy: true } maintenance)
+        {
+            if (!_dialogs.Confirm(Strings.Maintenance_Title, Strings.Maintenance_CancelPrompt))
+                return;
+            await maintenance.StopAsync();
+        }
 
         document.CloseRequested -= OnDocumentCloseRequested;
         Documents.Remove(document);

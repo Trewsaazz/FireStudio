@@ -11,6 +11,9 @@
                     xmlns:debugger="clr-namespace:FireStudio.App.Features.Debugger"
                     xmlns:properties="clr-namespace:FireStudio.App.Features.DatabaseProperties"
                     xmlns:documentation="clr-namespace:FireStudio.App.Features.DatabaseDocumentation"
+                    xmlns:designer="clr-namespace:FireStudio.App.Features.DatabaseDesigner"
+                    xmlns:security="clr-namespace:FireStudio.App.Features.Security"
+                    xmlns:maintenance="clr-namespace:FireStudio.App.Features.Maintenance"
                     xmlns:sql="clr-namespace:FireStudio.App.Features.SqlEditor"
                     xmlns:queryBuilder="clr-namespace:FireStudio.App.Features.QueryBuilder"
                     xmlns:schemaCompare="clr-namespace:FireStudio.App.Features.SchemaCompare">
@@ -55,6 +58,22 @@
 
     <DataTemplate DataType="{x:Type documentation:DatabaseDocumentationViewModel}">
         <documentation:DatabaseDocumentationView />
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type designer:DatabaseDesignerViewModel}">
+        <designer:DatabaseDesignerView />
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type security:SecurityViewModel}">
+        <security:SecurityView />
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type maintenance:MaintenanceViewModel}">
+        <maintenance:MaintenanceView />
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type maintenance:InstancesViewModel}">
+        <maintenance:InstancesView />
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type sql:SqlEditorViewModel}">

@@ -91,7 +91,7 @@ The first build downloads and SHA-256-verifies two official Firebird kits:
 | `tests/FireStudio.Core.Tests` | doctest | Native C++ core against embedded Firebird 3 & 5 engines and fixtures in `tests/fixtures` |
 | `tests/FireStudio.App.Tests` | xUnit v3 | View models, commands, UI/theme rules, and the C++/CLI bridge end to end |
 
-To include remote server tests, set `FIRESTUDIO_TEST_SERVER` (or run `./eng/start-test-server.ps1`). GitHub Actions runs build and tests on every push via [.github/workflows/build.yml](.github/workflows/build.yml).
+To include remote core tests, set `FIRESTUDIO_TEST_SERVER` and `FIRESTUDIO_TEST_PASSWORD` for a disposable local Firebird instance, or run `./eng/start-test-server.ps1`. Set `FIRESTUDIO_TEST_PORT` when the test instance uses a port other than 3050. GitHub Actions runs the build and tests on pushes and pull requests. [.github/workflows/build.yml](.github/workflows/build.yml)
 
 ## Licensing
 

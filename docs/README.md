@@ -55,6 +55,8 @@ instead of a dozen greps. It is gitignored, so it may be missing on a fresh clon
 | How are palettes derived and checked? | [theme.md#4-palettes](theme.md#4-palettes) |
 | Which tests exist and how do they run? | [architecture.md#testing](architecture.md#testing) |
 | What should I work on next? | [roadmap.md#where-things-stand](roadmap.md#where-things-stand) |
+| How do I create an ER diagram or change a relationship? | [architecture.md#database-designer](architecture.md#database-designer) |
+| Where do I manage accounts, permissions, backups and Firebird instances? | [architecture.md#administration](architecture.md#administration) |
 
 ## Other notes in the repo
 

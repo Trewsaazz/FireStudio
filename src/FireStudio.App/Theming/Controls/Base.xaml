@@ -60,7 +60,7 @@
                                 <Grid>
                                     <ContentPresenter />
                                     <theming:ActivityLine VerticalAlignment="Top"
-                                                          IsRunning="{Binding (theming:Activity.IsRunning), RelativeSource={RelativeSource TemplatedParent}}" />
+                                                          IsRunning="{TemplateBinding theming:Activity.IsRunning}" />
                                 </Grid>
                             </AdornerDecorator>
                         </DockPanel>

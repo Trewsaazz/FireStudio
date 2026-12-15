@@ -9,6 +9,8 @@ namespace FireStudio.App.Tests.Support;
 // one and rethrows its failure on the test thread.
 public static class Sta
 {
+    private static readonly Lock ResourceGate = new();
+
     public static T Run<T>(Func<T> action)
     {
         T result = default!;
@@ -25,9 +27,13 @@ public static class Sta
         ExceptionDispatchInfo? failure = null;
         var thread = new Thread(() =>
         {
-            try { action(); }
-            catch (Exception ex) { failure = ExceptionDispatchInfo.Capture(ex); }
-            finally { Dispatcher.CurrentDispatcher.InvokeShutdown(); }
+            // WPF resource loading and component descriptors share mutable state across dispatchers.
+            lock (ResourceGate)
+            {
+                try { action(); }
+                catch (Exception ex) { failure = ExceptionDispatchInfo.Capture(ex); }
+                finally { Dispatcher.CurrentDispatcher.InvokeShutdown(); }
+            }
         });
         thread.SetApartmentState(ApartmentState.STA);
         thread.IsBackground = true;

@@ -12,6 +12,7 @@ using FireStudio.App.Features.QueryBuilder;
 using FireStudio.App.Features.Scripts;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Features.TableData;
+using FireStudio.App.Features.Maintenance;
 using FireStudio.App.Features.Welcome;
 using FireStudio.App.Shell;
 using FireStudio.App.Tests.Support;
@@ -538,6 +539,48 @@ public sealed class ShellViewModelTests : IDisposable
         var document = Assert.Single(_shell.Documents.OfType<TableDataViewModel>());
         Assert.Equal("CUSTOMERS", document.Table);
         Assert.Same(document, _shell.ActiveDocument);
+    }
+
+    [Fact]
+    public async Task RevealActiveObjectSelectsTheTableInTheExplorer()
+    {
+        var session = new FakeSession().WithObjects(DatabaseObjectType.Table, "CUSTOMERS");
+        var node = ConnectWithTable(session, "CUSTOMERS");
+        _explorer.OpenDataCommand.Execute(node);
+        await _shell.RevealActiveObjectCommand.ExecuteAsync(null);
+
+        Assert.True(_explorer.IsVisible);
+        var selected = Assert.IsType<ObjectNode>(_explorer.SelectedNode);
+        Assert.Equal("CUSTOMERS", selected.Name);
+        Assert.True(selected.IsSelected);
+    }
+
+    [Fact]
+    public async Task CountingRowsDoesNotRunBeforeTheCommandAndWritesAnExactCount()
+    {
+        var session = new FakeSession
+        {
+            Query = (_, _) => new QueryResultData { Columns = [], Rows = [[4294967300L]] }
+        };
+        var node = ConnectWithTable(session, "Table \"One\"");
+        Assert.Empty(session.ExecutedSql);
+        await _explorer.CountRowsCommand.ExecuteAsync(node);
+
+        Assert.Equal("select count(*) from \"Table \"\"One\"\"\"", Assert.Single(session.ExecutedSql));
+        Assert.True(_output.IsVisible);
+        Assert.Contains("Table \"One\"", Assert.Single(_output.Lines));
+    }
+
+    [Fact]
+    public void MaintenanceCanOpenForRestoreInAnEmptyWorkspace()
+    {
+        _commands["database.maintenance"].Execute(null);
+        _commands["database.maintenance"].Execute(null);
+
+        var maintenance = Assert.IsType<MaintenanceViewModel>(Assert.Single(_shell.Documents));
+        Assert.False(maintenance.HasDatabase);
+        Assert.True(maintenance.IsLocal);
+        Assert.Same(maintenance, _shell.ActiveDocument);
     }
 
     [Fact]

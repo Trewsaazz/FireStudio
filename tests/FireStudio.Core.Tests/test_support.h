@@ -12,8 +12,10 @@
 #include <cctype>
 #include <chrono>
 #include <cstdlib>
+#include <cstdint>
 #include <filesystem>
 #include <string>
+#include <stdexcept>
 #include <system_error>
 
 namespace test_support {
@@ -32,6 +34,18 @@ inline std::string environment(const char* name)
     const char* value = std::getenv(name);
     return value ? value : "";
 #endif
+}
+
+inline std::uint16_t server_port()
+{
+    const auto text = environment("FIRESTUDIO_TEST_PORT");
+    if (text.empty())
+        return 3050;
+    std::size_t end = 0;
+    const auto port = std::stoi(text, &end);
+    if (end != text.size() || port < 1 || port > 65535)
+        throw std::invalid_argument("FIRESTUDIO_TEST_PORT must be a valid TCP port");
+    return static_cast<std::uint16_t>(port);
 }
 
 inline std::string firebird_client_library()

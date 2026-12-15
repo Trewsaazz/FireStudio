@@ -20,10 +20,12 @@
     <FirebirdLegacyKitUrl>https://github.com/FirebirdSQL/firebird/releases/download/v3.0.14/Firebird-3.0.14.33856-0-x64.zip</FirebirdLegacyKitUrl>
     <FirebirdLegacyKitSha256>A070BC5633F9FB5AD261D87D19276324679E8EC77AFB03A2BEC056BA7E2D2DAD</FirebirdLegacyKitSha256>
     <FirebirdLegacyKitDir>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)..\third_party\firebird-engine12\$(FirebirdLegacyVersion)'))</FirebirdLegacyKitDir>
+    <FirebirdLegacyToolsDir>$([MSBuild]::NormalizeDirectory('$(FirebirdLegacyKitDir)..\tools\$(FirebirdLegacyVersion)'))</FirebirdLegacyToolsDir>
   </PropertyGroup>
   <ItemGroup>
     <FirebirdKit Include="Firebird $(FirebirdVersion)" Url="$(FirebirdKitUrl)" Sha256="$(FirebirdKitSha256)" Dir="$(FirebirdKitDir)" />
     <FirebirdKit Include="Firebird $(FirebirdLegacyVersion) (Engine12)" Url="$(FirebirdLegacyKitUrl)" Sha256="$(FirebirdLegacyKitSha256)" Dir="$(FirebirdLegacyKitDir)" />
+    <FirebirdExecutable Include="isql;gbak;gfix;fbsvcmgr" />
   </ItemGroup>
   <!--
     Files shipped next to FireStudio.exe: the client (fbclient + firebird.msg for error texts) and the
@@ -36,6 +38,9 @@
   <ItemGroup>
     <FirebirdRuntimeFile Include="$(FirebirdKitDir)fbclient.dll" Link="fbclient.dll" />
     <FirebirdRuntimeFile Include="$(FirebirdToolsDir)isql.exe" Link="isql.exe" />
+    <FirebirdRuntimeFile Include="$(FirebirdToolsDir)gbak.exe" Link="gbak.exe" />
+    <FirebirdRuntimeFile Include="$(FirebirdToolsDir)gfix.exe" Link="gfix.exe" />
+    <FirebirdRuntimeFile Include="$(FirebirdToolsDir)fbsvcmgr.exe" Link="fbsvcmgr.exe" />
     <FirebirdRuntimeFile Include="$(FirebirdKitDir)firebird.msg" Link="firebird.msg" />
     <FirebirdRuntimeFile Include="$(MSBuildThisFileDirectory)firebird.conf" Link="firebird.conf" />
     <FirebirdRuntimeFile Include="$(FirebirdKitDir)zlib1.dll" Link="zlib1.dll" />
@@ -75,5 +80,14 @@
     <FirebirdRuntimeFile Include="$(FirebirdLegacyKitDir)icudt52l.dat" Link="icudt52l.dat" />
     <FirebirdRuntimeFile Include="$(FirebirdLegacyKitDir)icuin52.dll" Link="icuin52.dll" />
     <FirebirdRuntimeFile Include="$(FirebirdLegacyKitDir)icuuc52.dll" Link="icuuc52.dll" />
+    <FirebirdRuntimeFile Include="$(FirebirdLegacyToolsDir)gfix.exe" Link="firebird3-tools\gfix.exe" />
+    <FirebirdRuntimeFile Include="$(FirebirdLegacyKitDir)fbclient.dll" Link="firebird3-tools\fbclient.dll" />
+    <FirebirdRuntimeFile Include="$(FirebirdLegacyKitDir)firebird.msg" Link="firebird3-tools\firebird.msg" />
+    <FirebirdRuntimeFile Include="$(FirebirdLegacyKitDir)zlib1.dll" Link="firebird3-tools\zlib1.dll" />
+    <FirebirdRuntimeFile Include="$(FirebirdLegacyKitDir)msvcr100.dll" Link="firebird3-tools\msvcr100.dll" />
+    <FirebirdRuntimeFile Include="$(FirebirdLegacyKitDir)msvcp100.dll" Link="firebird3-tools\msvcp100.dll" />
+    <FirebirdRuntimeFile Include="$(FirebirdLegacyKitDir)plugins\engine12.dll" Link="firebird3-tools\plugins\engine12.dll" />
+    <FirebirdRuntimeFile Include="$(FirebirdLegacyKitDir)intl\fbintl.dll" Link="firebird3-tools\intl\fbintl.dll" />
+    <FirebirdRuntimeFile Include="$(FirebirdLegacyKitDir)intl\fbintl.conf" Link="firebird3-tools\intl\fbintl.conf" />
   </ItemGroup>
 </Project>

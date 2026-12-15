@@ -1,4 +1,4 @@
-# FireStudio Roadmap, this roadmap is paused until the design roadmap is finished, once it is, remove this line!
+# FireStudio Roadmap
 
 The long-term goal: match and eventually beat what other clients can do, with a modern UI and none of the 2004-era baggage. This list is essentially what a Firebird client should do, broken into phases so the project has a sane build order instead of trying to do everything at once.
 
@@ -10,8 +10,8 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 
 ## Where things stand
 
-- **Next up:** Database designer / ER diagram in [Phase 3](#phase-3--schema--metadata-tools). Design system polish continues between features.
-- **Design system:** step 5 of the [redesign order](#design-system--ui), polish, is the current step. The theme collection and the Preferences gear are done.
+- **Next up:** Active transaction monitor in [Phase 5](#phase-5--monitoring--performance).
+- **Design system:** the [Weightless redesign](redesign-roadmap.md#4-ordered-tasks) is complete. Remaining UI enhancements are tracked below.
 - **Known bugs:** every entry in [known-bugs.md](known-bugs.md) is closed (including #12). New bugs are fixed before new features.
   - [x] Fix known runtime bugs ([known-bugs.md](known-bugs.md)) before continuing (#4 was not a bug; #5, the results pane, in `fix/sql-results-pane`)
 
@@ -112,7 +112,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 
 ## Design system & UI
 
-The [Weightless design roadmap](redesign-roadmap.md#4-ordered-tasks) tracks the active redesign in order. The design specification is [theme.md](theme.md), and the theming implementation is documented in [architecture.md](architecture.md#theming).
+The [Weightless design roadmap](redesign-roadmap.md#4-ordered-tasks) records the completed redesign. The design specification is [theme.md](theme.md), and the theming implementation is documented in [architecture.md](architecture.md#theming).
 
 **Order.** First the pieces that change how screens are built, then the object editors, then the polish:
 
@@ -120,7 +120,7 @@ The [Weightless design roadmap](redesign-roadmap.md#4-ordered-tasks) tracks the 
 2. Island docking and the custom title bar (the riskiest part, so it goes early) — done
 3. Data grid restyle — after it, Merlot becomes the default theme — done
 4. Object editors (Phase 1), already on the final design — done
-5. Polish: current work is tracked in the Weightless design roadmap above.
+5. Weightless and Phoenix rollout — done. Additional UI enhancements below remain in the backlog.
 
 New screens get the later polish for free: the theme rule tests make them use the tokens and base styles.
 
@@ -234,19 +234,19 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 - [x] **Database comparer** (`feature/database-comparer`) — diff schema between two open databases across all 11 object types (domains, sequences, exceptions, roles, tables, indices, views, functions, procedures, packages, triggers), inspect side-by-side DDL, toggle options/object selection, and generate a dependency-ordered sync script that opens in a SQL editor, copies, or saves. Verified with round-trip sync tests on embedded Firebird 3 and 5.
 - [x] Table data comparer — compare rows in two persistent user tables within or across databases, match by shared primary-key columns or a custom key, and inspect side-by-side values for each difference. Verified with embedded Firebird 3 and 5 integration tests.
 - [x] HTML/PDF database documentation generator — preview a linked schema reference from the File menu or the Explorer database menu, refresh it, and save standalone HTML or PDF. The report includes table definitions, foreign-key links, comments, and object SQL. Verified with embedded Firebird 3 and 5 and a multi-page WebView2 PDF export.
-- [ ] Database designer / ER diagram — visual schema modeling, reverse-engineer an existing DB into a diagram
+- [x] Database designer / ER diagram — reverse-engineer tables and foreign keys, arrange cards, zoom, inspect composite and self-referencing links, open table editors and add or remove relationships. Verified with embedded Firebird 3 and 5 and Forge and Ignition snapshots.
 
 ## Phase 4 — Administration
 
-- [ ] User manager (create/alter/drop database users)
-- [ ] Grant/permissions manager — visual editor for object- and role-level grants
-- [ ] Role editor
-- [ ] Backup/restore — GUI wrapper around `gbak` with progress feedback
-- [ ] Database validation & repair
-- [ ] Database shutdown / bring online
-- [ ] Secondary files manager (multi-file databases)
-- [ ] Server properties/log viewer
-- [ ] Firebird instance manager — handle multiple installed Firebird versions/services
+- [x] User manager — create, edit, activate or disable, reset passwords and drop accounts with Firebird's user-management plugin. Verified on an isolated Firebird 5 server.
+- [x] Grant/permissions manager — grant and revoke object, column, DDL and membership privileges. Inspect direct grants, role paths and PUBLIC in the table or access diagram. Verified on embedded Firebird 3 and 5 and an isolated Firebird 5 server.
+- [x] Role editor — create and drop roles, edit comments and supported system privileges, and inspect members. Verified on embedded Firebird 3 and 5.
+- [x] Backup/restore — run bundled `gbak` with live output and a schema-only backup option. Verified by restoring backups from embedded Firebird 3 and 5.
+- [x] Database validation & repair — read-only validation and confirmed repair using the matching `gfix`.
+- [x] Database shutdown / bring online — graceful or forced shutdown and an offline maintenance tab that can bring the database online. Verified on embedded Firebird 3 and 5.
+- [x] Secondary files manager — list and add database files with page allocations. Verified on a temporary Firebird 5 database.
+- [x] Server properties/log viewer — query the Firebird Services Manager. Verified on an isolated Firebird 5 server.
+- [x] Firebird instance manager — enumerate local installations and Windows services, display versions and status, and start or stop services through Windows. Live service start and stop require an administrative smoke test.
 
 ## Phase 5 — Monitoring & Performance
 
@@ -286,7 +286,7 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 - [ ] Favourites: pin objects and saved queries at the top of the explorer, per database
 - [ ] Quick open (Ctrl+P): jump to any table, view, procedure or other object in connected databases, sharing its index with the command palette
 - [ ] Recently opened objects (explorer and welcome page)
-- [ ] Reveal in explorer: select the object shown in the active editor or data grid in the tree
+- [x] Reveal in Explorer — select the object shown in the active editor, data grid, PSQL source viewer or ER diagram.
 - [ ] Go to definition (Ctrl+click, F12) on a table, view, procedure or function name in the SQL and PSQL editors opens its editor
 - [ ] Find usages: show what references the object under the caret (reusing the Dependencies data)
 - [ ] Hover info in editors: column types, routine signatures, domain definitions
@@ -331,7 +331,7 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 - [ ] Paste rows copied from a spreadsheet (TSV) as new staged rows
 - [ ] Duplicate a row; undo and redo of staged edits
 - [ ] Display formats in Preferences (dates, decimal and thousands separators)
-- [ ] On-demand table row count (explorer tooltip or menu), never queried automatically on large tables
+- [x] On-demand table row count — Count rows in the Explorer table menu writes a fresh count to Output.
 
 ### Connections
 
