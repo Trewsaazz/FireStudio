@@ -530,6 +530,12 @@ New table and Edit table open the existing table editor. Add foreign key maps th
 
 **Firebird Instances** inventories local Windows registrations and services, shows installed versions and live service status, and requests service start or stop using the current Windows account's permissions. It can control Windows services registered with the Service Control Manager. Standalone registrations appear for inspection.
 
+#### Active transactions
+
+**Tools > Active Transactions** and the Explorer database menu open one read-only monitor per connection. The grid shows open transactions, both idle and active, ordered by start time. Firebird limits results to the current login's monitoring privileges. The monitor calculates age on the server and displays the start time in the Firebird session's time zone.
+
+`ActiveTransactionsViewModel` opens a dedicated attachment and reads `MON$TRANSACTIONS` and `MON$ATTACHMENTS` through a new read-only snapshot for every refresh, excluding its own attachment. The tab refreshes on open and on demand. Opt-in polling runs every five seconds while the document is selected. Errors leave the last successful snapshot and its refresh time visible. Closing the tab, disconnecting, or exiting cancels pending work and releases the monitor's attachment.
+
 #### Example: the dependencies panel
 
 - `DependenciesViewModel` is a bottom tool panel. The shell feeds it the explorer's selection

@@ -130,6 +130,7 @@ FireStudio.App/
 │   ├── DatabaseDesigner/           ER document and inspector, schema graph layout and drawing surface
 │   ├── Security/                   Account and role editor, permission catalog, access diagram and grant/revoke SQL
 │   ├── Maintenance/                Firebird utility runner, offline maintenance, secondary files and Windows instances
+│   ├── Monitoring/                 Active transactions document, read-only snapshot query and refresh lifecycle
 │   ├── SqlEditor/                  SQL editor tabs: lexer, statement splitter, AvalonEdit control, ScriptGutterMargin, completion, SqlEditorViewModel.Run.cs adapter, ScriptOptionChoices, ScriptResultTab, ScriptLogRow, SqlResultsTabItem, ScriptEditorEvents, the Run Script File document, and ExecutionPlanViewModel/Dialog
 │   ├── Scripts/                    UI-free engine: DatabaseLocation, HarmlessErrors, ScriptAnalyzer, ScriptCommand(s), ScriptFileEncoding (BOM / strict UTF-8 / SET NAMES / ANSI detection), ScriptLogEntry, ScriptLogExport, ScriptOptions, ScriptOutput (OUTPUT CSV writer), ScriptOutputFile (checkpointed output file), ScriptReader, ScriptRunFiles (held input handles and revisions), ScriptRunOutcome, ScriptRunner, ScriptSource, ScriptStatement, ScriptSummaryFormatter, SessionScriptConnection, StatementFeed and IScriptHost/IScriptConnection
 │   ├── QueryBuilder/               Query builder tabs: QueryModel, QuerySql, the canvas (QueryCanvas, JoinLayer), session store
@@ -219,6 +220,7 @@ tests/
     ├── Features/SchemaCompare/      Schema comparer, sync script generator, view model, STA view, and real FB3/FB5 round-trip tests
     ├── Features/DatabaseDocumentation/   FB3/FB5 schema, view model, STA bindings, and WebView2 PDF export tests
     ├── Features/TableDataCompare/   Embedded FB3/FB5 row comparisons, view model, and STA view tests
+    ├── Features/Monitoring/         Active transaction snapshots on embedded FB3/FB5, refresh lifecycle and STA view tests
     ├── Snapshots/                   Snapshot.Render and one test per screen and state, rendered to PNG for design review (docs/snapshots.md)
     ├── Commands/, Connections/, Diagnostics/, Features/, Shell/   Mirrors src/FireStudio.App
     └── *DatabaseTests.cs           Go through the real bridge + embedded engine

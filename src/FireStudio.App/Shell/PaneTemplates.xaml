@@ -14,6 +14,7 @@
                     xmlns:designer="clr-namespace:FireStudio.App.Features.DatabaseDesigner"
                     xmlns:security="clr-namespace:FireStudio.App.Features.Security"
                     xmlns:maintenance="clr-namespace:FireStudio.App.Features.Maintenance"
+                    xmlns:monitoring="clr-namespace:FireStudio.App.Features.Monitoring"
                     xmlns:sql="clr-namespace:FireStudio.App.Features.SqlEditor"
                     xmlns:queryBuilder="clr-namespace:FireStudio.App.Features.QueryBuilder"
                     xmlns:schemaCompare="clr-namespace:FireStudio.App.Features.SchemaCompare">
@@ -62,6 +63,10 @@
 
     <DataTemplate DataType="{x:Type designer:DatabaseDesignerViewModel}">
         <designer:DatabaseDesignerView />
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type monitoring:ActiveTransactionsViewModel}">
+        <monitoring:ActiveTransactionsView />
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type security:SecurityViewModel}">

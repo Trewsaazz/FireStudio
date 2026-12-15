@@ -46,6 +46,7 @@ public sealed partial class ExplorerViewModel : ToolViewModel
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(DisconnectCommand), nameof(RemoveCommand), nameof(ForgetPasswordCommand), nameof(ToggleProductionCommand), nameof(ShowPropertiesCommand), nameof(NewSqlEditorCommand), nameof(NewQueryBuilderCommand), nameof(ExtractMetadataCommand), nameof(SearchMetadataCommand))]
     [NotifyCanExecuteChangedFor(nameof(GenerateDatabaseDocumentationCommand), nameof(OpenDatabaseDesignerCommand), nameof(OpenSecurityCommand), nameof(OpenMaintenanceCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenActiveTransactionsCommand))]
     public partial DatabaseNodeViewModel? SelectedDatabase { get; set; }
 
     partial void OnSelectedNodeChanged(ExplorerNode? value)
@@ -251,6 +252,14 @@ public sealed partial class ExplorerViewModel : ToolViewModel
 
     public event EventHandler<DatabaseNodeViewModel>? OpenSecurityRequested;
     public event EventHandler<DatabaseNodeViewModel>? OpenMaintenanceRequested;
+    public event EventHandler<DatabaseNodeViewModel>? OpenActiveTransactionsRequested;
+
+    [RelayCommand(CanExecute = nameof(CanShowProperties))]
+    private void OpenActiveTransactions(DatabaseNodeViewModel? node)
+    {
+        if (Target(node) is { IsConnected: true } target)
+            OpenActiveTransactionsRequested?.Invoke(this, target);
+    }
 
     private bool CanOpenMaintenance(DatabaseNodeViewModel? node) =>
         Target(node) is { } database && (database.IsSaved || database.IsConnected);
@@ -450,6 +459,7 @@ public sealed partial class ExplorerViewModel : ToolViewModel
         OpenDatabaseDesignerCommand.NotifyCanExecuteChanged();
         OpenSecurityCommand.NotifyCanExecuteChanged();
         OpenMaintenanceCommand.NotifyCanExecuteChanged();
+        OpenActiveTransactionsCommand.NotifyCanExecuteChanged();
         CompareTableDataCommand.NotifyCanExecuteChanged();
     }
 }
