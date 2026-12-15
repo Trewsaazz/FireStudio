@@ -370,7 +370,7 @@ Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model an
 | Feature | What it is |
 | ------- | ---------- |
 | `Connect` | The Connect dialog (server or local file, save, remember password) |
-| `Explorer` | The database tree: databases → object folders → objects, loaded lazily |
+| `Explorer` | The lazy database object tree. Count rows queries one selected table on demand and writes the result to Output. Reveal in Explorer selects the object from an active data grid, editor, source viewer or ER diagram. |
 | `Metadata` | Extract Metadata previews and saves database or object DDL. Search in Metadata finds names, comments and definitions and reveals the matching object in Explorer. |
 | `TableData` | A document showing a table's rows: paging, server-side sort and filter, inline editing |
 | `ObjectEditor` | A document per database object: a form (and PSQL `SqlTextEditor` via `PsqlBodyBinding` for procedures and triggers), the DDL it will run, Apply and Revert |
@@ -381,6 +381,9 @@ Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model an
 | `SchemaCompare` | Database schema comparer document (File > Compare Schemas, Explorer database menu): `DatabaseSchemaLoader` loads user metadata snapshots from two open databases; `SchemaObjectDdl` renders canonical Firebird DDL; `SchemaComparer` diffs all 11 object types with `INTEG_*` matching, options, and engine compatibility warnings; `SyncScriptGenerator` emits a 10-phase dependency-ordered sync script (`SET TERM`, stubs, `RECREATE PACKAGE BODY`, blocking FK drop/re-add) for copy, save, or opening in a SQL editor |
 | `TableDataCompare` | Read-only row comparison (File > Compare Table Data or the Explorer table menu). `TableComparison` matches persistent user tables by shared primary-key columns or selected key columns and compares compatible stored columns by exact identifier. It scans through `IDatabaseSession.BeginReadOnlySnapshotAsync` and the existing query cursor on a dedicated attachment per selected connection. Two tables on one connection share a Firebird snapshot. `TableDataCompareViewModel` shows left-only, right-only, changed and equal counts, side-by-side values, and omitted columns. The scan stops with an error at 100,000 rows per side or a 128 MiB comparison-data budget. |
 | `DatabaseDocumentation` | Schema reference document (File > Generate Database Documentation or the Explorer database menu). `DatabaseDocumentationReport` loads the same catalog metadata as `SchemaCompare` through a dedicated attachment and renders standalone HTML with linked tables and print styles. The preview loads the generated HTML from a private temporary directory and creates PDF from the same page. |
+| `DatabaseDesigner` | ER diagram from the schema outline. `SchemaDiagram` lays out groups of related tables and keeps ordered column mappings. `DiagramSurface` draws selectable links under movable cards. The inspector connects to the existing table editor and applies foreign-key changes in a transaction. |
+| `Security` | Users, roles and permissions document. `SecurityCatalog` reads Firebird account and database grant catalogs and follows role memberships and PUBLIC. `SecuritySql` composes quoted DDL for account, role and permission changes. |
+| `Maintenance` | Database maintenance through the bundled Firebird utilities, secondary-file metadata through the session, and local Windows instance discovery and service controls. |
 | `DatabaseProperties` | A read-only document with a database's engine, ODS, size, state and transaction markers |
 | `Output` | The log panel |
 | `Dependencies` | A panel listing what the selected object uses and what uses it |
@@ -512,6 +515,20 @@ Every object editor derives from `ObjectEditorViewModel`, which does the shared 
 - Refresh replaces the loaded schema. Disconnecting or closing cancels pending reads, discards
   cancelled output, and releases the preview. Both formats finish writing a temporary file before
   replacing the selected destination.
+
+#### Database designer
+
+Open **Database Designer** from the Explorer database menu or Tools. The document reads user tables, column types, primary keys and foreign-key mappings through `IDatabaseSession.GetSchemaOutlineAsync`. It groups connected tables, shows composite relationships as one selectable link, and routes self-references back to the same table. The table navigator and inspector remain usable with the keyboard. Positions last for the open document and survive a schema refresh. Use Fit diagram, the zoom controls or Ctrl+scroll to change scale. Drag a card by its handle or middle-drag the diagram to pan.
+
+New table and Edit table open the existing table editor. Add foreign key maps the selected table's columns to a referenced primary key, previews the statement, and runs it in a transaction. Remove relationship drops a selected constraint after confirmation. Use the table editor for unique-key targets and advanced referential actions. Successful changes notify the shared schema cache and refresh the Explorer.
+
+#### Administration
+
+**Users, Roles & Permissions** is available from Tools or the Explorer database menu. The account list uses `SEC$USERS` with the connected account's visibility and preserves the user-management plugin when changing a user. Passwords enter through a password box and are excluded from previews, status messages and diagnostics. Account creation, activation, administrator flags and password changes go to the server's security database. The database privileges table identifies the grantee, object or column, grantor and delegation options for each SQL grant. The access diagram follows database roles and PUBLIC and labels default memberships. Firebird determines the privileges active in a particular login, including implicit owner and administrator rights. Role editing shows the owner, allows comments and engine-supported system privileges, and lists members for inspection. Revoking an inherited grant changes it at its displayed source.
+
+**Database Maintenance** can open against an active database, a saved connection whose database is offline, or an empty workspace for a local restore. The tab stays open when the database disconnects. Backup and restore use `gbak` and report its output. Backup files live on the client and are moved into place only after a successful backup. The database host interprets restore destinations and secondary-file paths. `gfix` provides read-only validation, repair, shutdown and online operations. Local ODS 12 files use the bundled Firebird 3 `gfix` in its own runtime. Replacing a database, repairing it, shutting it down or adding a permanent secondary file requires type-to-confirm. To consolidate a multi-file database, back it up and restore it to a new single-file database. `fbsvcmgr` supplies server properties and the Firebird log when the Services Manager grants access.
+
+**Firebird Instances** inventories local Windows registrations and services, shows installed versions and live service status, and requests service start or stop using the current Windows account's permissions. It can control Windows services registered with the Service Control Manager. Standalone registrations appear for inspection.
 
 #### Example: the dependencies panel
 

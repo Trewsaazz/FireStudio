@@ -90,6 +90,10 @@ public sealed class ConnectionCoordinator(
         }
     }
 
+    // Services and offline maintenance can use the registration without opening the database.
+    internal ConnectionSettings MaintenanceSettings(SavedConnection connection) =>
+        connection.ToSettings(connection.ProtectedPassword is { } encrypted ? protector.Unprotect(encrypted) ?? "" : "");
+
     // Removes the remembered password of a saved connection.
     public void ForgetPassword(SavedConnection connection)
     {

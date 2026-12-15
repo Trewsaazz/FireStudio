@@ -142,6 +142,7 @@ TEST_CASE("connect to a Firebird server over the network")
 
     ConnectionParameters parameters;
     parameters.host = server;
+    parameters.port = test_support::server_port();
     parameters.database = database.path();
     parameters.user = "SYSDBA";
     parameters.password = test_support::environment("FIRESTUDIO_TEST_PASSWORD");

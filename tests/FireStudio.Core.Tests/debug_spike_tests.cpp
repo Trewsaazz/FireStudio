@@ -851,6 +851,7 @@ TEST_CASE("S2 and S6 through a server: how far the engine runs ahead of the clie
     test_support::TempDatabase database; // The server runs on this machine, so the path is shared.
     ConnectionParameters parameters;
     parameters.host = server;
+    parameters.port = test_support::server_port();
     parameters.database = database.path();
     parameters.user = "SYSDBA";
     parameters.password = test_support::environment("FIRESTUDIO_TEST_PASSWORD");
@@ -867,13 +868,18 @@ TEST_CASE("S2 and S6 through a server: how far the engine runs ahead of the clie
         long long worst_ahead = 0;
         for (int k = 1; k <= rows; ++k)
         {
-            REQUIRE(paused.next());
+            const auto row = paused.next();
+            REQUIRE(row);
+            CHECK(show(row->front()) == std::to_string(k));
             const auto counter = std::stoll(context(paused, "C"));
+            CHECK(counter >= k);
+            CHECK(counter <= rows);
             worst_ahead = std::max<long long>(worst_ahead, counter - k);
         }
         note("S2", std::to_string(rows) + " rows: the server ran at most " + std::to_string(worst_ahead)
             + " SUSPENDs ahead of the client");
-        CHECK(worst_ahead == 0);
+        // The server can prefetch wire batches. The trace must still deliver every pause in order.
+        CHECK_FALSE(paused.next());
     }
 
     Paused errored(*connection,

@@ -2806,4 +2806,168 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="Command_ViewFocusMode" xml:space="preserve"><value>Focus Mode</value></data>
   <data name="Gesture_F11" xml:space="preserve"><value>F11</value></data>
   <data name="Menu_Tools" xml:space="preserve"><value>_Tools</value></data>
+  <data name="Command_DatabaseDesigner" xml:space="preserve"><value>Database Designer…</value></data>
+  <data name="Designer_Title" xml:space="preserve"><value>Database Designer</value></data>
+  <data name="Designer_Tab" xml:space="preserve"><value>ER Diagram · {0}</value></data>
+  <data name="Designer_Summary" xml:space="preserve"><value>{0:N0} tables · {1:N0} relationships</value></data>
+  <data name="Designer_Refresh" xml:space="preserve"><value>Refresh schema</value></data>
+  <data name="Designer_Arrange" xml:space="preserve"><value>Auto-arrange</value></data>
+  <data name="Designer_Fit" xml:space="preserve"><value>Fit diagram</value></data>
+  <data name="Designer_NewTable" xml:space="preserve"><value>New table…</value></data>
+  <data name="Designer_ZoomIn" xml:space="preserve"><value>Zoom in</value></data>
+  <data name="Designer_ZoomOut" xml:space="preserve"><value>Zoom out</value></data>
+  <data name="Designer_CanvasHint" xml:space="preserve"><value>Drag a table handle to move it. Middle-drag to pan and Ctrl+scroll to zoom.</value></data>
+  <data name="Designer_Tables" xml:space="preserve"><value>Tables</value></data>
+  <data name="Designer_FindTable" xml:space="preserve"><value>Find a table</value></data>
+  <data name="Designer_Locate" xml:space="preserve"><value>Locate on diagram</value></data>
+  <data name="Designer_MoveTable" xml:space="preserve"><value>Drag to move table</value></data>
+  <data name="Designer_Empty" xml:space="preserve"><value>This database has no user tables.</value></data>
+  <data name="Designer_Inspector" xml:space="preserve"><value>Select a table</value></data>
+  <data name="Designer_EditTable" xml:space="preserve"><value>Edit table…</value></data>
+  <data name="Designer_Relationships" xml:space="preserve"><value>Relationships</value></data>
+  <data name="Designer_Remove" xml:space="preserve"><value>Remove relationship…</value></data>
+  <data name="Designer_AddRelationship" xml:space="preserve"><value>Add foreign key</value></data>
+  <data name="Designer_Target" xml:space="preserve"><value>Referenced table</value></data>
+  <data name="Designer_ConstraintName" xml:space="preserve"><value>Constraint name</value></data>
+  <data name="Designer_Apply" xml:space="preserve"><value>Apply foreign key</value></data>
+  <data name="Designer_Production" xml:space="preserve"><value>Apply this relationship to a production database?</value></data>
+  <data name="Designer_ConfirmRemove" xml:space="preserve"><value>Drop foreign key {0} from {1}? The table and its data will remain.</value></data>
+  <data name="Designer_PrimaryKey" xml:space="preserve"><value>Primary key</value></data>
+  <data name="Designer_ForeignKey" xml:space="preserve"><value>Foreign key</value></data>
+  <data name="Designer_HiddenColumns" xml:space="preserve"><value>+{0} columns</value></data>
+  <data name="Command_DatabaseSecurity" xml:space="preserve"><value>Users, Roles &amp; Permissions…</value></data>
+  <data name="Security_Title" xml:space="preserve"><value>Users, Roles &amp; Permissions</value></data>
+  <data name="Security_Tab" xml:space="preserve"><value>Security · {0}</value></data>
+  <data name="Security_Scope" xml:space="preserve"><value>Accounts belong to the server’s security database. Roles and object grants belong to this database.</value></data>
+  <data name="Security_Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Security_NewUser" xml:space="preserve"><value>New user…</value></data>
+  <data name="Security_NewRole" xml:space="preserve"><value>New role…</value></data>
+  <data name="Security_Find" xml:space="preserve"><value>Find a user or role</value></data>
+  <data name="Security_Principals" xml:space="preserve"><value>Users and roles</value></data>
+  <data name="Security_Select" xml:space="preserve"><value>Select a user or role</value></data>
+  <data name="Security_Edit" xml:space="preserve"><value>Edit…</value></data>
+  <data name="Security_Drop" xml:space="preserve"><value>Drop…</value></data>
+  <data name="Security_Permissions" xml:space="preserve"><value>Permissions</value></data>
+  <data name="Security_DirectOnly" xml:space="preserve"><value>Direct only</value></data>
+  <data name="Security_Revoke" xml:space="preserve"><value>Revoke…</value></data>
+  <data name="Security_RevokeOption" xml:space="preserve"><value>Revoke delegation…</value></data>
+  <data name="Security_RemoveDefault" xml:space="preserve"><value>Remove default…</value></data>
+  <data name="Security_Source" xml:space="preserve"><value>Grantee</value></data>
+  <data name="Security_Privilege" xml:space="preserve"><value>Privilege</value></data>
+  <data name="Security_Target" xml:space="preserve"><value>Target</value></data>
+  <data name="Security_GrantedBy" xml:space="preserve"><value>Grantor</value></data>
+  <data name="Security_Options" xml:space="preserve"><value>Options</value></data>
+  <data name="Security_Members" xml:space="preserve"><value>Role members</value></data>
+  <data name="Security_InspectGrantee" xml:space="preserve"><value>Inspect grantee</value></data>
+  <data name="Security_Diagram" xml:space="preserve"><value>Access diagram</value></data>
+  <data name="Security_DiagramHint" xml:space="preserve"><value>Role paths show possible access. Ordinary roles may need to be activated at login or with SET ROLE.</value></data>
+  <data name="Security_Account" xml:space="preserve"><value>Account</value></data>
+  <data name="Security_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Security_Plugin" xml:space="preserve"><value>User manager plugin</value></data>
+  <data name="Security_First" xml:space="preserve"><value>First name</value></data>
+  <data name="Security_Middle" xml:space="preserve"><value>Middle name</value></data>
+  <data name="Security_Last" xml:space="preserve"><value>Last name</value></data>
+  <data name="Security_Password" xml:space="preserve"><value>New password</value></data>
+  <data name="Security_PasswordHint" xml:space="preserve"><value>Leave blank to keep current password</value></data>
+  <data name="Security_Active" xml:space="preserve"><value>Active</value></data>
+  <data name="Security_SecurityAdmin" xml:space="preserve"><value>Security database administrator</value></data>
+  <data name="Security_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Security_Role" xml:space="preserve"><value>Role</value></data>
+  <data name="Security_Comment" xml:space="preserve"><value>Comment</value></data>
+  <data name="Security_SystemPrivileges" xml:space="preserve"><value>System privileges</value></data>
+  <data name="Security_Grant" xml:space="preserve"><value>Grant permission…</value></data>
+  <data name="Security_OptionalColumn" xml:space="preserve"><value>Column (optional)</value></data>
+  <data name="Security_DefaultRole" xml:space="preserve"><value>Default role</value></data>
+  <data name="Security_User" xml:space="preserve"><value>User</value></data>
+  <data name="Security_Public" xml:space="preserve"><value>All users</value></data>
+  <data name="Security_Member" xml:space="preserve"><value>Role membership</value></data>
+  <data name="Security_DefaultAndAdmin" xml:space="preserve"><value>Default role · Admin option</value></data>
+  <data name="Security_AdminOption" xml:space="preserve"><value>Admin option</value></data>
+  <data name="Security_GrantOption" xml:space="preserve"><value>Grant option</value></data>
+  <data name="Security_AccountsUnavailable" xml:space="preserve"><value>Part of the server security catalog could not be read. Database grants are still available. {0}</value></data>
+  <data name="Security_Direct" xml:space="preserve"><value>Direct</value></data>
+  <data name="Security_Inherited" xml:space="preserve"><value>Inherited by all users</value></data>
+  <data name="Security_AccountRequired" xml:space="preserve"><value>Enter a user name and a password for a new account.</value></data>
+  <data name="Security_RoleRequired" xml:space="preserve"><value>Enter a role name.</value></data>
+  <data name="Security_DropPrompt" xml:space="preserve"><value>Type the name to drop {0}. Firebird will apply the change immediately after commit.</value></data>
+  <data name="Security_Production" xml:space="preserve"><value>Save changes to security on a production database?</value></data>
+  <data name="Security_PasswordError" xml:space="preserve"><value>Firebird rejected the account change. SQLSTATE {0}, SQLCODE {1}.</value></data>
+  <data name="Security_Applied" xml:space="preserve"><value>Security changes committed.</value></data>
+  <data name="Security_Ddl" xml:space="preserve"><value>Database privilege</value></data>
+  <data name="Command_DatabaseMaintenance" xml:space="preserve"><value>Database Maintenance…</value></data>
+  <data name="Command_FirebirdInstances" xml:space="preserve"><value>Firebird Instances…</value></data>
+  <data name="Maintenance_Tab" xml:space="preserve"><value>Maintenance · {0}</value></data>
+  <data name="Maintenance_Title" xml:space="preserve"><value>Database Maintenance</value></data>
+  <data name="Maintenance_BackupRestore" xml:space="preserve"><value>Backup &amp; restore</value></data>
+  <data name="Maintenance_Backup" xml:space="preserve"><value>Back up</value></data>
+  <data name="Maintenance_BackupLocal" xml:space="preserve"><value>Backup file on this computer</value></data>
+  <data name="Maintenance_Browse" xml:space="preserve"><value>Browse…</value></data>
+  <data name="Maintenance_MetadataOnly" xml:space="preserve"><value>Schema only (skip table data)</value></data>
+  <data name="Maintenance_Restore" xml:space="preserve"><value>Restore</value></data>
+  <data name="Maintenance_RestoreSource" xml:space="preserve"><value>Backup file on this computer</value></data>
+  <data name="Maintenance_ChooseRestoreTarget" xml:space="preserve"><value>Restore a backup to a local database</value></data>
+  <data name="Maintenance_RestoreTarget" xml:space="preserve"><value>Database path or alias on the database host</value></data>
+  <data name="Maintenance_Replace" xml:space="preserve"><value>Replace an existing database</value></data>
+  <data name="Maintenance_Health" xml:space="preserve"><value>Validation &amp; availability</value></data>
+  <data name="Maintenance_ValidateHint" xml:space="preserve"><value>Validation and repair disconnect this app from the database so gfix can request exclusive access.</value></data>
+  <data name="Maintenance_Validate" xml:space="preserve"><value>Validate (read-only)</value></data>
+  <data name="Maintenance_Repair" xml:space="preserve"><value>Repair…</value></data>
+  <data name="Maintenance_ShutdownHeading" xml:space="preserve"><value>Database availability</value></data>
+  <data name="Maintenance_Wait" xml:space="preserve"><value>Shutdown timeout (seconds)</value></data>
+  <data name="Maintenance_Force" xml:space="preserve"><value>Force remaining attachments to disconnect</value></data>
+  <data name="Maintenance_Shutdown" xml:space="preserve"><value>Shut down…</value></data>
+  <data name="Maintenance_Online" xml:space="preserve"><value>Bring online</value></data>
+  <data name="Maintenance_Files" xml:space="preserve"><value>Secondary files</value></data>
+  <data name="Maintenance_FilesHint" xml:space="preserve"><value>Secondary database files are listed in allocation order. To consolidate them, back up and restore to a single file.</value></data>
+  <data name="Maintenance_ListFiles" xml:space="preserve"><value>List secondary files</value></data>
+  <data name="Maintenance_AddFile" xml:space="preserve"><value>Add secondary file…</value></data>
+  <data name="Maintenance_FilePath" xml:space="preserve"><value>Path on the database host</value></data>
+  <data name="Maintenance_StartPage" xml:space="preserve"><value>Starting page</value></data>
+  <data name="Maintenance_Length" xml:space="preserve"><value>Length (pages)</value></data>
+  <data name="Maintenance_Server" xml:space="preserve"><value>Server</value></data>
+  <data name="Maintenance_ServerProperties" xml:space="preserve"><value>Server properties</value></data>
+  <data name="Maintenance_ServerLog" xml:space="preserve"><value>Read Firebird log</value></data>
+  <data name="Maintenance_Output" xml:space="preserve"><value>Operation output</value></data>
+  <data name="Maintenance_ServerPassword" xml:space="preserve"><value>Server password</value></data>
+  <data name="Maintenance_Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Maintenance_MissingTool" xml:space="preserve"><value>Could not start the bundled Firebird utility {0}.</value></data>
+  <data name="Maintenance_UtilityFailed" xml:space="preserve"><value>Firebird utility {0} returned exit code {1}. See operation output.</value></data>
+  <data name="Maintenance_SameSource" xml:space="preserve"><value>Choose different paths for the source and destination.</value></data>
+  <data name="Maintenance_BackupFilter" xml:space="preserve"><value>Firebird backup (*.fbk)|*.fbk|All files (*.*)|*.*</value></data>
+  <data name="Maintenance_DatabaseFilter" xml:space="preserve"><value>Firebird database (*.fdb)|*.fdb|All files (*.*)|*.*</value></data>
+  <data name="Maintenance_BackupRequired" xml:space="preserve"><value>Choose a backup file.</value></data>
+  <data name="Maintenance_RestoreRequired" xml:space="preserve"><value>Choose the backup file and enter the destination database path.</value></data>
+  <data name="Maintenance_ReplacePrompt" xml:space="preserve"><value>Restoring to {0} will replace the existing database. Type the destination to continue.</value></data>
+  <data name="Maintenance_RepairPrompt" xml:space="preserve"><value>Repair may discard damaged records. Type the database path to run gfix repair.</value></data>
+  <data name="Maintenance_InvalidWait" xml:space="preserve"><value>Enter a nonnegative number of seconds.</value></data>
+  <data name="Maintenance_ForcePrompt" xml:space="preserve"><value>This operation may disconnect other users and roll back their transactions. Type the database path to continue.</value></data>
+  <data name="Maintenance_ShutdownPrompt" xml:space="preserve"><value>Type the database path to shut it down. Existing attachments will have the specified time to disconnect.</value></data>
+  <data name="Maintenance_ConnectFirst" xml:space="preserve"><value>Connect to the database before working with its secondary files.</value></data>
+  <data name="Maintenance_InvalidFile" xml:space="preserve"><value>Enter a file path and positive page numbers, or leave the page fields blank.</value></data>
+  <data name="Maintenance_AddPrompt" xml:space="preserve"><value>This adds {0} as a permanent secondary file. Type the database path to continue.</value></data>
+  <data name="Maintenance_Working" xml:space="preserve"><value>Operation in progress…</value></data>
+  <data name="Maintenance_Finished" xml:space="preserve"><value>Operation finished. See output for details.</value></data>
+  <data name="Maintenance_Cancelled" xml:space="preserve"><value>Operation cancelled. Check the destination before retrying a restore.</value></data>
+  <data name="Maintenance_CancelPrompt" xml:space="preserve"><value>Cancel the running Firebird utility? A cancelled restore can leave a partial database.</value></data>
+  <data name="Maintenance_DetachPrompt" xml:space="preserve"><value>This operation disconnects the database. Discard unapplied changes in its open documents?</value></data>
+  <data name="Instances_Title" xml:space="preserve"><value>Firebird Instances</value></data>
+  <data name="Instances_Stopped" xml:space="preserve"><value>Stopped</value></data>
+  <data name="Instances_Starting" xml:space="preserve"><value>Starting</value></data>
+  <data name="Instances_Stopping" xml:space="preserve"><value>Stopping</value></data>
+  <data name="Instances_Running" xml:space="preserve"><value>Running</value></data>
+  <data name="Instances_Paused" xml:space="preserve"><value>Paused</value></data>
+  <data name="Instances_Unknown" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="Instances_Pending" xml:space="preserve"><value>The service did not reach the requested state. Refresh to see its current status.</value></data>
+  <data name="Instances_StopPrompt" xml:space="preserve"><value>Stop {0}? Databases served by this instance will become unavailable.</value></data>
+  <data name="Instances_Hint" xml:space="preserve"><value>Installed Firebird versions and Windows services on this computer.</value></data>
+  <data name="Instances_Start" xml:space="preserve"><value>Start service</value></data>
+  <data name="Instances_Stop" xml:space="preserve"><value>Stop service…</value></data>
+  <data name="Instances_Service" xml:space="preserve"><value>Windows service</value></data>
+  <data name="Instances_Version" xml:space="preserve"><value>Version</value></data>
+  <data name="Instances_Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Instances_Path" xml:space="preserve"><value>Installation path</value></data>
+  <data name="Command_CountTableRows" xml:space="preserve"><value>Count rows</value></data>
+  <data name="Command_RevealObject" xml:space="preserve"><value>Reveal in Explorer</value></data>
+  <data name="Explorer_TableRowCount" xml:space="preserve"><value>{0} · {1} · {2:N0} rows</value></data>
+  <data name="Explorer_TableRowCountError" xml:space="preserve"><value>Could not count rows in {0}. {1}</value></data>
 </root>

@@ -45,7 +45,7 @@ public sealed partial class ExplorerViewModel : ToolViewModel
     // The database the selection belongs to; the target of Connect, Disconnect, ...
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(DisconnectCommand), nameof(RemoveCommand), nameof(ForgetPasswordCommand), nameof(ToggleProductionCommand), nameof(ShowPropertiesCommand), nameof(NewSqlEditorCommand), nameof(NewQueryBuilderCommand), nameof(ExtractMetadataCommand), nameof(SearchMetadataCommand))]
-    [NotifyCanExecuteChangedFor(nameof(GenerateDatabaseDocumentationCommand))]
+    [NotifyCanExecuteChangedFor(nameof(GenerateDatabaseDocumentationCommand), nameof(OpenDatabaseDesignerCommand), nameof(OpenSecurityCommand), nameof(OpenMaintenanceCommand))]
     public partial DatabaseNodeViewModel? SelectedDatabase { get; set; }
 
     partial void OnSelectedNodeChanged(ExplorerNode? value)
@@ -53,6 +53,7 @@ public sealed partial class ExplorerViewModel : ToolViewModel
         if (value is not null)
             SelectedDatabase = value.Database;
         CompareTableDataCommand.NotifyCanExecuteChanged();
+        CountRowsCommand.NotifyCanExecuteChanged();
     }
 
     public bool HasDatabases => Databases.Count > 0;
@@ -246,6 +247,35 @@ public sealed partial class ExplorerViewModel : ToolViewModel
 
     public event EventHandler<DatabaseNodeViewModel>? GenerateDatabaseDocumentationRequested;
 
+    public event EventHandler<DatabaseNodeViewModel>? OpenDatabaseDesignerRequested;
+
+    public event EventHandler<DatabaseNodeViewModel>? OpenSecurityRequested;
+    public event EventHandler<DatabaseNodeViewModel>? OpenMaintenanceRequested;
+
+    private bool CanOpenMaintenance(DatabaseNodeViewModel? node) =>
+        Target(node) is { } database && (database.IsSaved || database.IsConnected);
+
+    [RelayCommand(CanExecute = nameof(CanOpenMaintenance))]
+    private void OpenMaintenance(DatabaseNodeViewModel? node)
+    {
+        if (Target(node) is { } target && CanOpenMaintenance(target))
+            OpenMaintenanceRequested?.Invoke(this, target);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanShowProperties))]
+    private void OpenSecurity(DatabaseNodeViewModel? node)
+    {
+        if (Target(node) is { IsConnected: true } target)
+            OpenSecurityRequested?.Invoke(this, target);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanShowProperties))]
+    private void OpenDatabaseDesigner(DatabaseNodeViewModel? node)
+    {
+        if (Target(node) is { IsConnected: true } target)
+            OpenDatabaseDesignerRequested?.Invoke(this, target);
+    }
+
     [RelayCommand(CanExecute = nameof(CanShowProperties))]
     private void GenerateDatabaseDocumentation(DatabaseNodeViewModel? node)
     {
@@ -254,6 +284,16 @@ public sealed partial class ExplorerViewModel : ToolViewModel
     }
 
     public event EventHandler<ObjectNode>? CompareTableDataRequested;
+
+    public event Func<ObjectNode, Task>? CountRowsRequested;
+
+    private bool CanCountRows(ObjectNode? node) =>
+        (node ?? SelectedNode as ObjectNode) is { Type: DatabaseObjectType.Table, Database.IsConnected: true };
+
+    [RelayCommand(CanExecute = nameof(CanCountRows))]
+    private Task CountRowsAsync(ObjectNode? node) =>
+        (node ?? SelectedNode as ObjectNode) is { } table && CanCountRows(table) && CountRowsRequested is { } count
+            ? count(table) : Task.CompletedTask;
 
     private bool CanCompareTableData(ObjectNode? node) =>
         (node ?? SelectedNode as ObjectNode) is { CanCompareData: true, Database.IsConnected: true };
@@ -407,6 +447,9 @@ public sealed partial class ExplorerViewModel : ToolViewModel
         SearchMetadataCommand.NotifyCanExecuteChanged();
         CompareSchemasCommand.NotifyCanExecuteChanged();
         GenerateDatabaseDocumentationCommand.NotifyCanExecuteChanged();
+        OpenDatabaseDesignerCommand.NotifyCanExecuteChanged();
+        OpenSecurityCommand.NotifyCanExecuteChanged();
+        OpenMaintenanceCommand.NotifyCanExecuteChanged();
         CompareTableDataCommand.NotifyCanExecuteChanged();
     }
 }

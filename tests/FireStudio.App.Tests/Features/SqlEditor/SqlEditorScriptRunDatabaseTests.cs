@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace FireStudio.App.Tests.Features.SqlEditor;
 
 [Collection(nameof(CoreRuntimeTests))]
-public sealed class SqlEditorScriptRunDatabaseTests : IDisposable
+public sealed class SqlEditorScriptRunDatabaseTests : IAsyncDisposable
 {
     private readonly string _directory = Path.Combine(Path.GetTempPath(), $"firestudio-script-db-{Guid.NewGuid():N}");
     private readonly ConnectionManager _connections = new(NullLogger<ConnectionManager>.Instance);
@@ -24,12 +24,19 @@ public sealed class SqlEditorScriptRunDatabaseTests : IDisposable
         CoreRuntime.Initialize((_, _, _) => { });
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         foreach (var editor in _editors)
             editor.Dispose();
-        _connections.Dispose();
-        CoreRuntime.Shutdown();
+        try
+        {
+            await Task.WhenAll(_editors.Select(editor => editor.WhenFileConnectionClosed)).WaitAsync(TimeSpan.FromSeconds(10));
+        }
+        finally
+        {
+            _connections.Dispose();
+            CoreRuntime.Shutdown();
+        }
         if (Directory.Exists(_directory))
             Directory.Delete(_directory, recursive: true);
     }

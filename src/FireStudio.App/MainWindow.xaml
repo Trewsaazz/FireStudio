@@ -106,6 +106,10 @@
                     <MenuItem Header="{x:Static res:Strings.Menu_Tools}">
                         <MenuItem Command="{Binding Commands[database.compare]}" />
                         <MenuItem Command="{Binding Commands[table.compare]}" />
+                        <MenuItem Command="{Binding Commands[database.designer]}" />
+                        <MenuItem Command="{Binding Commands[database.security]}" />
+                        <MenuItem Command="{Binding Commands[database.maintenance]}" />
+                        <MenuItem Command="{Binding Commands[firebird.instances]}" />
                         <MenuItem Command="{Binding Commands[database.documentation]}" />
                         <Separator />
                         <MenuItem Command="{Binding Commands[view.dependencies]}" />
@@ -131,6 +135,7 @@
                     </MenuItem>
                     <MenuItem Header="{x:Static res:Strings.Menu_View}">
                         <MenuItem Command="{Binding Commands[view.explorer]}" />
+                        <MenuItem Command="{Binding Commands[view.revealObject]}" />
                         <MenuItem Command="{Binding Commands[view.output]}" />
                         <MenuItem Command="{Binding Commands[view.history]}" />
                         <Separator />
