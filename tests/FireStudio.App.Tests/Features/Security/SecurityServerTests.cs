@@ -14,6 +14,7 @@ namespace FireStudio.App.Tests.Features.Security;
 [Collection(nameof(CoreRuntimeTests))]
 public sealed class SecurityServerTests : IDisposable
 {
+    private const string ServerLogEntry = "FireStudio isolated server log fixture";
     private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("firestudio-security-server-");
     private Process? _server;
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -99,6 +100,7 @@ public sealed class SecurityServerTests : IDisposable
         await maintenance.ReadServerAsync(log: false, output, Token);
         Assert.Contains(output.Lines, line => line.Contains("Firebird", StringComparison.OrdinalIgnoreCase));
         await maintenance.ReadServerAsync(log: true, output, Token);
+        Assert.Contains(output.Lines, line => line.Contains(ServerLogEntry, StringComparison.Ordinal));
     }
 
     private async Task<ConnectionSettings> StartServerAsync()
@@ -118,6 +120,8 @@ public sealed class SecurityServerTests : IDisposable
         var password = "Local!" + Guid.NewGuid().ToString("N");
         await File.AppendAllTextAsync(Path.Combine(runtime, "firebird.conf"),
             $"\nRemoteBindAddress = 127.0.0.1\nRemoteServicePort = {port}\n", Token);
+        // A quiet server may never create a log before Services Manager is asked to read it.
+        await File.AppendAllTextAsync(Path.Combine(runtime, "firebird.log"), $"\n{ServerLogEntry}\n", Token);
 
         var bootstrap = StartInfo("isql.exe", ["-q", "-b", "-user", "SYSDBA", "security.db"]);
         bootstrap.RedirectStandardInput = true;
