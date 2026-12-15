@@ -42,7 +42,6 @@ instead of a dozen greps. It is gitignored, so it may be missing on a fresh clon
 | [plans/execution-plan-viewer.md](plans/execution-plan-viewer.md) | Implementation plan for debugger bug #12 and the estimated execution plan viewer |
 | [plans/design-spacing.md](plans/design-spacing.md) | Implementation plan for design roadmap D0.2 and D0.3 |
 | [plans/weightless-redesign.md](plans/weightless-redesign.md) | Phase gates and dependencies for the remaining Weightless and Phoenix redesign |
-| [plans/schema-designer-administration.md](plans/schema-designer-administration.md) | Implementation plan and verification gates for the ER designer and administration tools |
 
 ## Quick jumps
 
