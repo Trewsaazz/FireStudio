@@ -387,7 +387,10 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 What it takes to ship FireStudio to other people; needed for 1.0, and the first items already for a 0.x preview.
 
 - [ ] Version numbering (0.x previews, 1.0) shown in the app, and a changelog
+  - [x] The product version lives in `FireStudio.App.csproj` (`0.8.0-beta`: exe properties, installer, update check); the native core is `1.0.0`
+  - [ ] Show the product version in the app (the status bar and Welcome page show only the core version), and a changelog
 - [ ] Windows x64 installer that ships the Firebird runtime, with uninstall and a Start menu entry. Format still to choose: MSI (WiX Toolset or equivalent), MSIX or Inno Setup
+  - [x] Beta installer: Inno Setup `.exe` made by `eng\package-installer.ps1` (unsigned). The C++/CLI bridge cannot be published self-contained (NETSDK1121), so it runs on the .NET 10 Desktop Runtime, which the installer bundles and installs when missing, plus the Visual C++ runtime copied next to the exe. Verified: install, start and the Firebird client loading on this machine; not yet on a clean PC, and the upgrade path and repair are untested
   - Package the complete Release build, including the WPF application, native C++/CLI components, bundled Firebird embedded engines (Engine12 and Engine13), ICU libraries and all required runtime dependencies
   - Install into `Program Files` with a Start Menu shortcut, application icon, publisher information and proper Windows Apps & Features integration
   - Support clean installation, upgrades between versions, repair and complete uninstallation
@@ -399,8 +402,10 @@ What it takes to ship FireStudio to other people; needed for 1.0, and the first 
 - [ ] Code signing: sign all code so Windows does not warn on install and security software does not block the app (needs a signing certificate)
 - [ ] App icon and wordmark in the installer, the taskbar and the window
   - [x] The exe and the windows carry the icon: Explorer, the taskbar, Task Manager, Alt+Tab (`fix/app-icon`)
-  - [ ] The installer and the wordmark
-- [ ] Check for updates (a notice when a newer release exists)
+  - [x] The new flame logo (`FireStudioLogo.png`) is the exe, taskbar and installer icon
+  - [ ] The wordmark
+- [x] Check for updates: on start the app reads `https://asstsmadrid.vercel.app/latest.json` (written by `eng\package-installer.ps1`), offers a newer version, downloads the installer, verifies its SHA-256 and runs it silently. Unit tested; the real install-over-install path is untested
+  - [ ] Before 1.0: verify the installer's signature instead of trusting the host, a Preferences switch to turn the check off, and a manual "Check for updates" command
 
 ### Licensing
 
