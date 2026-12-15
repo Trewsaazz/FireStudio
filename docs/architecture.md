@@ -719,7 +719,7 @@ machine is never tried. Firebird tries the providers in order:
 | Suite | Tests | How |
 | ----- | ----- | --- |
 | `tests/FireStudio.Core.Tests` (doctest) | the core on its own | Real databases created in the temp folder through the embedded engines, and copies of the Firebird 3.0 and 4.0 databases in `tests/fixtures`; network tests when `FIRESTUDIO_TEST_SERVER` is set |
-| `tests/FireStudio.App.Tests` (xUnit v3) | view models, commands, stores, the bridge end to end, script engine, and WPF views | `Support/Fakes.cs` provides `FakeSession`, `FakeTransaction`, `FakeConnector`, `FakeDialogService`, …; script-runner tests use fakes and real embedded Engine13/Engine12 databases; `Support/WpfTracing` enables binding traces once at module initialization so parallel STA view tests do not race in WPF's tracing setup |
+| `tests/FireStudio.App.Tests` (xUnit v3) | view models, commands, stores, the bridge end to end, script engine, and WPF views | `Support/Fakes.cs` supplies database and dialog fakes. Script tests also use real embedded Engine13 and Engine12 databases. `Support/Sta` serializes view tests that load shared WPF resources. `Support/WpfTracing` initializes binding tracing once so tests can exercise concurrent tracing for bindings built in code. |
 
 Tests that use the native runtime share the `CoreRuntimeTests` xUnit collection so they never run
 in parallel with each other. Tests that switch reduced motion on or off

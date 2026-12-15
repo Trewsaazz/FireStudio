@@ -1,5 +1,6 @@
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Threading;
 
 namespace FireStudio.App.Tests.Support;
 
@@ -30,16 +31,22 @@ public class BindingErrorsTests
             try
             {
                 for (var i = 0; i < 50; i++)
-                    Assert.NotEmpty(Sta.Run(BrokenBinding));
+                    Assert.NotEmpty(BrokenBinding());
             }
             catch (Exception ex)
             {
                 lock (failures)
                     failures.Add(ex);
             }
+            finally { Dispatcher.CurrentDispatcher.InvokeShutdown(); }
         })).ToList();
 
-        threads.ForEach(thread => thread.Start());
+        // These bindings are built in code. Keep the tracing stress test concurrent.
+        foreach (var thread in threads)
+        {
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+        }
         threads.ForEach(thread => thread.Join());
 
         Assert.Empty(failures);
