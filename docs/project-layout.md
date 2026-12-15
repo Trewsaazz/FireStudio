@@ -32,7 +32,9 @@ FireStudio/
 │   ├── generate-icons.ps1          Regenerates Theming/Icons.xaml from third_party/lucide/icons
 │   ├── generate-tokens.ps1         Regenerates Theming/Palettes/*.xaml and Metrics.xaml from Theming/design-tokens.json (-Check, -Report)
 │   ├── generate-fonts.ps1          Builds FireStudio's static Google Sans Flex faces with fontTools
-│   ├── generate-app-icon.ps1       Regenerates Assets/FireStudio.ico from Assets/FireStudioLogo.png
+│   ├── generate-app-icon.ps1       Regenerates Assets/FireStudio.ico from Assets/FireStudioLogo.png (flame on grey)
+│   ├── package-installer.ps1      Builds the setup .exe (artifacts/installer) and latest.json for the update check
+│   ├── installer/FireStudio.iss    The Inno Setup script it compiles
 │   ├── make-test-databases.ps1     Rebuilds tests/fixtures with Firebird 3.0 and 4.0 (by hand only)
 │   ├── run-tests.ps1               Runs both test suites against an existing build
 │   ├── snapshots.ps1               Renders screens to artifacts/snapshots/<Theme>/<screen>.png (docs/snapshots.md)

@@ -1,4 +1,6 @@
 using System.IO;
+using System.Net.Http;
+using System.Reflection;
 using System.Windows;
 using FireStudio.App.Commands;
 using FireStudio.App.Connections;
@@ -15,6 +17,7 @@ using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Licensing;
 using FireStudio.App.Shell;
 using FireStudio.App.Theming;
+using FireStudio.App.Updates;
 using FireStudio.Bridge;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -94,6 +97,9 @@ public partial class App : Application
         MainWindow = window;
         window.Show();
 
+        // Offers a newer release in the background; the app is usable meanwhile.
+        _ = _services.GetRequiredService<UpdateCoordinator>().RunAsync();
+
         if (startupFile is not null)
         {
             shell.OpenLocalFilePath(startupFile);
@@ -172,6 +178,16 @@ public partial class App : Application
         services.AddSingleton<ILicenseService>(provider => new LocalLicenseService(
             LocalLicenseService.DefaultPath, provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<LocalLicenseService>>()));
 
+        // Updates
+        services.AddSingleton(provider => new UpdateService(
+            new HttpClient { Timeout = TimeSpan.FromSeconds(30) },
+            UpdateService.DefaultManifestUrl,
+            InstalledVersion(),
+            UpdateService.DefaultDownloadFolder,
+            provider.GetRequiredService<ILogger<UpdateService>>()));
+        services.AddSingleton<IUpdateInstaller, ProcessUpdateInstaller>();
+        services.AddSingleton<UpdateCoordinator>();
+
         // Shell
         services.AddSingleton<IThemeService>(_ => new ThemeService(Current.Resources));
         services.AddSingleton<CommandRegistry>();
@@ -206,6 +222,12 @@ public partial class App : Application
             ValidateScopes = true,
         });
     }
+
+    // The product version from the project file, e.g. 0.8.0-beta (the build adds "+commit", which is ignored).
+    private static string InstalledVersion() =>
+        typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+        ?? typeof(App).Assembly.GetName().Version?.ToString(3)
+        ?? "0.0.0";
 
     private static Serilog.ILogger CreateFileLogger(LogFiles logFiles) =>
         new LoggerConfiguration()

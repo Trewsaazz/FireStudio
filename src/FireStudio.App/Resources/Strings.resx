@@ -27,7 +27,7 @@
   </data>
   <data name="App_CoreVersion" xml:space="preserve">
     <value>Core v{0}</value>
-    <comment>{0} = version of the native core, e.g. 0.1.0</comment>
+    <comment>{0} = version of the native core, e.g. 1.0.0</comment>
   </data>
 
   <!-- Menus -->
@@ -2994,4 +2994,21 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="Command_RevealObject" xml:space="preserve"><value>Reveal in Explorer</value></data>
   <data name="Explorer_TableRowCount" xml:space="preserve"><value>{0} · {1} · {2:N0} rows</value></data>
   <data name="Explorer_TableRowCountError" xml:space="preserve"><value>Could not count rows in {0}. {1}</value></data>
+  <data name="Update_Title" xml:space="preserve"><value>Update available</value></data>
+  <data name="Update_Message" xml:space="preserve">
+    <value>FireStudio {0} is available (this is {1}).
+
+Updating downloads the new version, closes FireStudio, installs it and opens it again. Your connections and settings are kept. Choose Cancel to update later.</value>
+    <comment>{0} = the new version, {1} = the installed version, e.g. 0.8.1-beta</comment>
+  </data>
+  <data name="Update_Install" xml:space="preserve"><value>Update now</value></data>
+  <data name="Update_FailedTitle" xml:space="preserve"><value>Update failed</value></data>
+  <data name="Update_FailedMessage" xml:space="preserve">
+    <value>FireStudio could not be updated. {0}
+
+You can keep working and try again the next time FireStudio starts.</value>
+    <comment>{0} = why, e.g. the download failed</comment>
+  </data>
+  <data name="Update_NotStarted" xml:space="preserve"><value>The installer did not start (was the administrator prompt declined?).</value></data>
+  <data name="Update_HashMismatch" xml:space="preserve"><value>The downloaded installer does not match the checksum published with it, so it was not run.</value></data>
 </root>
