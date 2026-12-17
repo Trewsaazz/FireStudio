@@ -612,6 +612,33 @@ public sealed class ShellViewModelTests : IDisposable
     }
 
     [Fact]
+    public void SqlMonitorRoutesBothCommandsToOneTabAndClosesOnDisconnect()
+    {
+        var command = _commands["database.sqlMonitor"];
+        Assert.False(command.CanExecute(null));
+
+        var observer = new FakeSession();
+        var session = new FakeSession { Another = observer };
+        _connections.Add(session);
+        var database = Assert.Single(_explorer.Databases);
+        _explorer.SelectedDatabase = database;
+        Assert.True(command.CanExecute(null));
+        command.Execute(null);
+        _explorer.OpenSqlMonitorCommand.Execute(database);
+
+        var monitor = Assert.IsType<SqlMonitorViewModel>(Assert.Single(_shell.Documents));
+        Assert.Same(monitor, _shell.ActiveDocument);
+        Assert.NotNull(monitor.LastRefresh);
+        Assert.Single(observer.Transactions);
+
+        _connections.Disconnect(_connections.Connections.Single());
+
+        Assert.Empty(_shell.Documents);
+        Assert.False(command.CanExecute(null));
+        Assert.Equal(1, observer.DisposeCount);
+    }
+
+    [Fact]
     public void Disconnecting_ClosesThatDatabasesTabs()
     {
         var node = ConnectWithTable(new FakeSession(), "CUSTOMERS");
