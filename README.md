@@ -34,6 +34,8 @@ To run from a writable app folder in portable mode, create an empty file named `
 
 See the [FireStudio 1.1 release notes](docs/release-notes-1.1.md) for merged changes and the [roadmap](docs/roadmap.md) for upcoming work.
 
+[FireStudio logos and Microsoft Store assets](docs/branding.md)
+
 ## Database compatibility
 
 | Database version | ODS | Local `.fdb` (bundled engine) | Through a server |

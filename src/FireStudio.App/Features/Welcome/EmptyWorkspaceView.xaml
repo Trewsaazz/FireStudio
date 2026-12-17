@@ -16,10 +16,8 @@
 
     <Grid>
         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="560">
-            <theming:Icon Glyph="{DynamicResource Icon.Flame}" Size="56"
-                          HorizontalAlignment="Center"
-                          Foreground="{DynamicResource Brush.Flame}"
-                          Margin="{DynamicResource Gap.Bottom.4}" />
+            <Image Source="{DynamicResource Image.FireStudioLogo}" Width="56" Height="56"
+                   HorizontalAlignment="Center" Margin="{DynamicResource Gap.Bottom.4}" />
 
             <TextBlock Text="{x:Static res:Strings.EmptyWorkspace_Heading}"
                        FontFamily="{DynamicResource Font.Display}"

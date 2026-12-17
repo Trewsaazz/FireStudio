@@ -1,20 +1,16 @@
 <#
 .SYNOPSIS
-    Regenerates src/FireStudio.App/Assets/FireStudio.ico from the logo, src/FireStudio.App/Assets/FireStudioLogo.png.
+    Regenerates the Windows icon and transparent app, web, and Store logos from Assets/FireStudioLogo.png.
 
 .DESCRIPTION
-    The logo is a red-to-orange flame outline on a grey, textured background. The icon keeps the
+    The logo is a solid gradient flame on a grey background. The icon keeps the
     flame and drops the background: each pixel's alpha comes from its colour saturation (the flame is
     vivid, the background is grey), and its colour is un-mixed from the background so the edges do not
     keep a grey fringe. The flame is cropped to its bounds, centred on a square with a small margin,
     and resized to the sizes Windows asks for (16 to 256 px).
 
-    At small sizes the outline would shrink below a pixel and wash out, so before scaling down it is
-    thickened (a round max filter) until it is about 1.5 px wide at the target size; from 64 px up
-    the logo is only resized.
-
     Sizes below 256 px are stored as 32-bit bitmaps, the 256 px image as PNG, as Windows expects.
-    To change the icon, replace the PNG and run this script.
+    The logos folder also receives the transparent master, manifest variants and Store listing tile.
 #>
 [CmdletBinding()]
 param()
@@ -24,6 +20,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $assets = Join-Path $root 'src/FireStudio.App/Assets'
 $source = Join-Path $assets 'FireStudioLogo.png'
 $output = Join-Path $assets 'FireStudio.ico'
+$logos = Join-Path $root 'logos'
 
 Add-Type -AssemblyName System.Drawing
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
@@ -41,20 +38,17 @@ public static class FireStudioAppIcon
     // background, above High it is fully flame.
     const int Low = 28;
     const int High = 170;
-    // The cropped logo is scaled to this side before the outline is thickened, to keep that fast.
-    const int WorkSide = 512;
-    // Outline width in the logo, as a share of the cropped square's side (measured on the logo).
-    const double StrokeShare = 0.05;
-    // Outline width wanted at small sizes, in target pixels.
-    const double MinimumStroke = 1.5;
+    const int MasterSide = 1024;
     // Empty margin around the flame, as a share of the icon's side.
     const double Margin = 0.06;
 
-    public static void Generate(string sourcePath, string outputPath, int[] sizes)
+    public static void Generate(string sourcePath, string outputPath, string logoDirectory, int[] sizes)
     {
         using (var logo = new Bitmap(sourcePath))
         using (var square = ToTransparentSquare(logo))
         {
+            Directory.CreateDirectory(logoDirectory);
+            WritePng(square, logoDirectory, "FireStudio.png", MasterSide, 0);
             var images = new List<KeyValuePair<int, byte[]>>();
             foreach (var size in sizes)
             {
@@ -62,7 +56,38 @@ public static class FireStudioAppIcon
                     images.Add(new KeyValuePair<int, byte[]>(size, size >= 256 ? Png(image) : Dib(image)));
             }
             WriteIco(outputPath, images);
+            WriteStoreLogos(square, logoDirectory);
         }
+    }
+
+    static void WriteStoreLogos(Bitmap square, string logoDirectory)
+    {
+        var store = Path.Combine(logoDirectory, "MicrosoftStore");
+        var package = Path.Combine(store, "Package");
+        Directory.CreateDirectory(package);
+        WriteScaleVariants(square, package, "Square44x44Logo", 44);
+        WriteScaleVariants(square, package, "Square150x150Logo", 150);
+        WriteScaleVariants(square, package, "StoreLogo", 50);
+        foreach (var size in new[] { 16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256 })
+            foreach (var suffix in new[] { "", "_altform-unplated", "_altform-lightunplated" })
+                WritePng(square, package, "Square44x44Logo.targetsize-" + size + suffix + ".png", size, 0);
+        WritePng(square, store, "StoreListing-300x300.png", 300, 0.08);
+    }
+
+    static void WriteScaleVariants(Bitmap square, string directory, string name, int baseSize)
+    {
+        WritePng(square, directory, name + ".png", baseSize, 0.08);
+        foreach (var scale in new[] { 125, 150, 200, 250, 300, 400 })
+        {
+            int size = (int)Math.Round(baseSize * scale / 100.0, MidpointRounding.AwayFromZero);
+            WritePng(square, directory, name + ".scale-" + scale + ".png", size, 0.08);
+        }
+    }
+
+    static void WritePng(Bitmap square, string directory, string name, int size, double margin)
+    {
+        using (var image = Render(square, size, margin))
+            File.WriteAllBytes(Path.Combine(directory, name), Png(image));
     }
 
     // The grey background becomes transparent; the flame is cropped and centred on a square with a margin.
@@ -113,17 +138,7 @@ public static class FireStudioAppIcon
             Buffer.BlockCopy(pixels, ((top + y) * w + left) * 4, target, ((offsetY + y) * side + offsetX) * 4, contentW * 4);
         Write(square, target);
 
-        var work = new Bitmap(WorkSide, WorkSide, PixelFormat.Format32bppArgb);
-        using (var graphics = Graphics.FromImage(work))
-        {
-            graphics.Clear(Color.Transparent);
-            graphics.CompositingMode = CompositingMode.SourceCopy;
-            graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
-            graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
-            graphics.DrawImage(square, new Rectangle(0, 0, WorkSide, WorkSide));
-        }
-        square.Dispose();
-        return work;
+        return square;
     }
 
     static byte Unmix(int value, double background, double alpha)
@@ -131,57 +146,23 @@ public static class FireStudioAppIcon
         return (byte)Math.Max(0, Math.Min(255, Math.Round((value - (1 - alpha) * background) / alpha)));
     }
 
-    static Bitmap Render(Bitmap square, int size)
+    static Bitmap Render(Bitmap square, int size, double margin = 0)
     {
-        double scale = (double)size / square.Width;
-        double radius = Math.Max(0, (MinimumStroke / scale - StrokeShare * square.Width) / 2);
-        using (var thick = radius >= 0.5 ? Thicken(square, (int)Math.Round(radius)) : new Bitmap(square))
+        var image = new Bitmap(size, size, PixelFormat.Format32bppArgb);
+        int inset = (int)Math.Round(size * margin);
+        using (var graphics = Graphics.FromImage(image))
+        using (var attributes = new ImageAttributes())
         {
-            var image = new Bitmap(size, size, PixelFormat.Format32bppArgb);
-            using (var graphics = Graphics.FromImage(image))
-            {
-                graphics.Clear(Color.Transparent);
-                graphics.CompositingMode = CompositingMode.SourceCopy;
-                graphics.CompositingQuality = CompositingQuality.HighQuality;
-                graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
-                using (var attributes = new ImageAttributes())
-                {
-                    attributes.SetWrapMode(WrapMode.TileFlipXY);
-                    graphics.DrawImage(thick, new Rectangle(0, 0, size, size), 0, 0, thick.Width, thick.Height, GraphicsUnit.Pixel, attributes);
-                }
-            }
-            return image;
+            graphics.Clear(Color.Transparent);
+            graphics.CompositingMode = CompositingMode.SourceCopy;
+            graphics.CompositingQuality = CompositingQuality.HighQuality;
+            graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            attributes.SetWrapMode(WrapMode.TileFlipXY);
+            graphics.DrawImage(square, new Rectangle(inset, inset, size - 2 * inset, size - 2 * inset),
+                0, 0, square.Width, square.Height, GraphicsUnit.Pixel, attributes);
         }
-    }
-
-    // A round max filter on alpha: each pixel takes the most opaque pixel within the radius.
-    static Bitmap Thicken(Bitmap image, int radius)
-    {
-        int w = image.Width, h = image.Height;
-        var source = Read(image);
-        var target = new byte[source.Length];
-        var offsets = new List<int[]>();
-        for (int dy = -radius; dy <= radius; dy++)
-        for (int dx = -radius; dx <= radius; dx++)
-            if (dx * dx + dy * dy <= radius * radius) offsets.Add(new[] { dx, dy });
-
-        for (int y = 0; y < h; y++)
-        for (int x = 0; x < w; x++)
-        {
-            int best = -1, bestAlpha = 0;
-            foreach (var o in offsets)
-            {
-                int sx = x + o[0], sy = y + o[1];
-                if (sx < 0 || sy < 0 || sx >= w || sy >= h) continue;
-                int j = (sy * w + sx) * 4;
-                if (source[j + 3] > bestAlpha) { bestAlpha = source[j + 3]; best = j; }
-            }
-            if (best >= 0) Buffer.BlockCopy(source, best, target, (y * w + x) * 4, 4);
-        }
-        var result = new Bitmap(w, h, PixelFormat.Format32bppArgb);
-        Write(result, target);
-        return result;
+        return image;
     }
 
     static byte[] Png(Bitmap image)
@@ -261,5 +242,6 @@ public static class FireStudioAppIcon
 }
 '@
 
-[FireStudioAppIcon]::Generate($source, $output, [int[]](16, 20, 24, 32, 40, 48, 64, 128, 256))
+[FireStudioAppIcon]::Generate($source, $output, $logos, [int[]](16, 20, 24, 32, 40, 48, 64, 128, 256))
 Write-Host "Wrote $output"
+Write-Host "Wrote transparent artwork and Store variants in $logos"

@@ -820,7 +820,10 @@ cannot install prerequisites, so the MSIX carries the runtime itself: `hostfxr.d
 Visual C++ runtime sits next to the exe in both. The runtime inside the package is not updated by Windows Update:
 rebuild the package after each .NET patch. We do not sign the package: Partner Center gives its identity
 (name, publisher) and the Store signs what it publishes (`-TestSign` makes a self-signed one for local tries).
-It is x64, `Windows.Desktop`, with `runFullTrust`; its logos are generated from `Assets\FireStudio.ico`, including `Square44x44Logo.targetsize-N_altform-unplated.png` (16 to 256 px): without them Windows draws a packaged app's taskbar icon on a plate in the user's accent colour.
+It is x64, `Windows.Desktop`, with `runFullTrust`. The app icon and the PNGs in
+`logos/MicrosoftStore/Package` share the same source artwork. Packaging copies the scale and
+target-size variants into the MSIX, including light and dark unplated taskbar icons. The 300 px
+listing tile is ready for Partner Center. [Logo files and generator](branding.md)
 
 `AppPackage.IsPackaged` (`GetCurrentPackageFullName`) tells the two apart. A packaged app skips the startup update
 check and hides that setting (`App.xaml.cs`, Preferences): the Store updates it, and its rules do not allow an app to

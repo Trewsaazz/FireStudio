@@ -180,6 +180,19 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
+                            <Image x:Name="WelcomeLogo" Grid.Column="0" Source="{DynamicResource Image.FireStudioLogo}"
+                                   Width="14" Height="14" Margin="0,0,6,0" VerticalAlignment="Center">
+                                <Image.Style>
+                                    <Style TargetType="Image">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Content.Icon, FallbackValue={x:Static shell:DocumentIcon.None}, TargetNullValue={x:Static shell:DocumentIcon.None}}" Value="{x:Static shell:DocumentIcon.Welcome}">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Image.Style>
+                            </Image>
                             <theming:Icon x:Name="DocumentIcon" Grid.Column="0" Size="14" Margin="0,0,6,0" VerticalAlignment="Center">
                                 <theming:Icon.Style>
                                     <Style TargetType="theming:Icon">
@@ -189,7 +202,7 @@
                                                 <Setter Property="Visibility" Value="Collapsed" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Content.Icon, FallbackValue={x:Static shell:DocumentIcon.None}, TargetNullValue={x:Static shell:DocumentIcon.None}}" Value="{x:Static shell:DocumentIcon.Welcome}">
-                                                <Setter Property="Glyph" Value="{DynamicResource Icon.Flame}" />
+                                                <Setter Property="Visibility" Value="Collapsed" />
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding Content.Icon, FallbackValue={x:Static shell:DocumentIcon.None}, TargetNullValue={x:Static shell:DocumentIcon.None}}" Value="{x:Static shell:DocumentIcon.Sql}">
                                                 <Setter Property="Glyph" Value="{DynamicResource Icon.FileCode}" />

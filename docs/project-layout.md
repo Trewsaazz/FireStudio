@@ -32,7 +32,7 @@ FireStudio/
 │   ├── generate-icons.ps1          Regenerates Theming/Icons.xaml from third_party/lucide/icons
 │   ├── generate-tokens.ps1         Regenerates Theming/Palettes/*.xaml and Metrics.xaml from Theming/design-tokens.json (-Check, -Report)
 │   ├── generate-fonts.ps1          Builds FireStudio's static Google Sans Flex faces with fontTools
-│   ├── generate-app-icon.ps1       Regenerates Assets/FireStudio.ico from Assets/FireStudioLogo.png (flame on grey)
+│   ├── generate-app-icon.ps1       Generates the app icon and reusable logos from Assets/FireStudioLogo.png
 │   ├── package-installer.ps1      Builds the setup .exe (artifacts/installer) and latest.json for the update check
 │   ├── installer/FireStudio.iss    The Inno Setup script it compiles
 │   ├── package-msix.ps1            Builds the Microsoft Store package FireStudio_<version>_x64.msix (-TestSign makes a self-signed one for local tries)
@@ -110,7 +110,7 @@ FireStudio.Bridge/
 FireStudio.App/
 ├── App.xaml/.cs                    Startup/shutdown, dependency injection, logging setup
 ├── MainWindow.xaml/.cs             Menu, docking manager, key bindings from the command registry
-├── Assets/                         The logo (FireStudioLogo.png) and the app icon made from it (FireStudio.ico)
+├── Assets/                         Source logo and Windows icon; the transparent UI mark comes from logos/FireStudio.png
 ├── Commands/                       AppCommand, CommandRegistry, Keymaps (presets, overrides, gesture parsing)
 ├── Connections/                    Everything about open and remembered databases
 │   ├── IDatabaseSession.cs         IDatabaseSession, IDatabaseTransaction, IDatabaseConnector
