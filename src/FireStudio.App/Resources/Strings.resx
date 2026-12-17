@@ -3104,4 +3104,24 @@ You can keep working and try again the next time FireStudio starts.</value>
   <data name="Idx_Selectivity" xml:space="preserve"><value>Selectivity</value></data>
   <data name="Idx_DistinctKeys" xml:space="preserve"><value>Distinct keys (approx.)</value></data>
   <data name="Idx_Usage" xml:space="preserve"><value>Usage</value></data>
+  <data name="Command_CodeAnalyzer" xml:space="preserve"><value>Code Analyzer</value></data>
+  <data name="Ana_Tab" xml:space="preserve"><value>Analyzer · {0}</value></data>
+  <data name="Ana_Coverage" xml:space="preserve"><value>Findings come from the database's own metadata. Calls from applications, from dynamic SQL and from other databases are not visible here, so "no known callers" is a lead to check, not proof that code is unused.</value></data>
+  <data name="Ana_Open" xml:space="preserve"><value>Open object</value></data>
+  <data name="Ana_Empty" xml:space="preserve"><value>Nothing was flagged.</value></data>
+  <data name="Ana_Check" xml:space="preserve"><value>Finding</value></data>
+  <data name="Ana_Type" xml:space="preserve"><value>Type</value></data>
+  <data name="Ana_Object" xml:space="preserve"><value>Object</value></data>
+  <data name="Ana_Evidence" xml:space="preserve"><value>Evidence</value></data>
+  <data name="Ana_TypeTrigger" xml:space="preserve"><value>Trigger</value></data>
+  <data name="Ana_TypeProcedure" xml:space="preserve"><value>Procedure</value></data>
+  <data name="Ana_TypeFunction" xml:space="preserve"><value>Function</value></data>
+  <data name="Ana_TypeView" xml:space="preserve"><value>View</value></data>
+  <data name="Ana_CheckInactive" xml:space="preserve"><value>Inactive trigger</value></data>
+  <data name="Ana_CheckInvalid" xml:space="preserve"><value>Invalid compiled code</value></data>
+  <data name="Ana_CheckUnreferenced" xml:space="preserve"><value>No known callers</value></data>
+  <data name="Ana_EvidenceInactive" xml:space="preserve"><value>The trigger is inactive and does not fire on table {0}.</value></data>
+  <data name="Ana_EvidenceInactiveDatabase" xml:space="preserve"><value>The database trigger is inactive and does not fire.</value></data>
+  <data name="Ana_EvidenceInvalid" xml:space="preserve"><value>Firebird marks its compiled code invalid (RDB$VALID_BLR is 0): an object it uses was probably changed or dropped.</value></data>
+  <data name="Ana_EvidenceUnreferenced" xml:space="preserve"><value>Nothing else in this database depends on it (no entry in RDB$DEPENDENCIES).</value></data>
 </root>

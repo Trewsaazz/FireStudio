@@ -10,7 +10,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 
 ## Where things stand
 
-- **Next up:** The code analyzer in [Phase 5](#phase-5--monitoring--performance).
+- **Next up:** The trace and audit log viewer in [Phase 5](#phase-5--monitoring--performance).
 - **Design system:** the [Weightless redesign](redesign-roadmap.md#4-ordered-tasks) is complete. Remaining UI enhancements are tracked below.
 - **Known bugs:** every entry in [known-bugs.md](known-bugs.md) is closed (including #12). New bugs are fixed before new features.
   - [x] Fix known runtime bugs ([known-bugs.md](known-bugs.md)) before continuing (#4 was not a bug; #5, the results pane, in `fix/sql-results-pane`)
@@ -257,7 +257,8 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
   - [ ] Verify the physical report against an isolated remote Firebird 3 and 5 server, and with a login that is denied access (an error shows inline; not exercised against a real server)
 - [x] Index selectivity recompute (`feature/phase-5-monitoring-indexes`): Tools > Index Statistics and the Explorer database menu list every user index with its columns, state, stored selectivity and the distinct keys it implies; recompute one index or all active ones with `SET STATISTICS INDEX` in one transaction, reread after commit, Firebird's error (permissions) inline. Verified on embedded Firebird 3 and 5 with a stale index
 - [ ] Index usage/analysis
-- [ ] Stored procedure/trigger/view analyzer — flag unused or problematic code
+- [x] Stored procedure/trigger/view analyzer — flag unused or problematic code (`feature/phase-5-monitoring-analyzer`): Tools > Code Analyzer and the Explorer database menu list inactive triggers, objects Firebird marks invalid (`RDB$VALID_BLR` 0) and procedures, functions and views nothing in the database depends on, each with its evidence and an Open object route to its editor; a banner says callers outside the database and dynamic SQL are invisible. Verified on embedded Firebird 3 and 5 (the invalid-code query runs there, but no real invalid object was produced, so that finding is tested on fakes only)
+  - [ ] Add observed use from the trace viewer (a routine seen in a captured statement is no longer "no known callers")
 - [ ] Trace/audit log viewer (via Firebird's trace API)
 
 ## Phase 6 — Import / Export / Reporting

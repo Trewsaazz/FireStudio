@@ -111,6 +111,7 @@
                         <MenuItem Command="{Binding Commands[database.maintenance]}" />
                         <MenuItem Command="{Binding Commands[database.activeTransactions]}" />
                         <MenuItem Command="{Binding Commands[database.sqlMonitor]}" />
+                        <MenuItem Command="{Binding Commands[database.codeAnalyzer]}" />
                         <MenuItem Command="{Binding Commands[database.indexStatistics]}" />
                         <MenuItem Command="{Binding Commands[database.statistics]}" />
                         <MenuItem Command="{Binding Commands[firebird.instances]}" />
