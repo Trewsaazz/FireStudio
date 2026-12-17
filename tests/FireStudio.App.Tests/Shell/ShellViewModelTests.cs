@@ -2153,6 +2153,32 @@ public sealed class ShellViewModelTests : IDisposable
         Assert.True(_dependencies.IsVisible);
     }
 
+    [Fact]
+    public void OpenWelcomePage_OpensAndFocusesWelcomeTab()
+    {
+        _shell.OpenWelcomePage();
+
+        Assert.Same(_shell.Welcome, Assert.Single(_shell.Documents));
+        Assert.Same(_shell.Welcome, _shell.ActiveDocument);
+    }
+
+    [Fact]
+    public async Task AutoReconnectAsync_ConnectsSelectedSavedConnections_AndSkipsMissingOrCancelled()
+    {
+        var first = TestData.Saved("First", "C:/db/first.fdb") with { ProtectedPassword = "protected:secret" };
+        var second = TestData.Saved("Second", "C:/db/second.fdb") with { ProtectedPassword = null };
+        _temp.Saved.Add(first);
+        _temp.Saved.Add(second);
+        _explorer.IsVisible = false;
+
+        // First connects automatically with saved password; second prompts and is cancelled; missing GUID is skipped.
+        await _shell.AutoReconnectAsync([first.Id, Guid.NewGuid(), second.Id]);
+
+        var active = Assert.Single(_connections.Connections);
+        Assert.Equal(first.Id, active.SavedConnectionId);
+        Assert.True(_explorer.IsVisible);
+    }
+
     private static async Task WaitUntilAsync(Func<bool> condition, CancellationToken ct)
     {
         var deadline = DateTime.UtcNow.AddSeconds(15);

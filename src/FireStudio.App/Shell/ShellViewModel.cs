@@ -47,6 +47,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     private readonly SqlSessionStore _session;
     private readonly QueryBuilderSessionStore _builderSession;
     private readonly SettingsStore _settings;
+    private readonly SavedConnections _saved;
     private readonly ILicenseService _license;
     private readonly TimeProvider _clock;
     private readonly QueryHistoryViewModel _history;
@@ -87,6 +88,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         _session = session;
         _builderSession = builderSession;
         _settings = settings;
+        _saved = saved;
         _license = license;
         _clock = clock;
         settings.Changed += (_, e) =>
@@ -598,6 +600,30 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             ActiveDocument = active;
     }
 
+    internal void OpenWelcomePage() => OpenDocument(_welcome);
+
+    internal async Task AutoReconnectAsync(IReadOnlyCollection<Guid> connectionIds)
+    {
+        var connected = false;
+        foreach (var id in connectionIds)
+        {
+            if (_saved.Find(id) is not { } saved)
+                continue;
+            try
+            {
+                if (await _coordinator.ConnectAsync(saved) is not null)
+                    connected = true;
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                _logger.LogWarning(ex, "Could not auto-reconnect saved connection {Name}", saved.Name);
+            }
+        }
+
+        if (connected)
+            _explorer.Show();
+    }
+
     private IReadOnlyList<T> Load<T>(JsonListFile<T> file, string what)
     {
         try
@@ -909,7 +935,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             new KeyGesture(Key.B, ModifierKeys.Control | ModifierKeys.Alt));
 
         Commands.Register("tools.preferences", Strings.Command_Preferences,
-            new RelayCommand(() => _dialogs.ShowPreferences(new PreferencesViewModel(_settings, new LicensePageViewModel(_license, _clock), Commands))),
+            new RelayCommand(() => _dialogs.ShowPreferences(new PreferencesViewModel(_settings, new LicensePageViewModel(_license, _clock), Commands, _saved))),
             new KeyGesture(Key.OemComma, ModifierKeys.Control, Strings.Gesture_CtrlComma));
 
         Commands.Register("view.welcome", Strings.Command_ViewWelcome,

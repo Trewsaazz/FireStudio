@@ -94,8 +94,9 @@ public partial class App : Application
         ShowStartupWelcomeIfFirstRun(settings, () => _services.GetRequiredService<StartupWelcomeWindow>());
 
         var startupFile = e.Args.FirstOrDefault(arg => !string.IsNullOrWhiteSpace(arg) && File.Exists(arg));
+        var startupBehavior = settings.Current.StartupBehavior;
         LauncherResult? launcherResult = null;
-        if (startupFile is null && settings.Current.ShowLauncherAtStartup && !settings.Current.ReopenLastSession)
+        if (startupFile is null && startupBehavior == StartupBehavior.ShowLauncher)
         {
             ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown;
             var launcher = _services.GetRequiredService<LauncherWindow>();
@@ -125,22 +126,32 @@ public partial class App : Application
         {
             shell.OpenLocalFilePath(startupFile);
         }
-        else if (settings.Current.ReopenLastSession)
+        else
         {
-            shell.RestoreSession();
-        }
-        else if (launcherResult is not null)
-        {
-            switch (launcherResult.Kind)
+            switch (startupBehavior)
             {
-                case LauncherActionKind.NewConnection:
-                    shell.Commands["file.connect"].Execute(null);
+                case StartupBehavior.RestoreLastSession:
+                    shell.RestoreSession();
                     break;
-                case LauncherActionKind.OpenLocalFile:
-                    shell.OpenLocalFileCommand.Execute(null);
+                case StartupBehavior.OpenWelcomePage:
+                    shell.OpenWelcomePage();
                     break;
-                case LauncherActionKind.OpenRecent when launcherResult.Recent is { } recent:
-                    shell.OpenRecentCommand.Execute(recent);
+                case StartupBehavior.AutoReconnectConnections:
+                    _ = shell.AutoReconnectAsync(settings.Current.AutoReconnectConnectionIds);
+                    break;
+                case StartupBehavior.ShowLauncher when launcherResult is not null:
+                    switch (launcherResult.Kind)
+                    {
+                        case LauncherActionKind.NewConnection:
+                            shell.Commands["file.connect"].Execute(null);
+                            break;
+                        case LauncherActionKind.OpenLocalFile:
+                            shell.OpenLocalFileCommand.Execute(null);
+                            break;
+                        case LauncherActionKind.OpenRecent when launcherResult.Recent is { } recent:
+                            shell.OpenRecentCommand.Execute(recent);
+                            break;
+                    }
                     break;
             }
         }
