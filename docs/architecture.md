@@ -795,6 +795,9 @@ machine is never tried. Firebird tries the providers in order:
 - `eng/build.cmd`: finds Visual Studio and builds the solution from any shell.
 - `eng/run-tests.ps1`: runs both test suites against an existing build.
 - `eng/start-test-server.ps1`: starts a Firebird server from the kit for network tests.
+- `eng/test-remote-monitoring.ps1`: runs the physical statistics and trace permission checks against
+  disposable loopback-only Firebird 3 and 5 servers. It copies each kit into a temporary directory
+  and removes the server and its data when the test ends.
 - `.github/workflows/build.yml`: CI builds Debug and Release, starts a test server, runs every
   test and uploads the Release app as an artifact.
 

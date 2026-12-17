@@ -139,6 +139,7 @@ public sealed class TraceTests
 
     [Theory]
     [InlineData(@"C:\Data\my.db.fdb", "my.db.fdb")]
+    [InlineData(@"C:\Data\my-db.fdb", @"my\-db.fdb")]
     [InlineData("/var/lib/firebird/emp(1)_x.fdb", @"emp\(1\)\_x.fdb")]
     public void ConfigMatchesOnlyThisDatabasesFileName(string serverPath, string pattern)
     {

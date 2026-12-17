@@ -139,7 +139,7 @@ public sealed partial class TraceViewModel : DocumentViewModel, IDatabaseDocumen
     {
         var name = serverPath.Split('/', '\\')[^1];
         // The pattern is SQL SIMILAR TO, a full match with \ as its escape: only its own special characters are escaped.
-        var pattern = Regex.Replace(name, @"[\\%_|*+?{}()\[\]]", match => "\\" + match.Value);
+        var pattern = Regex.Replace(name, @"[\\%_|*+?{}()\[\]^\-]", match => "\\" + match.Value);
         return $$"""
             database = %[\\/]{{pattern}}
             {

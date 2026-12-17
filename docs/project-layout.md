@@ -229,7 +229,7 @@ tests/
     ├── Features/SchemaCompare/      Schema comparer, sync script generator, view model, STA view, and real FB3/FB5 round-trip tests
     ├── Features/DatabaseDocumentation/   FB3/FB5 schema, view model, STA bindings, and WebView2 PDF export tests
     ├── Features/TableDataCompare/   Embedded FB3/FB5 row comparisons, view model, and STA view tests
-    ├── Features/Monitoring/         Active transaction and SQL monitor snapshots on embedded FB3/FB5, refresh lifecycle and STA view tests
+    ├── Features/Monitoring/         Embedded snapshots, refresh lifecycle, STA views and isolated remote statistics and trace permissions
     ├── Snapshots/                   Snapshot.Render and one test per screen and state, rendered to PNG for design review (docs/snapshots.md)
     ├── Commands/, Connections/, Diagnostics/, Features/, Shell/   Mirrors src/FireStudio.App
     └── *DatabaseTests.cs           Go through the real bridge + embedded engine
