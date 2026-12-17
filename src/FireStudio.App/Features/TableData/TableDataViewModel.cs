@@ -3,8 +3,11 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
+using System.IO;
+using System.Text;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.BlobEditor;
+using FireStudio.App.Features.Scripts;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Resources;
 using FireStudio.App.Shell;
@@ -17,7 +20,7 @@ namespace FireStudio.App.Features.TableData;
 // A document showing the rows of a table or view, a page at a time, sorted and filtered on the server.
 // Tables with a primary key can be edited in place: inserts, cell edits and deletes are staged in
 // the grid and sent together, in one transaction, by Commit (or all discarded by Rollback).
-public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDocument
+public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDocument, IStoppableDocument
 {
     public const int PageSize = 200;
 
@@ -48,6 +51,7 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
 
     // Column descriptions from the last load; the view builds its grid columns from these.
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ExportCsvCommand), nameof(ImportCsvCommand))]
     public partial IReadOnlyList<ResultColumn> Columns { get; private set; } = [];
 
     public ObservableCollection<TableRow> Rows { get; } = [];
@@ -81,7 +85,8 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(LoadMoreCommand), nameof(RefreshCommand), nameof(ApplyFilterCommand), nameof(SortByCommand),
-        nameof(AddNewRowCommand), nameof(DeleteRowsCommand), nameof(CommitCommand), nameof(RollbackCommand))]
+        nameof(AddNewRowCommand), nameof(DeleteRowsCommand), nameof(CommitCommand), nameof(RollbackCommand),
+        nameof(ExportCsvCommand), nameof(ImportCsvCommand))]
     [NotifyPropertyChangedFor(nameof(StatusQueryText))]
     public partial bool IsLoading { get; private set; }
 
@@ -94,7 +99,7 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasChanges), nameof(HasUnsavedChanges), nameof(StatusText))]
     [NotifyCanExecuteChangedFor(nameof(RefreshCommand), nameof(ApplyFilterCommand), nameof(SortByCommand),
-        nameof(CommitCommand), nameof(RollbackCommand))]
+        nameof(CommitCommand), nameof(RollbackCommand), nameof(ImportCsvCommand))]
     public partial int PendingChanges { get; private set; }
 
     public bool HasChanges => PendingChanges > 0;
@@ -102,6 +107,9 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
     // Why the last load or commit failed, in Firebird's words.
     [ObservableProperty]
     public partial string? ErrorMessage { get; private set; }
+
+    [ObservableProperty]
+    public partial string? ImportStatus { get; private set; }
 
     // "200 rows (more available)" or "57 rows", plus "3 unsaved changes" while edits are staged.
     public string StatusText
@@ -182,6 +190,96 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
 
     [RelayCommand(CanExecute = nameof(CanLoadMore))]
     private Task LoadMoreAsync() => LoadPageAsync(reset: false);
+
+    private bool CanExportCsv() => !IsLoading && Columns.Count > 0;
+
+    [RelayCommand(CanExecute = nameof(CanExportCsv), IncludeCancelCommand = true)]
+    private async Task ExportCsvAsync(CancellationToken token)
+    {
+        var path = _dialogs.PickFileToSave(Strings.Csv_Export, "table-data.csv", Strings.Csv_FileFilter);
+        if (path is null)
+            return;
+
+        var select = TableQuery.BuildSelect(Table, AppliedFilter, SortColumn, SortDescending);
+        IsLoading = true;
+        ErrorMessage = null;
+        try
+        {
+            await Task.Run(async () =>
+            {
+                using var attachment = await Connection.Session.OpenAnotherAsync(token);
+                using var snapshot = await attachment.BeginReadOnlySnapshotAsync(token);
+                using var cursor = await snapshot.OpenQueryAsync(select, 1000, token);
+                await ScriptOutput.SaveCsvAsync(path, writer => ScriptOutput.WriteAsync(writer, cursor, token), token);
+            }, token);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex) when (ex is CoreException or IOException or UnauthorizedAccessException)
+        {
+            ErrorMessage = string.Format(CultureInfo.CurrentCulture, Strings.Csv_ExportFailed, ex.Message);
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    private bool CanImportCsv() => ObjectType == DatabaseObjectType.Table && CanReload() && Columns.Count > 0;
+
+    [RelayCommand(CanExecute = nameof(CanImportCsv), IncludeCancelCommand = true)]
+    private async Task ImportCsvAsync(CancellationToken token)
+    {
+        var path = _dialogs.PickFileToOpen(Strings.CsvImport_Title, Strings.Csv_FileFilter);
+        if (path is null)
+            return;
+        if (Connection.IsProduction && !_dialogs.Confirm(Strings.SqlEditor_ProductionTitle,
+            string.Format(CultureInfo.CurrentCulture, Strings.CsvImport_Production, Path.GetFileName(path), Title)))
+            return;
+
+        var columns = Columns;
+        IsLoading = true;
+        ErrorMessage = null;
+        ImportStatus = Strings.CsvImport_Importing;
+        long imported;
+        try
+        {
+            imported = await Task.Run(() => TableDataImport.AppendCsvAsync(Connection.Session, Table, columns, path, token), token);
+            ImportStatus = string.Format(CultureInfo.CurrentCulture, Strings.CsvImport_Imported, imported);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            ImportStatus = null;
+            return;
+        }
+        catch (Exception ex) when (ex is CoreException or IOException or UnauthorizedAccessException or FormatException or DecoderFallbackException)
+        {
+            ImportStatus = null;
+            ErrorMessage = ex.Message;
+            return;
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+
+        if (imported > 0)
+            await LoadPageAsync(reset: true);
+    }
+
+    public Task StopAsync()
+    {
+        Dispose();
+        return Task.WhenAll(ExportCsvCommand.ExecutionTask ?? Task.CompletedTask,
+            ImportCsvCommand.ExecutionTask ?? Task.CompletedTask);
+    }
+
+    public void Dispose()
+    {
+        ExportCsvCommand.Cancel();
+        ImportCsvCommand.Cancel();
+    }
 
     // Sorts by a column: ascending first, descending when clicked again.
     [RelayCommand(CanExecute = nameof(CanSort))]

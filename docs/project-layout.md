@@ -32,7 +32,7 @@ FireStudio/
 │   ├── generate-icons.ps1          Regenerates Theming/Icons.xaml from third_party/lucide/icons
 │   ├── generate-tokens.ps1         Regenerates Theming/Palettes/*.xaml and Metrics.xaml from Theming/design-tokens.json (-Check, -Report)
 │   ├── generate-fonts.ps1          Builds FireStudio's static Google Sans Flex faces with fontTools
-│   ├── generate-app-icon.ps1       Regenerates Assets/FireStudio.ico from Assets/FireStudioLogo.png (flame on grey)
+│   ├── generate-app-icon.ps1       Generates the app icon and reusable logos from Assets/FireStudioLogo.png
 │   ├── package-installer.ps1      Builds the setup .exe (artifacts/installer) and latest.json for the update check
 │   ├── installer/FireStudio.iss    The Inno Setup script it compiles
 │   ├── package-msix.ps1            Builds the Microsoft Store package FireStudio_<version>_x64.msix (-TestSign makes a self-signed one for local tries)
@@ -52,7 +52,8 @@ FireStudio/
 │   ├── FireStudio.Core/                Native C++20 static library: all database logic
 │   ├── FireStudio.Bridge/              C++/CLI DLL: .NET wrapper around the core
 │   ├── FireStudio.App/                 WPF application (FireStudio.exe)
-│   └── FireStudio.DesignTokens/        Console tool: derives each theme's palette from design-tokens.json and writes the XAML (not shipped)
+│   ├── FireStudio.Palettes/            Shared palette derivation and validation for the app and generator
+│   └── FireStudio.DesignTokens/        Console tool: generates built-in XAML palettes and metrics (not shipped)
 │
 └── tests/
     ├── FireStudio.Core.Tests/          doctest executable for the core
@@ -109,20 +110,21 @@ FireStudio.Bridge/
 FireStudio.App/
 ├── App.xaml/.cs                    Startup/shutdown, dependency injection, logging setup
 ├── MainWindow.xaml/.cs             Menu, docking manager, key bindings from the command registry
-├── Assets/                         The logo (FireStudioLogo.png) and the app icon made from it (FireStudio.ico)
-├── Commands/                       AppCommand, CommandRegistry (menus/toolbars/shortcuts)
+├── Assets/                         Source logo and Windows icon; the transparent UI mark comes from logos/FireStudio.png
+├── Commands/                       AppCommand, CommandRegistry, Keymaps (presets, overrides, gesture parsing)
 ├── Connections/                    Everything about open and remembered databases
 │   ├── IDatabaseSession.cs         IDatabaseSession, IDatabaseTransaction, IDatabaseConnector
 │   ├── FirebirdConnector.cs        The real implementation over the bridge (Task.Run per call)
 │   ├── FirebirdMetadata.cs         Runs the bundled isql extractor with the session's connection settings
 │   ├── ScriptDatabases.cs          CONNECT, CREATE DATABASE and typed-confirmation DROP for scripts
-│   ├── ConnectionManager.cs        ActiveConnection, ConnectionManager (all open sessions)
+│   ├── ConnectionManager.cs        ActiveConnection (including observed routine calls), ConnectionManager (all open sessions)
 │   ├── CheckerConnection.cs        Shared attachment for SQL checks, estimated plans and metadata searches
 │   ├── SchemaCache.cs              A database's schema outline for SQL completion, kept until DDL
 │   ├── ConnectionCoordinator.cs    Connect workflows (new, saved, recent, a local .fdb file)
 │   ├── SavedConnection(s).cs       Saved connections list
 │   ├── RecentConnections.cs        Recently used list
 │   ├── ConnectionStore.cs, JsonListFile.cs   JSON files under %APPDATA%\FireStudio
+│   ├── AppDataFolder.cs            Selects the profile or portable data root and migrates legacy profile data
 │   ├── CredentialProtector.cs      DPAPI password encryption
 │   └── DatabaseNames.cs            Display names for databases
 ├── Diagnostics/                    ErrorHandler, LogFiles, CoreLogForwarder, OutputPanelLoggerProvider
@@ -134,7 +136,7 @@ FireStudio.App/
 │   ├── DatabaseDesigner/           ER document and inspector, schema graph layout and drawing surface
 │   ├── Security/                   Account and role editor, permission catalog, access diagram and grant/revoke SQL
 │   ├── Maintenance/                Firebird utility runner, offline maintenance, secondary files and Windows instances
-│   ├── Monitoring/                 MonitorViewModel (attachment, snapshot refresh and polling lifecycle), the active transactions, SQL monitor and database statistics documents with their read-only snapshot queries, `GstatReport` (the physical report parser), the index statistics document with `IndexUsageEvidence`, the code analyzer, and the trace viewer
+│   ├── Monitoring/                 MonitorViewModel (read-only snapshots and polling), Active Transactions, SQL Monitor, Database Statistics, GstatReport, IndexUsageEvidence, Code Analyzer, and the trace viewer shared by SQL Monitor and the standalone Trace Viewer
 │   ├── SqlEditor/                  SQL editor tabs: lexer, statement splitter, AvalonEdit control, ScriptGutterMargin, completion, SqlEditorViewModel.Run.cs adapter, ScriptOptionChoices, ScriptResultTab, ScriptLogRow, SqlResultsTabItem, ScriptEditorEvents, the Run Script File document, and ExecutionPlanViewModel/Dialog
 │   ├── Scripts/                    UI-free engine: DatabaseLocation, HarmlessErrors, ScriptAnalyzer, ScriptCommand(s), ScriptFileEncoding (BOM / strict UTF-8 / SET NAMES / ANSI detection), ScriptLogEntry, ScriptLogExport, ScriptOptions, ScriptOutput (OUTPUT CSV writer), ScriptOutputFile (checkpointed output file), ScriptReader, ScriptRunFiles (held input handles and revisions), ScriptRunOutcome, ScriptRunner, ScriptSource, ScriptStatement, ScriptSummaryFormatter, SessionScriptConnection, StatementFeed and IScriptHost/IScriptConnection
 │   ├── QueryBuilder/               Query builder tabs: QueryModel, QuerySql, the canvas (QueryCanvas, JoinLayer), session store
@@ -145,12 +147,13 @@ FireStudio.App/
 │   ├── Explorer/                   Database tree: DatabaseNode, ObjectFolderNode, ObjectNode
 │   ├── Metadata/                   DDL extraction, clipboard and file export, metadata search and result navigation
 │   ├── ObjectEditor/               Object editors: ObjectEditorViewModel (base), one view model + form per type (including ProcedureEditorViewModel/ProcedureForm, TriggerEditorViewModel/TriggerForm, PsqlBodyBinding), Ddl
-│   ├── TableData/                  Table grid: TableQuery, TableRow, TableEdit, ValueFormatter, ValueParser
+│   ├── TableData/                  Table grid, snapshot CSV export and transactional CSV import
 │   ├── Launcher/                   Unified animated startup/launcher window (LauncherViewModel, LauncherWindow)
 │   ├── Output/                     Log panel
-│   └── Welcome/                    WelcomeView (full start page) and EmptyWorkspaceView (shown when no tabs are open)
+│   └── Welcome/                    StartupWelcomeWindow (first-run developer note), WelcomeView (full start page) and EmptyWorkspaceView (shown when no tabs are open)
 ├── Licensing/                      ILicenseService (trial, license standing, activation) and LocalLicenseService (license.json) until the backend exists
-├── Resources/Strings.resx          Every UI string
+├── Resources/Strings.resx          Every UI string (English)
+├── Resources/Strings.es.resx       The same strings in Spanish (satellite assembly)
 ├── Shell/                          ShellViewModel, WindowProgressState, pane base classes, dialogs, pane templates
 ├── Updates/                        UpdateService and UpdateCoordinator (the check against latest.json) and AppPackage (is this the Store package? then the Store updates it and the check is off)
 └── Theming/                        Colours, fonts and base styles (see architecture.md#theming)
@@ -173,6 +176,7 @@ FireStudio.App/
     ├── Controls/                   Control templates: Base (windows, dialogs, focus, text), StateLayer, Buttons, Inputs, Choices, Disclosure (Expander), SqlEditor, QueryBuilder, …
     ├── Theme.xaml                  Merges the dictionaries above (App.xaml adds the palette)
     ├── ThemeService.cs             IThemeService, AppTheme
+    ├── CustomThemeColors.cs        Custom theme seeds and the adapter from shared palette values to WPF resources
     └── DockTheme.cs                AvalonDock theme fed by the palette
 ```
 
@@ -184,13 +188,20 @@ A console tool, not shipped; the app does not reference it and the app tests do.
 ```
 FireStudio.DesignTokens/
 ├── Program.cs                      CLI: writes the generated XAML; --check lists files that differ; --report shows contrast failures and derived-versus-used colours; --file tries another token file
+├── XamlPaletteReader.cs            Reads committed palettes for tests
+└── Generator.cs, XamlPaletteWriter.cs, XamlMetricsWriter.cs   Writes Palettes/<Name>.xaml and Metrics.xaml
+```
+
+## src/FireStudio.Palettes
+
+```
+FireStudio.Palettes/
 ├── TokenFile.cs                    Loads and validates design-tokens.json (themes, seeds, overrides, metrics)
 ├── PaletteLayout.cs                Every palette key in file order, with its kind and section comment
 ├── PaletteDeriver.cs               Seeds → the whole palette (the rules of docs/theme.md section 4)
 ├── ContrastRules.cs                The WCAG AA and distinctness rules every palette must meet
 ├── ColorMath.cs, Rgba.cs           sRGB, WCAG contrast, OKLab/OKLCH, mixing, finding the nearest shade that reaches a contrast
-├── TokenValue.cs, XamlPaletteReader.cs   A palette in memory, and reading one from XAML (for the tests)
-└── Generator.cs, XamlPaletteWriter.cs, XamlMetricsWriter.cs   Writes Palettes/<Name>.xaml and Metrics.xaml
+└── TokenValue.cs                   A palette in memory and its typed resource values
 ```
 
 ## tests
@@ -211,6 +222,7 @@ tests/
     ├── Support/WpfTracing.cs       Enables binding traces once at test-module initialization
     ├── Licensing/LocalLicenseServiceTests.cs  The trial starts on first launch, lasts 14 days, is remembered; keys get no fake validation
     ├── Updates/AppPackageTests.cs  A plain process is not packaged, so the update check stays on outside the Store
+    ├── Localization/LocalizationTests.cs  Spanish has every key and placeholder of the English file, no empty text, no unused key, and the satellite assembly loads
     ├── Shell/AppIconTests.cs       The exe and every window carry the app icon, in every size Windows asks for
     ├── Theming/ThemeRulesTests.cs  No colour/font literals or nonzero view spacing literals, known resource keys, pill radii scoped to pill styles, theme styles and generated palettes
     ├── Theming/DesignTokensTests.cs  The committed XAML is what design-tokens.json generates; Merlot and Linen keep their colours (Fixtures/); enum, JSON, files and names agree
@@ -226,7 +238,7 @@ tests/
     ├── Features/SchemaCompare/      Schema comparer, sync script generator, view model, STA view, and real FB3/FB5 round-trip tests
     ├── Features/DatabaseDocumentation/   FB3/FB5 schema, view model, STA bindings, and WebView2 PDF export tests
     ├── Features/TableDataCompare/   Embedded FB3/FB5 row comparisons, view model, and STA view tests
-    ├── Features/Monitoring/         Active transaction and SQL monitor snapshots on embedded FB3/FB5, refresh lifecycle and STA view tests
+    ├── Features/Monitoring/         Embedded snapshots, refresh lifecycle, STA views and isolated remote statistics and trace permissions
     ├── Snapshots/                   Snapshot.Render and one test per screen and state, rendered to PNG for design review (docs/snapshots.md)
     ├── Commands/, Connections/, Diagnostics/, Features/, Shell/   Mirrors src/FireStudio.App
     └── *DatabaseTests.cs           Go through the real bridge + embedded engine

@@ -22,6 +22,18 @@
             <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
                     theming:ButtonIcon.Glyph="{DynamicResource Icon.RefreshCw}" Content="{x:Static res:Strings.Command_Refresh}" Command="{Binding RefreshCommand}" />
             <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
+                    theming:ButtonIcon.Glyph="{DynamicResource Icon.Download}" Content="{x:Static res:Strings.Csv_Export}"
+                    ToolTip="{x:Static res:Strings.Csv_TableHint}" Command="{Binding ExportCsvCommand}" />
+            <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}" Content="{x:Static res:Strings.Common_Cancel}"
+                    Command="{Binding ExportCsvCancelCommand}"
+                    Visibility="{Binding ExportCsvCommand.IsRunning, Converter={StaticResource BoolToVisibility}}" />
+            <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
+                    Content="{x:Static res:Strings.CsvImport_Title}" ToolTip="{x:Static res:Strings.CsvImport_Hint}"
+                    Command="{Binding ImportCsvCommand}" />
+            <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}" Content="{x:Static res:Strings.Common_Cancel}"
+                    Command="{Binding ImportCsvCancelCommand}"
+                    Visibility="{Binding ImportCsvCommand.IsRunning, Converter={StaticResource BoolToVisibility}}" />
+            <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
                     theming:ButtonIcon.Glyph="{DynamicResource Icon.Search}" Content="{x:Static res:Strings.TableData_Apply}" Command="{Binding ApplyFilterCommand}" />
             <TextBox x:Name="FilterBox" Style="{DynamicResource TextBox.Code}"
                      Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}"
@@ -60,6 +72,9 @@
         <TextBlock DockPanel.Dock="Top" Margin="{DynamicResource Inset.Horizontal.2.Bottom.2}" Style="{DynamicResource Text.Error}"
                    Text="{Binding ErrorMessage}"
                    Visibility="{Binding ErrorMessage, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+        <TextBlock DockPanel.Dock="Top" Margin="{DynamicResource Inset.Horizontal.2.Bottom.2}" Style="{DynamicResource Text.Muted}"
+                   Text="{Binding ImportStatus}" AutomationProperties.LiveSetting="Polite"
+                   Visibility="{Binding ImportStatus, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
 
         <!-- Status bar -->
         <DockPanel DockPanel.Dock="Bottom" Margin="{DynamicResource Inset.Horizontal.2.Vertical.1}" LastChildFill="False">

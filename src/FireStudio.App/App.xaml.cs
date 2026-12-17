@@ -15,7 +15,9 @@ using FireStudio.App.Features.Output;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.QueryBuilder;
 using FireStudio.App.Features.SqlEditor;
+using FireStudio.App.Features.Welcome;
 using FireStudio.App.Licensing;
+using FireStudio.App.Resources;
 using FireStudio.App.Shell;
 using FireStudio.App.Theming;
 using FireStudio.App.Updates;
@@ -33,6 +35,21 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        if (AppDataFolder.PortablePath is { } portablePath)
+        {
+            try
+            {
+                AppDataFolder.PreparePortableDirectory(portablePath);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                var message = string.Format(System.Globalization.CultureInfo.CurrentCulture, Strings.Startup_PortableFolderError, portablePath, ex.Message);
+                MessageBox.Show(message, Strings.Error_Title, MessageBoxButton.OK, MessageBoxImage.Error);
+                Shutdown(1);
+                return;
+            }
+        }
 
         // Before anything reads the connection files.
         Exception? migrationError = null;
@@ -69,11 +86,17 @@ public partial class App : Application
             return;
         }
 
-        // The appearance chosen in Preferences, now and whenever it changes.
+        // The appearance and language chosen in Preferences, now and whenever they change.
         var settings = _services.GetRequiredService<SettingsStore>();
+        AppLocalization.Apply(settings.Current.Language);
         var themes = _services.GetRequiredService<IThemeService>();
         AppearanceSettings.Apply(settings.Current, previous: null, themes, Resources);
-        settings.Changed += (_, e) => AppearanceSettings.Apply(e.Current, e.Previous, themes, Resources);
+        settings.Changed += (_, e) =>
+        {
+            if (e.Current.Language != e.Previous.Language)
+                AppLocalization.Apply(e.Current.Language);
+            AppearanceSettings.Apply(e.Current, e.Previous, themes, Resources);
+        };
 
         // FIRESTUDIO_THEME=Linen shows another theme for this session (not saved).
         if (ThemeService.Parse(Environment.GetEnvironmentVariable(ThemeService.PreviewVariable)) is { } previewTheme)
@@ -90,9 +113,12 @@ public partial class App : Application
             return;
         }
 
+        ShowStartupWelcomeIfFirstRun(settings, () => _services.GetRequiredService<StartupWelcomeWindow>());
+
         var startupFile = e.Args.FirstOrDefault(arg => !string.IsNullOrWhiteSpace(arg) && File.Exists(arg));
+        var startupBehavior = settings.Current.StartupBehavior;
         LauncherResult? launcherResult = null;
-        if (startupFile is null && settings.Current.ShowLauncherAtStartup && !settings.Current.ReopenLastSession)
+        if (startupFile is null && startupBehavior == StartupBehavior.ShowLauncher)
         {
             ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown;
             var launcher = _services.GetRequiredService<LauncherWindow>();
@@ -122,22 +148,32 @@ public partial class App : Application
         {
             shell.OpenLocalFilePath(startupFile);
         }
-        else if (settings.Current.ReopenLastSession)
+        else
         {
-            shell.RestoreSession();
-        }
-        else if (launcherResult is not null)
-        {
-            switch (launcherResult.Kind)
+            switch (startupBehavior)
             {
-                case LauncherActionKind.NewConnection:
-                    shell.Commands["file.connect"].Execute(null);
+                case StartupBehavior.RestoreLastSession:
+                    shell.RestoreSession();
                     break;
-                case LauncherActionKind.OpenLocalFile:
-                    shell.OpenLocalFileCommand.Execute(null);
+                case StartupBehavior.OpenWelcomePage:
+                    shell.OpenWelcomePage();
                     break;
-                case LauncherActionKind.OpenRecent when launcherResult.Recent is { } recent:
-                    shell.OpenRecentCommand.Execute(recent);
+                case StartupBehavior.AutoReconnectConnections:
+                    _ = shell.AutoReconnectAsync(settings.Current.AutoReconnectConnectionIds);
+                    break;
+                case StartupBehavior.ShowLauncher when launcherResult is not null:
+                    switch (launcherResult.Kind)
+                    {
+                        case LauncherActionKind.NewConnection:
+                            shell.Commands["file.connect"].Execute(null);
+                            break;
+                        case LauncherActionKind.OpenLocalFile:
+                            shell.OpenLocalFileCommand.Execute(null);
+                            break;
+                        case LauncherActionKind.OpenRecent when launcherResult.Recent is { } recent:
+                            shell.OpenRecentCommand.Execute(recent);
+                            break;
+                    }
                     break;
             }
         }
@@ -218,6 +254,7 @@ public partial class App : Application
             provider.GetRequiredService<ILicenseService>(),
             provider.GetRequiredService<TimeProvider>()));
         services.AddTransient<LauncherWindow>();
+        services.AddTransient<StartupWelcomeWindow>();
 
         // Tool panels
         services.AddSingleton<ExplorerViewModel>();
@@ -306,6 +343,32 @@ public partial class App : Application
         {
             logger.LogWarning(ex, "The license check failed");
         }
+    }
+
+    internal static void ShowStartupWelcomeIfFirstRun(SettingsStore settings, Action showWelcome)
+    {
+        if (settings.Current.HasSeenWelcomeWindow)
+            return;
+
+        if (Current is { } app)
+        {
+            var previousMode = app.ShutdownMode;
+            app.ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown;
+            try
+            {
+                showWelcome();
+            }
+            finally
+            {
+                app.ShutdownMode = previousMode;
+            }
+        }
+        else
+        {
+            showWelcome();
+        }
+
+        settings.Update(current => current with { HasSeenWelcomeWindow = true });
     }
 
     // Without the "+<commit>" build metadata the SDK appends: the licensing server rejects a version over 40 characters.

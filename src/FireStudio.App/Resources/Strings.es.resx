@@ -1,0 +1,1615 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Spanish translation of FireStudio (es).
+  Keys and format placeholders match Strings.resx.
+-->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="App_Name" xml:space="preserve"><value>FireStudio</value></data>
+  <data name="App_CoreVersion" xml:space="preserve"><value>Núcleo v{0}</value></data>
+
+  <data name="Menu_File" xml:space="preserve"><value>_Archivo</value></data>
+  <data name="Menu_RecentConnections" xml:space="preserve"><value>Conexiones _recientes</value></data>
+  <data name="Menu_View" xml:space="preserve"><value>_Ver</value></data>
+
+  <data name="Command_FileConnect" xml:space="preserve"><value>_Conectar a base de datos…</value></data>
+  <data name="Command_Connect" xml:space="preserve"><value>_Conectar</value></data>
+  <data name="Command_RemoveSaved" xml:space="preserve"><value>_Quitar de la lista</value></data>
+  <data name="Command_ForgetPassword" xml:space="preserve"><value>_Olvidar contraseña</value></data>
+  <data name="Command_Disconnect" xml:space="preserve"><value>_Desconectar</value></data>
+  <data name="Command_FileExit" xml:space="preserve"><value>_Salir</value></data>
+  <data name="Command_ViewExplorer" xml:space="preserve"><value>_Explorador de base de datos</value></data>
+  <data name="Command_ViewOutput" xml:space="preserve"><value>_Salida</value></data>
+  <data name="Command_ViewWelcome" xml:space="preserve"><value>Página de _bienvenida</value></data>
+
+  <data name="Status_Ready" xml:space="preserve"><value>Listo</value></data>
+  <data name="Status_Connection" xml:space="preserve"><value>{0} · {1} · ODS {2}.{3} · {4}</value></data>
+  <data name="Status_Cursor" xml:space="preserve"><value>Lín {0:N0}, Col {1:N0}</value></data>
+  <data name="Status_CursorSelection" xml:space="preserve"><value>Lín {0:N0}, Col {1:N0} ({2:N0} sel)</value></data>
+
+  <data name="Explorer_Title" xml:space="preserve"><value>Explorador de base de datos</value></data>
+  <data name="Explorer_NoConnections" xml:space="preserve"><value>Aún no hay bases de datos. Usa Archivo → Conectar a base de datos… para agregar una.</value></data>
+  <data name="Explorer_NotConnected" xml:space="preserve"><value>sin conexión</value></data>
+  <data name="Explorer_Connecting" xml:space="preserve"><value>conectando…</value></data>
+  <data name="Explorer_Tables" xml:space="preserve"><value>Tablas</value></data>
+  <data name="Explorer_Views" xml:space="preserve"><value>Vistas</value></data>
+  <data name="Explorer_Procedures" xml:space="preserve"><value>Procedimientos almacenados</value></data>
+  <data name="Explorer_Functions" xml:space="preserve"><value>Funciones</value></data>
+  <data name="Explorer_Packages" xml:space="preserve"><value>Paquetes</value></data>
+  <data name="Explorer_Triggers" xml:space="preserve"><value>Triggers</value></data>
+  <data name="Explorer_Generators" xml:space="preserve"><value>Generadores</value></data>
+  <data name="Explorer_Domains" xml:space="preserve"><value>Dominios</value></data>
+  <data name="Explorer_Exceptions" xml:space="preserve"><value>Excepciones</value></data>
+  <data name="Explorer_Roles" xml:space="preserve"><value>Roles</value></data>
+  <data name="Explorer_Indices" xml:space="preserve"><value>Índices</value></data>
+  <data name="Explorer_Loading" xml:space="preserve"><value>Cargando…</value></data>
+  <data name="Explorer_None" xml:space="preserve"><value>(ninguno)</value></data>
+  <data name="Command_Refresh" xml:space="preserve"><value>_Actualizar</value></data>
+  <data name="Explorer_Local" xml:space="preserve"><value>local</value></data>
+  <data name="Explorer_DatabaseDetails" xml:space="preserve"><value>{0}
+{1}
+ODS {2}.{3} · páginas de {4} bytes</value></data>
+
+  <data name="Output_Title" xml:space="preserve"><value>Salida</value></data>
+
+  <data name="Welcome_Title" xml:space="preserve"><value>Bienvenida</value></data>
+  <data name="Welcome_GreetingMorning" xml:space="preserve"><value>Buenos días.</value></data>
+  <data name="Welcome_GreetingAfternoon" xml:space="preserve"><value>Buenas tardes.</value></data>
+  <data name="Welcome_GreetingEvening" xml:space="preserve"><value>Buenas noches.</value></data>
+  <data name="Welcome_Subtitle" xml:space="preserve"><value>Abre una base de datos para empezar.</value></data>
+  <data name="Welcome_Connect" xml:space="preserve"><value>Conectar a una base de datos…</value></data>
+  <data name="Welcome_OpenFile" xml:space="preserve"><value>Abrir archivo .fdb…</value></data>
+  <data name="Welcome_Saved" xml:space="preserve"><value>Conexiones guardadas</value></data>
+  <data name="Welcome_NoSaved" xml:space="preserve"><value>Las conexiones que guardes aparecen aquí para acceder con un clic.</value></data>
+  <data name="Welcome_LocalBadge" xml:space="preserve"><value>Local</value></data>
+  <data name="Welcome_ProductionBadge" xml:space="preserve"><value>Producción</value></data>
+  <data name="Welcome_Recent" xml:space="preserve"><value>Recientes</value></data>
+  <data name="Welcome_NoRecent" xml:space="preserve"><value>Aquí aparecerán las bases de datos a las que te conectes.</value></data>
+  <data name="Welcome_Shortcuts" xml:space="preserve"><value>Atajos</value></data>
+  <data name="Welcome_ShortcutConnect" xml:space="preserve"><value>Conectar a base de datos</value></data>
+  <data name="Welcome_ShortcutNewSql" xml:space="preserve"><value>Nuevo editor SQL</value></data>
+  <data name="Welcome_ShortcutNewQuery" xml:space="preserve"><value>Nuevo constructor de consultas</value></data>
+  <data name="Welcome_ShortcutPreferences" xml:space="preserve"><value>Preferencias</value></data>
+
+  <data name="License_TrialSummary" xml:space="preserve"><value>Prueba gratuita · {0} días restantes</value></data>
+  <data name="License_TrialLastDaySummary" xml:space="preserve"><value>Prueba gratuita · último día</value></data>
+  <data name="License_TrialEndedSummary" xml:space="preserve"><value>Prueba gratuita finalizada</value></data>
+  <data name="License_ValidSummary" xml:space="preserve"><value>Licencia a nombre de {0}</value></data>
+  <data name="License_ValidWithExpiry" xml:space="preserve"><value>Licencia a nombre de {0} · válida hasta {1}</value></data>
+  <data name="License_ExpiredSummary" xml:space="preserve"><value>Licencia expirada</value></data>
+  <data name="License_SectionTitle" xml:space="preserve"><value>Clave de licencia</value></data>
+  <data name="License_Info" xml:space="preserve"><value>Puedes probar FireStudio gratis durante {0} días desde la primera vez que lo abres. Después necesita una licencia.</value></data>
+  <data name="License_TrialReminder" xml:space="preserve"><value>Tu prueba gratuita dura hasta el {0}: quedan {1} días. Después, FireStudio necesita una licencia.</value></data>
+  <data name="License_TrialLastDayReminder" xml:space="preserve"><value>Tu prueba gratuita termina hoy. A partir de mañana, FireStudio necesita una licencia.</value></data>
+  <data name="License_TrialEndedReminder" xml:space="preserve"><value>Tu prueba gratuita terminó el {0}. Introduce una clave de licencia para seguir usando FireStudio.</value></data>
+  <data name="License_PurchaseInfo" xml:space="preserve"><value>Para obtener una licencia, solicítala en asstsmadrid.vercel.app/pricing.</value></data>
+  <data name="License_KeyPlaceholder" xml:space="preserve"><value>Introduce la clave de licencia (EAS-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX)</value></data>
+  <data name="License_Activate" xml:space="preserve"><value>Activar</value></data>
+  <data name="License_Activating" xml:space="preserve"><value>Comprobando licencia…</value></data>
+  <data name="License_GateTitle" xml:space="preserve"><value>FireStudio necesita una licencia</value></data>
+  <data name="License_GateChecking" xml:space="preserve"><value>Contactando con el servidor de licencias…</value></data>
+  <data name="License_GateCheckAgain" xml:space="preserve"><value>Comprobar de nuevo</value></data>
+  <data name="License_GateExit" xml:space="preserve"><value>Salir de FireStudio</value></data>
+  <data name="License_Retry" xml:space="preserve"><value>Reintentar</value></data>
+  <data name="License_EmptyKey" xml:space="preserve"><value>Introduce una clave de licencia para activar.</value></data>
+  <data name="License_BackendPending" xml:space="preserve"><value>Las claves de licencia aún no pueden comprobarse: el servicio de licencias de Software Solutions sigue en desarrollo. FireStudio sigue funcionando mientras tanto.</value></data>
+  <data name="License_ExpiredDetail" xml:space="preserve"><value>Esta licencia expiró el {0}. Renuévala para seguir usando FireStudio.</value></data>
+  <data name="License_InvalidDetail" xml:space="preserve"><value>No se reconoció la clave. Comprueba si hay errores e inténtalo de nuevo.</value></data>
+  <data name="License_UnverifiedSummary" xml:space="preserve"><value>Conéctate a internet para verificar FireStudio</value></data>
+  <data name="License_UnverifiedReminder" xml:space="preserve"><value>FireStudio debe comprobar con el servidor de licencias para iniciar tu prueba gratuita o verificar tu licencia. Conéctate a internet y reinicia FireStudio.</value></data>
+  <data name="License_ServerUnavailable" xml:space="preserve"><value>No se pudo usar el servidor de licencias en este momento. Inténtalo en un momento.</value></data>
+  <data name="License_VerifyFailed" xml:space="preserve"><value>No se pudo verificar la respuesta del servidor de licencias. Actualiza FireStudio e inténtalo de nuevo.</value></data>
+  <data name="License_SeatLimitDetail" xml:space="preserve"><value>Todos los puestos de esta licencia están en uso en otros equipos. Contáctanos para liberar uno o añadir más puestos.</value></data>
+  <data name="License_NetworkDetail" xml:space="preserve"><value>Comprueba tu conexión a internet e inténtalo de nuevo.</value></data>
+
+  <data name="TableData_Filter" xml:space="preserve"><value>_Where</value></data>
+  <data name="TableData_FilterHint" xml:space="preserve"><value>Una condición SQL, p. ej. CITY = 'Madrid' AND BALANCE &gt; 100. Pulsa Enter para aplicar.</value></data>
+  <data name="TableData_Apply" xml:space="preserve"><value>_Aplicar</value></data>
+  <data name="TableData_Rows" xml:space="preserve"><value>{0:N0} filas</value></data>
+  <data name="TableData_RowsMore" xml:space="preserve"><value>{0:N0} filas cargadas, hay más disponibles</value></data>
+  <data name="TableData_LoadMore" xml:space="preserve"><value>Cargar _más</value></data>
+  <data name="TableData_PendingChanges" xml:space="preserve"><value>{0:N0} cambio(s) sin guardar</value></data>
+  <data name="TableData_AddRow" xml:space="preserve"><value>Agregar _fila</value></data>
+  <data name="TableData_AddRowHint" xml:space="preserve"><value>Agrega una fila en blanco al final; las columnas sin tocar reciben su valor predeterminado.</value></data>
+  <data name="TableData_DeleteRows" xml:space="preserve"><value>_Eliminar</value></data>
+  <data name="TableData_DeleteRowsHint" xml:space="preserve"><value>Marca las filas seleccionadas para eliminar (Supr). Haz clic de nuevo para conservarlas.</value></data>
+  <data name="TableData_Commit" xml:space="preserve"><value>_Confirmar</value></data>
+  <data name="TableData_CommitHint" xml:space="preserve"><value>Guarda todos los cambios en una transacción: todos juntos, o ninguno si alguno falla.</value></data>
+  <data name="TableData_Rollback" xml:space="preserve"><value>_Revertir</value></data>
+  <data name="TableData_RollbackHint" xml:space="preserve"><value>Descarta todos los cambios realizados desde la última confirmación.</value></data>
+  <data name="TableData_EditHint" xml:space="preserve"><value>Pulsa Ctrl+0 para poner una celda en NULL; vaciar una celda de texto guarda ''.</value></data>
+  <data name="TableData_SetNull" xml:space="preserve"><value>Poner _NULL</value></data>
+  <data name="TableData_ReadOnly" xml:space="preserve"><value>Solo lectura: aquí solo se pueden editar tablas con clave primaria.</value></data>
+  <data name="TableData_DiscardTitle" xml:space="preserve"><value>Cambios sin guardar</value></data>
+  <data name="TableData_DiscardPrompt" xml:space="preserve"><value>{0} tiene {1:N0} cambio(s) sin guardar. ¿Cerrar y descartarlos?</value></data>
+  <data name="Command_OpenData" xml:space="preserve"><value>_Ver datos</value></data>
+
+  <data name="TableData_EditValue" xml:space="preserve"><value>_Abrir en el editor de valores…</value></data>
+  <data name="Blob_Title" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Blob_Null" xml:space="preserve"><value>NULL</value></data>
+  <data name="Blob_TextSize" xml:space="preserve"><value>{0:N0} caracteres ({1:N0} bytes en UTF-8)</value></data>
+  <data name="Blob_BinarySize" xml:space="preserve"><value>{0:N0} bytes</value></data>
+  <data name="Blob_ReadOnly" xml:space="preserve"><value>Solo lectura</value></data>
+  <data name="Blob_PartiallyLoaded" xml:space="preserve"><value>Este valor supera los 16 MB y solo se cargó parcialmente, así que no se puede editar aquí. Guardar en archivo solo conserva la parte cargada.</value></data>
+  <data name="Blob_HexTruncated" xml:space="preserve"><value>Mostrando los primeros {0:N0} de {1:N0} bytes. Guarda en un archivo para verlo completo.</value></data>
+  <data name="Blob_ImageTab" xml:space="preserve"><value>Imagen</value></data>
+  <data name="Blob_HexTab" xml:space="preserve"><value>Hexadecimal</value></data>
+  <data name="Blob_Load" xml:space="preserve"><value>_Cargar desde archivo…</value></data>
+  <data name="Blob_Save" xml:space="preserve"><value>_Guardar en archivo…</value></data>
+  <data name="Blob_SetNull" xml:space="preserve"><value>Poner _NULL</value></data>
+  <data name="Blob_Ok" xml:space="preserve"><value>Aceptar</value></data>
+  <data name="Blob_Cancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="Blob_LoadTitle" xml:space="preserve"><value>Cargar valor desde archivo</value></data>
+  <data name="Blob_SaveTitle" xml:space="preserve"><value>Guardar valor en archivo</value></data>
+  <data name="Blob_FileFilter" xml:space="preserve"><value>Todos los archivos (*.*)|*.*</value></data>
+  <data name="Blob_TextPlaceholderNull" xml:space="preserve"><value>NULL — escribe texto o carga desde un archivo</value></data>
+  <data name="Blob_TextPlaceholderEmpty" xml:space="preserve"><value>Texto vacío — escribe aquí o carga desde un archivo</value></data>
+  <data name="Blob_BinaryPlaceholderNull" xml:space="preserve"><value>NULL — carga desde un archivo</value></data>
+
+  <data name="Connect_Title" xml:space="preserve"><value>Conectar a base de datos</value></data>
+  <data name="Connect_ModeServer" xml:space="preserve"><value>_Servidor Firebird</value></data>
+  <data name="Connect_ModeLocal" xml:space="preserve"><value>Archivo de base de datos _local</value></data>
+  <data name="Connect_LocalDatabaseHint" xml:space="preserve"><value>Un archivo .fdb en este equipo. FireStudio lo abre directamente con su motor Firebird integrado; no necesita servidor.</value></data>
+  <data name="Connect_Browse" xml:space="preserve"><value>_Examinar…</value></data>
+  <data name="Connect_BrowseTitle" xml:space="preserve"><value>Abrir archivo de base de datos</value></data>
+  <data name="Connect_BrowseFilter" xml:space="preserve"><value>Bases de datos Firebird (*.fdb;*.gdb)|*.fdb;*.gdb|Todos los archivos (*.*)|*.*</value></data>
+  <data name="Connect_Server" xml:space="preserve"><value>_Servidor</value></data>
+  <data name="Connect_Port" xml:space="preserve"><value>_Puerto</value></data>
+  <data name="Connect_Database" xml:space="preserve"><value>_Base de datos</value></data>
+  <data name="Connect_DatabaseHint" xml:space="preserve"><value>Ruta del archivo en el servidor (p. ej. C:\Data\employee.fdb) o un alias de databases.conf</value></data>
+  <data name="Connect_User" xml:space="preserve"><value>_Usuario</value></data>
+  <data name="Connect_Password" xml:space="preserve"><value>Contra_seña</value></data>
+  <data name="Connect_Role" xml:space="preserve"><value>_Rol</value></data>
+  <data name="Connect_Charset" xml:space="preserve"><value>Juego de _caracteres</value></data>
+  <data name="Connect_SaveAs" xml:space="preserve"><value>_Guardar esta conexión como</value></data>
+  <data name="Connect_SaveAsHint" xml:space="preserve"><value>Nombre mostrado en el Explorador de base de datos. Déjalo vacío para usar el nombre del archivo.</value></data>
+  <data name="Connect_RememberPassword" xml:space="preserve"><value>Re_cordar contraseña</value></data>
+  <data name="Connect_RememberPasswordHint" xml:space="preserve"><value>La contraseña se cifra con Windows (DPAPI) para que solo tu cuenta de Windows en este equipo pueda usarla.</value></data>
+  <data name="Connect_Connect" xml:space="preserve"><value>_Conectar</value></data>
+  <data name="Connect_ServerPlaceholder" xml:space="preserve"><value>localhost</value></data>
+  <data name="Connect_DatabasePlaceholder" xml:space="preserve"><value>p. ej. C:\Data\employee.fdb o alias</value></data>
+  <data name="Connect_LocalDatabasePlaceholder" xml:space="preserve"><value>Ruta al archivo .fdb</value></data>
+  <data name="Connect_UserPlaceholder" xml:space="preserve"><value>SYSDBA</value></data>
+  <data name="Connect_PasswordPlaceholder" xml:space="preserve"><value>Introduce la contraseña</value></data>
+  <data name="Connect_LocalPasswordPlaceholder" xml:space="preserve"><value>Opcional para archivos locales</value></data>
+  <data name="Connect_RolePlaceholder" xml:space="preserve"><value>Opcional</value></data>
+  <data name="Connect_CharsetPlaceholder" xml:space="preserve"><value>UTF8</value></data>
+  <data name="Connect_SaveAsPlaceholder" xml:space="preserve"><value>Opcional (por defecto el nombre del archivo)</value></data>
+
+  <data name="Common_Cancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="Common_Yes" xml:space="preserve"><value>_Sí</value></data>
+  <data name="Common_No" xml:space="preserve"><value>_No</value></data>
+
+  <data name="Error_Title" xml:space="preserve"><value>FireStudio</value></data>
+  <data name="Error_Unexpected" xml:space="preserve"><value>Algo salió mal: {0}
+
+Probablemente sea un error en FireStudio. Los detalles se guardaron en los archivos de registro en:
+{1}</value></data>
+  <data name="ActivityBar_Preferences" xml:space="preserve"><value>Preferencias ({0})</value></data>
+  <data name="TitleBar_ActiveConnection" xml:space="preserve"><value>Conexión activa</value></data>
+  <data name="Window_Minimize" xml:space="preserve"><value>Minimizar</value></data>
+  <data name="Window_Maximize" xml:space="preserve"><value>Maximizar</value></data>
+  <data name="Window_Restore" xml:space="preserve"><value>Restaurar</value></data>
+  <data name="Window_Close" xml:space="preserve"><value>Cerrar</value></data>
+  <data name="TableData_Null" xml:space="preserve"><value>NULL</value></data>
+  <data name="TableData_BlobChip" xml:space="preserve"><value>BLOB · {0}</value></data>
+  <data name="TableData_PrimaryKey" xml:space="preserve"><value>Clave primaria</value></data>
+  <data name="TableData_ColumnToolTipKey" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="TableData_ForeignKey" xml:space="preserve"><value>Clave foránea</value></data>
+  <data name="Editor_NoChanges" xml:space="preserve"><value>-- No hay cambios que aplicar.</value></data>
+  <data name="Editor_NewTitle" xml:space="preserve"><value>Nuevo {0} ({1})</value></data>
+  <data name="Editor_Applied" xml:space="preserve"><value>Aplicado ({0} sentencia(s)).</value></data>
+  <data name="ObjectKind_Table" xml:space="preserve"><value>tabla</value></data>
+  <data name="ObjectKind_View" xml:space="preserve"><value>vista</value></data>
+  <data name="ObjectKind_Index" xml:space="preserve"><value>índice</value></data>
+  <data name="ObjectKind_Domain" xml:space="preserve"><value>dominio</value></data>
+  <data name="ObjectKind_Exception" xml:space="preserve"><value>excepción</value></data>
+  <data name="ObjectKind_Generator" xml:space="preserve"><value>generador</value></data>
+  <data name="Editor_Apply" xml:space="preserve"><value>_Aplicar</value></data>
+  <data name="Editor_ApplyHint" xml:space="preserve"><value>Ejecutar el SQL siguiente en una transacción</value></data>
+  <data name="Editor_Revert" xml:space="preserve"><value>_Revertir</value></data>
+  <data name="Editor_RevertHint" xml:space="preserve"><value>Devolver el formulario a lo que guarda la base de datos</value></data>
+  <data name="Editor_Sql" xml:space="preserve"><value>SQL a ejecutar</value></data>
+  <data name="Editor_NewHeader" xml:space="preserve"><value>Nuevo {0}</value></data>
+  <data name="Editor_Caption" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Editor_Name" xml:space="preserve"><value>_Nombre</value></data>
+  <data name="Editor_NameHint" xml:space="preserve"><value>Escrito como en SQL: los nombres simples se guardan en mayúsculas; pon un nombre entre "comillas" para conservar mayúsculas y minúsculas.</value></data>
+  <data name="Editor_Description" xml:space="preserve"><value>_Descripción</value></data>
+  <data name="Editor_DiscardTitle" xml:space="preserve"><value>Cambios sin aplicar</value></data>
+  <data name="Editor_DiscardPrompt" xml:space="preserve"><value>¿Cerrar {0} y descartar los cambios que no se aplicaron?</value></data>
+  <data name="Generator_CurrentValue" xml:space="preserve"><value>Valor _actual</value></data>
+  <data name="Generator_Increment" xml:space="preserve"><value>_Incrementar en</value></data>
+  <data name="Generator_CurrentValueHint" xml:space="preserve"><value>El siguiente valor que devuelve es el valor actual más el incremento.</value></data>
+  <data name="Command_EditObject" xml:space="preserve"><value>_Editar</value></data>
+  <data name="Explorer_NewObject" xml:space="preserve"><value>_Nuevo {0}</value></data>
+  <data name="Exception_Message" xml:space="preserve"><value>_Mensaje</value></data>
+  <data name="Exception_MessageHint" xml:space="preserve"><value>Hasta 1021 caracteres. @1, @2… se sustituyen por los valores dados en EXCEPTION … USING (…).</value></data>
+  <data name="Domain_DataType" xml:space="preserve"><value>_Tipo de datos</value></data>
+  <data name="Domain_DataTypeHint" xml:space="preserve"><value>Tal como se escribe tras AS, p. ej. VARCHAR(40), NUMERIC(10,2) o INTEGER.</value></data>
+  <data name="Domain_Collation" xml:space="preserve"><value>_Intercalación</value></data>
+  <data name="Domain_Default" xml:space="preserve"><value>_Valor predeterminado</value></data>
+  <data name="Domain_DefaultHint" xml:space="preserve"><value>Un valor o expresión SQL, p. ej. 0, 'N' o CURRENT_DATE. Vacío para ninguno.</value></data>
+  <data name="Domain_NotNull" xml:space="preserve"><value>Not n_ull: los valores son obligatorios</value></data>
+  <data name="Domain_Check" xml:space="preserve"><value>C_heck</value></data>
+  <data name="Domain_CheckHint" xml:space="preserve"><value>Una condición sobre VALUE, p. ej. VALUE &gt; 0. Vacío para ninguna.</value></data>
+  <data name="Domain_CollationHint" xml:space="preserve"><value>Opcional, p. ej. UNICODE_CI. Se elige al crear el dominio; Firebird no permite cambiarla después.</value></data>
+  <data name="Index_Table" xml:space="preserve"><value>_Tabla</value></data>
+  <data name="Index_ColumnsHint" xml:space="preserve"><value>Marca las columnas en el orden en que el índice debe usarlas.</value></data>
+  <data name="Index_FixedHint" xml:space="preserve"><value>Para cambiar la tabla, las columnas o el orden, elimina el índice y créalo de nuevo.</value></data>
+  <data name="Index_Key" xml:space="preserve"><value>Clave: {0}</value></data>
+  <data name="Index_KeyExpression" xml:space="preserve"><value>Clave: calculada por {0}</value></data>
+  <data name="Index_NoKey" xml:space="preserve"><value>Clave: aún sin columnas</value></data>
+  <data name="Index_Unique" xml:space="preserve"><value>_Único: no puede haber dos filas con la misma clave</value></data>
+  <data name="Index_Descending" xml:space="preserve"><value>Orden des_cendente</value></data>
+  <data name="Index_Active" xml:space="preserve"><value>Acti_vo: se mantiene actualizado y lo usan las consultas</value></data>
+  <data name="View_Columns" xml:space="preserve"><value>C_olumnas</value></data>
+  <data name="View_ColumnsHint" xml:space="preserve"><value>Nombres opcionales para las columnas de la vista, separados por comas. Vacío para usar los que da el SELECT.</value></data>
+  <data name="View_Select" xml:space="preserve"><value>_SELECT</value></data>
+  <data name="Table_Columns" xml:space="preserve"><value>C_olumnas</value></data>
+  <data name="Table_ColumnName" xml:space="preserve"><value>Nombre</value></data>
+  <data name="Table_ColumnType" xml:space="preserve"><value>Tipo o dominio</value></data>
+  <data name="Table_ColumnDefault" xml:space="preserve"><value>Predeterminado</value></data>
+  <data name="Table_ColumnNotNull" xml:space="preserve"><value>Not null</value></data>
+  <data name="Table_ColumnKey" xml:space="preserve"><value>Clave</value></data>
+  <data name="Table_ColumnKeyHint" xml:space="preserve"><value>Parte de la clave primaria. Sus columnas son NOT NULL, en el orden en que se marcaron.</value></data>
+  <data name="Table_AddColumn" xml:space="preserve"><value>Agregar _columna</value></data>
+  <data name="Table_RemoveColumn" xml:space="preserve"><value>Quitar esta columna</value></data>
+  <data name="Table_ColumnsHint" xml:space="preserve"><value>Quitar una columna existente la elimina, junto con sus datos, al Aplicar.</value></data>
+  <data name="Table_Computed" xml:space="preserve"><value>calculada por ({0})</value></data>
+  <data name="Table_Identity" xml:space="preserve"><value>identidad</value></data>
+  <data name="Table_ColumnDetails" xml:space="preserve"><value>Columna {0}</value></data>
+  <data name="Table_NoColumnSelected" xml:space="preserve"><value>Selecciona una columna para ver su descripción e intercalación.</value></data>
+  <data name="Table_ColumnDescription" xml:space="preserve"><value>D_escripción</value></data>
+  <data name="Table_ColumnCollation" xml:space="preserve"><value>In_tercalación</value></data>
+  <data name="Table_CollationHint" xml:space="preserve"><value>Para columnas de texto; vacío para el valor predeterminado del juego de caracteres. Firebird la fija al añadir la columna, así que una columna existente conserva su intercalación.</value></data>
+  <data name="Table_MoveUp" xml:space="preserve"><value>Subir la columna (Alt+Arriba)</value></data>
+  <data name="Table_MoveDown" xml:space="preserve"><value>Bajar la columna (Alt+Abajo)</value></data>
+  <data name="Table_Checks" xml:space="preserve"><value>Restricciones C_HECK</value></data>
+  <data name="Table_UniqueKeys" xml:space="preserve"><value>Restricciones _UNIQUE</value></data>
+  <data name="Table_ForeignKeys" xml:space="preserve"><value>Claves _foráneas</value></data>
+  <data name="Table_ConstraintName" xml:space="preserve"><value>Nombre</value></data>
+  <data name="Table_ConstraintNameHint" xml:space="preserve"><value>Vacío deja que Firebird la nombre (INTEG_n).</value></data>
+  <data name="Table_CheckCondition" xml:space="preserve"><value>Condición</value></data>
+  <data name="Table_KeyColumns" xml:space="preserve"><value>Columnas</value></data>
+  <data name="Table_References" xml:space="preserve"><value>Referencia</value></data>
+  <data name="Table_ReferencedColumns" xml:space="preserve"><value>Sus columnas</value></data>
+  <data name="Table_ReferencedColumnsHint" xml:space="preserve"><value>Las columnas de la tabla referenciada, en el mismo orden. Vacío para su clave primaria.</value></data>
+  <data name="Table_OnUpdate" xml:space="preserve"><value>Al actualizar</value></data>
+  <data name="Table_OnDelete" xml:space="preserve"><value>Al eliminar</value></data>
+  <data name="Table_ActionNoAction" xml:space="preserve"><value>Sin acción</value></data>
+  <data name="Table_ActionCascade" xml:space="preserve"><value>Cascada</value></data>
+  <data name="Table_ActionSetNull" xml:space="preserve"><value>Poner null</value></data>
+  <data name="Table_ActionSetDefault" xml:space="preserve"><value>Poner predeterminado</value></data>
+  <data name="Table_AddCheck" xml:space="preserve"><value>Agregar check</value></data>
+  <data name="Table_AddUniqueKey" xml:space="preserve"><value>Agregar unique</value></data>
+  <data name="Table_AddForeignKey" xml:space="preserve"><value>Agregar clave foránea</value></data>
+  <data name="Table_RemoveConstraint" xml:space="preserve"><value>Quitar esta restricción</value></data>
+  <data name="Table_ConstraintsHint" xml:space="preserve"><value>Separa los nombres de columna con comas. Firebird no puede modificar una restricción, así que si cambia se elimina y se añade de nuevo al Aplicar.</value></data>
+  <data name="Editor_Drop" xml:space="preserve"><value>_Eliminar…</value></data>
+  <data name="Editor_DropHint" xml:space="preserve"><value>Eliminar este objeto de la base de datos, tras confirmar</value></data>
+  <data name="Command_DropObject" xml:space="preserve"><value>_Eliminar…</value></data>
+  <data name="Drop_Title" xml:space="preserve"><value>Eliminar objeto</value></data>
+  <data name="Drop_Prompt" xml:space="preserve"><value>¿Eliminar {0} {1}? Esta acción no se puede deshacer.</value></data>
+  <data name="Drop_TablePrompt" xml:space="preserve"><value>¿Eliminar la tabla {0} y todas sus filas? Esta acción no se puede deshacer.</value></data>
+  <data name="Explorer_DropGesture" xml:space="preserve"><value>Supr</value></data>
+  <data name="Index_KeyLabel" xml:space="preserve"><value>_Clave</value></data>
+  <data name="Index_OnColumns" xml:space="preserve"><value>En c_olumnas</value></data>
+  <data name="Index_OnExpression" xml:space="preserve"><value>En una e_xpresión</value></data>
+  <data name="Index_ExpressionHint" xml:space="preserve"><value>Una expresión SQL sobre las columnas de la tabla, p. ej. UPPER(last_name). Las consultas usan el índice cuando filtran u ordenan por la misma expresión.</value></data>
+  <data name="ObjectKind_Procedure" xml:space="preserve"><value>procedimiento</value></data>
+  <data name="ObjectKind_Function" xml:space="preserve"><value>función</value></data>
+  <data name="ObjectKind_Package" xml:space="preserve"><value>paquete</value></data>
+  <data name="ObjectKind_Trigger" xml:space="preserve"><value>trigger</value></data>
+  <data name="ObjectKind_Role" xml:space="preserve"><value>rol</value></data>
+  <data name="Command_ViewDependencies" xml:space="preserve"><value>_Dependencias</value></data>
+  <data name="Command_ShowDependencies" xml:space="preserve"><value>Mostrar de_pendencias</value></data>
+  <data name="Dependencies_Title" xml:space="preserve"><value>Dependencias</value></data>
+  <data name="Dependencies_NoSubject" xml:space="preserve"><value>Selecciona un objeto en el explorador para ver qué usa y qué lo usa.</value></data>
+  <data name="Dependencies_Loading" xml:space="preserve"><value>Leyendo dependencias…</value></data>
+  <data name="Dependencies_Back" xml:space="preserve"><value>Atrás</value></data>
+  <data name="Dependencies_BackHint" xml:space="preserve"><value>Volver al objeto mostrado antes</value></data>
+  <data name="Dependencies_RefreshHint" xml:space="preserve"><value>Volver a leer las dependencias</value></data>
+  <data name="Dependencies_OpenHint" xml:space="preserve"><value>Haz doble clic en una entrada para ver sus propias dependencias.</value></data>
+  <data name="Dependencies_Uses" xml:space="preserve"><value>Usa ({0})</value></data>
+  <data name="Dependencies_UsedBy" xml:space="preserve"><value>Usado por ({0})</value></data>
+  <data name="Dependencies_UsesNothing" xml:space="preserve"><value>No usa ningún otro objeto.</value></data>
+  <data name="Dependencies_UsedByNothing" xml:space="preserve"><value>Ningún otro objeto lo usa.</value></data>
+  <data name="Dependencies_UsesParts" xml:space="preserve"><value>usa {0}</value></data>
+  <data name="Dependencies_Calls" xml:space="preserve"><value>llama a {0}</value></data>
+  <data name="Dependencies_ForeignKey" xml:space="preserve"><value>clave foránea {0}</value></data>
+  <data name="Dependencies_ForeignKeyColumns" xml:space="preserve"><value>clave foránea {0} ({1})</value></data>
+  <data name="Dependencies_Column" xml:space="preserve"><value>columna {0}</value></data>
+  <data name="Dependencies_Check" xml:space="preserve"><value>restricción check {0}</value></data>
+  <data name="Dependencies_Computed" xml:space="preserve"><value>columna calculada {0}</value></data>
+  <data name="Dependencies_TriggerOnIt" xml:space="preserve"><value>trigger sobre ella</value></data>
+  <data name="Dependencies_IndexOnIt" xml:space="preserve"><value>índice sobre ella</value></data>
+  <data name="Dependencies_ItsTable" xml:space="preserve"><value>su tabla</value></data>
+  <data name="Command_DatabaseProperties" xml:space="preserve"><value>_Propiedades de la base de datos</value></data>
+  <data name="Command_ShowProperties" xml:space="preserve"><value>P_ropiedades</value></data>
+  <data name="Properties_Gesture" xml:space="preserve"><value>Alt+Enter</value></data>
+  <data name="Properties_Title" xml:space="preserve"><value>Propiedades ({0})</value></data>
+  <data name="Properties_Caption" xml:space="preserve"><value>Propiedades de la base de datos</value></data>
+  <data name="Properties_Refresh" xml:space="preserve"><value>Actualizar</value></data>
+  <data name="Properties_RefreshHint" xml:space="preserve"><value>Leer de nuevo las propiedades desde la base de datos</value></data>
+  <data name="Properties_General" xml:space="preserve"><value>General</value></data>
+  <data name="Properties_Storage" xml:space="preserve"><value>Almacenamiento</value></data>
+  <data name="Properties_State" xml:space="preserve"><value>Estado</value></data>
+  <data name="Properties_Transactions" xml:space="preserve"><value>Transacciones</value></data>
+  <data name="Properties_Engine" xml:space="preserve"><value>Motor</value></data>
+  <data name="Properties_EngineEmbedded" xml:space="preserve"><value>Firebird {0}, motor integrado</value></data>
+  <data name="Properties_EngineBundled" xml:space="preserve"><value>Firebird {0}, motor incluido para bases de datos Firebird 3.0</value></data>
+  <data name="Properties_EngineServer" xml:space="preserve"><value>Firebird {0}, servidor</value></data>
+  <data name="Properties_ServerVersion" xml:space="preserve"><value>Versión del servidor</value></data>
+  <data name="Properties_Ods" xml:space="preserve"><value>Estructura en disco (ODS)</value></data>
+  <data name="Properties_OdsValue" xml:space="preserve"><value>{0} (Firebird {1})</value></data>
+  <data name="Properties_Dialect" xml:space="preserve"><value>Dialecto SQL</value></data>
+  <data name="Properties_CharacterSet" xml:space="preserve"><value>Juego de caracteres predeterminado</value></data>
+  <data name="Properties_Owner" xml:space="preserve"><value>Propietario</value></data>
+  <data name="Properties_Created" xml:space="preserve"><value>Creada</value></data>
+  <data name="Properties_Description" xml:space="preserve"><value>Descripción</value></data>
+  <data name="Properties_SqlSecurity" xml:space="preserve"><value>Seguridad SQL predeterminada</value></data>
+  <data name="Properties_Guid" xml:space="preserve"><value>GUID</value></data>
+  <data name="Properties_File" xml:space="preserve"><value>Archivo</value></data>
+  <data name="Properties_Size" xml:space="preserve"><value>Tamaño</value></data>
+  <data name="Properties_SizeValue" xml:space="preserve"><value>{0} ({1} páginas)</value></data>
+  <data name="Properties_PageSize" xml:space="preserve"><value>Tamaño de página</value></data>
+  <data name="Properties_PageBuffers" xml:space="preserve"><value>Búferes de página</value></data>
+  <data name="Properties_PageBuffersValue" xml:space="preserve"><value>{0} páginas ({1})</value></data>
+  <data name="Properties_ForcedWrites" xml:space="preserve"><value>Escrituras forzadas</value></data>
+  <data name="Properties_ReserveSpace" xml:space="preserve"><value>Reservar espacio</value></data>
+  <data name="Properties_ReadOnly" xml:space="preserve"><value>Solo lectura</value></data>
+  <data name="Properties_SecondaryFile" xml:space="preserve"><value>Archivo secundario</value></data>
+  <data name="Properties_SecondaryFileValue" xml:space="preserve"><value>{0} (desde la página {1})</value></data>
+  <data name="Properties_Shutdown" xml:space="preserve"><value>Acceso</value></data>
+  <data name="Properties_ShutdownOnline" xml:space="preserve"><value>En línea</value></data>
+  <data name="Properties_ShutdownMulti" xml:space="preserve"><value>Apagada: solo propietario y SYSDBA</value></data>
+  <data name="Properties_ShutdownSingle" xml:space="preserve"><value>Apagada: solo una conexión</value></data>
+  <data name="Properties_ShutdownFull" xml:space="preserve"><value>Apagada: sin conexiones</value></data>
+  <data name="Properties_Backup" xml:space="preserve"><value>Estado de nbackup</value></data>
+  <data name="Properties_BackupNormal" xml:space="preserve"><value>Normal</value></data>
+  <data name="Properties_BackupStalled" xml:space="preserve"><value>Bloqueada: los cambios van al archivo delta</value></data>
+  <data name="Properties_BackupMerge" xml:space="preserve"><value>Fusionando el archivo delta</value></data>
+  <data name="Properties_Replica" xml:space="preserve"><value>Modo de réplica</value></data>
+  <data name="Properties_ReplicaNone" xml:space="preserve"><value>No es réplica</value></data>
+  <data name="Properties_ReplicaReadOnly" xml:space="preserve"><value>Réplica de solo lectura</value></data>
+  <data name="Properties_ReplicaReadWrite" xml:space="preserve"><value>Réplica de lectura y escritura</value></data>
+  <data name="Properties_Linger" xml:space="preserve"><value>Linger</value></data>
+  <data name="Properties_Seconds" xml:space="preserve"><value>{0} s</value></data>
+  <data name="Properties_Off" xml:space="preserve"><value>Desactivado</value></data>
+  <data name="Properties_NextTransaction" xml:space="preserve"><value>Siguiente transacción</value></data>
+  <data name="Properties_OldestActive" xml:space="preserve"><value>Activa más antigua</value></data>
+  <data name="Properties_OldestSnapshot" xml:space="preserve"><value>Instantánea más antigua</value></data>
+  <data name="Properties_OldestInteresting" xml:space="preserve"><value>Interesante más antigua</value></data>
+  <data name="Properties_SweepInterval" xml:space="preserve"><value>Barrido automático</value></data>
+  <data name="Properties_SweepOff" xml:space="preserve"><value>Desactivado</value></data>
+  <data name="Properties_SweepValue" xml:space="preserve"><value>Cada {0} transacciones</value></data>
+  <data name="Properties_Yes" xml:space="preserve"><value>Sí</value></data>
+  <data name="Properties_No" xml:space="preserve"><value>No</value></data>
+  <data name="Command_NewSqlEditor" xml:space="preserve"><value>_Nuevo editor SQL</value></data>
+  <data name="Command_OpenSqlFile" xml:space="preserve"><value>_Abrir archivo SQL…</value></data>
+  <data name="Command_Save" xml:space="preserve"><value>_Guardar</value></data>
+  <data name="Command_SaveAs" xml:space="preserve"><value>Guardar _como…</value></data>
+  <data name="Command_Run" xml:space="preserve"><value>_Ejecutar</value></data>
+  <data name="Command_Format" xml:space="preserve"><value>_Formatear SQL</value></data>
+  <data name="SqlEditor_Format" xml:space="preserve"><value>Formatear</value></data>
+  <data name="SqlEditor_FormatTip" xml:space="preserve"><value>Da formato a la selección, o a todo el texto, aplicando las mayúsculas/minúsculas de palabras clave de Preferencias (Ctrl+Shift+F)</value></data>
+  <data name="SqlEditor_FormatFailed" xml:space="preserve"><value>No se pudo formatear el texto sin cambiar su significado, así que se dejó tal como estaba.</value></data>
+  <data name="SqlEditor_Zoom" xml:space="preserve"><value>{0} %</value></data>
+  <data name="SqlEditor_ZoomTip" xml:space="preserve"><value>Zoom de esta pestaña: Ctrl+rueda o Ctrl+Más / Ctrl+Menos. Haz clic para restablecer (Ctrl+0).</value></data>
+  <data name="Menu_Query" xml:space="preserve"><value>_Consulta</value></data>
+  <data name="SqlEditor_NewGesture" xml:space="preserve"><value>Ctrl+N</value></data>
+  <data name="SqlEditor_Name" xml:space="preserve"><value>SQL {0}</value></data>
+  <data name="SqlEditor_Title" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="SqlEditor_Run" xml:space="preserve"><value>Ejecutar</value></data>
+  <data name="SqlPlan_Explain" xml:space="preserve"><value>Explicar plan</value></data>
+  <data name="Metadata_ExtractorMissing" xml:space="preserve"><value>Falta el extractor de metadatos de Firebird incluido. Repara la instalación de FireStudio e inténtalo de nuevo.</value></data>
+  <data name="Metadata_ExtractorStartFailed" xml:space="preserve"><value>FireStudio no pudo iniciar el extractor de metadatos de Firebird incluido.</value></data>
+  <data name="Metadata_ExtractorFailed" xml:space="preserve"><value>Firebird no pudo extraer los metadatos de la base de datos.</value></data>
+  <data name="Metadata_InvalidEncoding" xml:space="preserve"><value>Firebird devolvió metadatos que no son UTF-8 válido.</value></data>
+  <data name="Metadata_ObjectMissing" xml:space="preserve"><value>Firebird no devolvió definición para “{0}”. Comprueba que el objeto siga existiendo y que la conexión pueda leer sus metadatos.</value></data>
+  <data name="Metadata_Extract" xml:space="preserve"><value>Extraer metadatos</value></data>
+  <data name="Metadata_Title" xml:space="preserve"><value>Metadatos · {0}</value></data>
+  <data name="Metadata_Loading" xml:space="preserve"><value>Extrayendo metadatos de la base de datos…</value></data>
+  <data name="Metadata_Cancelled" xml:space="preserve"><value>Extracción de metadatos cancelada.</value></data>
+  <data name="Metadata_SaveAs" xml:space="preserve"><value>Guardar como…</value></data>
+  <data name="Metadata_SaveTitle" xml:space="preserve"><value>Guardar script de metadatos</value></data>
+  <data name="Metadata_Saved" xml:space="preserve"><value>Script de metadatos guardado.</value></data>
+  <data name="Metadata_CopyObjectDdl" xml:space="preserve"><value>Copiar DDL del objeto</value></data>
+  <data name="Metadata_Copied" xml:space="preserve"><value>DDL del objeto copiado al portapapeles.</value></data>
+  <data name="Metadata_CopyFailed" xml:space="preserve"><value>No se pudo copiar el DDL al portapapeles. Inténtalo de nuevo.</value></data>
+  <data name="MetadataSearch_Title" xml:space="preserve"><value>Buscar en metadatos</value></data>
+  <data name="MetadataSearch_DatabaseTitle" xml:space="preserve"><value>Buscar en metadatos · {0}</value></data>
+  <data name="MetadataSearch_Search" xml:space="preserve"><value>Buscar</value></data>
+  <data name="MetadataSearch_Hint" xml:space="preserve"><value>Buscar nombres de objetos, comentarios y definiciones</value></data>
+  <data name="MetadataSearch_Searching" xml:space="preserve"><value>Buscando metadatos…</value></data>
+  <data name="MetadataSearch_Results" xml:space="preserve"><value>Resultados de búsqueda en metadatos</value></data>
+  <data name="MetadataSearch_Reveal" xml:space="preserve"><value>Mostrar en el Explorador</value></data>
+  <data name="MetadataSearch_Empty" xml:space="preserve"><value>Ningún metadato coincide con este texto.</value></data>
+  <data name="MetadataSearch_Limited" xml:space="preserve"><value>Mostrando las primeras {0:N0} coincidencias. Refina la búsqueda para acotar los resultados.</value></data>
+  <data name="MetadataSearch_Disconnected" xml:space="preserve"><value>Se desconectó la base de datos.</value></data>
+  <data name="MetadataSearch_Missing" xml:space="preserve"><value>No se encontró “{0}” en el Explorador. Puede haberse renombrado o eliminado.</value></data>
+  <data name="MetadataSearch_Name" xml:space="preserve"><value>Nombre</value></data>
+  <data name="MetadataSearch_Description" xml:space="preserve"><value>Comentario</value></data>
+  <data name="MetadataSearch_Definition" xml:space="preserve"><value>Definición</value></data>
+  <data name="MetadataSearch_Column" xml:space="preserve"><value>Columna</value></data>
+  <data name="MetadataSearch_DefaultValue" xml:space="preserve"><value>Predeterminado</value></data>
+  <data name="MetadataSearch_Expression" xml:space="preserve"><value>Expresión</value></data>
+  <data name="MetadataSearch_Constraint" xml:space="preserve"><value>Restricción</value></data>
+  <data name="MetadataSearch_Parameter" xml:space="preserve"><value>Parámetro</value></data>
+  <data name="SqlPlan_Title" xml:space="preserve"><value>Plan de ejecución estimado</value></data>
+  <data name="SqlPlan_Empty" xml:space="preserve"><value>Selecciona una sentencia SQL o sitúa el cursor en una.</value></data>
+  <data name="SqlPlan_Multiple" xml:space="preserve"><value>Selecciona una sola sentencia SQL para explicar.</value></data>
+  <data name="SqlPlan_ClientCommand" xml:space="preserve"><value>Los comandos de script del cliente no tienen plan de ejecución.</value></data>
+  <data name="SqlPlan_Loading" xml:space="preserve"><value>Preparando sentencia…</value></data>
+  <data name="SqlPlan_Cancelled" xml:space="preserve"><value>Obtención del plan cancelada.</value></data>
+  <data name="SqlPlan_NoPlan" xml:space="preserve"><value>Firebird no devolvió ningún plan de ejecución para esta sentencia.</value></data>
+  <data name="SqlPlan_Compact" xml:space="preserve"><value>Plan compacto</value></data>
+  <data name="SqlPlan_Copy" xml:space="preserve"><value>Copiar plan</value></data>
+  <data name="SqlPlan_Summary" xml:space="preserve"><value>Escaneos completos de tabla: {0} · Operaciones de índice: {1} · Escaneos completos de índice: {2}</value></data>
+  <data name="SqlEditor_RunTip" xml:space="preserve"><value>Ejecuta la selección o la sentencia en el cursor (Ctrl+Enter, F9). Cada sentencia se confirma si tiene éxito; Detener (Ctrl+Break) cancela la que está en curso.</value></data>
+  <data name="SqlEditor_Stop" xml:space="preserve"><value>Detener</value></data>
+  <data name="SqlEditor_StopTip" xml:space="preserve"><value>Detener la sentencia en ejecución (Ctrl+Break). Las sentencias ya terminadas permanecen confirmadas.</value></data>
+  <data name="SqlEditor_Cancelled" xml:space="preserve"><value>Cancelado</value></data>
+  <data name="SqlEditor_CancelledAfter" xml:space="preserve"><value>Cancelado tras {0:N0} de {1:N0} sentencias</value></data>
+  <data name="SqlEditor_Running" xml:space="preserve"><value>Ejecutando…</value></data>
+  <data name="SqlEditor_Hint" xml:space="preserve"><value>Ejecuta la selección o la sentencia en el cursor con Ctrl+Enter.</value></data>
+  <data name="SqlEditor_NotConnected" xml:space="preserve"><value>Sin conexión. Conéctate a {0} para ejecutar sentencias.</value></data>
+  <data name="SqlEditor_NothingToRun" xml:space="preserve"><value>No hay ninguna sentencia para ejecutar.</value></data>
+  <data name="SqlEditor_OneRow" xml:space="preserve"><value>1 fila</value></data>
+  <data name="SqlEditor_RowsLoadedMore" xml:space="preserve"><value>{0:N0} filas cargadas, hay más disponibles</value></data>
+  <data name="SqlEditor_LoadStopped" xml:space="preserve"><value>Detenido en {0:N0} filas</value></data>
+  <data name="SqlEditor_LoadMore" xml:space="preserve"><value>Cargar más</value></data>
+  <data name="SqlEditor_LoadMoreTip" xml:space="preserve"><value>Cargar las siguientes 1,000 filas</value></data>
+  <data name="SqlEditor_LoadAll" xml:space="preserve"><value>Cargar todo</value></data>
+  <data name="SqlEditor_LoadAllTip" xml:space="preserve"><value>Cargar todas las filas restantes (Ctrl+Break detiene)</value></data>
+  <data name="SqlEditor_FilterPlaceholder" xml:space="preserve"><value>Filtrar filas</value></data>
+  <data name="SqlEditor_FilterTip" xml:space="preserve"><value>Muestra las filas con un valor que contenga este texto. Solo busca entre las filas ya cargadas.</value></data>
+  <data name="SqlEditor_FilterCount" xml:space="preserve"><value>{0:N0} de {1:N0} filas</value></data>
+  <data name="SqlEditor_FilterCountLoaded" xml:space="preserve"><value>{0:N0} de {1:N0} filas cargadas</value></data>
+  <data name="SqlEditor_Copy" xml:space="preserve"><value>Copiar</value></data>
+  <data name="SqlEditor_CopyCsv" xml:space="preserve"><value>Copiar como CSV</value></data>
+  <data name="SqlEditor_CopyInserts" xml:space="preserve"><value>Copiar como sentencias INSERT</value></data>
+  <data name="SqlEditor_Rows" xml:space="preserve"><value>{0:N0} filas</value></data>
+  <data name="SqlEditor_RowsTruncated" xml:space="preserve"><value>Primeras {0:N0} filas (hay más)</value></data>
+  <data name="SqlEditor_OneRowAffected" xml:space="preserve"><value>1 fila afectada</value></data>
+  <data name="SqlEditor_RowsAffected" xml:space="preserve"><value>{0:N0} filas afectadas</value></data>
+  <data name="SqlEditor_Executed" xml:space="preserve"><value>Sentencia ejecutada</value></data>
+  <data name="SqlEditor_StatementsExecuted" xml:space="preserve"><value>{0:N0} sentencias ejecutadas</value></data>
+  <data name="SqlEditor_SummaryWithTime" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="SqlEditor_Milliseconds" xml:space="preserve"><value>{0:N0} ms</value></data>
+  <data name="SqlEditor_Seconds" xml:space="preserve"><value>{0:0.00} s</value></data>
+  <data name="SqlEditor_StatementFailed" xml:space="preserve"><value>La sentencia {0} de {1} falló; las anteriores se confirmaron.
+{2}</value></data>
+  <data name="SqlEditor_FileFilter" xml:space="preserve"><value>Archivos SQL (*.sql)|*.sql|Todos los archivos (*.*)|*.*</value></data>
+  <data name="SqlEditor_OpenTitle" xml:space="preserve"><value>Abrir archivo SQL</value></data>
+  <data name="SqlEditor_SaveTitle" xml:space="preserve"><value>Guardar archivo SQL</value></data>
+  <data name="SqlEditor_SaveFailed" xml:space="preserve"><value>No se pudo guardar {0}. {1}</value></data>
+  <data name="SqlEditor_OpenFailed" xml:space="preserve"><value>No se pudo abrir {0}. {1}</value></data>
+  <data name="SqlEditor_DiscardTitle" xml:space="preserve"><value>Cambios sin guardar</value></data>
+  <data name="SqlEditor_DiscardPrompt" xml:space="preserve"><value>¿Cerrar {0} y descartar los cambios que no se guardaron?</value></data>
+  <data name="Exit_DiscardTitle" xml:space="preserve"><value>Trabajo sin guardar</value></data>
+  <data name="Exit_DiscardPrompt" xml:space="preserve"><value>Algunas pestañas tienen cambios sin aplicar o confirmar. ¿Salir de FireStudio y descartarlos?</value></data>
+  <data name="SqlEditor_Results" xml:space="preserve"><value>Resultados</value></data>
+  <data name="SqlEditor_ResultsEmptyTitle" xml:space="preserve"><value>Aún no hay resultados</value></data>
+  <data name="SqlEditor_ResultsEmptyBody" xml:space="preserve"><value>Las filas que devuelve una sentencia, o lo que hizo, aparecen aquí.</value></data>
+  <data name="SqlEditor_Failed" xml:space="preserve"><value>Error</value></data>
+  <data name="Command_Production" xml:space="preserve"><value>Base de datos de _producción</value></data>
+  <data name="Connect_Production" xml:space="preserve"><value>Base de datos de _producción</value></data>
+  <data name="Connect_ProductionHint" xml:space="preserve"><value>FireStudio pregunta antes de confirmar cambios en una base de datos de producción.</value></data>
+  <data name="Dialog_Cancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="SqlEditor_IsolationReadCommitted" xml:space="preserve"><value>Read committed</value></data>
+  <data name="SqlEditor_IsolationSnapshot" xml:space="preserve"><value>Snapshot</value></data>
+  <data name="SqlEditor_IsolationStable" xml:space="preserve"><value>Snapshot table stability</value></data>
+  <data name="SqlEditor_TransactionOpen" xml:space="preserve"><value>Transacción abierta</value></data>
+  <data name="SqlEditor_TransactionOpenOne" xml:space="preserve"><value>Transacción abierta · 1 sentencia</value></data>
+  <data name="SqlEditor_TransactionOpenMany" xml:space="preserve"><value>Transacción abierta · {0} sentencias</value></data>
+  <data name="SqlEditor_Committed" xml:space="preserve"><value>Confirmada</value></data>
+  <data name="SqlEditor_RolledBack" xml:space="preserve"><value>Revertida</value></data>
+  <data name="SqlEditor_TransactionLost" xml:space="preserve"><value>Se perdió la conexión; se revirtió la transacción.</value></data>
+  <data name="SqlEditor_TransactionRolledBackOnDisconnect" xml:space="preserve"><value>Se desconectó la base de datos; su transacción abierta se revirtió.</value></data>
+  <data name="SqlEditor_OpenTransactionTitle" xml:space="preserve"><value>Transacción abierta</value></data>
+  <data name="SqlEditor_AutoCommitPrompt" xml:space="preserve"><value>{0} tiene una transacción abierta. ¿Confirmarla o revertirla antes de activar el autoguardado de transacciones?</value></data>
+  <data name="SqlEditor_CommitChoice" xml:space="preserve"><value>Confirmar</value></data>
+  <data name="SqlEditor_RollbackChoice" xml:space="preserve"><value>Revertir</value></data>
+  <data name="SqlEditor_RunAndCommitChoice" xml:space="preserve"><value>Ejecutar y confirmar</value></data>
+  <data name="SqlEditor_ProductionTitle" xml:space="preserve"><value>Base de datos de producción</value></data>
+  <data name="SqlEditor_ProductionCommitPrompt" xml:space="preserve"><value>{0} es una base de datos de producción. ¿Confirmar la transacción abierta y hacer permanentes sus cambios?</value></data>
+  <data name="SqlEditor_ProductionRunPrompt" xml:space="preserve"><value>{0} es una base de datos de producción y la confirmación automática está activa: cada sentencia se confirma al ejecutarse. ¿Ejecutar y confirmar?</value></data>
+  <data name="SqlEditor_NotRun" xml:space="preserve"><value>No se ejecutó nada.</value></data>
+  <data name="SqlEditor_Production" xml:space="preserve"><value>Producción</value></data>
+  <data name="SqlEditor_AutoCommit" xml:space="preserve"><value>Auto-confirmar</value></data>
+  <data name="SqlEditor_AutoCommitTip" xml:space="preserve"><value>Activado: cada sentencia se confirma al ejecutarse. Desactivado: Ejecutar trabaja en la transacción propia de esta pestaña hasta Confirmar o Revertir.</value></data>
+  <data name="SqlEditor_IsolationTip" xml:space="preserve"><value>Aislamiento de la próxima transacción que inicie esta pestaña</value></data>
+  <data name="SqlEditor_Commit" xml:space="preserve"><value>Confirmar</value></data>
+  <data name="SqlEditor_CommitTip" xml:space="preserve"><value>Confirmar la transacción abierta (Ctrl+Alt+Enter)</value></data>
+  <data name="SqlEditor_Rollback" xml:space="preserve"><value>Revertir</value></data>
+  <data name="SqlEditor_RollbackTip" xml:space="preserve"><value>Revertir la transacción abierta (Ctrl+Alt+Backspace)</value></data>
+  <data name="Shell_OpenTransactionOne" xml:space="preserve"><value>{0} tiene una transacción abierta. ¿Confirmarla o revertirla?</value></data>
+  <data name="Shell_OpenTransactionMany" xml:space="preserve"><value>Estas pestañas SQL tienen transacciones abiertas: {0}. ¿Confirmarlas o revertirlas?</value></data>
+  <data name="Shell_CommitAll" xml:space="preserve"><value>Confirmar todo</value></data>
+  <data name="Shell_RollbackAll" xml:space="preserve"><value>Revertir todo</value></data>
+  <data name="SqlEditor_ClosePrompt" xml:space="preserve"><value>{0} tiene una transacción abierta. ¿Confirmarla o revertirla antes de cerrar?</value></data>
+  <data name="SqlEditor_MoveTip" xml:space="preserve"><value>Ejecutar esta pestaña en otra base de datos</value></data>
+  <data name="SqlEditor_MoveBlockedByTransaction" xml:space="preserve"><value>Confirma o revierte la transacción abierta para mover esta pestaña a otra base de datos</value></data>
+  <data name="SqlEditor_MoveBlockedByRun" xml:space="preserve"><value>Espera a que termine la ejecución para mover esta pestaña a otra base de datos</value></data>
+  <data name="History_Title" xml:space="preserve"><value>Historial de consultas</value></data>
+  <data name="History_Row" xml:space="preserve"><value>{0:N0} fila</value></data>
+  <data name="History_Rows" xml:space="preserve"><value>{0:N0} filas</value></data>
+  <data name="History_RowAffected" xml:space="preserve"><value>{0:N0} fila afectada</value></data>
+  <data name="History_RowsAffected" xml:space="preserve"><value>{0:N0} filas afectadas</value></data>
+  <data name="History_Executed" xml:space="preserve"><value>Ejecutada</value></data>
+  <data name="History_Failed" xml:space="preserve"><value>Error</value></data>
+  <data name="History_Cancelled" xml:space="preserve"><value>Cancelada</value></data>
+  <data name="Command_ViewHistory" xml:space="preserve"><value>_Historial de consultas</value></data>
+  <data name="History_SearchPlaceholder" xml:space="preserve"><value>Buscar en el historial</value></data>
+  <data name="History_ThisDatabase" xml:space="preserve"><value>Solo esta base de datos</value></data>
+  <data name="History_Insert" xml:space="preserve"><value>Insertar en el editor</value></data>
+  <data name="History_Open" xml:space="preserve"><value>Abrir en nueva pestaña</value></data>
+  <data name="History_Copy" xml:space="preserve"><value>Copiar SQL</value></data>
+  <data name="History_Empty" xml:space="preserve"><value>Las sentencias que ejecutes en un editor SQL aparecerán aquí.</value></data>
+  <data name="History_NoMatches" xml:space="preserve"><value>Ninguna sentencia coincide.</value></data>
+  <data name="SqlEditor_OneProblem" xml:space="preserve"><value>1 problema</value></data>
+  <data name="SqlEditor_Problems" xml:space="preserve"><value>{0} problemas</value></data>
+  <data name="SqlEditor_CheckPaused" xml:space="preserve"><value>La comprobación al escribir está en pausa: {0}</value></data>
+  <data name="SqlEditor_ProblemsTip" xml:space="preserve"><value>Ir al siguiente problema (F8; Shift+F8 para el anterior)</value></data>
+  <data name="Preferences_Title" xml:space="preserve"><value>Preferencias</value></data>
+  <data name="Preferences_Appearance" xml:space="preserve"><value>Apariencia</value></data>
+  <data name="Preferences_Editor" xml:space="preserve"><value>Editor</value></data>
+  <data name="Preferences_Theme" xml:space="preserve"><value>_Tema</value></data>
+  <data name="Preferences_ThemesDark" xml:space="preserve"><value>Oscuros</value></data>
+  <data name="Preferences_ThemesLight" xml:space="preserve"><value>Claros</value></data>
+  <data name="Preferences_ThemesDefault" xml:space="preserve"><value>Temas predeterminados</value></data>
+  <data name="Preferences_ThemeForge" xml:space="preserve"><value>Forge</value></data>
+  <data name="Preferences_ThemeIgnition" xml:space="preserve"><value>Ignition</value></data>
+  <data name="Preferences_ThemeMerlot" xml:space="preserve"><value>Merlot</value></data>
+  <data name="Preferences_ThemeLinen" xml:space="preserve"><value>Linen</value></data>
+  <data name="Preferences_ThemeObsidian" xml:space="preserve"><value>Obsidian</value></data>
+  <data name="Preferences_ThemeNocturne" xml:space="preserve"><value>Nocturne</value></data>
+  <data name="Preferences_ThemeEvergreen" xml:space="preserve"><value>Evergreen</value></data>
+  <data name="Preferences_ThemeChampagne" xml:space="preserve"><value>Champagne</value></data>
+  <data name="Preferences_ThemeGraphite" xml:space="preserve"><value>Graphite</value></data>
+  <data name="Preferences_ThemeAbyss" xml:space="preserve"><value>Abyss</value></data>
+  <data name="Preferences_ThemeNord" xml:space="preserve"><value>Nord</value></data>
+  <data name="Preferences_ThemeEmber" xml:space="preserve"><value>Ember</value></data>
+  <data name="Preferences_ThemeAmethyst" xml:space="preserve"><value>Amethyst</value></data>
+  <data name="Preferences_ThemeSovereign" xml:space="preserve"><value>Sovereign</value></data>
+  <data name="Preferences_ThemeSakura" xml:space="preserve"><value>Sakura</value></data>
+  <data name="Preferences_ThemePorcelain" xml:space="preserve"><value>Porcelain</value></data>
+  <data name="Preferences_ThemeSandstone" xml:space="preserve"><value>Sandstone</value></data>
+  <data name="Preferences_ThemeSage" xml:space="preserve"><value>Sage</value></data>
+  <data name="Preferences_ThemeRosewater" xml:space="preserve"><value>Rosewater</value></data>
+  <data name="Preferences_ThemeCarbon" xml:space="preserve"><value>Carbon</value></data>
+  <data name="Preferences_ThemeOnyx" xml:space="preserve"><value>Onyx</value></data>
+  <data name="Preferences_ThemeCrimson" xml:space="preserve"><value>Crimson</value></data>
+  <data name="Preferences_ThemeEspresso" xml:space="preserve"><value>Espresso</value></data>
+  <data name="Preferences_ThemeSolstice" xml:space="preserve"><value>Solstice</value></data>
+  <data name="Preferences_ThemePaper" xml:space="preserve"><value>Paper</value></data>
+  <data name="Preferences_ThemeLilac" xml:space="preserve"><value>Lilac</value></data>
+  <data name="Preferences_ThemeAqua" xml:space="preserve"><value>Aqua</value></data>
+  <data name="Preferences_ThemeGlacier" xml:space="preserve"><value>Glacier</value></data>
+  <data name="Preferences_ThemeOlive" xml:space="preserve"><value>Olive</value></data>
+  <data name="Preferences_InterfaceFont" xml:space="preserve"><value>Fuente de la interfaz</value></data>
+  <data name="Preferences_CodeFont" xml:space="preserve"><value>Fuente del código</value></data>
+  <data name="Preferences_FontGoogleSansFlex" xml:space="preserve"><value>Google Sans Flex</value></data>
+  <data name="Preferences_FontGeist" xml:space="preserve"><value>Geist</value></data>
+  <data name="Preferences_FontInter" xml:space="preserve"><value>Inter</value></data>
+  <data name="Preferences_FontManrope" xml:space="preserve"><value>Manrope</value></data>
+  <data name="Preferences_FontPlusJakartaSans" xml:space="preserve"><value>Plus Jakarta Sans</value></data>
+  <data name="Preferences_FontFigtree" xml:space="preserve"><value>Figtree</value></data>
+  <data name="Preferences_FontDmSans" xml:space="preserve"><value>DM Sans</value></data>
+  <data name="Preferences_FontIbmPlexSans" xml:space="preserve"><value>IBM Plex Sans</value></data>
+  <data name="Preferences_FontMonaSans" xml:space="preserve"><value>Mona Sans</value></data>
+  <data name="Preferences_FontInstrumentSans" xml:space="preserve"><value>Instrument Sans</value></data>
+  <data name="Preferences_FontAtkinsonHyperlegibleNext" xml:space="preserve"><value>Atkinson Hyperlegible Next</value></data>
+  <data name="Preferences_FontSegoeUiVariable" xml:space="preserve"><value>Segoe UI Variable</value></data>
+  <data name="Preferences_FontGoogleSansCode" xml:space="preserve"><value>Google Sans Code</value></data>
+  <data name="Preferences_FontGeistMono" xml:space="preserve"><value>Geist Mono</value></data>
+  <data name="Preferences_FontCascadiaCode" xml:space="preserve"><value>Cascadia Code</value></data>
+  <data name="Preferences_FontFiraCode" xml:space="preserve"><value>Fira Code</value></data>
+  <data name="Preferences_FontIbmPlexMono" xml:space="preserve"><value>IBM Plex Mono</value></data>
+  <data name="Preferences_FontMonaspaceNeon" xml:space="preserve"><value>Monaspace Neon</value></data>
+  <data name="Preferences_FontCommitMono" xml:space="preserve"><value>Commit Mono</value></data>
+  <data name="Preferences_FontIosevka" xml:space="preserve"><value>Iosevka</value></data>
+  <data name="Preferences_FontSourceCodePro" xml:space="preserve"><value>Source Code Pro</value></data>
+  <data name="Preferences_FontIntelOneMono" xml:space="preserve"><value>Intel One Mono</value></data>
+  <data name="Preferences_FontJetBrainsMono" xml:space="preserve"><value>JetBrains Mono</value></data>
+  <data name="Preferences_FontCascadiaMono" xml:space="preserve"><value>Cascadia Mono</value></data>
+  <data name="Preferences_FontSize" xml:space="preserve"><value>_Tamaño de fuente</value></data>
+  <data name="Preferences_FontSizeHint" xml:space="preserve"><value>Ctrl+rueda o Ctrl+Más y Ctrl+Menos hacen zoom en una pestaña; Ctrl+0 vuelve a este tamaño.</value></data>
+  <data name="Preferences_CheckAsYouType" xml:space="preserve"><value>_Comprobar SQL al escribir</value></data>
+  <data name="Preferences_CheckAsYouTypeHint" xml:space="preserve"><value>Prepara cada sentencia en una conexión aparte para detectar errores mientras escribes. No ejecuta nada.</value></data>
+  <data name="Preferences_SuggestCompletions" xml:space="preserve"><value>_Sugerir autocompletado al escribir</value></data>
+  <data name="Preferences_SuggestCompletionsHint" xml:space="preserve"><value>Muestra las tablas, columnas, rutinas y palabras clave que encajan tras "." y mientras escribes un nombre. Ctrl+Espacio siempre las muestra.</value></data>
+  <data name="Preferences_KeywordCase" xml:space="preserve"><value>_Palabras clave al formatear</value></data>
+  <data name="Preferences_KeywordUpper" xml:space="preserve"><value>MAYÚSCULAS</value></data>
+  <data name="Preferences_KeywordLower" xml:space="preserve"><value>minúsculas</value></data>
+  <data name="Preferences_KeywordAsTyped" xml:space="preserve"><value>Tal como se escribió</value></data>
+  <data name="Dialog_Close" xml:space="preserve"><value>Cerrar</value></data>
+  <data name="Command_Preferences" xml:space="preserve"><value>_Preferencias…</value></data>
+  <data name="Gesture_CtrlComma" xml:space="preserve"><value>Ctrl+,</value></data>
+  <data name="Command_NewQueryBuilder" xml:space="preserve"><value>Nuevo _constructor de consultas</value></data>
+  <data name="Command_OpenInQueryBuilder" xml:space="preserve"><value>Abrir en el _constructor de consultas</value></data>
+  <data name="QueryBuilder_NewGesture" xml:space="preserve"><value>Ctrl+Shift+N</value></data>
+  <data name="QueryBuilder_Name" xml:space="preserve"><value>Consulta {0}</value></data>
+  <data name="QueryBuilder_NotConnected" xml:space="preserve"><value>Sin conexión. Conéctate a {0} para agregar tablas y ejecutar la consulta.</value></data>
+  <data name="QueryBuilder_LoadFailed" xml:space="preserve"><value>No se pudieron leer las tablas: {0}</value></data>
+  <data name="QueryBuilder_Empty" xml:space="preserve"><value>Arrastra tablas y vistas aquí desde la lista o el explorador, o haz doble clic en una de la lista.</value></data>
+  <data name="QueryBuilder_JoinHint" xml:space="preserve"><value>Arrastra una columna sobre una columna de otra tabla para unirlas. Haz clic derecho en una línea de unión para cambiarla.</value></data>
+  <data name="QueryBuilder_Tables" xml:space="preserve"><value>Tablas y vistas</value></data>
+  <data name="QueryBuilder_Search" xml:space="preserve"><value>Buscar</value></data>
+  <data name="QueryBuilder_Run" xml:space="preserve"><value>Ejecutar</value></data>
+  <data name="QueryBuilder_RunTooltip" xml:space="preserve"><value>Abrir la consulta en una nueva pestaña SQL y ejecutarla (Ctrl+Enter)</value></data>
+  <data name="QueryBuilder_OpenInSql" xml:space="preserve"><value>Abrir en el editor SQL</value></data>
+  <data name="QueryBuilder_OpenInSqlTooltip" xml:space="preserve"><value>Abrir la consulta en una nueva pestaña SQL para seguir editándola</value></data>
+  <data name="QueryBuilder_Clear" xml:space="preserve"><value>Limpiar</value></data>
+  <data name="QueryBuilder_ClearTooltip" xml:space="preserve"><value>Quitar todas las tablas del lienzo</value></data>
+  <data name="QueryBuilder_ColumnsTab" xml:space="preserve"><value>Columnas</value></data>
+  <data name="QueryBuilder_SqlTab" xml:space="preserve"><value>SQL</value></data>
+  <data name="QueryBuilder_Column" xml:space="preserve"><value>Columna</value></data>
+  <data name="QueryBuilder_OutputName" xml:space="preserve"><value>Alias</value></data>
+  <data name="QueryBuilder_Show" xml:space="preserve"><value>Mostrar</value></data>
+  <data name="QueryBuilder_Aggregate" xml:space="preserve"><value>Agregado</value></data>
+  <data name="QueryBuilder_Sort" xml:space="preserve"><value>Orden</value></data>
+  <data name="QueryBuilder_Criteria" xml:space="preserve"><value>Criterio</value></data>
+  <data name="QueryBuilder_Distinct" xml:space="preserve"><value>Filas _distintas</value></data>
+  <data name="QueryBuilder_First" xml:space="preserve"><value>Primeras</value></data>
+  <data name="QueryBuilder_FirstTooltip" xml:space="preserve"><value>Devolver solo esta cantidad de filas (0 para todas)</value></data>
+  <data name="QueryBuilder_NoColumns" xml:space="preserve"><value>Marca columnas en las tablas para elegir qué devuelve la consulta; sin ninguna marcada devuelve todas.</value></data>
+  <data name="QueryBuilder_SortNone" xml:space="preserve"><value>—</value></data>
+  <data name="QueryBuilder_SortAscending" xml:space="preserve"><value>Ascendente</value></data>
+  <data name="QueryBuilder_SortDescending" xml:space="preserve"><value>Descendente</value></data>
+  <data name="QueryBuilder_AggregateNone" xml:space="preserve"><value>—</value></data>
+  <data name="QueryBuilder_JoinInner" xml:space="preserve"><value>_Inner join: solo filas coincidentes</value></data>
+  <data name="QueryBuilder_JoinLeft" xml:space="preserve"><value>_Left join: todas las filas de {0}</value></data>
+  <data name="QueryBuilder_JoinRight" xml:space="preserve"><value>_Right join: todas las filas de {0}</value></data>
+  <data name="QueryBuilder_JoinFull" xml:space="preserve"><value>_Full join: todas las filas de ambas</value></data>
+  <data name="QueryBuilder_RemoveJoin" xml:space="preserve"><value>Quitar _unión</value></data>
+  <data name="QueryBuilder_RemoveTable" xml:space="preserve"><value>Quitar de la consulta</value></data>
+  <data name="Script_SetTransactionUnsupported" xml:space="preserve"><value>SET TRANSACTION aquí solo admite un nivel de aislamiento (y READ WRITE, NO WAIT): {0} no puede aplicarse.</value></data>
+  <data name="Script_TransactionAlreadyOpen" xml:space="preserve"><value>Ya hay una transacción abierta. Confírmala o reviértela primero.</value></data>
+  <data name="Script_Committed" xml:space="preserve"><value>Confirmada</value></data>
+  <data name="Script_RolledBack" xml:space="preserve"><value>Revertida</value></data>
+  <data name="Script_TransactionStarted" xml:space="preserve"><value>Transacción iniciada</value></data>
+  <data name="Script_AutoCommitNothingToEnd" xml:space="preserve"><value>La confirmación automática está activa: cada sentencia se confirmó al ejecutarse.</value></data>
+  <data name="Script_NothingToEnd" xml:space="preserve"><value>No hay ninguna transacción abierta.</value></data>
+  <data name="Script_CommittedAfter" xml:space="preserve"><value>Confirmada tras {0} sentencias</value></data>
+  <data name="Script_ProductionCommitDeclined" xml:space="preserve"><value>Confirmación rechazada en una base de datos de producción.</value></data>
+  <data name="Script_AutoDdlNoEffect" xml:space="preserve"><value>AUTODDL no tiene efecto cuando cada sentencia se ejecuta en su propia transacción.</value></data>
+  <data name="Script_DialectNotSupported" xml:space="preserve"><value>El dialecto SQL {0} no es compatible; FireStudio usa el dialecto 3.</value></data>
+  <data name="Script_Dialect3" xml:space="preserve"><value>Dialecto SQL 3 activo.</value></data>
+  <data name="Script_DisplayCommandSkipped" xml:space="preserve"><value>{0}: comando de visualización de isql; omitido</value></data>
+  <data name="Script_CommandRefused" xml:space="preserve"><value>{0}: este comando de isql no puede ejecutarse en FireStudio.</value></data>
+  <data name="Script_InputNeedsFullPath" xml:space="preserve"><value>INPUT necesita una ruta completa cuando el script no tiene carpeta.</value></data>
+  <data name="Script_InputLoop" xml:space="preserve"><value>INPUT circular: {0}</value></data>
+  <data name="Script_InputTooDeep" xml:space="preserve"><value>INPUT anidado a más de {0} niveles de profundidad.</value></data>
+  <data name="Script_CreateDatabaseUnsupported" xml:space="preserve"><value>Opciones de CREATE DATABASE no compatibles: {0}</value></data>
+  <data name="Script_ConnectNeedsFullPath" xml:space="preserve"><value>Una ruta relativa de base de datos necesita una carpeta de script.</value></data>
+  <data name="Script_NoDatabase" xml:space="preserve"><value>Sin base de datos: usa CONNECT o CREATE DATABASE primero</value></data>
+  <data name="Script_DropRefusedOnProduction" xml:space="preserve"><value>Se rechazó DROP DATABASE en una base de datos de producción.</value></data>
+  <data name="Script_ConnectDeclined" xml:space="preserve"><value>CONNECT rechazado.</value></data>
+  <data name="Script_CreateDeclined" xml:space="preserve"><value>CREATE DATABASE rechazado.</value></data>
+  <data name="Script_DropDeclined" xml:space="preserve"><value>DROP DATABASE rechazado.</value></data>
+  <data name="Script_ExitDeclined" xml:space="preserve"><value>Confirmación de EXIT rechazada en una base de datos de producción.</value></data>
+  <data name="Dialog_TypeToConfirmPlaceholder" xml:space="preserve"><value>Escribe {0} para confirmar</value></data>
+  <data name="Script_ConnectTitle" xml:space="preserve"><value>Conectar a base de datos</value></data>
+  <data name="Script_ConnectPrompt" xml:space="preserve"><value>¿Conectar a {0} como {1}?</value></data>
+  <data name="Script_ConnectChoice" xml:space="preserve"><value>Conectar</value></data>
+  <data name="Script_CreateTitle" xml:space="preserve"><value>Crear base de datos</value></data>
+  <data name="Script_CreatePrompt" xml:space="preserve"><value>¿Crear {0} (usuario {1}) y conectar a ella?</value></data>
+  <data name="Script_CreateChoice" xml:space="preserve"><value>Crear</value></data>
+  <data name="Script_SaveConnectionTitle" xml:space="preserve"><value>Guardar conexión</value></data>
+  <data name="Script_SaveConnectionPrompt" xml:space="preserve"><value>¿Guardar {0} en tus conexiones?</value></data>
+  <data name="Script_SaveConnection" xml:space="preserve"><value>Guardar</value></data>
+  <data name="Script_SaveConnectionWithPassword" xml:space="preserve"><value>Guardar con contraseña</value></data>
+  <data name="Script_DontSaveConnection" xml:space="preserve"><value>No guardar</value></data>
+  <data name="Script_DropTitle" xml:space="preserve"><value>Eliminar base de datos</value></data>
+  <data name="Script_DropPrompt" xml:space="preserve"><value>Esto desconectará {0} y eliminará el archivo de la base de datos. Escribe {0} para confirmar.</value></data>
+  <data name="Script_DropChoice" xml:space="preserve"><value>Eliminar base de datos</value></data>
+  <data name="Script_EndBeforeMovePrompt" xml:space="preserve"><value>Confirma o revierte la transacción abierta antes de mover esta pestaña a otra base de datos.</value></data>
+  <data name="Script_NotAvailableHere" xml:space="preserve"><value>Este comando de script no está disponible en esta pestaña del editor SQL.</value></data>
+  <data name="Script_StatusSucceeded" xml:space="preserve"><value>OK</value></data>
+  <data name="Script_StatusFailed" xml:space="preserve"><value>Error</value></data>
+  <data name="Script_StatusIgnored" xml:space="preserve"><value>Ignorada</value></data>
+  <data name="Script_StatusSkipped" xml:space="preserve"><value>Omitida</value></data>
+  <data name="Script_StatusNoted" xml:space="preserve"><value>Anotada</value></data>
+  <data name="Script_StatusRefused" xml:space="preserve"><value>Rechazada</value></data>
+  <data name="Script_StatusDeclined" xml:space="preserve"><value>Declinada</value></data>
+  <data name="Script_StatusCancelled" xml:space="preserve"><value>Cancelada</value></data>
+  <data name="Script_CountOneStatement" xml:space="preserve"><value>1 sentencia</value></data>
+  <data name="Script_CountStatements" xml:space="preserve"><value>{0:N0} sentencias</value></data>
+  <data name="Script_CountDdl" xml:space="preserve"><value>{0:N0} DDL</value></data>
+  <data name="Script_CountDml" xml:space="preserve"><value>{0:N0} DML</value></data>
+  <data name="Script_CountOneQuery" xml:space="preserve"><value>1 consulta</value></data>
+  <data name="Script_CountQueries" xml:space="preserve"><value>{0:N0} consultas</value></data>
+  <data name="Script_CountOneCommand" xml:space="preserve"><value>1 comando</value></data>
+  <data name="Script_CountCommands" xml:space="preserve"><value>{0:N0} comandos</value></data>
+  <data name="Script_CountsWithBreakdown" xml:space="preserve"><value>{0} — {1}</value></data>
+  <data name="Script_ProgressOf" xml:space="preserve"><value>Sentencia {0:N0} de {1:N0} · {2}</value></data>
+  <data name="Script_Progress" xml:space="preserve"><value>Sentencia {0:N0} · {1}</value></data>
+  <data name="Script_PausedProgressOf" xml:space="preserve"><value>En pausa en la sentencia {0:N0} de {1:N0} · {2}</value></data>
+  <data name="Script_PausedProgress" xml:space="preserve"><value>En pausa en la sentencia {0:N0} · {1}</value></data>
+  <data name="Script_ProgressOneError" xml:space="preserve"><value>1 error</value></data>
+  <data name="Script_ProgressErrors" xml:space="preserve"><value>{0:N0} errores</value></data>
+  <data name="Script_OutcomeOneRow" xml:space="preserve"><value>1 fila</value></data>
+  <data name="Script_OutcomeRows" xml:space="preserve"><value>{0:N0} filas</value></data>
+  <data name="Script_OutcomeOneRowAffected" xml:space="preserve"><value>1 fila afectada</value></data>
+  <data name="Script_OutcomeRowsAffected" xml:space="preserve"><value>{0:N0} filas afectadas</value></data>
+  <data name="Script_OutcomeExecuted" xml:space="preserve"><value>Ejecutada</value></data>
+  <data name="Script_OutcomeCommand" xml:space="preserve"><value>Comando</value></data>
+  <data name="Script_LogColNumber" xml:space="preserve"><value>#</value></data>
+  <data name="Script_LogColStatus" xml:space="preserve"><value>Estado</value></data>
+  <data name="Script_LogColLine" xml:space="preserve"><value>Línea</value></data>
+  <data name="Script_LogColStatement" xml:space="preserve"><value>Sentencia</value></data>
+  <data name="Script_LogColOutcome" xml:space="preserve"><value>Resultado</value></data>
+  <data name="Script_LogColTime" xml:space="preserve"><value>Tiempo</value></data>
+  <data name="Script_LogColMessage" xml:space="preserve"><value>Mensaje</value></data>
+  <data name="Script_LogLineLabel" xml:space="preserve"><value>línea {0}</value></data>
+  <data name="Preferences_Scripts" xml:space="preserve"><value>Scripts</value></data>
+  <data name="Preferences_ScriptMode" xml:space="preserve"><value>_Modo de transacción</value></data>
+  <data name="Preferences_ScriptModeHint" xml:space="preserve"><value>Compatible con isql confirma el DDL de inmediato y agrupa el DML en una transacción. Una transacción revierte o confirma todo junto.</value></data>
+  <data name="Preferences_ScriptIsolation" xml:space="preserve"><value>Nivel de _aislamiento</value></data>
+  <data name="Preferences_ScriptOnError" xml:space="preserve"><value>Al haber _error</value></data>
+  <data name="Preferences_ScriptIgnoreHarmless" xml:space="preserve"><value>_Ignorar errores inofensivos de DROP</value></data>
+  <data name="Preferences_ScriptIgnoreHarmlessHint" xml:space="preserve"><value>Omite errores al eliminar una tabla, vista, procedimiento o restricción que no existe.</value></data>
+  <data name="Preferences_ScriptAtEnd" xml:space="preserve"><value>_Al finalizar un script</value></data>
+  <data name="Preferences_ScriptCommitEvery" xml:space="preserve"><value>_Confirmar cada</value></data>
+  <data name="Preferences_ScriptCommitEveryHint" xml:space="preserve"><value>Sentencias que cambian datos o esquema antes de confirmar (0 desactiva las confirmaciones periódicas).</value></data>
+  <data name="Preferences_ScriptRowsPerResult" xml:space="preserve"><value>_Filas por resultado</value></data>
+  <data name="Script_ModeIsql" xml:space="preserve"><value>Compatible con isql (AUTODDL)</value></data>
+  <data name="Script_ModeOneTransaction" xml:space="preserve"><value>Una transacción</value></data>
+  <data name="Script_ModeEachStatement" xml:space="preserve"><value>Cada sentencia</value></data>
+  <data name="Script_ModeShortIsql" xml:space="preserve"><value>isql</value></data>
+  <data name="Script_ModeShortOneTx" xml:space="preserve"><value>Una tx</value></data>
+  <data name="Script_ModeShortEach" xml:space="preserve"><value>Auto</value></data>
+  <data name="Script_OnErrorPause" xml:space="preserve"><value>Pausar y preguntar</value></data>
+  <data name="Script_OnErrorStop" xml:space="preserve"><value>Detener en el primer error</value></data>
+  <data name="Script_OnErrorContinue" xml:space="preserve"><value>Continuar</value></data>
+  <data name="Script_AtEndCommitIfNoErrors" xml:space="preserve"><value>Confirmar si no hay errores, si no preguntar</value></data>
+  <data name="Script_AtEndAsk" xml:space="preserve"><value>Preguntar siempre</value></data>
+  <data name="Script_AtEndLeaveOpen" xml:space="preserve"><value>Dejar transacción abierta</value></data>
+  <data name="Script_OptionsHeader" xml:space="preserve"><value>Opciones de script</value></data>
+  <data name="Script_OptionsReset" xml:space="preserve"><value>Restablecer predeterminados</value></data>
+  <data name="Script_ResultsTabNumbered" xml:space="preserve"><value>Resultados {0}</value></data>
+  <data name="Script_ResultsTabTip" xml:space="preserve"><value>Línea {0}: {1}</value></data>
+  <data name="Script_LogTab" xml:space="preserve"><value>Registro</value></data>
+  <data name="Script_LogTabCount" xml:space="preserve"><value>Registro ({0:N0})</value></data>
+  <data name="Script_LogTabCountOneError" xml:space="preserve"><value>Registro ({0:N0} · 1 error)</value></data>
+  <data name="Script_LogTabCountErrors" xml:space="preserve"><value>Registro ({0:N0} · {1:N0} errores)</value></data>
+  <data name="Script_LogFilterAll" xml:space="preserve"><value>Todo ({0:N0})</value></data>
+  <data name="Script_LogFilterErrors" xml:space="preserve"><value>Errores ({0:N0})</value></data>
+  <data name="Script_LogFilterSkipped" xml:space="preserve"><value>Omitidas ({0:N0})</value></data>
+  <data name="Script_LogSuccessesNotKept" xml:space="preserve"><value>+{0:N0} éxitos anteriores no mostrados (límite del registro alcanzado)</value></data>
+  <data name="Script_SaveLogTitle" xml:space="preserve"><value>Guardar registro de script</value></data>
+  <data name="Script_SaveLogFilter" xml:space="preserve"><value>Registro de texto (*.txt)|*.txt|CSV (*.csv)|*.csv|Todos los archivos (*.*)|*.*</value></data>
+  <data name="Script_SaveLogFailed" xml:space="preserve"><value>No se pudo guardar {0}. {1}</value></data>
+  <data name="Script_CopyLog" xml:space="preserve"><value>Copiar</value></data>
+  <data name="Script_CopyAllLog" xml:space="preserve"><value>Copiar todo</value></data>
+  <data name="Script_SaveLog" xml:space="preserve"><value>Guardar registro…</value></data>
+  <data name="Script_ProductionRunPrompt" xml:space="preserve"><value>{0} está marcada como base de datos de producción. ¿Ejecutar este script ({1})?</value></data>
+  <data name="Script_RunOnProductionChoice" xml:space="preserve"><value>Ejecutar en producción</value></data>
+  <data name="Script_OneTransactionTitle" xml:space="preserve"><value>Nuevos objetos en una transacción</value></data>
+  <data name="Script_OneTransactionPrompt" xml:space="preserve"><value>En el modo de una transacción, las sentencias no pueden leer ni escribir tablas creadas en la misma transacción sin confirmar:
+{0}
+
+¿Cambiar al modo compatible con isql (el DDL se confirma solo) para esta ejecución?</value></data>
+  <data name="Script_OneTransactionMore" xml:space="preserve"><value>…y {0:N0} más</value></data>
+  <data name="Script_OneTransactionItem" xml:space="preserve"><value>• {0} (creada en línea {1}, usada en línea {2})</value></data>
+  <data name="Script_UseIsqlModeChoice" xml:space="preserve"><value>Usar modo compatible con isql</value></data>
+  <data name="Script_RunAnywayChoice" xml:space="preserve"><value>Ejecutar de todos modos</value></data>
+  <data name="Script_EndRunTitle" xml:space="preserve"><value>Transacción del script abierta</value></data>
+  <data name="Script_EndRunPrompt" xml:space="preserve"><value>El script terminó con una transacción abierta en {0}.</value></data>
+  <data name="Script_EndRunFailuresPrompt" xml:space="preserve"><value>El script terminó con {1:N0} errores y una transacción abierta en {0}.</value></data>
+  <data name="Script_EndRunOneFailurePrompt" xml:space="preserve"><value>El script terminó con 1 error y una transacción abierta en {0}.</value></data>
+  <data name="Script_LeaveOpenChoice" xml:space="preserve"><value>Dejar abierta</value></data>
+  <data name="Script_PausedHeader" xml:space="preserve"><value>La sentencia {0:N0} falló</value></data>
+  <data name="Script_PausedHeaderAt" xml:space="preserve"><value>La sentencia {0:N0} falló en {1}</value></data>
+  <data name="Script_Retry" xml:space="preserve"><value>Reintentar</value></data>
+  <data name="Script_RetryTip" xml:space="preserve"><value>Volver a ejecutar la sentencia editada</value></data>
+  <data name="Script_Skip" xml:space="preserve"><value>Omitir</value></data>
+  <data name="Script_SkipTip" xml:space="preserve"><value>Omitir esta sentencia y continuar el script</value></data>
+  <data name="Script_SkipAll" xml:space="preserve"><value>Omitir todos los errores</value></data>
+  <data name="Script_SkipAllTip" xml:space="preserve"><value>Omitir este y los errores posteriores sin pausar</value></data>
+  <data name="Script_PausedExternalHint" xml:space="preserve"><value>Esta sentencia está en un archivo incluido; edítala aquí para reintentar:</value></data>
+  <data name="Script_SummaryCompleted" xml:space="preserve"><value>{0:N0} sentencias ejecutadas</value></data>
+  <data name="Script_SummaryOneCompleted" xml:space="preserve"><value>1 sentencia ejecutada</value></data>
+  <data name="Script_SummaryWithErrors" xml:space="preserve"><value>{0:N0} correctas · {1:N0} fallidas</value></data>
+  <data name="Script_SummaryWithOneError" xml:space="preserve"><value>{0:N0} correctas · 1 error</value></data>
+  <data name="Script_SummaryExited" xml:space="preserve"><value>Finalizado tras {0:N0} sentencias</value></data>
+  <data name="Script_SummaryEndSuffix" xml:space="preserve"><value>{0} ({1})</value></data>
+  <data name="Script_LeftOpenNote" xml:space="preserve"><value>transacción dejada abierta</value></data>
+  <data name="SqlEditor_RunScript" xml:space="preserve"><value>Ejecutar script</value></data>
+  <data name="SqlEditor_RunScriptTip" xml:space="preserve"><value>Ejecutar todo el script o la selección (F5)</value></data>
+  <data name="SqlEditor_Continue" xml:space="preserve"><value>Continuar</value></data>
+  <data name="SqlEditor_ContinueTip" xml:space="preserve"><value>Continuar el script detenido o fallido desde donde se quedó (Ctrl+F5)</value></data>
+  <data name="SqlEditor_ScriptOptionsTip" xml:space="preserve"><value>Opciones de ejecución de script para esta pestaña</value></data>
+  <data name="Command_RunScript" xml:space="preserve"><value>Ejecutar _script</value></data>
+  <data name="Command_RunFromCaret" xml:space="preserve"><value>Ejecutar desde el _cursor</value></data>
+  <data name="Command_ContinueScript" xml:space="preserve"><value>Co_ntinuar script</value></data>
+  <data name="Script_RunFile" xml:space="preserve"><value>Ejecutar archivo de script…</value></data>
+  <data name="Script_FileEncoding" xml:space="preserve"><value>Codificación del archivo</value></data>
+  <data name="Script_FileBytes" xml:space="preserve"><value>{0:N0} bytes</value></data>
+  <data name="Script_SaveAsUtf8" xml:space="preserve"><value>La codificación del archivo no puede representar el texto editado. ¿Guardarlo como UTF-8?</value></data>
+  <data name="Script_OutputNeedsBase" xml:space="preserve"><value>Usa una ruta OUTPUT absoluta o guarda el script primero.</value></data>
+  <data name="Script_OutputIsInput" xml:space="preserve"><value>El destino de salida es una entrada del script.</value></data>
+  <data name="Script_OutputDeclined" xml:space="preserve"><value>Reemplazo de salida rechazado.</value></data>
+  <data name="Script_OutputFailed" xml:space="preserve"><value>Error al escribir {0}. El archivo puede estar incompleto. {1}</value></data>
+  <data name="Script_ReplaceOutput" xml:space="preserve"><value>¿Reemplazar el archivo de salida existente {0}?</value></data>
+  <data name="Script_FileProgress" xml:space="preserve"><value> ({0:N0} / {1:N0} bytes)</value></data>
+  <data name="Script_SourceChanged" xml:space="preserve"><value>El script cambió tras la ejecución anterior: {0}. Inicia una ejecución nueva.</value></data>
+  <data name="Script_IncludeUnavailable" xml:space="preserve"><value>{0}, línea {1}: no se puede analizar INPUT {2}. Comprueba la ruta, los permisos y la cadena de inclusiones.</value></data>
+  <data name="Script_ResumeUnavailable" xml:space="preserve"><value>La transacción o la codificación del archivo cambiaron. Inicia una ejecución nueva.</value></data>
+  <data name="Script_CredentialsHidden" xml:space="preserve"><value>Comando de base de datos (credenciales ocultas)</value></data>
+  <data name="Script_TransactionUnknown" xml:space="preserve"><value>Resultado de transacción desconocido</value></data>
+  <data name="Script_EditorFileTooLarge" xml:space="preserve"><value>Este script es demasiado grande para abrirlo en el editor. El registro muestra la sentencia y su línea de origen.</value></data>
+  <data name="Script_NavigationChanged" xml:space="preserve"><value>El editor tiene cambios sin guardar o el código fuente cambió tras la ejecución. La línea original es la {0}.</value></data>
+  <data name="Script_FreshRunRequired" xml:space="preserve"><value>Continuar no está disponible para esta ejecución.</value></data>
+  <data name="Script_FileNotDecodable" xml:space="preserve"><value>El archivo contiene bytes que no son texto {0} válido, por lo que no se puede abrir.</value></data>
+  <data name="Script_OutputChanged" xml:space="preserve"><value>El archivo de salida cambió desde la ejecución anterior: {0}.</value></data>
+
+  <data name="Procedure_TabCode" xml:space="preserve"><value>Código</value></data>
+  <data name="Procedure_TabParameters" xml:space="preserve"><value>Parámetros</value></data>
+  <data name="Procedure_TabParametersCount" xml:space="preserve"><value>Parámetros ({0} ent., {1} sal.)</value></data>
+  <data name="Procedure_TabDetails" xml:space="preserve"><value>Detalles</value></data>
+  <data name="Procedure_NoParameters" xml:space="preserve"><value>Sin parámetros</value></data>
+  <data name="Procedure_Inputs" xml:space="preserve"><value>Parámetros de _entrada</value></data>
+  <data name="Procedure_Outputs" xml:space="preserve"><value>Parámetros de _salida (RETURNS)</value></data>
+  <data name="Procedure_ParamName" xml:space="preserve"><value>Nombre</value></data>
+  <data name="Procedure_ParamType" xml:space="preserve"><value>Tipo, dominio o TYPE OF</value></data>
+  <data name="Procedure_ParamDefault" xml:space="preserve"><value>Predeterminado</value></data>
+  <data name="Procedure_ParamNotNull" xml:space="preserve"><value>Not null</value></data>
+  <data name="Procedure_AddInput" xml:space="preserve"><value>Agregar _entrada</value></data>
+  <data name="Procedure_AddOutput" xml:space="preserve"><value>Agregar _salida</value></data>
+  <data name="Procedure_RemoveParam" xml:space="preserve"><value>Quitar este parámetro</value></data>
+  <data name="Procedure_MoveUp" xml:space="preserve"><value>Subir parámetro</value></data>
+  <data name="Procedure_MoveDown" xml:space="preserve"><value>Bajar parámetro</value></data>
+  <data name="Procedure_SqlSecurity" xml:space="preserve"><value>_Seguridad SQL</value></data>
+  <data name="Procedure_SecurityDefault" xml:space="preserve"><value>Predeterminada de la base de datos</value></data>
+  <data name="Procedure_SecurityDefiner" xml:space="preserve"><value>DEFINER</value></data>
+  <data name="Procedure_SecurityInvoker" xml:space="preserve"><value>INVOKER</value></data>
+  <data name="Procedure_ExternalNotice" xml:space="preserve"><value>Procedimiento externo ({0}: {1}). Aquí solo se puede cambiar su descripción.</value></data>
+  <data name="Trigger_TabCode" xml:space="preserve"><value>Código</value></data>
+  <data name="Trigger_TabDetails" xml:space="preserve"><value>Detalles</value></data>
+  <data name="Trigger_Kind" xml:space="preserve"><value>_Tipo</value></data>
+  <data name="Trigger_KindDml" xml:space="preserve"><value>Tabla / Vista (DML)</value></data>
+  <data name="Trigger_KindDatabase" xml:space="preserve"><value>Evento de base de datos</value></data>
+  <data name="Trigger_KindDdl" xml:space="preserve"><value>Evento DDL</value></data>
+  <data name="Trigger_Table" xml:space="preserve"><value>_Tabla o vista</value></data>
+  <data name="Trigger_Timing" xml:space="preserve"><value>_Momento</value></data>
+  <data name="Trigger_TimingBefore" xml:space="preserve"><value>BEFORE</value></data>
+  <data name="Trigger_TimingAfter" xml:space="preserve"><value>AFTER</value></data>
+  <data name="Trigger_Insert" xml:space="preserve"><value>Insert</value></data>
+  <data name="Trigger_Update" xml:space="preserve"><value>Update</value></data>
+  <data name="Trigger_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Trigger_DatabaseEvent" xml:space="preserve"><value>_Evento</value></data>
+  <data name="Trigger_DdlEvents" xml:space="preserve"><value>Eventos _DDL</value></data>
+  <data name="Trigger_DdlEventsHint" xml:space="preserve"><value>p. ej. ANY DDL STATEMENT o CREATE TABLE OR ALTER TABLE</value></data>
+  <data name="Trigger_Active" xml:space="preserve"><value>Acti_vo</value></data>
+  <data name="Trigger_Position" xml:space="preserve"><value>_Posición</value></data>
+  <data name="Trigger_ExternalNotice" xml:space="preserve"><value>Trigger externo ({0}: {1}). Aquí solo se pueden cambiar su estado activo y descripción.</value></data>
+  <data name="Trigger_SystemNotice" xml:space="preserve"><value>Trigger del sistema. Solo lectura.</value></data>
+
+  <data name="Debug_Title" xml:space="preserve"><value>Depuración</value></data>
+  <data name="Debug_WhyNew" xml:space="preserve"><value>Aplica el procedimiento primero: una ejecución de depuración lo necesita en la base de datos.</value></data>
+  <data name="Debug_WhyExternal" xml:space="preserve"><value>Un procedimiento externo no tiene cuerpo PSQL para depurar.</value></data>
+  <data name="Debug_WhyNoBody" xml:space="preserve"><value>El procedimiento no tiene cuerpo para depurar.</value></data>
+  <data name="Debug_WhyIncompleteParameters" xml:space="preserve"><value>Una fila de parámetros está incompleta: indica un nombre y un tipo para cada uno.</value></data>
+  <data name="Debug_UnappliedBanner" xml:space="preserve"><value>Depurando el texto del editor (sin aplicar).</value></data>
+  <data name="Debug_LaunchTitle" xml:space="preserve"><value>Iniciar depuración</value></data>
+  <data name="Debug_Parameters" xml:space="preserve"><value>Parámetros</value></data>
+  <data name="Debug_NoParameters" xml:space="preserve"><value>Este procedimiento no tiene parámetros de entrada.</value></data>
+  <data name="Debug_ParamNull" xml:space="preserve"><value>NULL</value></data>
+  <data name="Debug_ParamDefault" xml:space="preserve"><value>Predeterminado</value></data>
+  <data name="Debug_FindingsHeader" xml:space="preserve"><value>Antes de ejecutar, FireStudio encontró:</value></data>
+  <data name="Debug_NoFindings" xml:space="preserve"><value>FireStudio no encontró nada en esta rutina que una reversión no pueda deshacer.</value></data>
+  <data name="Debug_FindingGenerator" xml:space="preserve"><value>Línea {0}: {1} cambia un generador. Los generadores no se revierten.</value></data>
+  <data name="Debug_FindingAutonomousContained" xml:space="preserve"><value>Línea {0}: IN AUTONOMOUS TRANSACTION. Se ejecuta dentro de la transacción de depuración, así que se revierte.</value></data>
+  <data name="Debug_FindingAutonomousCommits" xml:space="preserve"><value>Línea {0}: IN AUTONOMOUS TRANSACTION. Se confirma de verdad, pase lo que pase con la depuración.</value></data>
+  <data name="Debug_FindingExternal" xml:space="preserve"><value>Línea {0}: EXECUTE STATEMENT ON EXTERNAL se ejecuta en otra base de datos, fuera de la reversión.</value></data>
+  <data name="Debug_FindingStatementAutonomous" xml:space="preserve"><value>Línea {0}: EXECUTE STATEMENT WITH AUTONOMOUS TRANSACTION se confirma de verdad.</value></data>
+  <data name="Debug_FindingDdl" xml:space="preserve"><value>Línea {0}: EXECUTE STATEMENT ejecuta {1}, una sentencia que cambia la estructura de la base de datos.</value></data>
+  <data name="Debug_FindingPostEvent" xml:space="preserve"><value>Línea {0}: POST_EVENT solo se entrega al confirmar, por lo que una depuración nunca lo entrega.</value></data>
+  <data name="Debug_Options" xml:space="preserve"><value>Opciones</value></data>
+  <data name="Debug_OptReadOnly" xml:space="preserve"><value>Ejecutar en una transacción de solo lectura</value></data>
+  <data name="Debug_OptReadOnlyHint" xml:space="preserve"><value>Base de datos de producción: la ejecución empieza en solo lectura salvo que desmarques esto.</value></data>
+  <data name="Debug_OptContainAutonomous" xml:space="preserve"><value>Ejecutar transacciones autónomas dentro de la transacción de depuración (se revierten)</value></data>
+  <data name="Debug_OptBreakHandled" xml:space="preserve"><value>Pausar cuando se capture una excepción</value></data>
+  <data name="Debug_OptBreakAtEntry" xml:space="preserve"><value>Pausar en la primera sentencia</value></data>
+  <data name="Debug_OptLockWait" xml:space="preserve"><value>Esperar bloqueos (segundos; 0 falla al instante)</value></data>
+  <data name="Debug_Start" xml:space="preserve"><value>Iniciar</value></data>
+  <data name="Debug_Cancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="Debug_ProductionTitle" xml:space="preserve"><value>Depurar en una base de datos de producción</value></data>
+  <data name="Debug_ProductionMessage" xml:space="preserve"><value>Esta es una base de datos de producción. La depuración ejecuta la rutina de verdad y la revierte al final. Los generadores y lo que se ejecute fuera de la transacción no se deshacen. ¿Continuar?</value></data>
+  <data name="Debug_StopTitle" xml:space="preserve"><value>Detener depuración</value></data>
+  <data name="Debug_StopMessage" xml:space="preserve"><value>Hay una ejecución de depuración abierta en este editor. ¿Detenerla y revertirla?</value></data>
+  <data name="Debug_NoStatementBelow" xml:space="preserve"><value>No hay ninguna sentencia en esa línea ni debajo.</value></data>
+  <data name="Debug_BreakpointInSubRoutine" xml:space="preserve"><value>Un punto de interrupción dentro de una subrutina nunca se detendría: aún no se depuran paso a paso.</value></data>
+  <data name="Debug_StatusIdle" xml:space="preserve"><value>Sin depurar</value></data>
+  <data name="Debug_StatusStarting" xml:space="preserve"><value>Iniciando {0}</value></data>
+  <data name="Debug_StatusRunning" xml:space="preserve"><value>En ejecución</value></data>
+  <data name="Debug_StatusPaused" xml:space="preserve"><value>En pausa {0}</value></data>
+  <data name="Debug_StatusEnded" xml:space="preserve"><value>Finalizado: la transacción se revirtió</value></data>
+  <data name="Debug_StatusEndedWithError" xml:space="preserve"><value>Terminó con un error: la transacción se revirtió</value></data>
+  <data name="Debug_StatusStopped" xml:space="preserve"><value>Depuración revertida</value></data>
+  <data name="Debug_StatusFailedToStart" xml:space="preserve"><value>La depuración no pudo iniciarse</value></data>
+  <data name="Debug_CannotRead" xml:space="preserve"><value>No se puede depurar esta rutina: {0}</value></data>
+  <data name="Debug_Starting" xml:space="preserve"><value>Iniciando {0}.</value></data>
+  <data name="Debug_AtLine" xml:space="preserve"><value>en {0} en la línea {1}</value></data>
+  <data name="Debug_Handled" xml:space="preserve"><value>Capturada: GDSCODE {0} ({1}) en la línea {2}.</value></data>
+  <data name="Debug_NotSteppedInto" xml:space="preserve"><value>No se entró en: {0} (línea {1}).</value></data>
+  <data name="Debug_LogEnded" xml:space="preserve"><value>La rutina terminó. Todo lo que hizo fue revertido.</value></data>
+  <data name="Debug_LogError" xml:space="preserve"><value>Error: {0} (en la línea {1}). Todo fue revertido.</value></data>
+  <data name="Debug_LogStopped" xml:space="preserve"><value>Detenido. Todo fue revertido.</value></data>
+  <data name="Debug_EditorDiffers" xml:space="preserve"><value>El editor de {0} tiene cambios que no se depuraron, por lo que sus sentencias no están marcadas.</value></data>
+  <data name="Menu_Debug" xml:space="preserve"><value>_Depuración</value></data>
+  <data name="Command_DebugStart" xml:space="preserve"><value>_Iniciar depuración</value></data>
+  <data name="Command_DebugContinue" xml:space="preserve"><value>_Continuar</value></data>
+  <data name="Command_DebugPause" xml:space="preserve"><value>_Pausar</value></data>
+  <data name="Command_DebugStop" xml:space="preserve"><value>_Detener depuración</value></data>
+  <data name="Command_DebugRestart" xml:space="preserve"><value>_Reiniciar</value></data>
+  <data name="Command_DebugStepOver" xml:space="preserve"><value>Paso _por encima</value></data>
+  <data name="Command_DebugStepInto" xml:space="preserve"><value>Paso _adentro</value></data>
+  <data name="Command_DebugStepOut" xml:space="preserve"><value>Salir _de la rutina</value></data>
+  <data name="Command_DebugRunToCursor" xml:space="preserve"><value>Ejecutar hasta el _cursor</value></data>
+  <data name="Command_DebugToggleBreakpoint" xml:space="preserve"><value>Alternar _punto de interrupción</value></data>
+  <data name="Command_ViewDebug" xml:space="preserve"><value>_Depuración</value></data>
+  <data name="Gesture_F5" xml:space="preserve"><value>F5</value></data>
+  <data name="Gesture_ShiftF5" xml:space="preserve"><value>Shift+F5</value></data>
+  <data name="Debug_TabVariables" xml:space="preserve"><value>Variables</value></data>
+  <data name="Debug_TabCallStack" xml:space="preserve"><value>Pila de llamadas</value></data>
+  <data name="Debug_TabOutput" xml:space="preserve"><value>Salida</value></data>
+  <data name="Debug_TabResults" xml:space="preserve"><value>Resultados</value></data>
+  <data name="Debug_TabWatch" xml:space="preserve"><value>Inspección</value></data>
+  <data name="Debug_WatchHint" xml:space="preserve"><value>Expresión a vigilar, p. ej. total * 2 o (select count(*) from t)</value></data>
+  <data name="Debug_WatchAdd" xml:space="preserve"><value>Agregar</value></data>
+  <data name="Debug_WatchRemove" xml:space="preserve"><value>Quitar esta inspección</value></data>
+  <data name="Debug_ColExpression" xml:space="preserve"><value>Expresión</value></data>
+  <data name="Debug_ColName" xml:space="preserve"><value>Nombre</value></data>
+  <data name="Debug_ColType" xml:space="preserve"><value>Tipo</value></data>
+  <data name="Debug_ColValue" xml:space="preserve"><value>Valor</value></data>
+  <data name="Debug_ColLine" xml:space="preserve"><value>línea</value></data>
+  <data name="Debug_ValueChanged" xml:space="preserve"><value>Cambió desde la última pausa</value></data>
+  <data name="Debug_ToolStart" xml:space="preserve"><value>Iniciar o continuar (F5)</value></data>
+  <data name="Debug_ToolPause" xml:space="preserve"><value>Pausar</value></data>
+  <data name="Debug_ToolStop" xml:space="preserve"><value>Detener y revertir (Shift+F5)</value></data>
+  <data name="Debug_ToolRestart" xml:space="preserve"><value>Reiniciar (Ctrl+Shift+F5)</value></data>
+  <data name="Debug_ToolStepOver" xml:space="preserve"><value>Paso por encima (F10)</value></data>
+  <data name="Debug_ToolStepInto" xml:space="preserve"><value>Paso adentro (F11)</value></data>
+  <data name="Debug_ToolStepOut" xml:space="preserve"><value>Salir de la rutina (Shift+F11)</value></data>
+  <data name="Debug_StopOnExitMessage" xml:space="preserve"><value>Hay una depuración abierta. Salir la detiene y la revierte. ¿Salir?</value></data>
+  <data name="Debug_StopOnDisconnectMessage" xml:space="preserve"><value>Hay una depuración abierta en esta base de datos. Desconectar la detiene y la revierte. ¿Desconectar?</value></data>
+  <data name="Preferences_License" xml:space="preserve"><value>Licencia</value></data>
+  <data name="Preferences_LicenseHint" xml:space="preserve"><value>¿Ya tienes una clave de licencia? Introdúcela aquí para activarla ahora. Tu prueba gratuita sigue activa hasta que lo hagas, y FireStudio necesita conexión a internet para comprobar la clave.</value></data>
+  <data name="Preferences_LicenseKey" xml:space="preserve"><value>_Clave de licencia</value></data>
+  <data name="Preferences_Debugger" xml:space="preserve"><value>Depurador</value></data>
+  <data name="Preferences_DebuggerHint" xml:space="preserve"><value>Con qué inicia una ejecución de depuración. El diálogo de inicio puede cambiar cada opción para una sola ejecución. La depuración siempre se revierte.</value></data>
+  <data name="Preferences_DebugContainAutonomous" xml:space="preserve"><value>Mantener las transacciones autónomas dentro de la ejecución</value></data>
+  <data name="Preferences_DebugContainAutonomousHint" xml:space="preserve"><value>Los bloques IN AUTONOMOUS TRANSACTION se ejecutan en la transacción de depuración, así que se revierten y pueden depurarse paso a paso. Desactivado: confirman de verdad.</value></data>
+  <data name="Preferences_DebugBreakOnHandled" xml:space="preserve"><value>Pausar cuando se capture un error</value></data>
+  <data name="Preferences_DebugBreakOnHandledHint" xml:space="preserve"><value>Pausar en un manejador WHEN en cuanto capture un error.</value></data>
+  <data name="Preferences_DebugLockWait" xml:space="preserve"><value>Espera de bloqueo (segundos; 0 espera indefinidamente)</value></data>
+  <data name="Preferences_DebugLockWaitHint" xml:space="preserve"><value>Cuánto espera la ejecución a un registro bloqueado por otra transacción antes de fallar. De 0 a 3600.</value></data>
+  <data name="Preferences_DebugMaxValueLength" xml:space="preserve"><value>Longitud máxima de valor registrado (caracteres)</value></data>
+  <data name="Preferences_DebugMaxValueLengthHint" xml:space="preserve"><value>Los valores de texto y binarios más largos se recortan en la lista de Variables. De 16 a 4000.</value></data>
+  <data name="Preferences_DebugMaxEvents" xml:space="preserve"><value>Máximo de pasos registrados por ejecución</value></data>
+  <data name="Preferences_DebugMaxEventsHint" xml:space="preserve"><value>Una ejecución que supere este número de pasos se detiene. De 10,000 a 20,000,000.</value></data>
+  <data name="Debug_WhyNewTrigger" xml:space="preserve"><value>Aplica el trigger primero: una depuración lo necesita en la base de datos.</value></data>
+  <data name="Debug_WhyExternalTrigger" xml:space="preserve"><value>Un trigger externo no tiene cuerpo PSQL para depurar.</value></data>
+  <data name="Debug_WhyNoBodyTrigger" xml:space="preserve"><value>El trigger no tiene cuerpo para depurar.</value></data>
+  <data name="Debug_WhyNoTable" xml:space="preserve"><value>Elige primero la tabla o vista del trigger.</value></data>
+  <data name="Debug_WhyNoEvent" xml:space="preserve"><value>Marca al menos un evento (insert, update, delete) para el trigger.</value></data>
+  <data name="Debug_WhyColumns" xml:space="preserve"><value>No se pudieron leer las columnas de la tabla.</value></data>
+  <data name="Debug_TriggerEvent" xml:space="preserve"><value>Emular</value></data>
+  <data name="Debug_LoadRow" xml:space="preserve"><value>Cargar una fila</value></data>
+  <data name="Debug_LoadRowWhere" xml:space="preserve"><value>WHERE</value></data>
+  <data name="Debug_LoadRowHint" xml:space="preserve"><value>Rellena OLD (y NEW, en un update) desde la primera fila que coincida. No se escribe nada.</value></data>
+  <data name="Debug_LoadRowNone" xml:space="preserve"><value>Ninguna fila coincide.</value></data>
+  <data name="Debug_TriggerNote" xml:space="preserve"><value>El trigger se ejecuta de verdad salvo que su fila no se escribe: no se comprueban restricciones y un trigger AFTER no ve la fila en la tabla.</value></data>
+  <data name="Debug_BreakpointTitle" xml:space="preserve"><value>Ajustes del punto de interrupción</value></data>
+  <data name="Debug_BreakpointAtLine" xml:space="preserve"><value>Línea {0}</value></data>
+  <data name="Debug_BreakpointEnabled" xml:space="preserve"><value>Habilitado</value></data>
+  <data name="Debug_BreakpointCondition" xml:space="preserve"><value>Condición (SQL)</value></data>
+  <data name="Debug_BreakpointConditionHint" xml:space="preserve"><value>Pausar cuando sea verdadera, p. ej. x &gt; 5</value></data>
+  <data name="Debug_BreakpointHitCount" xml:space="preserve"><value>Conteo de aciertos</value></data>
+  <data name="Debug_BreakpointHitCountHint" xml:space="preserve"><value>Pausar en el acierto n.º (p. ej. 5)</value></data>
+  <data name="Debug_BreakpointLogMessage" xml:space="preserve"><value>Mensaje de registro (no pausa)</value></data>
+  <data name="Debug_BreakpointLogMessageHint" xml:space="preserve"><value>p. ej. total = {total}</value></data>
+  <data name="Debug_BpAdd" xml:space="preserve"><value>Agregar punto de interrupción</value></data>
+  <data name="Debug_BpAddConditional" xml:space="preserve"><value>Agregar punto de interrupción condicional…</value></data>
+  <data name="Debug_BpAddLogpoint" xml:space="preserve"><value>Agregar punto de registro…</value></data>
+  <data name="Debug_BpEdit" xml:space="preserve"><value>Editar punto de interrupción…</value></data>
+  <data name="Debug_BpDisable" xml:space="preserve"><value>Deshabilitar punto de interrupción</value></data>
+  <data name="Debug_BpEnable" xml:space="preserve"><value>Habilitar punto de interrupción</value></data>
+  <data name="Debug_BpRemove" xml:space="preserve"><value>Quitar punto de interrupción</value></data>
+  <data name="Debug_TabBreakpoints" xml:space="preserve"><value>Puntos de interrupción</value></data>
+  <data name="Debug_ColRoutine" xml:space="preserve"><value>Rutina</value></data>
+  <data name="Debug_ColDetails" xml:space="preserve"><value>Condición / Registro</value></data>
+  <data name="Debug_ColNamespace" xml:space="preserve"><value>Espacio de nombres</value></data>
+  <data name="Debug_ContextHeader" xml:space="preserve"><value>Variables de contexto</value></data>
+  <data name="Debug_ContextRefresh" xml:space="preserve"><value>Actualizar</value></data>
+  <data name="Common_Ok" xml:space="preserve"><value>Aceptar</value></data>
+  <data name="Command_DebugStepBack" xml:space="preserve"><value>Retroceder paso</value></data>
+  <data name="Debug_ToolStepBack" xml:space="preserve"><value>Retroceder paso (Ctrl+Shift+F11)</value></data>
+  <data name="Debug_TimelineLabel" xml:space="preserve"><value>Paso {0} de {1}</value></data>
+  <data name="Debug_RerunToHere" xml:space="preserve"><value>Reejecutar hasta aquí</value></data>
+  <data name="Debug_SetValueMenu" xml:space="preserve"><value>Establecer valor…</value></data>
+  <data name="Debug_SetValueTitle" xml:space="preserve"><value>Establecer valor de variable</value></data>
+  <data name="Debug_SetValuePrompt" xml:space="preserve"><value>Reejecutar con un nuevo valor para {0} en la pasada {1} de la línea {2}:</value></data>
+  <data name="Debug_DataAsOfNow" xml:space="preserve"><value> (datos actuales)</value></data>
+  <data name="Debug_RerunDiverged" xml:space="preserve"><value>La ejecución difiere antes del cambio en el paso {0} (hora, secuencias o datos concurrentes).</value></data>
+  <data name="Debug_RingBufferNote" xml:space="preserve"><value>(historial limitado)</value></data>
+  <data name="Command_ViewSource" xml:space="preserve"><value>_Ver código fuente</value></data>
+  <data name="Debug_RecordedTag" xml:space="preserve"><value>(registrado)</value></data>
+  <data name="Debug_FireAllTriggers" xml:space="preserve"><value>Disparar todos los triggers activos de esta tabla y evento en orden</value></data>
+  <data name="Debug_FromDml" xml:space="preserve"><value>Desde sentencia DML:</value></data>
+  <data name="Debug_ParseDml" xml:space="preserve"><value>Analizar</value></data>
+  <data name="Debug_FindingDbTrigger" xml:space="preserve"><value>El trigger de base de datos {0} ({1}) se disparará para la conexión de depuración.</value></data>
+  <data name="Debug_FindingTableTrigger" xml:space="preserve"><value>El trigger {0} en {1} se disparará cuando la rutina escriba en {1} (sin instrumentar).</value></data>
+  <data name="Debug_FindingExternalRoutine" xml:space="preserve"><value>La rutina externa/UDF {0} en la línea {1} se ejecutará de verdad (sin instrumentar).</value></data>
+  <data name="Debug_BudgetTitle" xml:space="preserve"><value>Límite de traza alcanzado</value></data>
+  <data name="Debug_BudgetPrompt" xml:space="preserve"><value>La traza de depuración alcanzó {0:N0} eventos ({1} MB). ¿Continuar sin el historial anterior o detener y revertir?</value></data>
+  <data name="Debug_BudgetContinueNoHistory" xml:space="preserve"><value>Continuar sin historial</value></data>
+  <data name="Debug_BudgetStop" xml:space="preserve"><value>Detener y revertir</value></data>
+  <data name="Debug_BudgetRingBufferNotice" xml:space="preserve"><value>Límite de traza alcanzado: cambiado a búfer circular (historial anterior descartado; el estado en vivo sigue siendo exacto).</value></data>
+  <data name="Debug_RecordingTruncated" xml:space="preserve"><value>El búfer de marcos registrados alcanzó su límite; se omitieron algunos eventos de funciones de expresión.</value></data>
+  <data name="Debug_ServerRanAhead" xml:space="preserve"><value> (el servidor adelantó hasta {0} sentencias)</value></data>
+  <data name="Debug_AutoStoppedIdle" xml:space="preserve"><value>La depuración se detuvo y revirtió automáticamente tras {0} minutos inactiva en pausa.</value></data>
+  <data name="Debug_GeneratedSqlTitle" xml:space="preserve"><value>SQL de depuración generado</value></data>
+  <data name="Debug_ShowGeneratedSql" xml:space="preserve"><value>Mostrar SQL generado</value></data>
+  <data name="Debug_CopySql" xml:space="preserve"><value>Copiar</value></data>
+  <data name="Preferences_DebugT2BufferCap" xml:space="preserve"><value>Límite de búfer de funciones registradas</value></data>
+  <data name="Preferences_DebugT2BufferCapHint" xml:space="preserve"><value>Máximo de variables de contexto USER_TRANSACTION usadas por trazas de funciones en expresiones (10–950).</value></data>
+  <data name="Preferences_DebugAutoStopIdleMinutes" xml:space="preserve"><value>Minutos de inactividad para autodetenimiento</value></data>
+  <data name="Preferences_DebugAutoStopIdleMinutesHint" xml:space="preserve"><value>Detiene y revierte una depuración en pausa tras estos minutos inactiva (0 desactiva).</value></data>
+  <data name="DatabaseDocs_ReportTitle" xml:space="preserve"><value>Documentación de la base de datos</value></data>
+  <data name="DatabaseDocs_TabTitle" xml:space="preserve"><value>Documentación ({0})</value></data>
+  <data name="DatabaseDocs_Contents" xml:space="preserve"><value>Contenido</value></data>
+  <data name="DatabaseDocs_Empty" xml:space="preserve"><value>Esta base de datos no tiene objetos de esquema de usuario.</value></data>
+  <data name="DatabaseDocs_Column" xml:space="preserve"><value>Columna</value></data>
+  <data name="DatabaseDocs_Type" xml:space="preserve"><value>Tipo de datos</value></data>
+  <data name="DatabaseDocs_Nullable" xml:space="preserve"><value>Admite NULL</value></data>
+  <data name="DatabaseDocs_Default" xml:space="preserve"><value>Predeterminado o expresión</value></data>
+  <data name="DatabaseDocs_Description" xml:space="preserve"><value>Descripción</value></data>
+  <data name="DatabaseDocs_Constraints" xml:space="preserve"><value>Restricciones</value></data>
+  <data name="DatabaseDocs_LegacyFunction" xml:space="preserve"><value>Función externa heredada: {0} en {1}</value></data>
+  <data name="Command_GenerateDatabaseDocumentation" xml:space="preserve"><value>Generar _documentación de la base de datos…</value></data>
+  <data name="DatabaseDocs_Loading" xml:space="preserve"><value>Leyendo el esquema de la base de datos…</value></data>
+  <data name="DatabaseDocs_Cancelled" xml:space="preserve"><value>Cancelado.</value></data>
+  <data name="DatabaseDocs_Refresh" xml:space="preserve"><value>_Actualizar</value></data>
+  <data name="DatabaseDocs_SaveHtml" xml:space="preserve"><value>Guardar _HTML…</value></data>
+  <data name="DatabaseDocs_SavePdf" xml:space="preserve"><value>Guardar _PDF…</value></data>
+  <data name="DatabaseDocs_SaveTitle" xml:space="preserve"><value>Guardar documentación de la base de datos</value></data>
+  <data name="DatabaseDocs_HtmlFilter" xml:space="preserve"><value>Archivos HTML (*.html)|*.html</value></data>
+  <data name="DatabaseDocs_PdfFilter" xml:space="preserve"><value>Archivos PDF (*.pdf)|*.pdf</value></data>
+  <data name="DatabaseDocs_Saving" xml:space="preserve"><value>Guardando documentación…</value></data>
+  <data name="DatabaseDocs_Saved" xml:space="preserve"><value>Guardado {0}.</value></data>
+  <data name="DatabaseDocs_PrintFailed" xml:space="preserve"><value>No se pudo generar el PDF.</value></data>
+  <data name="DatabaseDocs_Preview" xml:space="preserve"><value>Vista previa de la documentación</value></data>
+  <data name="DatabaseDocs_PreviewLoading" xml:space="preserve"><value>Preparando vista previa…</value></data>
+  <data name="DatabaseDocs_PreviewFailed" xml:space="preserve"><value>No se pudo mostrar la vista previa. {0}</value></data>
+  <data name="DatabaseDocs_RuntimeMissing" xml:space="preserve"><value>La vista previa y la exportación a PDF requieren Microsoft Edge WebView2 Runtime. Igualmente puedes guardar el informe HTML.</value></data>
+  <data name="DataCompare_Left" xml:space="preserve"><value>Izquierda</value></data>
+  <data name="DataCompare_Right" xml:space="preserve"><value>Derecha</value></data>
+  <data name="DataCompare_ColumnLeftOnly" xml:space="preserve"><value>{0} (solo tabla izquierda)</value></data>
+  <data name="DataCompare_ColumnRightOnly" xml:space="preserve"><value>{0} (solo tabla derecha)</value></data>
+  <data name="DataCompare_ColumnUnsupported" xml:space="preserve"><value>{0} (BLOB, array, columna calculada o tipo no compatible)</value></data>
+  <data name="DataCompare_ColumnIncompatible" xml:space="preserve"><value>{0} (tipos incompatibles: {1} y {2})</value></data>
+  <data name="DataCompare_ChooseKey" xml:space="preserve"><value>Elige una o más columnas coincidentes que identifiquen de forma única cada fila en ambos lados.</value></data>
+  <data name="DataCompare_NullKey" xml:space="preserve"><value>La tabla {0} contiene un NULL en la clave de coincidencia. Elige otra clave.</value></data>
+  <data name="DataCompare_DuplicateKey" xml:space="preserve"><value>La tabla {0} contiene una clave de coincidencia duplicada. Elige otra clave.</value></data>
+  <data name="DataCompare_ColumnChanged" xml:space="preserve"><value>Las columnas de {0} cambiaron. Vuelve a abrir el comparador para recargarlas.</value></data>
+  <data name="DataCompare_RowLimit" xml:space="preserve"><value>La tabla {0} supera el límite de comparación de {1:N0} filas.</value></data>
+  <data name="DataCompare_MemoryLimit" xml:space="preserve"><value>Las tablas seleccionadas superan el presupuesto de memoria de {0} de la comparación.</value></data>
+  <data name="Command_CompareTableData" xml:space="preserve"><value>Comparar _datos de tablas…</value></data>
+  <data name="DataCompare_Title" xml:space="preserve"><value>Comparar datos de tabla {0}</value></data>
+  <data name="DataCompare_LeftDatabase" xml:space="preserve"><value>Base de datos _izquierda</value></data>
+  <data name="DataCompare_RightDatabase" xml:space="preserve"><value>Base de datos _derecha</value></data>
+  <data name="DataCompare_LeftTable" xml:space="preserve"><value>_Tabla izquierda</value></data>
+  <data name="DataCompare_RightTable" xml:space="preserve"><value>Ta_bla derecha</value></data>
+  <data name="DataCompare_NoTables" xml:space="preserve"><value>Esta base de datos no tiene tablas de usuario persistentes para comparar.</value></data>
+  <data name="DataCompare_LoadingTables" xml:space="preserve"><value>Cargando tablas…</value></data>
+  <data name="DataCompare_SelectTables" xml:space="preserve"><value>Selecciona una base de datos abierta y una tabla en cada lado.</value></data>
+  <data name="DataCompare_LoadingColumns" xml:space="preserve"><value>Comprobando columnas comunes…</value></data>
+  <data name="DataCompare_NoColumns" xml:space="preserve"><value>Estas tablas no tienen columnas comparables.</value></data>
+  <data name="DataCompare_Comparing" xml:space="preserve"><value>Leyendo y comparando filas…</value></data>
+  <data name="DataCompare_Cancelled" xml:space="preserve"><value>Comparación cancelada.</value></data>
+  <data name="DataCompare_NoDifferences" xml:space="preserve"><value>Las tablas contienen las mismas filas.</value></data>
+  <data name="DataCompare_NoComparedDifferences" xml:space="preserve"><value>No hay diferencias de filas en las columnas comparadas. Revisa las columnas omitidas para ver la cobertura.</value></data>
+  <data name="DataCompare_Summary" xml:space="preserve"><value>{0:N0} solo izquierda · {1:N0} solo derecha · {2:N0} cambiadas · {3:N0} iguales</value></data>
+  <data name="DataCompare_Swap" xml:space="preserve"><value>Intercambiar tablas izquierda y derecha</value></data>
+  <data name="DataCompare_MatchKeyLabel" xml:space="preserve"><value>Clave de coincidencia: {0}</value></data>
+  <data name="DataCompare_EmptyGuidance" xml:space="preserve"><value>Elige dos tablas y luego compara.</value></data>
+  <data name="DataCompare_ChipChanged" xml:space="preserve"><value>{0:N0} cambiadas</value></data>
+  <data name="DataCompare_ChipLeftOnly" xml:space="preserve"><value>{0:N0} solo izquierda</value></data>
+  <data name="DataCompare_ChipRightOnly" xml:space="preserve"><value>{0:N0} solo derecha</value></data>
+  <data name="DataCompare_ChipIdentical" xml:space="preserve"><value>{0:N0} idénticas</value></data>
+  <data name="DataCompare_LeftOnly" xml:space="preserve"><value>Solo izquierda</value></data>
+  <data name="DataCompare_RightOnly" xml:space="preserve"><value>Solo derecha</value></data>
+  <data name="DataCompare_Changed" xml:space="preserve"><value>Cambiada</value></data>
+  <data name="DataCompare_Null" xml:space="preserve"><value>NULL</value></data>
+  <data name="DataCompare_KeyColumns" xml:space="preserve"><value>Clave de coincidencia</value></data>
+  <data name="DataCompare_KeyHint" xml:space="preserve"><value>Las columnas seleccionadas identifican las filas en ambos lados. Las claves de texto distinguen mayúsculas y minúsculas.</value></data>
+  <data name="DataCompare_Omissions" xml:space="preserve"><value>Columnas omitidas ({0})</value></data>
+  <data name="DataCompare_Differences" xml:space="preserve"><value>Diferencias de filas</value></data>
+  <data name="DataCompare_Details" xml:space="preserve"><value>Fila seleccionada</value></data>
+  <data name="DataCompare_StatusHeader" xml:space="preserve"><value>Estado</value></data>
+  <data name="DataCompare_KeyHeader" xml:space="preserve"><value>Clave de fila</value></data>
+  <data name="DataCompare_ColumnHeader" xml:space="preserve"><value>Columna</value></data>
+  <data name="Command_CompareSchemas" xml:space="preserve"><value>Comparar _esquemas…</value></data>
+  <data name="Compare_TabTitle" xml:space="preserve"><value>Comparar {0}</value></data>
+  <data name="Compare_Source" xml:space="preserve"><value>Origen</value></data>
+  <data name="Compare_Target" xml:space="preserve"><value>Destino</value></data>
+  <data name="Compare_Swap" xml:space="preserve"><value>Intercambiar</value></data>
+  <data name="Compare_SwapHint" xml:space="preserve"><value>Intercambiar bases de datos de origen y destino</value></data>
+  <data name="Compare_Run" xml:space="preserve"><value>Comparar</value></data>
+  <data name="Compare_Cancel" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="Compare_LoadingObjects" xml:space="preserve"><value>Leyendo {0}: {1}…</value></data>
+  <data name="Compare_Cancelled" xml:space="preserve"><value>Comparación cancelada.</value></data>
+  <data name="Compare_IncludeDrops" xml:space="preserve"><value>Incluir eliminaciones (DROP)</value></data>
+  <data name="Compare_IgnoreDescriptions" xml:space="preserve"><value>Ignorar descripciones</value></data>
+  <data name="Compare_IgnoreColumnPositions" xml:space="preserve"><value>Ignorar orden de columnas</value></data>
+  <data name="Compare_IgnoreWhitespace" xml:space="preserve"><value>Ignorar espacios en blanco</value></data>
+  <data name="Compare_ShowIdentical" xml:space="preserve"><value>Mostrar idénticos</value></data>
+  <data name="Compare_FilterPlaceholder" xml:space="preserve"><value>Filtrar objetos…</value></data>
+  <data name="Compare_ObjectsHeader" xml:space="preserve"><value>Objetos</value></data>
+  <data name="Compare_SelectAll" xml:space="preserve"><value>Todos</value></data>
+  <data name="Compare_SelectNone" xml:space="preserve"><value>Ninguno</value></data>
+  <data name="Compare_SourceDdl" xml:space="preserve"><value>DDL origen</value></data>
+  <data name="Compare_TargetDdl" xml:space="preserve"><value>DDL destino</value></data>
+  <data name="Compare_DetailsHeader" xml:space="preserve"><value>Cambios</value></data>
+  <data name="Compare_WarningsHeader" xml:space="preserve"><value>Advertencias</value></data>
+  <data name="Compare_SyncScriptHeader" xml:space="preserve"><value>Script de sincronización (Destino → Origen)</value></data>
+  <data name="Compare_StatementCount" xml:space="preserve"><value>{0} sentencias</value></data>
+  <data name="Compare_CopyScript" xml:space="preserve"><value>Copiar</value></data>
+  <data name="Compare_SaveScript" xml:space="preserve"><value>Guardar como…</value></data>
+  <data name="Compare_OpenInEditor" xml:space="preserve"><value>Abrir en editor SQL</value></data>
+  <data name="Compare_SaveTitle" xml:space="preserve"><value>Guardar script de sincronización</value></data>
+  <data name="Compare_Copied" xml:space="preserve"><value>Script de sincronización copiado al portapapeles.</value></data>
+  <data name="Compare_CopyFailed" xml:space="preserve"><value>No se pudo copiar el script de sincronización al portapapeles.</value></data>
+  <data name="Compare_Saved" xml:space="preserve"><value>Script de sincronización guardado.</value></data>
+  <data name="Compare_Summary" xml:space="preserve"><value>{0} agregados · {1} modificados · {2} eliminados · {3} idénticos</value></data>
+  <data name="Compare_SummaryWithWarnings" xml:space="preserve"><value>{0} agregados · {1} modificados · {2} eliminados · {3} idénticos · {4} advertencias</value></data>
+  <data name="Compare_BadgeAdded" xml:space="preserve"><value>+</value></data>
+  <data name="Compare_BadgeModified" xml:space="preserve"><value>~</value></data>
+  <data name="Compare_BadgeRemoved" xml:space="preserve"><value>−</value></data>
+  <data name="Compare_BadgeIdentical" xml:space="preserve"><value>=</value></data>
+  <data name="Compare_NeedTwoConnections" xml:space="preserve"><value>Conecta dos bases de datos para comparar sus esquemas.</value></data>
+  <data name="Compare_NoDifferences" xml:space="preserve"><value>Los esquemas son idénticos.</value></data>
+  <data name="Launcher_WelcomeTo" xml:space="preserve"><value>Te damos la bienvenida a</value></data>
+  <data name="Launcher_NewConnection" xml:space="preserve"><value>Nueva conexión</value></data>
+  <data name="Launcher_OpenFile" xml:space="preserve"><value>Abrir archivo .fdb</value></data>
+  <data name="Launcher_Recent" xml:space="preserve"><value>Recientes</value></data>
+  <data name="Launcher_NoRecent" xml:space="preserve"><value>Las bases de datos recientes aparecerán aquí.</value></data>
+  <data name="Launcher_Close" xml:space="preserve"><value>Cerrar lanzador</value></data>
+  <data name="Preferences_Startup" xml:space="preserve"><value>Inicio</value></data>
+  <data name="Preferences_StartupBehavior" xml:space="preserve"><value>Al iniciar</value></data>
+  <data name="Preferences_StartupShowLauncher" xml:space="preserve"><value>Mostrar lanzador</value></data>
+  <data name="Preferences_StartupRestoreSession" xml:space="preserve"><value>Restaurar la última sesión</value></data>
+  <data name="Preferences_StartupOpenWelcome" xml:space="preserve"><value>Abrir página de bienvenida</value></data>
+  <data name="Preferences_StartupAutoReconnect" xml:space="preserve"><value>Reconectar automáticamente las conexiones seleccionadas</value></data>
+  <data name="Preferences_StartupConnections" xml:space="preserve"><value>Conexiones a reconectar</value></data>
+  <data name="Preferences_StartupNoSavedConnections" xml:space="preserve"><value>Aún no hay conexiones guardadas. Guarda una al conectar para seleccionarla aquí.</value></data>
+  <data name="Preferences_CheckForUpdates" xml:space="preserve"><value>Buscar actualizaciones al iniciar</value></data>
+  <data name="Preferences_ShowLineNumbers" xml:space="preserve"><value>Mostrar números de _línea</value></data>
+  <data name="Preferences_WordWrap" xml:space="preserve"><value>_Ajustar líneas largas</value></data>
+  <data name="Preferences_WordWrapHint" xml:space="preserve"><value>Las líneas largas en el editor SQL continúan en la línea siguiente en lugar de desplazarse horizontalmente.</value></data>
+  <data name="EmptyWorkspace_Heading" xml:space="preserve"><value>Conectar a una base de datos</value></data>
+  <data name="EmptyWorkspace_RecentPrompt" xml:space="preserve"><value>Abrir una conexión reciente…</value></data>
+  <data name="Preferences_Density" xml:space="preserve"><value>Densidad</value></data>
+  <data name="Preferences_DensityComfortable" xml:space="preserve"><value>Cómoda</value></data>
+  <data name="Preferences_DensityCompact" xml:space="preserve"><value>Compacta</value></data>
+  <data name="Command_ViewFocusMode" xml:space="preserve"><value>Modo concentración</value></data>
+  <data name="Gesture_F11" xml:space="preserve"><value>F11</value></data>
+  <data name="Menu_Tools" xml:space="preserve"><value>_Herramientas</value></data>
+  <data name="Command_DatabaseDesigner" xml:space="preserve"><value>Diseñador de base de datos…</value></data>
+  <data name="Command_ActiveTransactions" xml:space="preserve"><value>Transacciones activas</value></data>
+  <data name="Monitor_Tab" xml:space="preserve"><value>Transacciones · {0}</value></data>
+  <data name="Monitor_AutoRefresh" xml:space="preserve"><value>Actualizar cada 5 segundos</value></data>
+  <data name="Monitor_Visibility" xml:space="preserve"><value>Muestra las transacciones abiertas visibles para tu usuario de Firebird.</value></data>
+  <data name="Monitor_LastRefresh" xml:space="preserve"><value>Última actualización {0:G}</value></data>
+  <data name="Monitor_Empty" xml:space="preserve"><value>No hay transacciones abiertas visibles.</value></data>
+  <data name="Monitor_TransactionId" xml:space="preserve"><value>ID de transacción</value></data>
+  <data name="Monitor_AttachmentId" xml:space="preserve"><value>ID de conexión</value></data>
+  <data name="Monitor_User" xml:space="preserve"><value>Usuario</value></data>
+  <data name="Monitor_State" xml:space="preserve"><value>Estado</value></data>
+  <data name="Monitor_Started" xml:space="preserve"><value>Iniciada (hora de sesión)</value></data>
+  <data name="Monitor_Age" xml:space="preserve"><value>Antigüedad</value></data>
+  <data name="Monitor_Isolation" xml:space="preserve"><value>Aislamiento</value></data>
+  <data name="Monitor_Access" xml:space="preserve"><value>Acceso</value></data>
+  <data name="Monitor_Idle" xml:space="preserve"><value>Inactiva</value></data>
+  <data name="Monitor_Active" xml:space="preserve"><value>Activa</value></data>
+  <data name="Monitor_Unknown" xml:space="preserve"><value>Desconocido</value></data>
+  <data name="Monitor_SnapshotTableStability" xml:space="preserve"><value>Snapshot table stability</value></data>
+  <data name="Monitor_Snapshot" xml:space="preserve"><value>Snapshot</value></data>
+  <data name="Monitor_ReadCommittedRecordVersion" xml:space="preserve"><value>Read committed (versión de registro)</value></data>
+  <data name="Monitor_ReadCommittedNoRecordVersion" xml:space="preserve"><value>Read committed (sin versión de registro)</value></data>
+  <data name="Monitor_ReadCommittedReadConsistency" xml:space="preserve"><value>Read committed (consistencia de lectura)</value></data>
+  <data name="Monitor_ReadOnly" xml:space="preserve"><value>Solo lectura</value></data>
+  <data name="Monitor_ReadWrite" xml:space="preserve"><value>Lectura y escritura</value></data>
+  <data name="Command_SqlMonitor" xml:space="preserve"><value>Monitor SQL</value></data>
+  <data name="SqlMonitor_Tab" xml:space="preserve"><value>Monitor SQL · {0}</value></data>
+  <data name="SqlMonitor_Visibility" xml:space="preserve"><value>Muestra sentencias en ejecución en otras conexiones visibles para tu usuario de Firebird. Inicia una traza en Eventos en directo para ver las sentencias que terminen entre actualizaciones.</value></data>
+  <data name="SqlMonitor_Snapshot" xml:space="preserve"><value>Sentencias actuales</value></data>
+  <data name="SqlMonitor_LiveEvents" xml:space="preserve"><value>Eventos en directo</value></data>
+  <data name="SqlMonitor_ShowIdle" xml:space="preserve"><value>Mostrar sentencias inactivas</value></data>
+  <data name="SqlMonitor_Empty" xml:space="preserve"><value>No hay sentencias en ejecución.</value></data>
+  <data name="SqlMonitor_StatementId" xml:space="preserve"><value>ID de sentencia</value></data>
+  <data name="SqlMonitor_Started" xml:space="preserve"><value>Iniciada (hora de sesión)</value></data>
+  <data name="SqlMonitor_Elapsed" xml:space="preserve"><value>Transcurrido</value></data>
+  <data name="SqlMonitor_Sql" xml:space="preserve"><value>SQL</value></data>
+  <data name="SqlMonitor_Statement" xml:space="preserve"><value>Sentencia</value></data>
+  <data name="Monitor_Stalled" xml:space="preserve"><value>Estancada</value></data>
+  <data name="Designer_Title" xml:space="preserve"><value>Diseñador de base de datos</value></data>
+  <data name="Designer_Tab" xml:space="preserve"><value>Diagrama ER · {0}</value></data>
+  <data name="Designer_Summary" xml:space="preserve"><value>{0:N0} tablas · {1:N0} relaciones</value></data>
+  <data name="Designer_Refresh" xml:space="preserve"><value>Actualizar esquema</value></data>
+  <data name="Designer_Arrange" xml:space="preserve"><value>Auto-organizar</value></data>
+  <data name="Designer_Fit" xml:space="preserve"><value>Ajustar diagrama</value></data>
+  <data name="Designer_NewTable" xml:space="preserve"><value>Nueva tabla…</value></data>
+  <data name="Designer_ZoomIn" xml:space="preserve"><value>Acercar</value></data>
+  <data name="Designer_ZoomOut" xml:space="preserve"><value>Alejar</value></data>
+  <data name="Designer_CanvasHint" xml:space="preserve"><value>Arrastra el asa de una tabla para moverla. Botón central para desplazar y Ctrl+rueda para hacer zoom.</value></data>
+  <data name="Designer_Tables" xml:space="preserve"><value>Tablas</value></data>
+  <data name="Designer_FindTable" xml:space="preserve"><value>Buscar una tabla</value></data>
+  <data name="Designer_Locate" xml:space="preserve"><value>Ubicar en el diagrama</value></data>
+  <data name="Designer_MoveTable" xml:space="preserve"><value>Arrastra para mover la tabla</value></data>
+  <data name="Designer_Empty" xml:space="preserve"><value>Esta base de datos no tiene tablas de usuario.</value></data>
+  <data name="Designer_Inspector" xml:space="preserve"><value>Selecciona una tabla</value></data>
+  <data name="Designer_EditTable" xml:space="preserve"><value>Editar tabla…</value></data>
+  <data name="Designer_Relationships" xml:space="preserve"><value>Relaciones</value></data>
+  <data name="Designer_Remove" xml:space="preserve"><value>Quitar relación…</value></data>
+  <data name="Designer_AddRelationship" xml:space="preserve"><value>Agregar clave foránea</value></data>
+  <data name="Designer_Target" xml:space="preserve"><value>Tabla referenciada</value></data>
+  <data name="Designer_ConstraintName" xml:space="preserve"><value>Nombre de restricción</value></data>
+  <data name="Designer_Apply" xml:space="preserve"><value>Aplicar clave foránea</value></data>
+  <data name="Designer_Production" xml:space="preserve"><value>¿Aplicar esta relación en una base de datos de producción?</value></data>
+  <data name="Designer_ConfirmRemove" xml:space="preserve"><value>¿Eliminar la clave foránea {0} de {1}? La tabla y sus datos permanecerán.</value></data>
+  <data name="Designer_PrimaryKey" xml:space="preserve"><value>Clave primaria</value></data>
+  <data name="Designer_ForeignKey" xml:space="preserve"><value>Clave foránea</value></data>
+  <data name="Designer_HiddenColumns" xml:space="preserve"><value>+{0} columnas</value></data>
+  <data name="Command_DatabaseSecurity" xml:space="preserve"><value>Usuarios, roles y permisos…</value></data>
+  <data name="Security_Title" xml:space="preserve"><value>Usuarios, roles y permisos</value></data>
+  <data name="Security_Tab" xml:space="preserve"><value>Seguridad · {0}</value></data>
+  <data name="Security_Scope" xml:space="preserve"><value>Las cuentas pertenecen a la base de datos de seguridad del servidor. Los roles y permisos de objetos pertenecen a esta base de datos.</value></data>
+  <data name="Security_Refresh" xml:space="preserve"><value>Actualizar</value></data>
+  <data name="Security_NewUser" xml:space="preserve"><value>Nuevo usuario…</value></data>
+  <data name="Security_NewRole" xml:space="preserve"><value>Nuevo rol…</value></data>
+  <data name="Security_Find" xml:space="preserve"><value>Buscar usuario o rol</value></data>
+  <data name="Security_Principals" xml:space="preserve"><value>Usuarios y roles</value></data>
+  <data name="Security_Select" xml:space="preserve"><value>Selecciona un usuario o rol</value></data>
+  <data name="Security_Edit" xml:space="preserve"><value>Editar…</value></data>
+  <data name="Security_Drop" xml:space="preserve"><value>Eliminar…</value></data>
+  <data name="Security_Permissions" xml:space="preserve"><value>Permisos</value></data>
+  <data name="Security_DirectOnly" xml:space="preserve"><value>Solo directos</value></data>
+  <data name="Security_Revoke" xml:space="preserve"><value>Revocar…</value></data>
+  <data name="Security_RevokeOption" xml:space="preserve"><value>Revocar delegación…</value></data>
+  <data name="Security_RemoveDefault" xml:space="preserve"><value>Quitar predeterminado…</value></data>
+  <data name="Security_Source" xml:space="preserve"><value>Beneficiario</value></data>
+  <data name="Security_Privilege" xml:space="preserve"><value>Privilegio</value></data>
+  <data name="Security_Target" xml:space="preserve"><value>Objetivo</value></data>
+  <data name="Security_GrantedBy" xml:space="preserve"><value>Otorgante</value></data>
+  <data name="Security_Options" xml:space="preserve"><value>Opciones</value></data>
+  <data name="Security_Members" xml:space="preserve"><value>Miembros del rol</value></data>
+  <data name="Security_InspectGrantee" xml:space="preserve"><value>Inspeccionar beneficiario</value></data>
+  <data name="Security_Diagram" xml:space="preserve"><value>Diagrama de acceso</value></data>
+  <data name="Security_DiagramHint" xml:space="preserve"><value>Las rutas de roles muestran accesos posibles. Los roles ordinarios pueden requerir activarse al iniciar sesión o con SET ROLE.</value></data>
+  <data name="Security_Account" xml:space="preserve"><value>Cuenta</value></data>
+  <data name="Security_Name" xml:space="preserve"><value>Nombre</value></data>
+  <data name="Security_Plugin" xml:space="preserve"><value>Plugin de gestión de usuarios</value></data>
+  <data name="Security_First" xml:space="preserve"><value>Nombre</value></data>
+  <data name="Security_Middle" xml:space="preserve"><value>Segundo nombre</value></data>
+  <data name="Security_Last" xml:space="preserve"><value>Apellidos</value></data>
+  <data name="Security_Password" xml:space="preserve"><value>Nueva contraseña</value></data>
+  <data name="Security_PasswordHint" xml:space="preserve"><value>Déjalo en blanco para conservar la contraseña actual</value></data>
+  <data name="Security_Active" xml:space="preserve"><value>Activo</value></data>
+  <data name="Security_SecurityAdmin" xml:space="preserve"><value>Administrador de la base de datos de seguridad</value></data>
+  <data name="Security_Save" xml:space="preserve"><value>Guardar</value></data>
+  <data name="Security_Role" xml:space="preserve"><value>Rol</value></data>
+  <data name="Security_Comment" xml:space="preserve"><value>Comentario</value></data>
+  <data name="Security_SystemPrivileges" xml:space="preserve"><value>Privilegios del sistema</value></data>
+  <data name="Security_Grant" xml:space="preserve"><value>Conceder permiso…</value></data>
+  <data name="Security_OptionalColumn" xml:space="preserve"><value>Columna (opcional)</value></data>
+  <data name="Security_DefaultRole" xml:space="preserve"><value>Rol predeterminado</value></data>
+  <data name="Security_User" xml:space="preserve"><value>Usuario</value></data>
+  <data name="Security_Public" xml:space="preserve"><value>Todos los usuarios</value></data>
+  <data name="Security_Member" xml:space="preserve"><value>Pertenencia a rol</value></data>
+  <data name="Security_DefaultAndAdmin" xml:space="preserve"><value>Rol predeterminado · Opción de administración</value></data>
+  <data name="Security_AdminOption" xml:space="preserve"><value>Opción de administración</value></data>
+  <data name="Security_GrantOption" xml:space="preserve"><value>Opción de concesión</value></data>
+  <data name="Security_AccountsUnavailable" xml:space="preserve"><value>No se pudo leer parte del catálogo de seguridad del servidor. Los permisos de base de datos siguen disponibles. {0}</value></data>
+  <data name="Security_Direct" xml:space="preserve"><value>Directo</value></data>
+  <data name="Security_Inherited" xml:space="preserve"><value>Heredado por todos los usuarios</value></data>
+  <data name="Security_AccountRequired" xml:space="preserve"><value>Introduce un nombre de usuario y una contraseña para la nueva cuenta.</value></data>
+  <data name="Security_RoleRequired" xml:space="preserve"><value>Introduce un nombre de rol.</value></data>
+  <data name="Security_DropPrompt" xml:space="preserve"><value>Escribe el nombre para eliminar {0}. Firebird aplicará el cambio inmediatamente después de confirmar.</value></data>
+  <data name="Security_Production" xml:space="preserve"><value>¿Guardar cambios de seguridad en una base de datos de producción?</value></data>
+  <data name="Security_PasswordError" xml:space="preserve"><value>Firebird rechazó el cambio de cuenta. SQLSTATE {0}, SQLCODE {1}.</value></data>
+  <data name="Security_Applied" xml:space="preserve"><value>Cambios de seguridad confirmados.</value></data>
+  <data name="Security_Ddl" xml:space="preserve"><value>Privilegio de base de datos</value></data>
+  <data name="Command_DatabaseMaintenance" xml:space="preserve"><value>Mantenimiento de base de datos…</value></data>
+  <data name="Command_FirebirdInstances" xml:space="preserve"><value>Instancias de Firebird…</value></data>
+  <data name="Maintenance_Tab" xml:space="preserve"><value>Mantenimiento · {0}</value></data>
+  <data name="Maintenance_Title" xml:space="preserve"><value>Mantenimiento de base de datos</value></data>
+  <data name="Maintenance_BackupRestore" xml:space="preserve"><value>Copia de seguridad y restauración</value></data>
+  <data name="Maintenance_Backup" xml:space="preserve"><value>Crear copia</value></data>
+  <data name="Maintenance_BackupLocal" xml:space="preserve"><value>Archivo de copia en este equipo</value></data>
+  <data name="Maintenance_Browse" xml:space="preserve"><value>Examinar…</value></data>
+  <data name="Maintenance_MetadataOnly" xml:space="preserve"><value>Solo esquema (omitir datos de tablas)</value></data>
+  <data name="Maintenance_Restore" xml:space="preserve"><value>Restaurar</value></data>
+  <data name="Maintenance_RestoreSource" xml:space="preserve"><value>Archivo de copia en este equipo</value></data>
+  <data name="Maintenance_ChooseRestoreTarget" xml:space="preserve"><value>Restaurar una copia a una base de datos local</value></data>
+  <data name="Maintenance_RestoreTarget" xml:space="preserve"><value>Ruta o alias de base de datos en el servidor</value></data>
+  <data name="Maintenance_Replace" xml:space="preserve"><value>Reemplazar una base de datos existente</value></data>
+  <data name="Maintenance_Health" xml:space="preserve"><value>Validación y disponibilidad</value></data>
+  <data name="Maintenance_ValidateHint" xml:space="preserve"><value>La validación y reparación desconectan esta aplicación de la base de datos para que gfix pueda pedir acceso exclusivo.</value></data>
+  <data name="Maintenance_Validate" xml:space="preserve"><value>Validar (solo lectura)</value></data>
+  <data name="Maintenance_Repair" xml:space="preserve"><value>Reparar…</value></data>
+  <data name="Maintenance_ShutdownHeading" xml:space="preserve"><value>Disponibilidad de la base de datos</value></data>
+  <data name="Maintenance_Wait" xml:space="preserve"><value>Tiempo de espera al apagar (segundos)</value></data>
+  <data name="Maintenance_Force" xml:space="preserve"><value>Forzar la desconexión de las conexiones restantes</value></data>
+  <data name="Maintenance_Shutdown" xml:space="preserve"><value>Apagar…</value></data>
+  <data name="Maintenance_Online" xml:space="preserve"><value>Poner en línea</value></data>
+  <data name="Maintenance_Files" xml:space="preserve"><value>Archivos secundarios</value></data>
+  <data name="Maintenance_FilesHint" xml:space="preserve"><value>Los archivos secundarios se listan en orden de asignación. Para consolidarlos, haz una copia y restaura en un único archivo.</value></data>
+  <data name="Maintenance_ListFiles" xml:space="preserve"><value>Listar archivos secundarios</value></data>
+  <data name="Maintenance_AddFile" xml:space="preserve"><value>Agregar archivo secundario…</value></data>
+  <data name="Maintenance_FilePath" xml:space="preserve"><value>Ruta en el servidor de base de datos</value></data>
+  <data name="Maintenance_StartPage" xml:space="preserve"><value>Página inicial</value></data>
+  <data name="Maintenance_Length" xml:space="preserve"><value>Longitud (páginas)</value></data>
+  <data name="Maintenance_Server" xml:space="preserve"><value>Servidor</value></data>
+  <data name="Maintenance_ServerProperties" xml:space="preserve"><value>Propiedades del servidor</value></data>
+  <data name="Maintenance_ServerLog" xml:space="preserve"><value>Leer registro de Firebird</value></data>
+  <data name="Maintenance_Output" xml:space="preserve"><value>Salida de la operación</value></data>
+  <data name="Maintenance_ServerPassword" xml:space="preserve"><value>Contraseña del servidor</value></data>
+  <data name="Maintenance_Refresh" xml:space="preserve"><value>Actualizar</value></data>
+  <data name="Maintenance_MissingTool" xml:space="preserve"><value>No se pudo iniciar la utilidad de Firebird incluida {0}.</value></data>
+  <data name="Maintenance_UtilityFailed" xml:space="preserve"><value>La utilidad de Firebird {0} devolvió el código de salida {1}. Consulta la salida de la operación.</value></data>
+  <data name="Maintenance_SameSource" xml:space="preserve"><value>Elige rutas distintas para origen y destino.</value></data>
+  <data name="Maintenance_BackupFilter" xml:space="preserve"><value>Copia de Firebird (*.fbk)|*.fbk|Todos los archivos (*.*)|*.*</value></data>
+  <data name="Maintenance_DatabaseFilter" xml:space="preserve"><value>Base de datos Firebird (*.fdb)|*.fdb|Todos los archivos (*.*)|*.*</value></data>
+  <data name="Maintenance_BackupRequired" xml:space="preserve"><value>Elige un archivo de copia de seguridad.</value></data>
+  <data name="Maintenance_RestoreRequired" xml:space="preserve"><value>Elige el archivo de copia e introduce la ruta de la base de datos destino.</value></data>
+  <data name="Maintenance_ReplacePrompt" xml:space="preserve"><value>Restaurar en {0} reemplazará la base de datos existente. Escribe el destino para continuar.</value></data>
+  <data name="Maintenance_RepairPrompt" xml:space="preserve"><value>Reparar puede descartar registros dañados. Escribe la ruta de la base de datos para ejecutar gfix repair.</value></data>
+  <data name="Maintenance_InvalidWait" xml:space="preserve"><value>Introduce un número de segundos mayor o igual a cero.</value></data>
+  <data name="Maintenance_ForcePrompt" xml:space="preserve"><value>Esta operación puede desconectar a otros usuarios y revertir sus transacciones. Escribe la ruta de la base de datos para continuar.</value></data>
+  <data name="Maintenance_ShutdownPrompt" xml:space="preserve"><value>Escribe la ruta de la base de datos para apagarla. Las conexiones activas tendrán el tiempo especificado para desconectarse.</value></data>
+  <data name="Maintenance_ConnectFirst" xml:space="preserve"><value>Conéctate a la base de datos antes de trabajar con sus archivos secundarios.</value></data>
+  <data name="Maintenance_InvalidFile" xml:space="preserve"><value>Introduce una ruta de archivo y números de página positivos, o deja en blanco los campos de página.</value></data>
+  <data name="Maintenance_AddPrompt" xml:space="preserve"><value>Esto agrega {0} como archivo secundario permanente. Escribe la ruta de la base de datos para continuar.</value></data>
+  <data name="Maintenance_Working" xml:space="preserve"><value>Operación en curso…</value></data>
+  <data name="Maintenance_Finished" xml:space="preserve"><value>Operación finalizada. Consulta la salida para ver los detalles.</value></data>
+  <data name="Maintenance_Cancelled" xml:space="preserve"><value>Operación cancelada. Revisa el destino antes de reintentar una restauración.</value></data>
+  <data name="Maintenance_CancelPrompt" xml:space="preserve"><value>¿Cancelar la utilidad de Firebird en ejecución? Una restauración cancelada puede dejar una base de datos parcial.</value></data>
+  <data name="Maintenance_DetachPrompt" xml:space="preserve"><value>Esta operación desconecta la base de datos. ¿Descartar los cambios sin aplicar en sus documentos abiertos?</value></data>
+  <data name="Instances_Title" xml:space="preserve"><value>Instancias de Firebird</value></data>
+  <data name="Instances_Stopped" xml:space="preserve"><value>Detenido</value></data>
+  <data name="Instances_Starting" xml:space="preserve"><value>Iniciando</value></data>
+  <data name="Instances_Stopping" xml:space="preserve"><value>Deteniendo</value></data>
+  <data name="Instances_Running" xml:space="preserve"><value>En ejecución</value></data>
+  <data name="Instances_Paused" xml:space="preserve"><value>En pausa</value></data>
+  <data name="Instances_Unknown" xml:space="preserve"><value>No disponible</value></data>
+  <data name="Instances_Pending" xml:space="preserve"><value>El servicio no alcanzó el estado solicitado. Actualiza para ver su estado actual.</value></data>
+  <data name="Instances_StopPrompt" xml:space="preserve"><value>¿Detener {0}? Las bases de datos servidas por esta instancia dejarán de estar disponibles.</value></data>
+  <data name="Instances_Hint" xml:space="preserve"><value>Versiones de Firebird instaladas y servicios de Windows en este equipo.</value></data>
+  <data name="Instances_Start" xml:space="preserve"><value>Iniciar servicio</value></data>
+  <data name="Instances_Stop" xml:space="preserve"><value>Detener servicio…</value></data>
+  <data name="Instances_Service" xml:space="preserve"><value>Servicio de Windows</value></data>
+  <data name="Instances_Version" xml:space="preserve"><value>Versión</value></data>
+  <data name="Instances_Status" xml:space="preserve"><value>Estado</value></data>
+  <data name="Instances_Path" xml:space="preserve"><value>Ruta de instalación</value></data>
+  <data name="Command_CountTableRows" xml:space="preserve"><value>Contar filas</value></data>
+  <data name="Command_RevealObject" xml:space="preserve"><value>Mostrar en el Explorador</value></data>
+  <data name="Explorer_TableRowCount" xml:space="preserve"><value>{0} · {1} · {2:N0} filas</value></data>
+  <data name="Explorer_TableRowCountError" xml:space="preserve"><value>No se pudieron contar las filas de {0}. {1}</value></data>
+  <data name="Update_Title" xml:space="preserve"><value>Actualización disponible</value></data>
+  <data name="Update_Message" xml:space="preserve"><value>FireStudio {0} está disponible (esta es la {1}).
+
+Actualizar descarga la nueva versión, cierra FireStudio, la instala y la vuelve a abrir. Tus conexiones y ajustes se conservan. Elige Cancelar para actualizar más tarde.</value></data>
+  <data name="Update_Install" xml:space="preserve"><value>Actualizar ahora</value></data>
+  <data name="Update_FailedTitle" xml:space="preserve"><value>Error al actualizar</value></data>
+  <data name="Update_FailedMessage" xml:space="preserve"><value>No se pudo actualizar FireStudio. {0}
+
+Puedes seguir trabajando e intentarlo de nuevo la próxima vez que se inicie FireStudio.</value></data>
+  <data name="Update_NotStarted" xml:space="preserve"><value>El instalador no se inició (¿se rechazó el aviso de administrador?).</value></data>
+  <data name="Update_HashMismatch" xml:space="preserve"><value>El instalador descargado no coincide con la suma de comprobación publicada, por lo que no se ejecutó.</value></data>
+  <data name="Command_DatabaseStatistics" xml:space="preserve"><value>Estadísticas de base de datos</value></data>
+  <data name="Stat_Tab" xml:space="preserve"><value>Estadísticas · {0}</value></data>
+  <data name="Stat_Visibility" xml:space="preserve"><value>Los contadores provienen de las tablas de monitoreo de Firebird y son acumulativos desde que el servidor abrió la base de datos. El informe físico lee cada página, así que puede tardar en una base de datos grande.</value></data>
+  <data name="Stat_Counters" xml:space="preserve"><value>Contadores</value></data>
+  <data name="Stat_Tables" xml:space="preserve"><value>Tablas</value></data>
+  <data name="Stat_Indexes" xml:space="preserve"><value>Índices</value></data>
+  <data name="Stat_Report" xml:space="preserve"><value>Texto del informe</value></data>
+  <data name="Stat_RunReport" xml:space="preserve"><value>Ejecutar informe físico</value></data>
+  <data name="Stat_CancelReport" xml:space="preserve"><value>Cancelar</value></data>
+  <data name="Stat_ReportRunning" xml:space="preserve"><value>Leyendo páginas de la base de datos…</value></data>
+  <data name="Stat_ReportCollected" xml:space="preserve"><value>Informe físico recopilado {0:G}</value></data>
+  <data name="Stat_ReportEmpty" xml:space="preserve"><value>Ejecuta el informe físico para ver el llenado de páginas, fragmentación y versiones de registros.</value></data>
+  <data name="Stat_CountersEmpty" xml:space="preserve"><value>No se devolvieron contadores.</value></data>
+  <data name="Stat_Group" xml:space="preserve"><value>Grupo</value></data>
+  <data name="Stat_Name" xml:space="preserve"><value>Contador</value></data>
+  <data name="Stat_Value" xml:space="preserve"><value>Valor</value></data>
+  <data name="Stat_GroupPages" xml:space="preserve"><value>Páginas</value></data>
+  <data name="Stat_GroupHorizon" xml:space="preserve"><value>Transacciones</value></data>
+  <data name="Stat_GroupIo" xml:space="preserve"><value>E/S (acumulada)</value></data>
+  <data name="Stat_GroupRecords" xml:space="preserve"><value>Registros (acumulados)</value></data>
+  <data name="Stat_PageSize" xml:space="preserve"><value>Tamaño de página (bytes)</value></data>
+  <data name="Stat_AllocatedPages" xml:space="preserve"><value>Páginas asignadas</value></data>
+  <data name="Stat_PageBuffers" xml:space="preserve"><value>Búferes de página</value></data>
+  <data name="Stat_OldestTransaction" xml:space="preserve"><value>Transacción más antigua</value></data>
+  <data name="Stat_OldestActive" xml:space="preserve"><value>Activa más antigua</value></data>
+  <data name="Stat_OldestSnapshot" xml:space="preserve"><value>Instantánea más antigua</value></data>
+  <data name="Stat_NextTransaction" xml:space="preserve"><value>Siguiente transacción</value></data>
+  <data name="Stat_ActiveGap" xml:space="preserve"><value>Siguiente transacción menos activa más antigua</value></data>
+  <data name="Stat_SweepGap" xml:space="preserve"><value>Instantánea más antigua menos transacción más antigua</value></data>
+  <data name="Stat_SweepInterval" xml:space="preserve"><value>Intervalo de barrido</value></data>
+  <data name="Stat_PageReads" xml:space="preserve"><value>Lecturas de página</value></data>
+  <data name="Stat_PageWrites" xml:space="preserve"><value>Escrituras de página</value></data>
+  <data name="Stat_PageFetches" xml:space="preserve"><value>Obtenciones de página</value></data>
+  <data name="Stat_PageMarks" xml:space="preserve"><value>Marcas de página</value></data>
+  <data name="Stat_SeqReads" xml:space="preserve"><value>Lecturas secuenciales</value></data>
+  <data name="Stat_IdxReads" xml:space="preserve"><value>Lecturas por índice</value></data>
+  <data name="Stat_Inserts" xml:space="preserve"><value>Inserciones</value></data>
+  <data name="Stat_Updates" xml:space="preserve"><value>Actualizaciones</value></data>
+  <data name="Stat_Deletes" xml:space="preserve"><value>Eliminaciones</value></data>
+  <data name="Stat_Backouts" xml:space="preserve"><value>Retrocesos</value></data>
+  <data name="Stat_Purges" xml:space="preserve"><value>Purgas</value></data>
+  <data name="Stat_Expunges" xml:space="preserve"><value>Borrado definitivo</value></data>
+  <data name="Stat_Table" xml:space="preserve"><value>Tabla</value></data>
+  <data name="Stat_Index" xml:space="preserve"><value>Índice</value></data>
+  <data name="Stat_Records" xml:space="preserve"><value>Registros</value></data>
+  <data name="Stat_Versions" xml:space="preserve"><value>Versiones</value></data>
+  <data name="Stat_MaxVersions" xml:space="preserve"><value>Máx. versiones</value></data>
+  <data name="Stat_Fragments" xml:space="preserve"><value>Fragmentos</value></data>
+  <data name="Stat_DataPages" xml:space="preserve"><value>Páginas de datos</value></data>
+  <data name="Stat_AverageFill" xml:space="preserve"><value>% de llenado medio</value></data>
+  <data name="Stat_Depth" xml:space="preserve"><value>Profundidad</value></data>
+  <data name="Stat_LeafBuckets" xml:space="preserve"><value>Cubos hoja</value></data>
+  <data name="Stat_Nodes" xml:space="preserve"><value>Nodos</value></data>
+  <data name="Stat_Duplicates" xml:space="preserve"><value>Duplicados</value></data>
+  <data name="Stat_MaxDuplicates" xml:space="preserve"><value>Máx. duplicados</value></data>
+  <data name="Stat_Clustering" xml:space="preserve"><value>Ratio de agrupación</value></data>
+  <data name="Command_IndexStatistics" xml:space="preserve"><value>Estadísticas de índices</value></data>
+  <data name="Idx_Tab" xml:space="preserve"><value>Índices · {0}</value></data>
+  <data name="Idx_Visibility" xml:space="preserve"><value>La selectividad es 1 dividido entre el número de claves distintas, según el último cálculo de Firebird. El uso muestra solo lo observado en las sentencias comprobadas y trazas capturadas: un índice sin uso observado puede usarse en otras consultas.</value></data>
+  <data name="Idx_RecomputeSelected" xml:space="preserve"><value>Recalcular seleccionados</value></data>
+  <data name="Idx_RecomputeAll" xml:space="preserve"><value>Recalcular todos</value></data>
+  <data name="Idx_UsageSql" xml:space="preserve"><value>Sentencia a comprobar</value></data>
+  <data name="Idx_CheckUsage" xml:space="preserve"><value>Comprobar uso</value></data>
+  <data name="Idx_ClearUsage" xml:space="preserve"><value>Limpiar uso</value></data>
+  <data name="Idx_Empty" xml:space="preserve"><value>Esta base de datos no tiene índices de usuario.</value></data>
+  <data name="Idx_Active" xml:space="preserve"><value>Activo</value></data>
+  <data name="Idx_Inactive" xml:space="preserve"><value>Inactivo</value></data>
+  <data name="Idx_Unique" xml:space="preserve"><value>Único</value></data>
+  <data name="Idx_Expression" xml:space="preserve"><value>(expresión)</value></data>
+  <data name="Idx_Recomputed" xml:space="preserve"><value>Se recalcularon las estadísticas de {0} índice(s).</value></data>
+  <data name="Idx_NoPlan" xml:space="preserve"><value>Firebird no devolvió ningún plan para esta sentencia.</value></data>
+  <data name="Idx_PlanUses" xml:space="preserve"><value>El plan usa: {0}</value></data>
+  <data name="Idx_PlanUsesNoIndex" xml:space="preserve"><value>El plan no usa ningún índice.</value></data>
+  <data name="Idx_UsageInactive" xml:space="preserve"><value>Inactivo</value></data>
+  <data name="Idx_UsageSeen" xml:space="preserve"><value>Visto en un plan</value></data>
+  <data name="Idx_UsageNone" xml:space="preserve"><value>Sin uso observado</value></data>
+  <data name="Idx_Columns" xml:space="preserve"><value>Columnas</value></data>
+  <data name="Idx_Kind" xml:space="preserve"><value>Tipo</value></data>
+  <data name="Idx_State" xml:space="preserve"><value>Estado</value></data>
+  <data name="Idx_Selectivity" xml:space="preserve"><value>Selectividad</value></data>
+  <data name="Idx_DistinctKeys" xml:space="preserve"><value>Claves distintas (aprox.)</value></data>
+  <data name="Idx_Usage" xml:space="preserve"><value>Uso</value></data>
+  <data name="Command_CodeAnalyzer" xml:space="preserve"><value>Analizador de código</value></data>
+  <data name="Ana_Tab" xml:space="preserve"><value>Analizador · {0}</value></data>
+  <data name="Ana_Coverage" xml:space="preserve"><value>El analizador usa los metadatos de la base de datos y las llamadas a rutinas completadas que recoge la traza. Algunas llamadas pueden quedar fuera de su alcance. Revisa cada resultado «sin llamadores conocidos» antes de hacer cambios.</value></data>
+  <data name="Ana_Open" xml:space="preserve"><value>Abrir objeto</value></data>
+  <data name="Ana_Empty" xml:space="preserve"><value>No se marcó nada.</value></data>
+  <data name="Ana_Check" xml:space="preserve"><value>Hallazgo</value></data>
+  <data name="Ana_Type" xml:space="preserve"><value>Tipo</value></data>
+  <data name="Ana_Object" xml:space="preserve"><value>Objeto</value></data>
+  <data name="Ana_Evidence" xml:space="preserve"><value>Evidencia</value></data>
+  <data name="Ana_TypeTrigger" xml:space="preserve"><value>Trigger</value></data>
+  <data name="Ana_TypeProcedure" xml:space="preserve"><value>Procedimiento</value></data>
+  <data name="Ana_TypeFunction" xml:space="preserve"><value>Función</value></data>
+  <data name="Ana_TypeView" xml:space="preserve"><value>Vista</value></data>
+  <data name="Ana_CheckInactive" xml:space="preserve"><value>Trigger inactivo</value></data>
+  <data name="Ana_CheckInvalid" xml:space="preserve"><value>Código compilado inválido</value></data>
+  <data name="Ana_CheckUnreferenced" xml:space="preserve"><value>Sin llamadores conocidos</value></data>
+  <data name="Ana_EvidenceInactive" xml:space="preserve"><value>El trigger está inactivo y no se dispara sobre la tabla {0}.</value></data>
+  <data name="Ana_EvidenceInactiveDatabase" xml:space="preserve"><value>El trigger de base de datos está inactivo y no se dispara.</value></data>
+  <data name="Ana_EvidenceInvalid" xml:space="preserve"><value>Firebird marca su código compilado como inválido (RDB$VALID_BLR es 0): probablemente se modificó o eliminó un objeto que utiliza.</value></data>
+  <data name="Ana_EvidenceUnreferenced" xml:space="preserve"><value>Nada más en esta base de datos depende de él (no hay entrada en RDB$DEPENDENCIES).</value></data>
+  <data name="Command_TraceViewer" xml:space="preserve"><value>Visor de trazas</value></data>
+  <data name="Trace_Tab" xml:space="preserve"><value>Traza · {0}</value></data>
+  <data name="Trace_Start" xml:space="preserve"><value>Iniciar traza</value></data>
+  <data name="Trace_Stop" xml:space="preserve"><value>Detener traza</value></data>
+  <data name="Trace_Clear" xml:space="preserve"><value>Limpiar</value></data>
+  <data name="Trace_FilterHint" xml:space="preserve"><value>Filtrar eventos</value></data>
+  <data name="Trace_Starting" xml:space="preserve"><value>Iniciando la traza…</value></data>
+  <data name="Trace_Running" xml:space="preserve"><value>Trazando (sesión {0})</value></data>
+  <data name="Trace_Stopped" xml:space="preserve"><value>Traza detenida.</value></data>
+  <data name="Trace_Ended" xml:space="preserve"><value>La traza finalizó.</value></data>
+  <data name="Trace_Notice" xml:space="preserve"><value>Captura sentencias, ejecuciones completadas de procedimientos y funciones, planes y errores visibles para tu usuario. Los archivos locales ODS 12.0 abiertos con el motor Firebird 3.0 incluido no pueden trazarse. Una conexión ya abierta al iniciar la traza puede mostrar solo parte de su primera sentencia. La pestaña puede mostrar SQL de otros usuarios.</value></data>
+  <data name="Trace_Time" xml:space="preserve"><value>Hora</value></data>
+  <data name="Trace_Event" xml:space="preserve"><value>Evento</value></data>
+  <data name="Trace_Duration" xml:space="preserve"><value>ms</value></data>
+  <data name="Trace_Summary" xml:space="preserve"><value>Resumen</value></data>
+  <data name="Trace_Detail" xml:space="preserve"><value>Evento sin procesar</value></data>
+  <data name="StartupWelcome_Title" xml:space="preserve"><value>Te damos la bienvenida a FireStudio</value></data>
+  <data name="StartupWelcome_MessageEn" xml:space="preserve"><value>Hi, I'm the developer behind FireStudio. It's a small, independent project, and it means a lot that you're trying it.
+If something breaks, feels wrong or is missing, tell me. Your feedback decides what I build next. Write to contact@easystems.pro or visit easystems.pro. Your 14-day free trial runs from the first time you open the app, feel free to ask for a free non-commercial license on easystems.pro.</value></data>
+  <data name="StartupWelcome_MessageEs" xml:space="preserve"><value>Hola, soy el desarrollador de FireStudio. Es un proyecto pequeño e independiente, y me alegra mucho que lo pruebes.
+Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentarios deciden lo que construyo después. Escríbeme a contact@easystems.pro o visita easystems.pro. Tu prueba gratuita de 14 días cuenta desde la primera vez que abres la aplicación.</value></data>
+  <data name="StartupWelcome_Email" xml:space="preserve"><value>contact@easystems.pro</value></data>
+  <data name="StartupWelcome_Website" xml:space="preserve"><value>easystems.pro</value></data>
+  <data name="StartupWelcome_Continue" xml:space="preserve"><value>Continuar</value></data>
+  <data name="Preferences_Shortcuts" xml:space="preserve"><value>Atajos</value></data>
+  <data name="Preferences_KeymapPreset" xml:space="preserve"><value>Combinación de teclas</value></data>
+  <data name="Preferences_PresetFireStudio" xml:space="preserve"><value>FireStudio (predeterminado)</value></data>
+  <data name="Preferences_PresetIbExpert" xml:space="preserve"><value>Estilo IBExpert</value></data>
+  <data name="Preferences_PresetVsCode" xml:space="preserve"><value>Estilo VS Code</value></data>
+  <data name="Preferences_ShortcutFilterHint" xml:space="preserve"><value>Filtrar comandos o atajos</value></data>
+  <data name="Preferences_ShortcutResetAll" xml:space="preserve"><value>Restablecer todo</value></data>
+  <data name="Preferences_ShortcutInputLabel" xml:space="preserve"><value>Atajo del comando seleccionado</value></data>
+  <data name="Preferences_ShortcutInputPlaceholder" xml:space="preserve"><value>Haz clic aquí y pulsa las teclas…</value></data>
+  <data name="Preferences_ShortcutClear" xml:space="preserve"><value>Limpiar</value></data>
+  <data name="Preferences_ShortcutReset" xml:space="preserve"><value>Restablecer</value></data>
+  <data name="Preferences_ShortcutReplace" xml:space="preserve"><value>Reemplazar</value></data>
+  <data name="Preferences_ShortcutCustom" xml:space="preserve"><value>Personalizado</value></data>
+  <data name="Preferences_ShortcutConflictBadge" xml:space="preserve"><value>Conflicto</value></data>
+  <data name="Preferences_ShortcutNone" xml:space="preserve"><value>Ninguno</value></data>
+  <data name="Preferences_ShortcutInvalid" xml:space="preserve"><value>Usa Ctrl o Alt con una tecla, o una tecla de función.</value></data>
+  <data name="Preferences_ShortcutConflict" xml:space="preserve"><value>Ya lo usa «{0}». Haz clic en Reemplazar para reasignarlo aquí.</value></data>
+  <data name="Preferences_ShortcutHint" xml:space="preserve"><value>Elige una combinación predefinida o selecciona un comando y pulsa una combinación de teclas para cambiar su atajo. Los cambios se aplican al instante.</value></data>
+  <data name="Preferences_Language" xml:space="preserve"><value>Idioma</value></data>
+  <data name="Preferences_LanguageEnglish" xml:space="preserve"><value>English</value></data>
+  <data name="Preferences_LanguageSpanish" xml:space="preserve"><value>Español</value></data>
+  <data name="Preferences_LanguageHint" xml:space="preserve"><value>Reinicia FireStudio para aplicar el nuevo idioma en todas las ventanas abiertas.</value></data>
+  <data name="Launcher_JustNow" xml:space="preserve"><value>Ahora mismo</value></data>
+  <data name="Launcher_MinutesAgo" xml:space="preserve"><value>Hace {0} min</value></data>
+  <data name="Launcher_HoursAgo" xml:space="preserve"><value>Hace {0} h</value></data>
+  <data name="Launcher_DaysAgo" xml:space="preserve"><value>Hace {0} d</value></data>
+  <data name="Csv_Export" xml:space="preserve"><value>Exportar CSV</value></data>
+  <data name="Csv_ExportShown" xml:space="preserve"><value>Exportar filas visibles</value></data>
+  <data name="Csv_ExportFailed" xml:space="preserve"><value>No se pudo exportar el CSV. {0}</value></data>
+  <data name="Csv_FileFilter" xml:space="preserve"><value>Archivos CSV (*.csv)|*.csv</value></data>
+  <data name="Csv_TableHint" xml:space="preserve"><value>Exporta todas las filas confirmadas que coinciden con el filtro aplicado, en el orden actual.</value></data>
+  <data name="Csv_ResultHint" xml:space="preserve"><value>Guarda las filas visibles en CSV. Usa Cargar todo para incluir más filas.</value></data>
+  <data name="Startup_PortableFolderError" xml:space="preserve"><value>FireStudio no puede escribir en su carpeta de datos portátil: {0}
+
+{1}</value></data>
+  <data name="CsvImport_Title" xml:space="preserve"><value>Importar CSV</value></data>
+  <data name="CsvImport_Hint" xml:space="preserve"><value>Añade filas desde un archivo CSV. El primer registro debe indicar las columnas de destino.</value></data>
+  <data name="CsvImport_Production" xml:space="preserve"><value>¿Añadir las filas de {0} a la tabla de producción {1}?</value></data>
+  <data name="CsvImport_Importing" xml:space="preserve"><value>Importando filas…</value></data>
+  <data name="CsvImport_Imported" xml:space="preserve"><value>Filas importadas: {0:N0}</value></data>
+  <data name="CsvImport_MalformedRecord" xml:space="preserve"><value>Las comillas del CSV no son válidas.</value></data>
+  <data name="CsvImport_MissingHeader" xml:space="preserve"><value>El primer registro del CSV debe indicar el nombre de todas las columnas de origen.</value></data>
+  <data name="CsvImport_InvalidHeader" xml:space="preserve"><value>La columna «{0}» es desconocida, incompatible o está repetida en el origen.</value></data>
+  <data name="CsvImport_ColumnCount" xml:space="preserve"><value>Se esperaban {0} campos y se encontraron {1}.</value></data>
+  <data name="CsvImport_RecordError" xml:space="preserve"><value>No se pudo importar el registro {0:N0}. {1}</value></data>
+  <data name="CustomTheme_Title" xml:space="preserve"><value>Tema personalizado</value></data>
+  <data name="CustomTheme_StartingColors" xml:space="preserve"><value>Colores iniciales</value></data>
+  <data name="CustomTheme_ResetColors" xml:space="preserve"><value>Restablecer colores</value></data>
+  <data name="CustomTheme_Canvas" xml:space="preserve"><value>Fondo de la ventana</value></data>
+  <data name="CustomTheme_Panel" xml:space="preserve"><value>Fondo de los paneles</value></data>
+  <data name="CustomTheme_Elevated" xml:space="preserve"><value>Superficie elevada</value></data>
+  <data name="CustomTheme_Border" xml:space="preserve"><value>Borde</value></data>
+  <data name="CustomTheme_Text" xml:space="preserve"><value>Texto</value></data>
+  <data name="CustomTheme_Muted" xml:space="preserve"><value>Texto atenuado</value></data>
+  <data name="CustomTheme_Accent" xml:space="preserve"><value>Acento</value></data>
+  <data name="CustomTheme_Preview" xml:space="preserve"><value>Vista previa del editor</value></data>
+  <data name="CustomTheme_PreviewSql" xml:space="preserve"><value>SELECT * FROM CUSTOMERS;</value></data>
+  <data name="CustomTheme_Apply" xml:space="preserve"><value>Aplicar tema personalizado</value></data>
+  <data name="CustomTheme_UseBuiltIn" xml:space="preserve"><value>Usar tema incluido</value></data>
+  <data name="CustomTheme_Active" xml:space="preserve"><value>Tu tema personalizado está activo.</value></data>
+  <data name="CustomTheme_InvalidColor" xml:space="preserve"><value>Introduce seis dígitos hexadecimales para cada color, por ejemplo #A1B2C3.</value></data>
+  <data name="CustomTheme_ContrastError" xml:space="preserve"><value>Ajusta {0} o {1}. El valor medido es {2:0.000} y el mínimo es {3:0.000}.</value></data>
+</root>

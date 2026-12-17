@@ -22,9 +22,6 @@
   <data name="App_Name" xml:space="preserve">
     <value>FireStudio</value>
   </data>
-  <data name="App_Tagline" xml:space="preserve">
-    <value>A modern desktop client for Firebird SQL</value>
-  </data>
   <data name="App_CoreVersion" xml:space="preserve">
     <value>Core v{0}</value>
     <comment>{0} = version of the native core, e.g. 1.0.0</comment>
@@ -1232,9 +1229,6 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="SqlEditor_NewGesture" xml:space="preserve">
     <value>Ctrl+N</value>
   </data>
-  <data name="SqlEditor_RunGesture" xml:space="preserve">
-    <value>Ctrl+Enter</value>
-  </data>
   <data name="SqlEditor_Name" xml:space="preserve">
     <value>SQL {0}</value>
   </data>
@@ -1516,9 +1510,6 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="SqlEditor_RolledBack" xml:space="preserve">
     <value>Rolled back</value>
   </data>
-  <data name="SqlEditor_TransactionStarted" xml:space="preserve">
-    <value>Transaction started</value>
-  </data>
   <data name="SqlEditor_TransactionLost" xml:space="preserve">
     <value>The connection was lost; the transaction was rolled back.</value>
   </data>
@@ -1551,15 +1542,6 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   </data>
   <data name="SqlEditor_NotRun" xml:space="preserve">
     <value>Nothing was run.</value>
-  </data>
-  <data name="SqlEditor_AutoCommitNothingToEnd" xml:space="preserve">
-    <value>Auto-commit is on: each statement was committed when it ran.</value>
-  </data>
-  <data name="SqlEditor_SetTransactionUnsupported" xml:space="preserve">
-    <value>SET TRANSACTION here takes only an isolation level (and READ WRITE, NO WAIT): {0} cannot be honoured.</value>
-  </data>
-  <data name="SqlEditor_TransactionAlreadyOpen" xml:space="preserve">
-    <value>A transaction is already open. Commit or roll it back first.</value>
   </data>
   <data name="SqlEditor_Production" xml:space="preserve">
     <value>Production</value>
@@ -1939,9 +1921,6 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="QueryBuilder_Criteria" xml:space="preserve">
     <value>Criteria</value>
   </data>
-  <data name="QueryBuilder_CriteriaTooltip" xml:space="preserve">
-    <value>A condition such as &gt; 10, like &apos;A%&apos; or is null; a value alone means equals</value>
-  </data>
   <data name="QueryBuilder_Distinct" xml:space="preserve">
     <value>_Distinct rows</value>
   </data>
@@ -2022,9 +2001,6 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   </data>
   <data name="Script_DisplayCommandSkipped" xml:space="preserve">
     <value>{0}: an isql display command; skipped</value>
-  </data>
-  <data name="Script_OutputNotYet" xml:space="preserve">
-    <value>OUTPUT comes with Run Script File; skipped</value>
   </data>
   <data name="Script_CommandRefused" xml:space="preserve">
     <value>{0}: this isql command cannot run in FireStudio.</value>
@@ -2299,9 +2275,6 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Script_OptionsReset" xml:space="preserve">
     <value>Reset to defaults</value>
   </data>
-  <data name="Script_OptionsCommitEveryUnit" xml:space="preserve">
-    <value>statements (0 = off)</value>
-  </data>
   <data name="Script_ResultsTabNumbered" xml:space="preserve">
     <value>Results {0}</value>
   </data>
@@ -2445,9 +2418,6 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   </data>
   <data name="SqlEditor_RunScriptTip" xml:space="preserve">
     <value>Run the entire script or selection (F5)</value>
-  </data>
-  <data name="SqlEditor_RunFromCaretTip" xml:space="preserve">
-    <value>Run from the caret to the end (Shift+F5)</value>
   </data>
   <data name="SqlEditor_Continue" xml:space="preserve">
     <value>Continue</value>
@@ -2639,7 +2609,6 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="Debug_WhyNewTrigger" xml:space="preserve"><value>Apply the trigger first: a debug run needs it in the database.</value></data>
   <data name="Debug_WhyExternalTrigger" xml:space="preserve"><value>An external trigger has no PSQL body to debug.</value></data>
   <data name="Debug_WhyNoBodyTrigger" xml:space="preserve"><value>The trigger has no body to debug.</value></data>
-  <data name="Debug_WhyDdlTrigger" xml:space="preserve"><value>DDL triggers cannot be debugged yet.</value></data>
   <data name="Debug_WhyNoTable" xml:space="preserve"><value>Choose the table or view of the trigger first.</value></data>
   <data name="Debug_WhyNoEvent" xml:space="preserve"><value>Tick at least one event (insert, update, delete) for the trigger.</value></data>
   <data name="Debug_WhyColumns" xml:space="preserve"><value>The columns of the table could not be read.</value></data>
@@ -2826,7 +2795,13 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="Launcher_NoRecent" xml:space="preserve"><value>Recent databases will appear here.</value></data>
   <data name="Launcher_Close" xml:space="preserve"><value>Close launcher</value></data>
   <data name="Preferences_Startup" xml:space="preserve"><value>Startup</value></data>
-  <data name="Preferences_ShowLauncher" xml:space="preserve"><value>Show launcher at startup</value></data>
+  <data name="Preferences_StartupBehavior" xml:space="preserve"><value>On startup</value></data>
+  <data name="Preferences_StartupShowLauncher" xml:space="preserve"><value>Show launcher</value></data>
+  <data name="Preferences_StartupRestoreSession" xml:space="preserve"><value>Restore last session</value></data>
+  <data name="Preferences_StartupOpenWelcome" xml:space="preserve"><value>Open welcome page</value></data>
+  <data name="Preferences_StartupAutoReconnect" xml:space="preserve"><value>Auto-reconnect selected connections</value></data>
+  <data name="Preferences_StartupConnections" xml:space="preserve"><value>Connections to reconnect</value></data>
+  <data name="Preferences_StartupNoSavedConnections" xml:space="preserve"><value>No saved connections yet. Save a connection when connecting to select it here.</value></data>
   <data name="Preferences_CheckForUpdates" xml:space="preserve"><value>Check for updates at startup</value></data>
   <data name="Preferences_ShowLineNumbers" xml:space="preserve">
     <value>Show _line numbers</value>
@@ -2837,7 +2812,6 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="Preferences_WordWrapHint" xml:space="preserve">
     <value>Long lines in the SQL editor continue on the next row instead of scrolling sideways.</value>
   </data>
-  <data name="Preferences_ReopenLastSession" xml:space="preserve"><value>Reopen last session instead</value></data>
   <data name="EmptyWorkspace_Heading" xml:space="preserve"><value>Connect to a database</value></data>
   <data name="EmptyWorkspace_RecentPrompt" xml:space="preserve"><value>Open a recent connection…</value></data>
   <data name="Preferences_Density" xml:space="preserve"><value>Density</value></data>
@@ -2873,7 +2847,9 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="Monitor_ReadWrite" xml:space="preserve"><value>Read/write</value></data>
   <data name="Command_SqlMonitor" xml:space="preserve"><value>SQL Monitor</value></data>
   <data name="SqlMonitor_Tab" xml:space="preserve"><value>SQL Monitor · {0}</value></data>
-  <data name="SqlMonitor_Visibility" xml:space="preserve"><value>Shows statements running on other connections that are visible to your Firebird login. A statement that finishes between two refreshes is not seen; the Trace Viewer captures those.</value></data>
+  <data name="SqlMonitor_Visibility" xml:space="preserve"><value>Shows statements running on other connections that are visible to your Firebird login. Start a trace in Live events to see statements that finish between refreshes.</value></data>
+  <data name="SqlMonitor_Snapshot" xml:space="preserve"><value>Current statements</value></data>
+  <data name="SqlMonitor_LiveEvents" xml:space="preserve"><value>Live events</value></data>
   <data name="SqlMonitor_ShowIdle" xml:space="preserve"><value>Show idle statements</value></data>
   <data name="SqlMonitor_Empty" xml:space="preserve"><value>No statements are running.</value></data>
   <data name="SqlMonitor_StatementId" xml:space="preserve"><value>Statement ID</value></data>
@@ -3146,7 +3122,7 @@ You can keep working and try again the next time FireStudio starts.</value>
   <data name="Idx_Usage" xml:space="preserve"><value>Usage</value></data>
   <data name="Command_CodeAnalyzer" xml:space="preserve"><value>Code Analyzer</value></data>
   <data name="Ana_Tab" xml:space="preserve"><value>Analyzer · {0}</value></data>
-  <data name="Ana_Coverage" xml:space="preserve"><value>Findings come from the database's own metadata. Calls from applications, from dynamic SQL and from other databases are not visible here, so "no known callers" is a lead to check, not proof that code is unused.</value></data>
+  <data name="Ana_Coverage" xml:space="preserve"><value>The analyzer uses database metadata and successful routine calls captured by your trace. Some callers may be outside the trace's coverage. Check each "no known callers" finding before making changes.</value></data>
   <data name="Ana_Open" xml:space="preserve"><value>Open object</value></data>
   <data name="Ana_Empty" xml:space="preserve"><value>Nothing was flagged.</value></data>
   <data name="Ana_Check" xml:space="preserve"><value>Finding</value></data>
@@ -3174,11 +3150,80 @@ You can keep working and try again the next time FireStudio starts.</value>
   <data name="Trace_Running" xml:space="preserve"><value>Tracing (session {0})</value></data>
   <data name="Trace_Stopped" xml:space="preserve"><value>Trace stopped.</value></data>
   <data name="Trace_Ended" xml:space="preserve"><value>The trace ended.</value></data>
-  <data name="Trace_Notice" xml:space="preserve"><value>Shows statement start and finish events, with plans and errors, for this database while the trace runs. It needs SYSDBA or a login with trace rights. Local ODS 12.0 files, which FireStudio opens with its bundled Firebird 3.0 engine, cannot be traced. A connection that was already open when the trace started can show only part of its first statement. The events can show other users' SQL and are kept only in this tab.</value></data>
-  <data name="Trace_Empty" xml:space="preserve"><value>No events yet. Start the trace, then run statements on the database.</value></data>
+  <data name="Trace_Notice" xml:space="preserve"><value>Captures statements, procedure and function completions, plans and errors visible to your trace login. Local ODS 12.0 files opened with the bundled Firebird 3.0 engine cannot be traced. A connection already open when the trace started can show only part of its first statement. The tab can display other users' SQL.</value></data>
   <data name="Trace_Time" xml:space="preserve"><value>Time</value></data>
   <data name="Trace_Event" xml:space="preserve"><value>Event</value></data>
   <data name="Trace_Duration" xml:space="preserve"><value>ms</value></data>
   <data name="Trace_Summary" xml:space="preserve"><value>Summary</value></data>
   <data name="Trace_Detail" xml:space="preserve"><value>Raw event</value></data>
+  <data name="StartupWelcome_Title" xml:space="preserve"><value>Welcome to FireStudio</value></data>
+  <data name="StartupWelcome_MessageEn" xml:space="preserve"><value>Hi, I'm the developer behind FireStudio. It's a small, independent project, and it means a lot that you're trying it.
+If something breaks, feels wrong or is missing, tell me. Your feedback decides what I build next. Write to contact@easystems.pro or visit easystems.pro. Your 14-day free trial runs from the first time you open the app, feel free to ask for a free non-commercial license on easystems.pro.</value></data>
+  <data name="StartupWelcome_MessageEs" xml:space="preserve"><value>Hola, soy el desarrollador de FireStudio. Es un proyecto pequeño e independiente, y me alegra mucho que lo pruebes.
+Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentarios deciden lo que construyo después. Escríbeme a contact@easystems.pro o visita easystems.pro. Tu prueba gratuita de 14 días cuenta desde la primera vez que abres la aplicación.</value></data>
+  <data name="StartupWelcome_Email" xml:space="preserve"><value>contact@easystems.pro</value></data>
+  <data name="StartupWelcome_Website" xml:space="preserve"><value>easystems.pro</value></data>
+  <data name="StartupWelcome_Continue" xml:space="preserve"><value>Continue</value></data>
+  <data name="Preferences_Shortcuts" xml:space="preserve"><value>Shortcuts</value></data>
+  <data name="Preferences_KeymapPreset" xml:space="preserve"><value>Keymap preset</value></data>
+  <data name="Preferences_PresetFireStudio" xml:space="preserve"><value>FireStudio (default)</value></data>
+  <data name="Preferences_PresetIbExpert" xml:space="preserve"><value>IBExpert-like</value></data>
+  <data name="Preferences_PresetVsCode" xml:space="preserve"><value>VS Code-like</value></data>
+  <data name="Preferences_ShortcutFilterHint" xml:space="preserve"><value>Filter commands or shortcuts</value></data>
+  <data name="Preferences_ShortcutResetAll" xml:space="preserve"><value>Reset all</value></data>
+  <data name="Preferences_ShortcutInputLabel" xml:space="preserve"><value>Shortcut for selected command</value></data>
+  <data name="Preferences_ShortcutInputPlaceholder" xml:space="preserve"><value>Click here and press keys…</value></data>
+  <data name="Preferences_ShortcutClear" xml:space="preserve"><value>Clear</value></data>
+  <data name="Preferences_ShortcutReset" xml:space="preserve"><value>Reset</value></data>
+  <data name="Preferences_ShortcutReplace" xml:space="preserve"><value>Replace</value></data>
+  <data name="Preferences_ShortcutCustom" xml:space="preserve"><value>Custom</value></data>
+  <data name="Preferences_ShortcutConflictBadge" xml:space="preserve"><value>Conflict</value></data>
+  <data name="Preferences_ShortcutNone" xml:space="preserve"><value>None</value></data>
+  <data name="Preferences_ShortcutInvalid" xml:space="preserve"><value>Use Ctrl or Alt with a key, or a function key.</value></data>
+  <data name="Preferences_ShortcutConflict" xml:space="preserve"><value>Already used by "{0}". Click Replace to reassign it here.</value></data>
+  <data name="Preferences_ShortcutHint" xml:space="preserve"><value>Choose a keymap preset or select a command and press a key combination to change its shortcut. Changes apply at once.</value></data>
+  <data name="Preferences_Language" xml:space="preserve"><value>Language</value></data>
+  <data name="Preferences_LanguageEnglish" xml:space="preserve"><value>English</value></data>
+  <data name="Preferences_LanguageSpanish" xml:space="preserve"><value>Español</value></data>
+  <data name="Preferences_LanguageHint" xml:space="preserve"><value>Restart FireStudio to apply the new language across all open windows.</value></data>
+  <data name="Launcher_JustNow" xml:space="preserve"><value>Just now</value></data>
+  <data name="Launcher_MinutesAgo" xml:space="preserve"><value>{0}m ago</value></data>
+  <data name="Launcher_HoursAgo" xml:space="preserve"><value>{0}h ago</value></data>
+  <data name="Launcher_DaysAgo" xml:space="preserve"><value>{0}d ago</value></data>
+  <data name="Csv_Export" xml:space="preserve"><value>Export CSV</value></data>
+  <data name="Csv_ExportShown" xml:space="preserve"><value>Export shown rows</value></data>
+  <data name="Csv_ExportFailed" xml:space="preserve"><value>Could not export CSV. {0}</value></data>
+  <data name="Csv_FileFilter" xml:space="preserve"><value>CSV files (*.csv)|*.csv</value></data>
+  <data name="Csv_TableHint" xml:space="preserve"><value>Export all committed rows matching the applied filter, in the current sort order.</value></data>
+  <data name="Csv_ResultHint" xml:space="preserve"><value>Save the displayed rows to CSV. Use Load all to include more rows.</value></data>
+  <data name="Startup_PortableFolderError" xml:space="preserve"><value>FireStudio cannot write to its portable data folder: {0}
+
+{1}</value></data>
+  <data name="CsvImport_Title" xml:space="preserve"><value>Import CSV</value></data>
+  <data name="CsvImport_Hint" xml:space="preserve"><value>Append rows from a CSV file. The first record must name the destination columns.</value></data>
+  <data name="CsvImport_Production" xml:space="preserve"><value>Append rows from {0} to the production table {1}?</value></data>
+  <data name="CsvImport_Importing" xml:space="preserve"><value>Importing rows…</value></data>
+  <data name="CsvImport_Imported" xml:space="preserve"><value>Rows imported: {0:N0}</value></data>
+  <data name="CsvImport_MalformedRecord" xml:space="preserve"><value>Invalid CSV quoting.</value></data>
+  <data name="CsvImport_MissingHeader" xml:space="preserve"><value>The first CSV record must name every source column.</value></data>
+  <data name="CsvImport_InvalidHeader" xml:space="preserve"><value>Column “{0}” is unknown, unsupported, or repeated in the source.</value></data>
+  <data name="CsvImport_ColumnCount" xml:space="preserve"><value>Expected {0} fields and found {1}.</value></data>
+  <data name="CsvImport_RecordError" xml:space="preserve"><value>Record {0:N0} could not be imported. {1}</value></data>
+  <data name="CustomTheme_Title" xml:space="preserve"><value>Custom theme</value></data>
+  <data name="CustomTheme_StartingColors" xml:space="preserve"><value>Starting colors</value></data>
+  <data name="CustomTheme_ResetColors" xml:space="preserve"><value>Reset colors</value></data>
+  <data name="CustomTheme_Canvas" xml:space="preserve"><value>Window background</value></data>
+  <data name="CustomTheme_Panel" xml:space="preserve"><value>Panel background</value></data>
+  <data name="CustomTheme_Elevated" xml:space="preserve"><value>Raised surface</value></data>
+  <data name="CustomTheme_Border" xml:space="preserve"><value>Border</value></data>
+  <data name="CustomTheme_Text" xml:space="preserve"><value>Text</value></data>
+  <data name="CustomTheme_Muted" xml:space="preserve"><value>Muted text</value></data>
+  <data name="CustomTheme_Accent" xml:space="preserve"><value>Accent</value></data>
+  <data name="CustomTheme_Preview" xml:space="preserve"><value>Editor preview</value></data>
+  <data name="CustomTheme_PreviewSql" xml:space="preserve"><value>SELECT * FROM CUSTOMERS;</value></data>
+  <data name="CustomTheme_Apply" xml:space="preserve"><value>Apply custom theme</value></data>
+  <data name="CustomTheme_UseBuiltIn" xml:space="preserve"><value>Use built-in theme</value></data>
+  <data name="CustomTheme_Active" xml:space="preserve"><value>Your custom theme is active.</value></data>
+  <data name="CustomTheme_InvalidColor" xml:space="preserve"><value>Enter six hexadecimal digits for each color, for example #A1B2C3.</value></data>
+  <data name="CustomTheme_ContrastError" xml:space="preserve"><value>Adjust {0} or {1}. The measured value is {2:0.000} and the minimum is {3:0.000}.</value></data>
 </root>

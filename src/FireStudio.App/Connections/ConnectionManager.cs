@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FireStudio.Bridge;
 using Microsoft.Extensions.Logging;
@@ -21,6 +22,9 @@ public sealed partial class ActiveConnection(IDatabaseSession session, Guid? sav
     // What SQL completion offers for this database, read once and kept until the schema changes.
     public SchemaCache Schema { get; } = new(session);
 
+    // Successful standalone routine executions observed by this connection's trace.
+    internal ConcurrentDictionary<(DatabaseObjectType Type, string Name), byte> ObservedRoutines { get; } = new();
+
     public Guid? SavedConnectionId { get; } = savedConnectionId;
 
     // Raised after objects were created, changed or dropped: with their type when it is known (an
@@ -31,6 +35,8 @@ public sealed partial class ActiveConnection(IDatabaseSession session, Guid? sav
     public void NotifySchemaChanged(DatabaseObjectType? type = null)
     {
         Schema.Invalidate();
+        if (type is null or DatabaseObjectType.Procedure or DatabaseObjectType.Function or DatabaseObjectType.Package)
+            ObservedRoutines.Clear();
         SchemaChanged?.Invoke(this, type);
     }
 

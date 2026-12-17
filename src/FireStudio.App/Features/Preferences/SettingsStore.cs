@@ -2,6 +2,7 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using FireStudio.App.Commands;
 using FireStudio.App.Connections;
 using FireStudio.App.Theming;
 using Microsoft.Extensions.Logging;
@@ -82,9 +83,13 @@ public sealed class SettingsStore
         return new AppSettings
         {
             Theme = Read(root, "theme", defaults.Theme),
+            CustomTheme = Read(root, "customTheme", defaults.CustomTheme),
+            UseCustomTheme = Read(root, "useCustomTheme", defaults.UseCustomTheme),
+            Language = Read(root, "language", defaults.Language),
             Density = Read(root, "density", defaults.Density),
-            ShowLauncherAtStartup = Read(root, "showLauncherAtStartup", defaults.ShowLauncherAtStartup),
-            ReopenLastSession = Read(root, "reopenLastSession", defaults.ReopenLastSession),
+            StartupBehavior = ReadStartupBehavior(root, defaults.StartupBehavior),
+            AutoReconnectConnectionIds = Read(root, "autoReconnectConnectionIds", defaults.AutoReconnectConnectionIds),
+            HasSeenWelcomeWindow = Read(root, "hasSeenWelcomeWindow", defaults.HasSeenWelcomeWindow),
             CheckForUpdatesAtStartup = Read(root, "checkForUpdatesAtStartup", defaults.CheckForUpdatesAtStartup),
             InterfaceFont = Read(root, "interfaceFont", defaults.InterfaceFont),
             CodeFont = Read(root, "codeFont", defaults.CodeFont),
@@ -94,6 +99,8 @@ public sealed class SettingsStore
             EditorShowLineNumbers = Read(root, "editorShowLineNumbers", defaults.EditorShowLineNumbers),
             EditorWordWrap = Read(root, "editorWordWrap", defaults.EditorWordWrap),
             KeywordCase = Read(root, "keywordCase", defaults.KeywordCase),
+            KeymapPreset = Read(root, "keymapPreset", defaults.KeymapPreset),
+            KeymapOverrides = Read(root, "keymapOverrides", defaults.KeymapOverrides),
             ScriptMode = Read(root, "scriptMode", defaults.ScriptMode),
             ScriptOnError = Read(root, "scriptOnError", defaults.ScriptOnError),
             ScriptIgnoreHarmlessErrors = Read(root, "scriptIgnoreHarmlessErrors", defaults.ScriptIgnoreHarmlessErrors),
@@ -109,6 +116,18 @@ public sealed class SettingsStore
             DebugT2BufferCap = Read(root, "debugT2BufferCap", defaults.DebugT2BufferCap),
             DebugAutoStopIdleMinutes = Read(root, "debugAutoStopIdleMinutes", defaults.DebugAutoStopIdleMinutes),
         }.Normalized();
+    }
+
+    private StartupBehavior ReadStartupBehavior(JsonObject root, StartupBehavior fallback)
+    {
+        if (root["startupBehavior"] is not null)
+            return Read(root, "startupBehavior", fallback);
+        // Migrate the two older boolean startup flags from earlier settings.json files.
+        if (Read(root, "reopenLastSession", false))
+            return StartupBehavior.RestoreLastSession;
+        if (root["showLauncherAtStartup"] is not null && !Read(root, "showLauncherAtStartup", true))
+            return StartupBehavior.OpenWelcomePage;
+        return fallback;
     }
 
     private T Read<T>(JsonObject root, string name, T fallback)

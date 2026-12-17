@@ -13,7 +13,8 @@ namespace FireStudio.App.Tests.Shell;
 // every window shows it through Window.Base. eng/generate-app-icon.ps1 makes it from the logo.
 public class AppIconTests
 {
-    private static readonly string AppDirectory = Path.Combine(ThemeRulesTests.FindRepositoryRoot(), "src", "FireStudio.App");
+    private static readonly string Root = ThemeRulesTests.FindRepositoryRoot();
+    private static readonly string AppDirectory = Path.Combine(Root, "src", "FireStudio.App");
 
     private static readonly int[] Sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256];
 
@@ -47,6 +48,34 @@ public class AppIconTests
             Assert.True(alpha.Count(a => a > 128) >= size, $"The {size} px icon is nearly empty.");
         }
     });
+
+    [Fact]
+    public void StoreAssetsHaveTheirManifestSizesAndTransparentCorners() => Sta.Run(() =>
+    {
+        var folder = Path.Combine(Root, "logos", "MicrosoftStore");
+        var package = Path.Combine(folder, "Package");
+        foreach (var (name, size) in new[] { ("Square44x44Logo", 44), ("Square150x150Logo", 150), ("StoreLogo", 50) })
+        {
+            CheckPng(Path.Combine(package, $"{name}.png"), size);
+            foreach (var scale in new[] { 125, 150, 200, 250, 300, 400 })
+                CheckPng(Path.Combine(package, $"{name}.scale-{scale}.png"), (int)Math.Round(size * scale / 100.0, MidpointRounding.AwayFromZero));
+        }
+        foreach (var size in new[] { 16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256 })
+            foreach (var suffix in new[] { "", "_altform-unplated", "_altform-lightunplated" })
+                CheckPng(Path.Combine(package, $"Square44x44Logo.targetsize-{size}{suffix}.png"), size);
+        CheckPng(Path.Combine(folder, "StoreListing-300x300.png"), 300);
+    });
+
+    private static void CheckPng(string path, int size)
+    {
+        var frame = Assert.Single(BitmapDecoder.Create(new Uri(path), BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames);
+        Assert.Equal(size, frame.PixelWidth);
+        Assert.Equal(size, frame.PixelHeight);
+        var alpha = Alpha(frame);
+        Assert.Equal(0, alpha[0]);
+        Assert.Equal(0, alpha[^1]);
+        Assert.True(alpha.Count(a => a > 128) > size * size / 5, $"{Path.GetFileName(path)} is missing the filled flame.");
+    }
 
     [Fact]
     public void Windows_ShowTheAppIcon() => Sta.Run(() =>

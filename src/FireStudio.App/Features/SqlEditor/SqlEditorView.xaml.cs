@@ -5,7 +5,9 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
+using FireStudio.App.Commands;
 using FireStudio.App.Features.TableData;
+using FireStudio.App.Shell;
 using ICSharpCode.AvalonEdit.Document;
 
 namespace FireStudio.App.Features.SqlEditor;
@@ -17,6 +19,7 @@ namespace FireStudio.App.Features.SqlEditor;
 public partial class SqlEditorView : UserControl
 {
     private SqlEditorViewModel? _viewModel;
+    private CommandRegistry? _syncedCommands;
     private bool _syncing;
 
     public SqlEditorView()
@@ -27,13 +30,18 @@ public partial class SqlEditorView : UserControl
         Editor.TextArea.Caret.PositionChanged += (_, _) => PushCaret();
         Editor.TextArea.SelectionChanged += (_, _) => PushCaret();
         Editor.PreviewMouseWheel += OnEditorMouseWheel;
-        Loaded += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+        Loaded += (_, _) =>
         {
-            if (_viewModel?.IsFileRun == true)
-                FileEncoding.Focus();
-            else
-                Editor.TextArea.Focus();
-        });
+            AttachCommandSync();
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+            {
+                if (_viewModel?.IsFileRun == true)
+                    FileEncoding.Focus();
+                else
+                    Editor.TextArea.Focus();
+            });
+        };
+        Unloaded += (_, _) => DetachCommandSync();
         Grid.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(OnGridScrolled));
     }
 
@@ -86,6 +94,43 @@ public partial class SqlEditorView : UserControl
         Editor.ShowScriptProblems(viewModel.ScriptFailures);
         BuildColumns();
         PushCaret();
+        SyncInputBindings();
+    }
+
+    private void AttachCommandSync()
+    {
+        DetachCommandSync();
+        if (Window.GetWindow(this)?.DataContext is ShellViewModel shell)
+        {
+            _syncedCommands = shell.Commands;
+            _syncedCommands.GesturesChanged += OnCommandsGesturesChanged;
+            SyncInputBindings();
+        }
+    }
+
+    private void DetachCommandSync()
+    {
+        if (_syncedCommands is null)
+            return;
+        _syncedCommands.GesturesChanged -= OnCommandsGesturesChanged;
+        _syncedCommands = null;
+    }
+
+    private void OnCommandsGesturesChanged(object? sender, EventArgs e) => SyncInputBindings();
+
+    private void SyncInputBindings()
+    {
+        if (_syncedCommands is null || _viewModel is null)
+            return;
+
+        Keymaps.SyncInputBindings(this, _syncedCommands,
+        [
+            ("sql.run", _viewModel.RunCommand),
+            ("sql.runScript", _viewModel.RunScriptCommand),
+            ("sql.runFromCaret", _viewModel.RunFromCaretCommand),
+            ("sql.continueScript", _viewModel.ContinueCommand),
+            ("sql.format", _viewModel.FormatCommand),
+        ]);
     }
 
     private void OnEditorTextChanged(object? sender, EventArgs e)

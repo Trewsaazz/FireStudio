@@ -52,6 +52,34 @@ public sealed class CodeAnalyzerTests
     }
 
     [Fact]
+    public async Task TraceEvidenceIsExactAndConnectionScopedAndClearedOnRoutineChanges()
+    {
+        var connection = new ActiveConnection(Database(), null);
+        using var trace = new TraceViewModel(connection, "Database");
+        var vm = new CodeAnalyzerViewModel(connection, "Database");
+        const string header = "2026-12-17T12:00:00.001 (1:AA) ";
+        trace.Accept(header + "EXECUTE_PROCEDURE_FINISH");
+        trace.Accept("Procedure P_UNUSED:");
+        trace.Accept(header + "EXECUTE_FUNCTION_FINISH");
+        trace.Accept("Function PKG.F_UNUSED:");
+        trace.Accept(header + "EXECUTE_FUNCTION_FINISH");
+        trace.Accept("Function f_unused:");
+        trace.Flush();
+
+        await vm.RefreshCommand.ExecuteAsync(null);
+
+        Assert.DoesNotContain(vm.Findings, finding => finding.ObjectName == "P_UNUSED");
+        Assert.Contains(vm.Findings, finding => finding.ObjectName == "F_UNUSED");
+        Assert.Contains(vm.Findings, finding => finding.ObjectName == "P_BROKEN");
+        var other = new CodeAnalyzerViewModel(new ActiveConnection(Database(), null), "Other");
+        await other.RefreshCommand.ExecuteAsync(null);
+        Assert.Contains(other.Findings, finding => finding.ObjectName == "P_UNUSED");
+        connection.NotifySchemaChanged(DatabaseObjectType.Procedure);
+        await vm.RefreshCommand.ExecuteAsync(null);
+        Assert.Contains(vm.Findings, finding => finding.ObjectName == "P_UNUSED");
+    }
+
+    [Fact]
     public async Task NothingFlaggedShowsTheEmptyMessageAndAFailureShowsInline()
     {
         var session = new FakeSession { Query = (_, _) => Rows() };

@@ -10,7 +10,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 
 ## Where things stand
 
-- **Next up:** CSV export in [Phase 6](#phase-6--import--export--reporting). Phase 5 is implemented; its open verification items (real servers, remote and permission-scoped runs) are listed under each item.
+- **Next up:** CSV/ODBC import in [Phase 6](#phase-6--import--export--reporting). The Phase 5 follow-ups and open verification steps are listed under each item.
 - **Design system:** the [Weightless redesign](redesign-roadmap.md#4-ordered-tasks) is complete. Remaining UI enhancements are tracked below.
 - **Beta 0.9.0:** fixes for the first-connect "unavailable database" (#13), the comparer script sections (#14) and settings that did not survive a restart (#15), plus three new settings (line numbers, wrapping of long lines, check for updates at startup). Released on the website with 0.8.0 kept as an earlier version.
 - **Known bugs:** every entry in [known-bugs.md](known-bugs.md) is closed (including #12 to #15). New bugs are fixed before new features.
@@ -253,41 +253,33 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 
 - [x] Active transaction monitor — inspect open transactions from Tools or Explorer, with manual refresh and optional polling. Verified on embedded Firebird 3 and 5, with login visibility checked on an isolated Firebird 5 server.
 - [x] SQL monitor — see live queries hitting the database in real time (`feature/sql-monitor`): Tools > SQL Monitor and the Explorer database menu open one tab per connection that lists the running and stalled statements of other attachments (idle prepared ones on request) with user, transaction, start time, elapsed time and SQL, and shows the selected statement's text in full; manual refresh and opt-in five-second polling. Verified on embedded Firebird 3 and 5 by sampling a running statement on a second attachment. It samples `MON$STATEMENTS`, so a statement that finishes between two refreshes is not seen
-  - [ ] Show query events between snapshots inside this tab (the Trace Viewer captures them in its own tab; see below)
+  - [x] SQL Monitor's Live events tab captures statements that start and finish between snapshots. Verified with the Firebird 5 embedded engine.
 - [x] Database statistics (page usage, fragmentation, record versions) (`feature/phase-5-monitoring-statistics`): Tools > Database Statistics and the Explorer database menu open one tab per connection with the live counters (page size and allocated pages, the transaction horizon and its gaps, cumulative I/O and record counters, from `MON$DATABASE`, `MON$IO_STATS` and `MON$RECORD_STATS`) and an on-demand physical report (gstat through `fbsvcmgr action_db_stats`: page fill, fragments and record versions per table, depth, nodes and duplicates per index, and the raw text), cancellable. Verified on embedded Firebird 3 and 5
-  - [ ] Verify the physical report against an isolated remote Firebird 3 and 5 server, and with a login that is denied access (an error shows inline; not exercised against a real server)
+  - [x] Verified the physical report and its inline permission error on isolated Firebird 3 and 5 servers.
 - [x] Index selectivity recompute (`feature/phase-5-monitoring-indexes`): Tools > Index Statistics and the Explorer database menu list every user index with its columns, state, stored selectivity and the distinct keys it implies; recompute one index or all active ones with `SET STATISTICS INDEX` in one transaction, reread after commit, Firebird's error (permissions) inline. Verified on embedded Firebird 3 and 5 with a stale index
 - [x] Index usage/analysis (`feature/phase-5-monitoring-indexes`, `feature/phase-5-monitoring-trace`): the Index Statistics tab marks the indexes in the plan of any statement the user checks, and in the plans of the trace viewer's statement events; an index no plan has shown reads "No usage observed", never "unused". Verified on embedded Firebird 3 (checked statements) and 5 (checked statements and trace)
 - [x] Stored procedure/trigger/view analyzer — flag unused or problematic code (`feature/phase-5-monitoring-analyzer`): Tools > Code Analyzer and the Explorer database menu list inactive triggers, objects Firebird marks invalid (`RDB$VALID_BLR` 0) and procedures, functions and views nothing in the database depends on, each with its evidence and an Open object route to its editor; a banner says callers outside the database and dynamic SQL are invisible. Verified on embedded Firebird 3 and 5 (the invalid-code query runs there, but no real invalid object was produced, so that finding is tested on fakes only)
-  - [ ] Add observed use from the trace viewer (a routine seen in a captured statement is no longer "no known callers")
+  - [x] On refresh, successful trace events for standalone procedures and functions suppress their no-known-callers finding. Verified with the Firebird 5 embedded engine, with connection isolation and schema change coverage.
 - [x] Trace/audit log viewer (via Firebird's trace API) (`feature/phase-5-monitoring-trace`): Tools > Trace Viewer and the Explorer database menu open one tab per connection that starts a user trace of that database through the bundled `fbsvcmgr` (`action_trace_start`; statement start and finish with plans, and errors), lists the events in a list bounded to 2,000 with a filter and the raw text of the selected one, and stops by ending the utility, which releases the session on the server (also on closing the tab, disconnecting and quitting). Events the parser does not understand keep their raw text; nothing from a trace is written to the application log. `fbtrace.dll` now ships in `plugins\`. Verified on embedded Firebird 5: a known statement on a second connection is captured with its start, finish, duration and plan
   - Known limits, shown in the tab: local ODS 12.0 files (opened by the bundled Firebird 3.0 engine) produce no statement events with either version's trace plugin, and a connection that was already open when the trace started can show only part of its first statement
-  - [ ] Verify on isolated Firebird 3 and 5 servers: a regular login's own-sessions-only trace against SYSDBA's, and trace permission errors (not exercised against a real server)
+  - [x] Verified on isolated Firebird 3 and 5 servers. SYSDBA saw both users' statements, the regular login saw its own statements, and Firebird rejected an attempt by the regular login to stop SYSDBA's trace. The tests also caught and verified a fix for hyphens in the trace database filter.
   - [ ] Audit files configured privately on the server need a separately verified retrieval path; not attempted
-  - [ ] A live feed of trace statement events inside the SQL monitor tab (today the monitor's caption points to the Trace Viewer)
+  - [x] The SQL Monitor's Live events tab uses the same trace controls, bounded event list and detail view.
 
-## Phase 6 — Import / Export / Reporting
+## Phase 6 — Import / Export / Reporting release 1.1
 
-- [ ] CSV export (per table or per query result) — copying query results as CSV, TSV or INSERTs is already in (Phase 2, `feature/query-results`)
-- [ ] CSV/ODBC data import
-- [ ] Report builder / custom report designer
-- [ ] Test data generator — populate tables with realistic dummy data
+- [x] CSV export (per table or per query result) — Table Data streams all committed rows matching the applied filter, and the SQL editor exports the displayed rows of the selected result tab. The destination is replaced after a successful write (`codex/roadmap-csv-export`).
+- [x] CSV data import
+  - [x] Table Data imports CSV in a transaction, matching the first record to destination columns (`codex/csv-table-import`).
 
 ## Phase 7 — Quality of Life
 
 What turns a working client into one people keep open all day. Reorder, cut, or move lower-priority items to [After 1.0](#after-10) as needed; items that depend on other work, or whose feasibility is still to be checked, say so.
 
-### Planned from the start
+### Planned from the start release 1.1
 
-- [ ] Custom theme maker
-- [ ] Customizable keyboard shortcuts (the `CommandRegistry` is ready for it; see also keymap presets and the cheat sheet below; sort out shortcut conflicts first, e.g. F5, Ctrl+F5 and F9 are taken by scripts)
-- [ ] Customizable panel layout (save/restore docking layouts), with named layouts and a "Reset layout" command
-- [ ] To-do list panel for tracking database-related tasks (lowest value of this phase; first candidate to cut or move to [After 1.0](#after-10))
-- [ ] UI localization support (`Strings.resx` is ready): Spanish first, to prove the pipeline; dates, numbers and sorting follow the culture; a test that fails on a missing or unused key
-- [ ] Code snippets/templates for SQL & PSQL: user-editable, with placeholders and tab stops, expanded by a trigger word or from the completion list, plus a saved queries/scripts library (per connection or shared)
-- [ ] Command-line companion tool — headless script execution (IBExpert's `IBEScript.exe` equivalent)
-  - [ ] Prerequisite: `ScriptRunner`, `ScriptReader` and the isql command handling live in the WPF project; extract them into a UI-free library shared by the tool and the app
-  - [ ] Documented exit-code scheme, CLI flags mirroring script options (`--on-error`, transaction mode, isolation, commit every), output redirection to file, and quiet mode for CI
+- [x] Custom theme maker — Preferences previews and saves one custom palette using seven editable colours and the built-in contrast checks (`codex/custom-theme-maker`).
+- [x] UI localization support (`feature/spanish-localization`): `Strings.resx` is the English text and `Strings.es.resx` the Spanish one (a satellite assembly, same 1,528 keys). `AppLocalization.Apply` sets the culture and `Strings.Culture` at startup and when the language setting changes. `LocalizationTests` fail on a key missing from either file, a key only in one, different `{0}` placeholders, an empty Spanish text, a key no code uses, and check that the Spanish satellite loads. Removed 12 strings nothing used. Open: the language applies to windows opened after the change (a restart makes all of them follow), strings built in C# outside `Strings` were not hunted down, and a native speaker has not reviewed the Spanish. Original goal: Spanish first, to prove the pipeline; dates, numbers and sorting follow the culture; a test that fails on a missing or unused key
 
 ### Finding and moving around
 
@@ -342,18 +334,6 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 - [ ] Display formats in Preferences (dates, decimal and thousands separators)
 - [x] On-demand table row count — Count rows in the Explorer table menu writes a fresh count to Output.
 
-### Connections
-
-- [ ] Folders and tags for saved connections; export and import without passwords (DPAPI-encrypted passwords do not travel)
-- [ ] Import connection registrations from other Firebird clients (e.g. IBExpert, FlameRobin — check file formats before committing)
-- [ ] Reconnect action and optional auto-reconnect when a server connection drops
-- [ ] Read-only connection mode: refuse statements that modify data or metadata
-- [ ] Per-connection defaults: character set, role, auto-commit and isolation level
-- [ ] Wire encryption and compression options in the Connect dialog (Firebird 3+)
-- [ ] Windows (trusted) authentication, if supported by the bundled client (verify first)
-- [ ] Connect from a URL or pasted connection string
-- [ ] SSH tunnel support (evaluate dependency and licensing before committing)
-
 ### Safety nets
 
 - [ ] Local object version history: snapshot a procedure, trigger or view source on every Apply, with diff and restore
@@ -362,16 +342,22 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 - [ ] Notify when a long run finishes while the window is unfocused (taskbar flash exists; pair with a toast once toasts exist)
 - [ ] Safe-mode startup flag (`--safe-mode`) to skip session/layout restore if a corrupted layout or tab prevents startup
 
-### Settings and personalisation
+### Settings and personalisation Release 1.1
 
-- [ ] Keymap presets (FireStudio, IBExpert-like, VS Code-like) and conflict detection in the shortcut editor
-- [ ] Keyboard shortcut cheat sheet, generated from `CommandRegistry`
-- [ ] Search/filter box in Preferences
-- [ ] Choice of editor and grid font family (not only size), plus a global UI scale separate from editor zoom
-- [ ] Startup behaviour setting: restore last session, open welcome page, or auto-reconnect selected connections
-- [ ] Export, import and reset settings
-- [ ] Portable mode: store `%APPDATA%\FireStudio` data beside the executable
-- [ ] External tools menu: launch `gbak`, `isql` or user-configured programs with the active connection's parameters filled in
+- [x] Add welcome window on first startup that says: 
+
+Hi, I'm the developer behind FireStudio. It's a small, independent project, and it means a lot that you're trying it.
+If something breaks, feels wrong or is missing, tell me. Your feedback decides what I build next. Write to contact@easystems.pro or visit easystems.pro. Your 14-day free trial runs from the first time you open the app, feel free to ask for a free non-commercial license on easystems.pro.
+
+
+Hola, soy el desarrollador de FireStudio. Es un proyecto pequeño e independiente, y me alegra mucho que lo pruebes.
+Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentarios deciden lo que construyo después. Escríbeme a contact@easystems.pro o visita easystems.pro. Tu prueba gratuita de 14 días cuenta desde la primera vez que abres la aplicación.
+
+
+- [x] Keymap presets (FireStudio, IBExpert-like, VS Code-like) and conflict detection in the shortcut editor
+- [x] Startup behaviour setting: restore last session, open welcome page, or auto-reconnect selected connections
+- [x] Portable mode — a `FireStudio.portable` marker beside the executable routes user data and logs to a sibling `FireStudioData` directory (`codex/portable-mode`).
+- [x] Translate app to spanish and add a setting to change between english and spanish (Preferences > Language: English or Español, `AppSettings.Language`, saved in `settings.json`; `feature/spanish-localization`) 
 
 ### Accessibility
 
@@ -379,52 +365,30 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 - [ ] Screen-reader names (`AutomationProperties`) on interactive controls, verified by a test
 - [ ] Follow Windows text scaling cleanly (high contrast stays in [After 1.0](#after-10))
 
-### Help and onboarding
-
-- [ ] Help menu: open logs folder, copy diagnostics summary (app version, Firebird engine, OS) for bug reports, report a bug, About
-- [ ] "What's new" view after an update, driven by the changelog (Release)
-- [ ] Helpful empty states (no connections, no results, empty folders)
-- [ ] Optional first-run tour and sample database to explore (check sample database licence first)
-
-### Performance & quality bar
-
-- [ ] Explorer stays responsive on databases with 10,000+ objects (virtualized tree, lazy loading, timed benchmark test)
-- [ ] Cold startup to usable window within a set budget, measured in CI on a Release build
-
-## Release
+## Various release 1.1
 
 What it takes to ship FireStudio to other people; needed for 1.0, and the first items already for a 0.x preview.
 
-- [ ] Version numbering (0.x previews, 1.0) shown in the app, and a changelog
+- [x] Version numbering and a changelog
   - [x] The product version lives in `FireStudio.App.csproj` (`0.9.0-beta`: exe properties, installer, update check); the native core is `1.0.0`
-  - [ ] Show the product version in the app (the status bar and Welcome page show only the core version), and a changelog
-- [ ] Windows x64 installer that ships the Firebird runtime, with uninstall and a Start menu entry. Format still to choose: MSI (WiX Toolset or equivalent), MSIX or Inno Setup
+  - [ ] Show the product version in the app (the status bar and Welcome page show only the core version)
+  - [x] Maintain a user-facing changelog for the release branch ([FireStudio 1.1 release notes](release-notes-1.1.md))
+- [x] Windows x64 installer that ships the Firebird runtime, with uninstall and a Start menu entry (Inno Setup `.exe` and Microsoft Store package)
   - [x] Beta installer: Inno Setup `.exe` made by `eng\package-installer.ps1` (unsigned). The C++/CLI bridge cannot be published self-contained (NETSDK1121), so it runs on the .NET 10 Desktop Runtime, which the installer bundles and installs when missing, plus the Visual C++ runtime copied next to the exe. Verified: install, start and the Firebird client loading on this machine; not yet on a clean PC, and the upgrade path and repair are untested
-  - [x] Microsoft Store package (MSIX, `feature/msix-store-package`): `eng\package-msix.ps1` builds `FireStudio_<version>_x64.msix` (113 MB, with the .NET runtime inside, unsigned because the Store signs it) and `makeappx` accepts it; a packaged app skips its own update check (`AppPackage.IsPackaged`). Submitted in Partner Center, certified and signed by the Store, and published as 1.0.0.0 on 2026-12-17 (reported by the owner; the website links to the listing). Verified here: build, `makeappx`, the unit tests, and that the staged folder runs with no .NET installed (its runtime modules load from the folder, not from the PC). Not recorded: a run from the installed package on a clean PC, and the Windows App Certification Kit result
-  - [ ] Open for the Store build: rebuild the package after each .NET patch (the runtime inside is not updated by Windows Update); keep `runFullTrust` justified in Partner Center; Store policy on the 14-day lock and our own license keys; trademark check on the name "FireStudio"
-  - Package the complete Release build, including the WPF application, native C++/CLI components, bundled Firebird embedded engines (Engine12 and Engine13), ICU libraries and all required runtime dependencies
-  - Install into `Program Files` with a Start Menu shortcut, application icon, publisher information and proper Windows Apps & Features integration
-  - Support clean installation, upgrades between versions, repair and complete uninstallation
-  - Preserve user data, saved connections and settings when upgrading or uninstalling
-  - Handle required .NET and Visual C++ runtime prerequisites, either by bundling or installing them when needed
-  - Test installation and execution on clean Windows 10/11 x64 machines without Visual Studio or development tools installed
-  - Produce a versioned, release-ready package for distribution through GitHub Releases
-- [ ] CI workflow that builds the installer for a tagged release and publishes it on GitHub Releases
-- [ ] Code signing: sign all code so Windows does not warn on install and security software does not block the app (needs a signing certificate)
-- [ ] App icon and wordmark in the installer, the taskbar and the window
+  - [x] Microsoft Store package (MSIX, `feature/msix-store-package`): `eng\package-msix.ps1` builds `FireStudio_<version>_x64.msix` (113 MB, with the .NET runtime inside, unsigned because the Store signs it) and `makeappx` accepts it; a packaged app skips its own update check (`AppPackage.IsPackaged`). Submitted in Partner Center, certified and signed by the Store, and published on 2026-12-17 (reported by the owner; the website links to the listing). The package first submitted was built as 0.9.1.0 (from app version 0.9.1-beta; `Get-AppxPackage` on the dev PC shows `Version 0.9.1.0`, `SignatureKind: Store`). The app version is now 1.0.0 (`fix/version-1-0`, 2026-12-17, owner's decision: the Store release is 1.0), so the next package is 1.0.0.0, which the Store accepts as higher. Not done: building and submitting that package Verified here: build, `makeappx`, the unit tests, and that the staged folder runs with no .NET installed (its runtime modules load from the folder, not from the PC). Not recorded: a run from the installed package on a clean PC, and the Windows App Certification Kit result
+  - [x] Taskbar icon without the accent-colour plate (`fix/msix-taskbar-icon`): the package had only a plated `Square44x44Logo.png`, so Windows drew a teal square behind the flame on the dev PC. `eng\package-msix.ps1` now also writes the unplated 16, 24, 32, 48 and 256 px sizes. Verified: the script runs, `makeappx` accepts the package, the five files are inside it and carry the artwork. Not verified: the taskbar of an installed copy (a test-signed package would clash with the Store copy on the dev PC). It reaches users only with the next Store package (1.0.0.0)
+- [x] App icon in the installer, the taskbar and the window
   - [x] The exe and the windows carry the icon: Explorer, the taskbar, Task Manager, Alt+Tab (`fix/app-icon`)
-  - [x] The new flame logo (`FireStudioLogo.png`) is the exe, taskbar and installer icon
-  - [ ] The wordmark
+  - [x] The new filled-flame logo (`FireStudioLogo.png`) is the exe, taskbar, installer and Microsoft Store icon ([logo files](branding.md))
 - [x] Beta 0.9.0: `fix/client-library-path` (#13), `fix/script-sections` (#14) and `feature/beta-0-9-settings` (#15 and three new settings: `EditorShowLineNumbers`, `EditorWordWrap`, `CheckForUpdatesAtStartup`); the installer and `latest.json` are published on the website, which lists 0.9.0 and 0.8.0 as downloads
 - [x] Check for updates: on start the app reads `https://asstsmadrid.vercel.app/latest.json` (written by `eng\package-installer.ps1`), offers a newer version, downloads the installer, verifies its SHA-256 and runs it silently. Unit tested; the real install-over-install path is untested
-  - [ ] Before 1.0: verify the installer's signature instead of trusting the host, a Preferences switch to turn the check off, and a manual "Check for updates" command
 
 ### Licensing
 
 - **Model (decided 2026-12-07):** every installation gets a 14-day free trial from its first start, then needs a license. This replaces the earlier "free for non-commercial use" model in the app.
 - **UI & abstraction:** `ILicenseService.Current` is the standing (`Trial` / `TrialEnded` with the trial's end, `Valid`, `Expired`); `ActivateAsync` answers a key (`Invalid`, `NetworkError`, `BackendUnavailable` leave the standing as it was), so the welcome UI stays independent of the future Software Solutions backend. No fake endpoints, fake key validation or hardcoded secrets.
 
-- [ ] Licensing integration (Welcome page + decoupled `ILicenseService`):
+- [X] Licensing integration (Welcome page + decoupled `ILicenseService`):
   - [x] UI & `ILicenseService` contract
   - [x] 14-day trial for everyone, shown (known-bugs #7, `fix/license-trial-reminder`): the trial starts the first time FireStudio opens (`license.json`); the welcome page shows the days left, or that the trial ended, and always asks for a key until one is active
   - [x] Licence keys: `ServerLicenseService` against the Software Solutions server (`feature/license-server-client`): one server-issued trial per machine (reinstalling does not restart it, first launch must be online), key activation, Ed25519-signed leases verified offline with BouncyCastle, 30-day offline limit, check-in at startup. It is used once `LicensePolicy.ServerUrl` and `PublicKey` are set; until then the local trial runs as before. Tested against leases signed by the server's own Python code
@@ -432,8 +396,7 @@ What it takes to ship FireStudio to other people; needed for 1.0, and the first 
   - [x] Set `LicensePolicy.ServerUrl` (`https://asstsmadrid.vercel.app`, which proxies `/api` to the production server) and `PublicKey` (from `keys public` on that server), `feature/license-gate-0-9-1`. Checked against an isolated server with its own key: the app reached it, started a trial and activated a key. Without them (a development build) the app still enforces nothing
   - [x] Enforcing the end of the trial (`feature/license-gate-0-9-1`, owner's decision of 2026-12-17: block everything): with the server-backed service, an ended trial, an expired license or no verified standing (`TrialEnded`, `Expired`, `Unverified`) shows a modal window that offers only the key box, "Check again" and Exit; it closes by itself once a trial or license is in force. Checked in the real app against an isolated server with a 0-day trial: locked at start, unlocked by a valid key, locked again while open when the server revoked the license, Exit ends the process. Limits: the standing is re-read at start and when a check-in changes it, not by the clock while FireStudio stays open (a trial that ends mid-session locks at the next start); a development build without a server never locks
   - [x] Fixed: the licensing server rejected every request from a real build (HTTP 422) because the app sent its version with the `+<commit>` build metadata (over the server's 40-character limit). Found only by running the app against a server
-  - [ ] Tell a legacy 0.9 beta user that the server restarts their trial once (the old local `trialStartedOn` is ignored); optional "Remove license" (deactivate) command, and a daily check-in for sessions left open past 30 days
-- [ ] `README.md` and `LICENSE` brought in line with the trial model (owner's decision; the app already shows the trial). Both still describe the old model (PolyForm Noncommercial 1.0.0)
+
 
 **Policy decisions requiring clarification before backend integration:**
 

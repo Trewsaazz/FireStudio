@@ -55,9 +55,8 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <!-- Provisional mark until the logo exists (roadmap: App icon and wordmark). -->
-                <theming:Icon Glyph="{DynamicResource Icon.Flame}" Size="18" Margin="{DynamicResource Inset.Left.4.Right.2}"
-                              Foreground="{DynamicResource Brush.Accent.Text}" />
+                <Image Source="{DynamicResource Image.FireStudioLogo}" Width="18" Height="18"
+                       Margin="{DynamicResource Inset.Left.4.Right.2}" />
                 <Menu x:Name="MainMenu" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
                     <MenuItem Header="{x:Static res:Strings.Menu_File}">
                         <MenuItem Command="{Binding Commands[sql.new]}" />

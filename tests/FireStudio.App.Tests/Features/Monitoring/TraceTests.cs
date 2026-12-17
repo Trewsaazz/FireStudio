@@ -39,6 +39,18 @@ public sealed class TraceTests
     }
 
     [Fact]
+    public void FlushLeavesAnUnchangedEventInPlace()
+    {
+        using var vm = Create();
+        Feed(vm, Finish);
+        var first = Assert.Single(vm.Events);
+
+        vm.Flush();
+
+        Assert.Same(first, Assert.Single(vm.Events));
+    }
+
+    [Fact]
     public void ParseReadsTimeKindSummaryAndDuration()
     {
         var traceEvent = TraceViewModel.Parse(Finish.Split('\n'));
@@ -127,6 +139,7 @@ public sealed class TraceTests
 
     [Theory]
     [InlineData(@"C:\Data\my.db.fdb", "my.db.fdb")]
+    [InlineData(@"C:\Data\my-db.fdb", @"my\-db.fdb")]
     [InlineData("/var/lib/firebird/emp(1)_x.fdb", @"emp\(1\)\_x.fdb")]
     public void ConfigMatchesOnlyThisDatabasesFileName(string serverPath, string pattern)
     {
@@ -207,8 +220,10 @@ public sealed class TraceDatabaseTests : IDisposable
 
     // Local ODS 12.0 files go through the bundled Firebird 3.0 engine, whose statements the trace does not see
     // (checked by hand), so only a Firebird 5 database is traced here.
-    [Fact]
-    public async Task AKnownStatementOnAnotherAttachmentIsCapturedWithItsStartFinishAndPlan()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AKnownStatementOnAnotherAttachmentIsCapturedWithItsStartFinishAndPlan(bool inMonitor)
     {
         var path = Path.Combine(_root.FullName, "traced.fdb");
         var settings = new ConnectionSettings { Database = path, User = "SYSDBA" };
@@ -218,10 +233,17 @@ public sealed class TraceDatabaseTests : IDisposable
         {
             await work.ExecuteAsync("create table tr_probe (id integer not null primary key, grp integer)", cancellationToken: Token);
             await work.ExecuteAsync("create index ix_tr_grp on tr_probe (grp)", cancellationToken: Token);
+            await work.ExecuteAsync("create procedure p_probe as begin end", cancellationToken: Token);
+            await work.ExecuteAsync("create function f_probe returns integer as begin return 1; end", cancellationToken: Token);
             await work.CommitAsync(Token);
         }
         var connection = new ActiveConnection(session, null);
-        var vm = new TraceViewModel(connection, "Database");
+        using var monitor = inMonitor ? new SqlMonitorViewModel(connection, "Database") : null;
+        using var vm = monitor?.LiveTrace ?? new TraceViewModel(connection, "Database");
+        var analyzer = new CodeAnalyzerViewModel(connection, "Database");
+        await analyzer.RefreshCommand.ExecuteAsync(null);
+        Assert.Contains(analyzer.Findings, finding => finding.ObjectName == "P_PROBE");
+        Assert.Contains(analyzer.Findings, finding => finding.ObjectName == "F_PROBE");
 
         var run = vm.StartCommand.ExecuteAsync(null);
         try
@@ -233,6 +255,8 @@ public sealed class TraceDatabaseTests : IDisposable
             foreach (var n in new[] { 1, 2, 3 })
             {
                 using var work = await worker.BeginTransactionAsync(TransactionIsolation.ReadCommitted, Token);
+                await work.ExecuteAsync("execute procedure p_probe", cancellationToken: Token);
+                await work.ExecuteAsync("select f_probe() from rdb$database", cancellationToken: Token);
                 await work.ExecuteAsync($"select count(*) /* trace-marker{n} */ from tr_probe where grp = 1", cancellationToken: Token);
                 await work.CommitAsync(Token);
             }
@@ -242,7 +266,7 @@ public sealed class TraceDatabaseTests : IDisposable
         finally
         {
             // Always end the session: a utility left running would outlive the test.
-            await vm.StopAsync();
+            await (monitor?.StopAsync() ?? vm.StopAsync());
             await run.WaitAsync(TimeSpan.FromSeconds(20), Token);
         }
 
@@ -255,5 +279,10 @@ public sealed class TraceDatabaseTests : IDisposable
         Assert.True(IndexUsageEvidence.WasSeen(connection.Id, "IX_TR_GRP"));
         Assert.False(IndexUsageEvidence.WasSeen(connection.Id, "RDB$PRIMARY1"));
         IndexUsageEvidence.Clear(connection.Id);
+        Assert.Contains(vm.Events, e => e.Kind == "EXECUTE_PROCEDURE_FINISH");
+        Assert.Contains(vm.Events, e => e.Kind == "EXECUTE_FUNCTION_FINISH");
+        await analyzer.RefreshCommand.ExecuteAsync(null);
+        Assert.Null(analyzer.Error);
+        Assert.DoesNotContain(analyzer.Findings, finding => finding.ObjectName is "P_PROBE" or "F_PROBE");
     }
 }

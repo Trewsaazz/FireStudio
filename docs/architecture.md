@@ -216,8 +216,10 @@ Every menu item, toolbar button and shortcut goes through the **`CommandRegistry
 registered once with a stable id, display text and optional `KeyGesture`
 (`Commands.Register("view.output", Strings.Command_ViewOutput, …)`), and XAML binds to it by id:
 `{Binding Commands[view.output]}`. Key bindings are generated from the registry, so menus and
-shortcuts can never drift apart, and customizable shortcuts (Phase 7) only need to change the
-registry.
+shortcuts can never drift apart. `Keymaps.Apply` applies the active `KeymapPreset` (`FireStudio`,
+`IbExpert`, or `VsCode`) plus any per-command `KeymapOverrides` from `settings.json` in one batch
+(`CommandRegistry.ApplyGestures`), and `SqlEditorView` / `QueryBuilderView` sync their document-local
+bindings to `CommandRegistry` when hosted in `MainWindow`.
 
 Commands that belong to one document (the table grid's Commit, Refresh, …) are plain
 `[RelayCommand]`s on that document's view model.
@@ -313,7 +315,7 @@ ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDat
   (`QueryModelState`: tables with their columns and positions, joins, output rows, DISTINCT and
   FIRST), so a restored builder shows its query before its database is connected.
 - **Preferences:** `settings.json` (`SettingsStore`) holds `AppSettings`: theme, editor font size,
-  the density, the startup choices (launcher, reopen the last session, check for updates at startup), checking SQL as you type, suggesting completions as you type, line numbers and wrapping of long lines in the SQL editor, the formatter's keyword case, and the 7 default script options (`ScriptMode`, `ScriptOnError`, `ScriptIgnoreHarmlessErrors`, `ScriptAtEnd`, `ScriptCommitEvery`, `ScriptIsolation`, `ScriptRowsPerResult`). Each change is saved at once and
+  the density, the startup choices (launcher, reopen the last session, check for updates at startup, `HasSeenWelcomeWindow`), checking SQL as you type, suggesting completions as you type, line numbers and wrapping of long lines in the SQL editor, the formatter's keyword case, the active `KeymapPreset` and per-command `KeymapOverrides`, and the 7 default script options (`ScriptMode`, `ScriptOnError`, `ScriptIgnoreHarmlessErrors`, `ScriptAtEnd`, `ScriptCommitEvery`, `ScriptIsolation`, `ScriptRowsPerResult`). Each change is saved at once and
   raises `Changed`. `SettingsStore.Load` names every setting it reads; `SettingsStoreTests` fails for one that is missing. `App` applies the theme (`AppearanceSettings`) and the shell passes the rest to
   every SQL tab (`ShellViewModel.ApplySettings`), open ones included (updating script defaults on tabs without custom per-tab overrides).
 - **Query history:** `history.jsonl` (`QueryHistory`) gets one JSON line per statement a SQL editor
@@ -387,11 +389,11 @@ Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model an
 | `DatabaseProperties` | A read-only document with a database's engine, ODS, size, state and transaction markers |
 | `Output` | The log panel |
 | `Dependencies` | A panel listing what the selected object uses and what uses it |
-| `Preferences` | The Preferences dialog (the activity bar's gear, Ctrl+,): Appearance (with the startup choices), Editor (font, line numbers, wrapping, checking, completion, keyword case), Scripts and Debugger pages (a page taller than the window scrolls, and the window can be resized); every change applies at once |
+| `Preferences` | The Preferences dialog (the activity bar's gear, Ctrl+,): Appearance (with the startup choices), Editor (font, line numbers, wrapping, checking, completion, keyword case), Scripts, Debugger, Shortcuts (keymap presets, filterable command list, live key capture, conflict detection with atomic replace, clear/reset) and License pages (a page taller than the window scrolls, and the window can be resized); every change applies at once |
 | `Debugger` | The stored procedure, function, package and trigger debugger (docs/plans/procedure-trigger-debugger.md). Routines are parsed (`Psql/`: `PsqlParser`, `PsqlExpressions`, `PsqlScopes`, statement table), rewritten into an instrumented, selectable `EXECUTE BLOCK` (`Instrumentation/PsqlInstrumenter`: live T1 sub-procedure clones for procedures and single-call functions, recorded T2 sub-functions writing compact events to `USER_TRANSACTION` context variables drained without touching `ROW_COUNT`, `SourceMap` mapping positions back to user text, `SideEffectScanner` finding non-transactional side effects, written tables, active DB/table triggers and legacy UDFs) and run through `IDatabaseSession.StartDebugRunAsync` on a dedicated attachment in a transaction that is never committed (with `Context` reading `MON$CONTEXT_VARIABLES` from a fresh read-only transaction). `DebugSession` manages the state machine, conditional/hit-count/logpoint breakpoints, live step counts, error-path T2 drains, and ring-buffer mode; `DebugTrace` stores checkpoints every 4,096 events for fast time travel (`StateAt`/`StateAtStep`), and `TraceComparison` detects divergence on re-runs. `DebuggerService` allows one session at a time. `TriggerFiringPlanner` orders active DML triggers for "Fire all triggers" (inserting a `"Row write (skipped in emulated firing)"` marker) and parses `INSERT`/`UPDATE`/`DELETE` statements into `OLD`/`NEW` rows using `RDB$DB_KEY` for `UPDATE` and skipping identity/sequence defaults on `INSERT`. `DebugErrorExplainer` explains common GDS timeout, privilege and NOWAIT lock-conflict codes. UI: `DebuggerViewModel`/`DebuggerView` (Variables + collapsible Context variables, Watch with past-step `" (data as of now)"` and remote run-ahead labels, Call stack with `(recorded)` tags, Breakpoints, Output, Results, timeline slider, Step back `Ctrl+Shift+F11`, Re-run to here, Set value, Show generated SQL, trace budget ring-buffer prompt, elapsed timer and idle auto-stop), `ExpressionEvaluator` (SQL expressions evaluated in the paused transaction with injection guards), `DebugLaunchDialog`, `BreakpointDialog`, `SetValueDialog`, `GeneratedSqlDialog`, `BreakpointStore` (`breakpoints.json`, per saved connection, upgrading legacy `int[]` arrays), `PsqlSourceDocumentViewModel`/`PsqlSourceView` (read-only viewer for standalone functions and packages), and `IDebuggableDocument` on `ProcedureEditorViewModel`, `TriggerEditorViewModel` (DML, database and DDL triggers) and `PsqlSourceDocumentViewModel`. Exit, disconnect and close confirm before later SQL-transaction/discard prompts without stopping the run if cancelled. Shortcuts: F5/Shift+F5 locally in routine editors and source viewers, F9, F10, F11, Shift+F11, Ctrl+Shift+F11, Ctrl+F10, Ctrl+Shift+F5, Ctrl+Alt+B |
 | `History` | The Query History panel (`QueryHistoryViewModel`, Ctrl+Alt+H): search, this-database filter, insert into the active tab or open in a new one |
 | `Launcher` | Unified animated startup/launcher window (`720 × 460`, 16 px corners, `WindowStyle="None"` + `AllowsTransparency`): 280 px brand column with flame logo, `"Welcome to"` + `"FireStudio"` in red-to-yellow gradient (`Brush.Flame`), version, and trial badge; right column with `New connection`, `Open .fdb file`, and up to 8 recent connections (production chip, arrow/Enter/Escape navigation). Skipped when a file argument is passed or when `"Reopen last session instead"` is enabled in Preferences |
-| `Welcome` | `WelcomeView` (full start page opened via `View > Welcome` or the trial banner) and `EmptyWorkspaceView` (shown inside the empty document area when no tabs are open: `"Connect to a database"`, action buttons, recent connections dropdown, and a clickable red-to-yellow gradient trial banner) |
+| `Welcome` | `StartupWelcomeWindow` (shown once on first startup with the developer note in English and Spanish, tracked by `AppSettings.HasSeenWelcomeWindow`), `WelcomeView` (full start page opened via `View > Welcome` or the trial banner) and `EmptyWorkspaceView` (shown inside the empty document area when no tabs are open: `"Connect to a database"`, action buttons, recent connections dropdown, and a clickable red-to-yellow gradient trial banner) |
 
 ### Licensing
 
@@ -462,6 +464,18 @@ A good tour of how the pieces fit:
   dialog (double-click, Ctrl+Enter or the context menu). On OK its value is staged like any
   cell edit. Values of 16 MB or more may have been cut off when loaded, so the editor keeps them
   read-only.
+
+Table Data's **Export CSV** streams the full result of the applied filter and sort from a read-only
+snapshot on a separate attachment. It exports committed values and leaves both the current page and
+staged edits in place. In the SQL editor, **Export shown rows** saves the active result tab in its
+displayed order with its current filter. Use **Load all** first if the cursor still has rows. Both
+commands produce UTF-8 CSV using the script engine's field encoding and replace the destination
+only after the export completes.
+
+On a table, **Import CSV** matches the file's header to destination columns and inserts the records
+in one transaction. Columns omitted from the header keep their Firebird defaults. The parser
+preserves quoted text and line breaks and treats unquoted `NULL` as a database null. A failed
+record or cancellation before commit rolls the import back. The grid reloads after commit.
 
 #### Example: the object editors
 
@@ -564,7 +578,7 @@ New table and Edit table open the existing table editor. Add foreign key maps th
 
 **Tools > SQL Monitor** and the Explorer database menu open one tab per connection with the statements other attachments are running. `MonitorViewModel` is the base shared with Active Transactions: it owns the dedicated attachment, the one-read-at-a-time refresh in a fresh read-only snapshot, the opt-in five-second polling while the tab is selected, and the cancel-and-release on close; each monitor only says what to read (`CaptureAsync`).
 
-`SqlMonitorViewModel` reads `MON$STATEMENTS` joined to `MON$ATTACHMENTS`, excluding its own attachment, and keeps the last read so "Show idle statements" filters without reading again. Running and stalled statements show by default; the SQL text is cut to its first 8,000 characters. The selected statement stays selected across refreshes while it still exists. This is a sample, not a stream: a statement that starts and ends between two refreshes is not seen; the trace viewer is meant to fill that gap.
+`SqlMonitorViewModel` reads `MON$STATEMENTS` joined to `MON$ATTACHMENTS`, excluding its own attachment, and keeps the last read so "Show idle statements" filters without reading again. Running and stalled statements show by default; the SQL text is cut to its first 8,000 characters. The selected statement stays selected across refreshes while it still exists. Start a capture in **Live events** to see statements that start and end between snapshots. This tab hosts the same trace view and model as the standalone Trace Viewer. Closing SQL Monitor cancels the snapshot refresh and its trace session.
 
 #### Database statistics
 
@@ -580,7 +594,7 @@ Usage is evidence, never a verdict. "Check usage" reads the plan Firebird would 
 
 #### Code analyzer
 
-**Tools > Code Analyzer** and the Explorer database menu open `CodeAnalyzerViewModel`, one tab per connection. Three metadata queries produce findings: inactive triggers (`RDB$TRIGGER_INACTIVE`), compiled code Firebird marks invalid (`RDB$VALID_BLR` 0 on triggers, procedures and functions) and standalone procedures, functions and views with no row in `RDB$DEPENDENCIES` pointing at them (dependency types 5, 15 and 1). Packaged routines and legacy UDFs are left out. Every finding carries its evidence text, and Open object (or double-click) asks the shell for the object's editor. The tab always states what it cannot see (applications, dynamic SQL, other databases), so a finding is a lead, never proof.
+**Tools > Code Analyzer** and the Explorer database menu open `CodeAnalyzerViewModel`, one tab per connection. Three metadata queries identify inactive triggers (`RDB$TRIGGER_INACTIVE`), compiled code Firebird marks invalid (`RDB$VALID_BLR` 0 on triggers, procedures and functions) and standalone procedures, functions and views with no incoming `RDB$DEPENDENCIES` row (types 5, 15 and 1). An analyzer refresh omits the no-known-callers finding for a standalone routine when a live trace on that connection has captured a successful execution. FireStudio clears those observations when it detects routine or unspecified schema changes. Packaged routines and legacy UDFs are excluded. Open object (or double-click) opens the editor for the finding.
 
 #### Trace viewer
 
@@ -655,11 +669,10 @@ Rules:
   `DockingManager.Theme` from `IThemeService.DockTheme` and replaces it on `Changed`.
   `DockTheme.BrushMap` lists which VS2013 brushes follow the palette.
 
-**The token pipeline.** `design-tokens.json` → `FireStudio.DesignTokens` (a console tool in the
-solution; the app does not reference it, the tests do) → the palette and metrics XAML, committed.
-The tool's `PaletteDeriver` turns a theme's seven seeds into the whole key set (rules in
-[theme.md](theme.md#4-palettes)), `XamlPaletteWriter` and `XamlMetricsWriter` write the files, and
-`ContrastRules` holds the WCAG checks that the tests run on every palette. A new theme is a JSON
+**The token pipeline.** `design-tokens.json` supplies the built-in palettes. The
+`FireStudio.Palettes` library derives the whole key set from seven seeds and implements the contrast
+and distinctness checks in [theme.md](theme.md#4-palettes). The `FireStudio.DesignTokens` console tool
+uses the library to generate the committed palette and metrics XAML. A new built-in theme is a JSON
 entry, an `AppTheme` value, an `AppThemes.IsDark` case and a display string (`Preferences_Theme<Name>`);
 `DesignTokensTests` ties the enum, the JSON, the files and the strings together. The app never
 tests a theme's name for its look: `DockTheme` picks AvalonDock's dark or light base from the
@@ -674,6 +687,11 @@ selection, and a choice is saved and applied at once. The list has no ScrollView
 template is a border around the items): the page scrolls, and a ScrollViewer inside a scrolling page
 swallows the mouse wheel over it (known-bugs #11). Keep that in mind for any list or editor placed inside
 a page that scrolls.
+
+Preferences > Custom theme uses the same palette library to preview and validate seven editable
+colours. It saves one custom palette and an activation flag in `settings.json`. `ThemeService`
+materializes the palette as WPF resources, restyles AvalonDock from those resources and falls back
+to the chosen built-in palette if saved custom colours fail validation.
 
 The theme is chosen in Preferences. To see another one for a single session without saving it, set
 `FIRESTUDIO_THEME=Merlot` (or `Linen`, or any `AppTheme` name) in the environment that starts it.
@@ -697,7 +715,17 @@ tone separation (the islands a step lighter than the canvas; hover, separators, 
 All UI text is in `Resources/Strings.resx`, used from XAML as `{x:Static res:Strings.Name}` and
 from code as `Strings.Name`. Keys are prefixed by area (`Command_`, `Connect_`, `TableData_`, …).
 Formats take `{0}` placeholders and are applied with `CultureInfo.CurrentCulture`. No text should
-be hard-coded in XAML or C#, so the UI can be translated later.
+be hard-coded in XAML or C#.
+
+`Strings.resx` is the English (neutral) text and `Strings.es.resx` the Spanish one; the build turns the latter
+into a satellite assembly and `ResourceManager` picks it by culture. The language is a setting
+(`AppSettings.Language`, `AppLanguage`, Preferences > Language). `AppLocalization.Apply` sets the thread cultures
+and `Strings.Culture` at startup (`App.xaml.cs`) and again when the setting changes, so numbers and dates follow the
+language too. Windows already open keep the text they were built with; Preferences says to restart for a full
+switch. To add a string: add the key to both files with the same `{0}` placeholders (`LocalizationTests` fail on a
+missing key, a different placeholder, an empty Spanish text or a key no code uses). A key built at run time, like
+`GetString($"Preferences_Theme{theme}")`, counts as used through its prefix. To add a language: a new
+`Strings.<culture>.resx` and an `AppLanguage` value.
 
 ## Cross-cutting concerns
 
@@ -735,6 +763,11 @@ app ILogger<T> ─────────────────────�
 Core and app messages end up in the same log file and Output panel. Debug builds log at Debug
 level, release builds at Information.
 
+When `FireStudio.portable` sits beside the executable, `AppDataFolder` selects `FireStudioData`
+beside it. Startup checks that this directory is writable before opening any stores, skips the
+legacy profile migration, and sends logs to `FireStudioData/logs`. Credential encryption and license
+verification keep their usual Windows user and machine bindings.
+
 ## Build and runtime files
 
 - `eng/FireStudio.Cpp.props`: shared C++ settings (C++20, warnings as errors).
@@ -771,6 +804,9 @@ machine is never tried. Firebird tries the providers in order:
 - `eng/build.cmd`: finds Visual Studio and builds the solution from any shell.
 - `eng/run-tests.ps1`: runs both test suites against an existing build.
 - `eng/start-test-server.ps1`: starts a Firebird server from the kit for network tests.
+- `eng/test-remote-monitoring.ps1`: runs the physical statistics and trace permission checks against
+  disposable loopback-only Firebird 3 and 5 servers. It copies each kit into a temporary directory
+  and removes the server and its data when the test ends.
 - `.github/workflows/build.yml`: CI builds Debug and Release, starts a test server, runs every
   test and uploads the Release app as an artifact.
 
@@ -784,11 +820,14 @@ cannot install prerequisites, so the MSIX carries the runtime itself: `hostfxr.d
 Visual C++ runtime sits next to the exe in both. The runtime inside the package is not updated by Windows Update:
 rebuild the package after each .NET patch. We do not sign the package: Partner Center gives its identity
 (name, publisher) and the Store signs what it publishes (`-TestSign` makes a self-signed one for local tries).
-It is x64, `Windows.Desktop`, with `runFullTrust`; its logos are generated from `Assets\FireStudio.ico`.
+It is x64, `Windows.Desktop`, with `runFullTrust`. The app icon and the PNGs in
+`logos/MicrosoftStore/Package` share the same source artwork. Packaging copies the scale and
+target-size variants into the MSIX, including light and dark unplated taskbar icons. The 300 px
+listing tile is ready for Partner Center. [Logo files and generator](branding.md)
 
 `AppPackage.IsPackaged` (`GetCurrentPackageFullName`) tells the two apart. A packaged app skips the startup update
 check and hides that setting (`App.xaml.cs`, Preferences): the Store updates it, and its rules do not allow an app to
-download and run its own installer. Published on the Store as 1.0.0.0 on 2026-12-17.
+download and run its own installer. First published on the Store on 2026-12-17 as package 0.9.1.0, built before the version moved to 1.0.0; the next submission is 1.0.0.0 (the package version is the app's `<Version>` as major.minor.build.0, and the Store only accepts a higher one).
 
 ## Testing
 

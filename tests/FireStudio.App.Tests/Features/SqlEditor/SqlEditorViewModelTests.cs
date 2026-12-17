@@ -44,6 +44,23 @@ public sealed class SqlEditorViewModelTests : IDisposable
 
     private static QueryResultData Affected(long count) => new() { Columns = [], Rows = [], RowsAffected = count };
 
+    [Fact]
+    public async Task ExportCsv_UsesTheShownRowsAndDoesNotAdvanceTheCursor()
+    {
+        _editorSession.Query = (_, _) => Rows(3, truncated: true);
+        _editorSession.MoreRows = _ => [[11L]];
+        await RunAsync("select id from t");
+        _editor.FilterText = "1";
+        var path = Path.Combine(_folder, "result.csv");
+        _dialogs.FileToSave = path;
+
+        await _editor.ExportCsvCommand.ExecuteAsync(null);
+
+        Assert.Null(_editor.ErrorMessage);
+        Assert.True(_editor.HasMoreRows);
+        Assert.Equal("ID\r\n1\r\n", await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken));
+    }
+
     private async Task RunAsync(string text, int caret = 0, int selectionStart = 0, int selectionLength = 0)
     {
         _editor.Text = text;

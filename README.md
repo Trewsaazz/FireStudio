@@ -4,26 +4,37 @@ A fast Windows desktop client for Firebird SQL 3.0+.
 
 Built with a native C++20 core, a thin C++/CLI bridge, and a WPF (.NET 10) UI. Local `.fdb` files open directly with bundled Firebird 5 and Firebird 3 engines — no server install required, and no silent ODS upgrades.
 
-![Status](https://img.shields.io/badge/status-0.x%20preview-orange)
+![Status](https://img.shields.io/badge/status-1.0-blue)
 ![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)
 ![Platform](https://img.shields.io/badge/platform-Windows%20x64-0078D6)
 ![Stack](https://img.shields.io/badge/C%2B%2B20%20%7C%20C%2B%2B%2FCLI%20%7C%20WPF%20.NET%2010-512BD4)
 ![Firebird](https://img.shields.io/badge/Firebird-3.0%20--%205.0-F40F02)
+
+## Install
+
+FireStudio runs on Windows 10 and 11 (x64). Distribution includes a Microsoft Store package and an Inno Setup installer. Both include the Firebird embedded engines. The installer installs the .NET 10 Desktop Runtime if needed, and the Store package includes it. [FireStudio website](https://easystems.pro)
+
+To run from a writable app folder in portable mode, create an empty file named `FireStudio.portable` beside `FireStudio.exe` before launch. The app creates `FireStudioData` there for settings, connections, sessions and logs. Saved passwords and license leases remain bound to the Windows profile or machine that issued them.
 
 ## What it does today
 
 - **Connections:** Connect to Firebird servers or open local `.fdb` files directly. Multiple simultaneous connections, saved connections with Windows DPAPI password encryption, recent connections, and a `Production` flag that confirms before committing.
 - **Explorer & metadata:** Object tree for tables, views, procedures, functions, packages, triggers, generators, domains, exceptions, roles, and indices. Dependencies viewer, database properties viewer, **Search in Metadata**, and full database or single-object DDL extraction with **Copy Object DDL**.
 - **Data grid:** Browse, sort, filter, and edit rows inline with staged changes and commit/rollback. Keeps empty strings distinct from `NULL` (`Ctrl+0` sets `NULL`), and includes a BLOB viewer/editor (text, image, binary).
+- **CSV export:** Save the committed rows matching a table grid's applied filter or the rows shown in a SQL result tab.
 - **Object editors:** Visual editors with live DDL preview for tables (columns, PK, CHECK, UNIQUE, FK), views, indices (including expression indices), domains, generators, exceptions, stored procedures, and triggers.
 - **SQL editor:** AvalonEdit-based editor with a custom Firebird lexer, syntax check as you type, autocomplete (including `NEW.`/`OLD.` trigger columns and package members), SQL formatter, explicit transaction control (`Read Committed` / `Snapshot` / `Snapshot Table Stability`), query cancellation, incremental result loading, CSV/TSV/`INSERT` copy, session restore, and query history.
 - **Scripts:** Multi-statement script runner with `isql` command handling, transaction modes, on-error policies, `INPUT`, and streaming execution for large script files.
 - **Visual query builder:** Drag tables in, wire joins from foreign keys or columns, configure criteria/grouping/sorting, and open the generated SQL.
 - **PSQL debugger:** Step through stored procedures, functions, package routines, and triggers with breakpoints (conditional, hit count, logpoints), watches, context variables, time travel (`Step back`, `Re-run to here`, `Set value`), and DDL trigger / multi-trigger chain support.
 - **Execution plan viewer:** `Query → Explain Plan` shows detailed and compact Firebird plans with full table scan, index operation, and full index scan counts.
-- **UI & themes:** Island-based dockable shell (AvalonDock), custom title bars, bundled Inter and JetBrains Mono fonts, Lucide icons, and 27 themes (Merlot default, Linen, 15 collection themes, and 10 accessible themes) checked against WCAG AA contrast rules.
+- **Database comparison & design:** Compare schemas and generate sync scripts, compare rows by key, explore foreign keys in an ER diagram, and export a linked schema reference as HTML or PDF.
+- **Administration & monitoring:** Manage users, roles and grants, back up and restore databases, and view active transactions, SQL statements, database statistics, index usage, and trace events.
+- **UI & preferences:** Dockable panels, themes with automated contrast checks, English and Spanish, configurable shortcuts, and startup options for restoring sessions or reconnecting to selected databases.
 
-Still missing for 1.0: Windows installer/code signing, database & data comparer, admin tools (users/grants/backup-restore), CSV import/export, command palette, toasts, and backend license validation. Progress is tracked in [docs/roadmap.md](docs/roadmap.md).
+See the [FireStudio 1.1 release notes](docs/release-notes-1.1.md) for merged changes and the [roadmap](docs/roadmap.md) for upcoming work.
+
+[FireStudio logos and Microsoft Store assets](docs/branding.md)
 
 ## Database compatibility
 
@@ -70,10 +81,10 @@ WPF and C++/CLI are Windows-only, so FireStudio builds and runs on **Windows 10/
 
 **Build**
 
-Open `FireStudio.sln` in Visual Studio, select `x64`, and press `F5`, or build from a *Developer PowerShell for VS 2026*:
+Open `FireStudio.sln` in Visual Studio, select `x64`, and press `F5`, or build from PowerShell:
 
 ```powershell
-msbuild FireStudio.sln -restore -p:Configuration=Release -p:Platform=x64
+.\eng\build.cmd Release x64
 ```
 
 The first build downloads and SHA-256-verifies two official Firebird kits:
@@ -101,9 +112,7 @@ After the trial, FireStudio is licensed under the [PolyForm Noncommercial Licens
 - **Free for non-commercial use** (personal use, hobby projects, study, research, non-profits, education, and public bodies) — request a free license.
 - **Paid for commercial use** (including internal use inside a company) — requires a commercial license.
 
-To request either license, [open an issue](https://github.com/Trewsaazz/FireStudio/issues).
-
-> Release builds check the trial and license keys against the licensing server and lock FireStudio when the trial or the license is over, until a valid key is entered.
+To request a free non-commercial license or buy a commercial license, visit [easystems.pro](https://easystems.pro).
 
 ## Contributing
 

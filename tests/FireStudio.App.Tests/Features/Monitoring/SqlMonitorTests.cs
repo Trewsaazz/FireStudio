@@ -155,6 +155,16 @@ public sealed class SqlMonitorTests
             Assert.True(view.FindName(name) is Control { Focusable: true, IsTabStop: true, IsEnabled: true }, name);
         var sql = Assert.IsType<TextBox>(view.FindName("SqlBox"));
         Assert.Contains("big_table", sql.Text);
+        vm.LiveTrace.Accept("2026-12-17T12:07:53.731 (1:AA) EXECUTE_STATEMENT_FINISH");
+        vm.LiveTrace.Accept("select * from quick_query");
+        vm.LiveTrace.Flush();
+        var liveView = new SqlMonitorView { DataContext = vm };
+        var tab = Assert.IsType<TabItem>(liveView.FindName("LiveEventsTab"));
+        tab.IsSelected = true;
+        var events = Assert.IsType<TraceView>(tab.Content);
+        Assert.True(File.Exists(Snapshot.Render(liveView, theme, "sql-monitor-live-events")));
+        var grid = Assert.IsType<DataGrid>(events.FindName("EventsGrid"));
+        Assert.Equal("select * from quick_query", Assert.IsType<TraceEvent>(Assert.Single(grid.Items.Cast<object>())).Summary);
         Assert.Empty(errors.Messages);
     });
 }

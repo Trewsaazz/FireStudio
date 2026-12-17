@@ -21,6 +21,7 @@
     <Window.Resources>
         <!-- Dialogs use the larger control height. -->
         <sys:Double x:Key="Height.Control">32</sys:Double>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
         <Style TargetType="Label" BasedOn="{StaticResource {x:Type Label}}">
             <Setter Property="Padding" Value="{DynamicResource Gap.Right.3}" />
             <Setter Property="VerticalAlignment" Value="Center" />
@@ -50,7 +51,9 @@
             <ListBoxItem Content="{x:Static res:Strings.Preferences_Editor}" />
             <ListBoxItem Content="{x:Static res:Strings.Preferences_Scripts}" />
             <ListBoxItem Content="{x:Static res:Strings.Preferences_Debugger}" />
+            <ListBoxItem Content="{x:Static res:Strings.Preferences_Shortcuts}" />
             <ListBoxItem Content="{x:Static res:Strings.Preferences_License}" />
+            <ListBoxItem Content="{x:Static res:Strings.CustomTheme_Title}" />
         </ListBox>
 
         <!-- A page taller than the window scrolls (known-bugs #8); the hints keep wrapping. -->
@@ -58,6 +61,11 @@
             <Grid Margin="{DynamicResource Gap.Right.2}">
                 <StackPanel x:Name="AppearancePage">
                     <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="{DynamicResource Gap.Bottom.3}" Text="{x:Static res:Strings.Preferences_Appearance}" />
+                    <Label Target="{Binding ElementName=LanguageBox}" Content="{x:Static res:Strings.Preferences_Language}" />
+                    <ComboBox x:Name="LanguageBox" ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}"
+                              DisplayMemberPath="Label" Width="220" HorizontalAlignment="Left" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="{DynamicResource Inset.Top.1.Bottom.2}"
+                               Text="{x:Static res:Strings.Preferences_LanguageHint}" />
                     <Label Target="{Binding ElementName=InterfaceFontBox}" Content="{x:Static res:Strings.Preferences_InterfaceFont}" />
                     <ComboBox x:Name="InterfaceFontBox" ItemsSource="{Binding InterfaceFonts}" SelectedValue="{Binding InterfaceFont}"
                               SelectedValuePath="Value" DisplayMemberPath="Label" Width="240" HorizontalAlignment="Left"
@@ -67,10 +75,37 @@
                               SelectedValuePath="Value" DisplayMemberPath="Label" Width="220" HorizontalAlignment="Left"
                               Margin="{DynamicResource Gap.Bottom.2}" />
                     <TextBlock Style="{DynamicResource Text.Lead}" Margin="{DynamicResource Inset.Top.3.Bottom.1}" Text="{x:Static res:Strings.Preferences_Startup}" />
-                    <CheckBox x:Name="ShowLauncherCheck" IsChecked="{Binding ShowLauncherAtStartup}"
-                              Content="{x:Static res:Strings.Preferences_ShowLauncher}" Margin="{DynamicResource Gap.Bottom.1}" />
-                    <CheckBox x:Name="ReopenSessionCheck" IsChecked="{Binding ReopenLastSession}"
-                              Content="{x:Static res:Strings.Preferences_ReopenLastSession}" Margin="{DynamicResource Gap.Bottom.1}" />
+                    <Label Target="{Binding ElementName=StartupBehaviorBox}" Content="{x:Static res:Strings.Preferences_StartupBehavior}" />
+                    <ComboBox x:Name="StartupBehaviorBox" Width="280" ItemsSource="{Binding StartupBehaviors}"
+                              SelectedItem="{Binding StartupBehavior}" DisplayMemberPath="Label"
+                              Margin="{DynamicResource Gap.Bottom.2}" />
+                    <StackPanel x:Name="AutoReconnectPanel" Margin="{DynamicResource Gap.Bottom.2}"
+                                Visibility="{Binding IsAutoReconnectSelected, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel Visibility="{Binding HasSavedConnections, Converter={StaticResource BoolToVisibility}}">
+                            <Label Content="{x:Static res:Strings.Preferences_StartupConnections}" />
+                            <Border Background="{DynamicResource Brush.Surface.Panel}"
+                                    BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="1"
+                                    CornerRadius="{DynamicResource Radius.Control}"
+                                    Padding="{DynamicResource Inset.All.2}"
+                                    Margin="{DynamicResource Gap.Top.1}">
+                                <ItemsControl x:Name="AutoReconnectConnectionsList" ItemsSource="{Binding StartupConnections}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type local:StartupConnectionItemViewModel}">
+                                            <CheckBox IsChecked="{Binding IsSelected}" Margin="{DynamicResource Gap.Bottom.1}">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Name}" />
+                                                    <TextBlock Text="{Binding Detail}" Style="{DynamicResource Text.Caption}" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </CheckBox>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Border>
+                        </StackPanel>
+                        <TextBlock x:Name="NoSavedConnectionsHint" Style="{StaticResource Hint}" Margin="{DynamicResource Gap.Top.1}"
+                                   Text="{x:Static res:Strings.Preferences_StartupNoSavedConnections}"
+                                   Visibility="{Binding HasSavedConnections, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}" />
+                    </StackPanel>
                     <CheckBox x:Name="UpdatesCheck" IsChecked="{Binding CheckForUpdatesAtStartup}"
                               Content="{x:Static res:Strings.Preferences_CheckForUpdates}" Margin="{DynamicResource Gap.Bottom.3}" />
                     <Label Target="{Binding ElementName=ThemeTiles}" Content="{x:Static res:Strings.Preferences_Theme}" />
@@ -204,6 +239,101 @@
                     <TextBlock Style="{StaticResource Hint}" Margin="{DynamicResource Gap.Top.1}" Text="{x:Static res:Strings.Preferences_DebugAutoStopIdleMinutesHint}" />
                 </StackPanel>
 
+                <StackPanel x:Name="ShortcutsPage" Visibility="Collapsed">
+                    <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="{DynamicResource Gap.Bottom.3}" Text="{x:Static res:Strings.Preferences_Shortcuts}" />
+                    <Label Target="{Binding ElementName=KeymapPresetBox}" Content="{x:Static res:Strings.Preferences_KeymapPreset}" />
+                    <DockPanel LastChildFill="False">
+                        <ComboBox x:Name="KeymapPresetBox" DockPanel.Dock="Left" Width="220"
+                                  ItemsSource="{Binding KeymapPresets}" SelectedItem="{Binding KeymapPreset}" DisplayMemberPath="Label" />
+                        <Button x:Name="ResetShortcutsButton" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                Content="{x:Static res:Strings.Preferences_ShortcutResetAll}"
+                                Command="{Binding ResetAllShortcutsCommand}" />
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Hint}" Margin="{DynamicResource Inset.Top.1.Bottom.3}"
+                               Text="{x:Static res:Strings.Preferences_ShortcutHint}" />
+
+                    <TextBox x:Name="ShortcutFilterBox" Margin="{DynamicResource Gap.Bottom.2}"
+                             Text="{Binding ShortcutFilter, UpdateSourceTrigger=PropertyChanged}"
+                             theming:Placeholder.Text="{x:Static res:Strings.Preferences_ShortcutFilterHint}" />
+
+                    <Border Background="{DynamicResource Brush.Surface.Panel}"
+                            BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="1"
+                            CornerRadius="{DynamicResource Radius.Control}"
+                            Margin="{DynamicResource Gap.Bottom.3}">
+                        <ListBox x:Name="ShortcutList" Height="196"
+                                 ItemsSource="{Binding FilteredShortcuts}"
+                                 SelectedItem="{Binding SelectedShortcut}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate DataType="{x:Type local:ShortcutItemViewModel}">
+                                    <DockPanel Margin="{DynamicResource Inset.Vertical.1}">
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="{DynamicResource Gap.Left.2}">
+                                            <Border x:Name="ConflictBadge" Style="{DynamicResource Border.Chip}" Margin="{DynamicResource Gap.Right.2}" Visibility="Collapsed">
+                                                <TextBlock Text="{x:Static res:Strings.Preferences_ShortcutConflictBadge}"
+                                                           FontSize="{DynamicResource FontSize.Caption}"
+                                                           Foreground="{DynamicResource Brush.Status.Warning}" />
+                                            </Border>
+                                            <Border x:Name="CustomBadge" Style="{DynamicResource Border.Chip}" Margin="{DynamicResource Gap.Right.2}" Visibility="Collapsed">
+                                                <TextBlock Text="{x:Static res:Strings.Preferences_ShortcutCustom}"
+                                                           Style="{DynamicResource Text.Caption}" />
+                                            </Border>
+                                            <TextBlock x:Name="GestureLabel" Text="{Binding GestureText}"
+                                                       FontFamily="{DynamicResource Font.Code}"
+                                                       FontSize="{DynamicResource FontSize.Grid}"
+                                                       VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    </DockPanel>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsCustom}" Value="True">
+                                            <Setter TargetName="CustomBadge" Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding HasConflict}" Value="True">
+                                            <Setter TargetName="ConflictBadge" Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding HasGesture}" Value="False">
+                                            <Setter TargetName="GestureLabel" Property="Foreground" Value="{DynamicResource Brush.Text.Muted}" />
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Border>
+
+                    <StackPanel IsEnabled="{Binding HasSelectedShortcut}">
+                        <Label Target="{Binding ElementName=ShortcutInputBox}" Content="{x:Static res:Strings.Preferences_ShortcutInputLabel}" />
+                        <DockPanel Margin="{DynamicResource Gap.Top.1}">
+                            <Button x:Name="ResetShortcutButton" DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
+                                    Content="{x:Static res:Strings.Preferences_ShortcutReset}"
+                                    Command="{Binding ResetSelectedShortcutCommand}" />
+                            <Button x:Name="ClearShortcutButton" DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
+                                    Content="{x:Static res:Strings.Preferences_ShortcutClear}"
+                                    Command="{Binding ClearSelectedShortcutCommand}" />
+                            <TextBox x:Name="ShortcutInputBox" Style="{DynamicResource TextBox.Code}"
+                                     IsReadOnly="True"
+                                     Text="{Binding ShortcutDisplayInput, Mode=OneWay}"
+                                     theming:Placeholder.Text="{x:Static res:Strings.Preferences_ShortcutInputPlaceholder}"
+                                     PreviewKeyDown="OnShortcutInputPreviewKeyDown" />
+                        </DockPanel>
+
+                        <DockPanel Margin="{DynamicResource Gap.Top.2}"
+                                   Visibility="{Binding HasShortcutConflict, Converter={StaticResource BoolToVisibility}}">
+                            <Button x:Name="ReplaceConflictButton" DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
+                                    Content="{x:Static res:Strings.Preferences_ShortcutReplace}"
+                                    Command="{Binding ReplaceConflictCommand}" />
+                            <theming:Icon DockPanel.Dock="Left" Glyph="{DynamicResource Icon.TriangleExclamationPoint}" Size="16"
+                                          Foreground="{DynamicResource Brush.Status.Warning}"
+                                          Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Center" />
+                            <TextBlock x:Name="ShortcutConflictText" Style="{DynamicResource Text.Warning}"
+                                       VerticalAlignment="Center" Text="{Binding ShortcutConflictText}" />
+                        </DockPanel>
+
+                        <TextBlock x:Name="ShortcutErrorText" Style="{DynamicResource Text.Error}" Margin="{DynamicResource Gap.Top.2}"
+                                   Text="{Binding ShortcutErrorText}"
+                                   Visibility="{Binding ShortcutErrorText, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+                    </StackPanel>
+                </StackPanel>
+
                 <StackPanel x:Name="LicensePage" Visibility="Collapsed" DataContext="{Binding License}">
                     <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="{DynamicResource Gap.Bottom.3}" Text="{x:Static res:Strings.Preferences_License}" />
                     <TextBlock Style="{DynamicResource Text.Lead}" TextWrapping="Wrap" Text="{Binding Summary}" />
@@ -220,6 +350,55 @@
                     </DockPanel>
                     <TextBlock Style="{StaticResource Hint}" Margin="{DynamicResource Gap.Top.2}" Text="{Binding Detail}"
                                Visibility="{Binding Detail, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+                </StackPanel>
+                <StackPanel x:Name="CustomThemePage" Visibility="Collapsed" DataContext="{Binding CustomTheme}">
+                    <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="{DynamicResource Gap.Bottom.3}"
+                               Text="{x:Static res:Strings.CustomTheme_Title}" />
+                    <DockPanel Margin="{DynamicResource Gap.Bottom.2}">
+                        <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.CustomTheme_ResetColors}" Command="{Binding ResetColorsCommand}" />
+                        <Label DockPanel.Dock="Left" Target="{Binding ElementName=CustomThemeStarter}"
+                               Content="{x:Static res:Strings.CustomTheme_StartingColors}" />
+                        <ComboBox x:Name="CustomThemeStarter" Width="140" ItemsSource="{Binding Starters}"
+                                  SelectedItem="{Binding Starter}" DisplayMemberPath="Label" />
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding Colors}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="{DynamicResource Gap.Bottom.1}">
+                                    <TextBox x:Name="HexInput" DockPanel.Dock="Right" Width="105"
+                                             Style="{DynamicResource TextBox.Code}"
+                                             Text="{Binding Hex, UpdateSourceTrigger=PropertyChanged, Delay=150}"
+                                             AutomationProperties.Name="{Binding Label}" />
+                                    <Label Target="{Binding ElementName=HexInput}" Content="{Binding Label}" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Border Background="{Binding Preview.Canvas}" Style="{DynamicResource Border.Pane}"
+                            Padding="{DynamicResource Inset.All.2}" Margin="{DynamicResource Inset.Vertical.2}"
+                            Visibility="{Binding HasPreview, Converter={StaticResource BoolToVisibility}}">
+                        <Border Background="{Binding Preview.Panel}" Padding="{DynamicResource Inset.All.2}">
+                            <StackPanel>
+                                <TextBlock Text="{x:Static res:Strings.CustomTheme_Preview}" Foreground="{Binding Preview.Text}" />
+                                <TextBlock FontFamily="{DynamicResource Font.Code}" Foreground="{Binding Preview.Keyword}"
+                                           Text="{x:Static res:Strings.CustomTheme_PreviewSql}" />
+                                <Border Background="{Binding Preview.Accent}" Height="{DynamicResource Height.StatusBar}"
+                                        Margin="{DynamicResource Gap.Top.2}" />
+                            </StackPanel>
+                        </Border>
+                    </Border>
+                    <TextBlock Text="{Binding Error}" Style="{DynamicResource Text.Error}" TextWrapping="Wrap"
+                               AutomationProperties.LiveSetting="Polite" Margin="{DynamicResource Gap.Bottom.2}"
+                               Visibility="{Binding Error, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+                    <WrapPanel>
+                        <Button x:Name="ApplyCustomThemeButton" Content="{x:Static res:Strings.CustomTheme_Apply}"
+                                Command="{Binding ApplyCommand}" Style="{DynamicResource Button.Primary}" Margin="{DynamicResource Gap.Right.2}" />
+                        <Button x:Name="UseBuiltInThemeButton" Content="{x:Static res:Strings.CustomTheme_UseBuiltIn}"
+                                Command="{Binding UseBuiltInThemeCommand}" />
+                    </WrapPanel>
+                    <TextBlock Text="{x:Static res:Strings.CustomTheme_Active}" Style="{DynamicResource Text.Muted}"
+                               AutomationProperties.LiveSetting="Polite" Margin="{DynamicResource Gap.Top.2}"
+                               Visibility="{Binding IsActive, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
             </Grid>
         </ScrollViewer>

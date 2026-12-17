@@ -1,0 +1,67 @@
+<Window x:Class="FireStudio.App.Features.Welcome.StartupWelcomeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:res="clr-namespace:FireStudio.App.Resources"
+        xmlns:theming="clr-namespace:FireStudio.App.Theming"
+        mc:Ignorable="d"
+        Title="{x:Static res:Strings.StartupWelcome_Title}"
+        Width="560" SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        Style="{DynamicResource Window.Dialog}"
+        Loaded="OnLoaded">
+    <StackPanel Margin="{DynamicResource Inset.Dialog}">
+        <StackPanel Orientation="Horizontal" Margin="{DynamicResource Gap.Bottom.4}">
+            <Image Source="{DynamicResource Image.FireStudioLogo}" Width="28" Height="28"
+                   Margin="{DynamicResource Gap.Right.3}" VerticalAlignment="Center" />
+            <TextBlock Text="{x:Static res:Strings.StartupWelcome_Title}"
+                       Style="{DynamicResource Text.Title}" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <Border Background="{DynamicResource Brush.Surface.Panel}"
+                BorderBrush="{DynamicResource Brush.Border.Subtle}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource Radius.Control}"
+                Padding="{DynamicResource Inset.All.4}"
+                Margin="{DynamicResource Gap.Bottom.3}">
+            <TextBlock x:Name="EnglishMessage"
+                       Text="{x:Static res:Strings.StartupWelcome_MessageEn}"
+                       TextWrapping="Wrap" />
+        </Border>
+
+        <Border Background="{DynamicResource Brush.Surface.Panel}"
+                BorderBrush="{DynamicResource Brush.Border.Subtle}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource Radius.Control}"
+                Padding="{DynamicResource Inset.All.4}"
+                Margin="{DynamicResource Gap.Bottom.4}">
+            <TextBlock x:Name="SpanishMessage"
+                       Text="{x:Static res:Strings.StartupWelcome_MessageEs}"
+                       TextWrapping="Wrap" />
+        </Border>
+
+        <DockPanel>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="EmailLinkButton"
+                        Style="{DynamicResource Button.Link}"
+                        Content="{x:Static res:Strings.StartupWelcome_Email}"
+                        Margin="{DynamicResource Gap.Right.4}"
+                        Click="OnEmailClick" />
+                <Button x:Name="WebsiteLinkButton"
+                        Style="{DynamicResource Button.Link}"
+                        Content="{x:Static res:Strings.StartupWelcome_Website}"
+                        Click="OnWebsiteClick" />
+            </StackPanel>
+            <Button x:Name="ContinueButton"
+                    DockPanel.Dock="Right"
+                    HorizontalAlignment="Right"
+                    MinWidth="110"
+                    IsDefault="True"
+                    IsCancel="True"
+                    Content="{x:Static res:Strings.StartupWelcome_Continue}"
+                    Click="OnContinueClick" />
+        </DockPanel>
+    </StackPanel>
+</Window>

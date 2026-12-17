@@ -8,12 +8,12 @@
        needs, and the .NET Desktop Runtime itself. A package cannot install prerequisites, and the C++/CLI
        bridge cannot be published self-contained (NETSDK1121), so the installed runtime's host and shared
        frameworks are copied next to FireStudio.exe (the app then runs without any .NET on the PC).
-    3. Makes the tile and Store logos from src\FireStudio.App\Assets\FireStudio.ico.
+    3. Copies the manifest-ready logos from logos\MicrosoftStore\Package.
     4. Writes AppxManifest.xml from eng\msix\AppxManifest.template.xml and packs it with makeappx.
 
     The package is NOT signed: the Store signs what it publishes. To install it on a PC to try it, sign it
     with -TestSign (a self-signed certificate whose subject is the Partner Center publisher) and trust the
-    .cer it writes; see docs\plans\msix-store.md.
+    .cer it writes (docs\architecture.md, Packaging).
 
     The identity values must match Partner Center > Product management > Product identity exactly.
 
@@ -34,7 +34,7 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $projectFile = Join-Path $repo 'src\FireStudio.App\FireStudio.App.csproj'
 $buildOutput = Join-Path $repo 'src\FireStudio.App\bin\x64\Release\net10.0-windows'
-$icon = Join-Path $repo 'src\FireStudio.App\Assets\FireStudio.ico'
+$logoDirectory = Join-Path $repo 'logos\MicrosoftStore\Package'
 $work = Join-Path $repo 'artifacts\msix'
 $stage = Join-Path $work 'stage'
 
@@ -94,26 +94,14 @@ $fxr = Get-ChildItem (Join-Path $dotnet 'host\fxr') -Directory |
     Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
 Copy-Item (Join-Path $fxr.FullName 'hostfxr.dll') $stage
 
-# 4. The tile and Store logos, from the app icon (its 256 px frame) centred on a transparent square.
-Add-Type -AssemblyName System.Drawing
+# 4. Copy the same logo variants delivered for the Store, including unplated taskbar icons.
 $assets = Join-Path $stage 'Assets'
 New-Item -ItemType Directory -Force $assets | Out-Null
-$frame = (New-Object System.Drawing.Icon($icon, 256, 256)).ToBitmap()
-function New-Logo([int]$size, [string]$name) {
-    $bitmap = New-Object System.Drawing.Bitmap($size, $size, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
-    $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-    $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
-    $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
-    $margin = [int][math]::Round($size * 0.08)
-    $graphics.DrawImage($frame, $margin, $margin, $size - 2 * $margin, $size - 2 * $margin)
-    $graphics.Dispose()
-    $bitmap.Save((Join-Path $assets $name), [System.Drawing.Imaging.ImageFormat]::Png)
-    $bitmap.Dispose()
+$logos = Get-ChildItem -LiteralPath $logoDirectory -Filter '*.png' -File -ErrorAction SilentlyContinue
+foreach ($required in 'Square44x44Logo.png', 'Square150x150Logo.png', 'StoreLogo.png') {
+    if ($required -notin $logos.Name) { throw 'Run eng\generate-app-icon.ps1 to prepare the Store logos.' }
 }
-New-Logo 44 'Square44x44Logo.png'
-New-Logo 150 'Square150x150Logo.png'
-New-Logo 50 'StoreLogo.png'
-$frame.Dispose()
+Copy-Item -LiteralPath $logos.FullName -Destination $assets
 
 # 5. The manifest.
 function Escape([string]$text) { [Security.SecurityElement]::Escape($text) }

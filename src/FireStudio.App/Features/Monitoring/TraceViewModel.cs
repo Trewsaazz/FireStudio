@@ -41,7 +41,7 @@ public sealed partial class TraceViewModel : DocumentViewModel, IDatabaseDocumen
     private Task? _task;
     private string? _lastLine;
     // The event being read is shown as soon as the output goes quiet, then updated if more of it arrives.
-    private bool _shown;
+    private int _publishedLineCount;
     private bool _shownInView;
     private int _captured;
     private bool _disposed;
@@ -87,7 +87,7 @@ public sealed partial class TraceViewModel : DocumentViewModel, IDatabaseDocumen
             Events.Clear();
             foreach (var traceEvent in _all.Where(Matches))
                 Events.Add(traceEvent);
-            _shownInView = _shown && Events.Count > 0 && ReferenceEquals(Events[^1], _all[^1]);
+            _shownInView = _publishedLineCount > 0 && Events.Count > 0 && ReferenceEquals(Events[^1], _all[^1]);
         }
     }
 
@@ -139,7 +139,7 @@ public sealed partial class TraceViewModel : DocumentViewModel, IDatabaseDocumen
     {
         var name = serverPath.Split('/', '\\')[^1];
         // The pattern is SQL SIMILAR TO, a full match with \ as its escape: only its own special characters are escaped.
-        var pattern = Regex.Replace(name, @"[\\%_|*+?{}()\[\]]", match => "\\" + match.Value);
+        var pattern = Regex.Replace(name, @"[\\%_|*+?{}()\[\]^\-]", match => "\\" + match.Value);
         return $$"""
             database = %[\\/]{{pattern}}
             {
@@ -149,6 +149,8 @@ public sealed partial class TraceViewModel : DocumentViewModel, IDatabaseDocumen
                 print_plan = true
                 log_statement_start = true
                 log_statement_finish = true
+                log_procedure_finish = true
+                log_function_finish = true
                 log_errors = true
             }
             """;
@@ -167,7 +169,8 @@ public sealed partial class TraceViewModel : DocumentViewModel, IDatabaseDocumen
             _all.Clear();
             Events.Clear();
             _pending.Clear();
-            _shown = _shownInView = false;
+            _publishedLineCount = 0;
+            _shownInView = false;
         }
         SelectedEvent = null;
     }
@@ -184,7 +187,8 @@ public sealed partial class TraceViewModel : DocumentViewModel, IDatabaseDocumen
             {
                 Flush();
                 _pending.Clear();
-                _shown = _shownInView = false;
+                _publishedLineCount = 0;
+                _shownInView = false;
                 _pending.Add(line);
             }
             else if (_pending.Count > 0)
@@ -199,10 +203,10 @@ public sealed partial class TraceViewModel : DocumentViewModel, IDatabaseDocumen
     {
         lock (_gate)
         {
-            if (_pending.Count == 0)
+            if (_pending.Count == _publishedLineCount)
                 return;
             var traceEvent = Parse(_pending);
-            var previous = _shown ? _all[^1] : null;
+            var previous = _publishedLineCount > 0 ? _all[^1] : null;
             if (previous is null)
             {
                 _all.Add(traceEvent);
@@ -212,11 +216,13 @@ public sealed partial class TraceViewModel : DocumentViewModel, IDatabaseDocumen
             }
             else
                 _all[^1] = traceEvent;
-            _shown = true;
+            _publishedLineCount = _pending.Count;
             // The plans show which indexes a statement used; the index tab reads them back.
             var plans = string.Join(Environment.NewLine, traceEvent.Raw.Split('\n').Where(text => text.StartsWith("PLAN ", StringComparison.Ordinal)));
             if (plans.Length > 0)
                 IndexUsageEvidence.Record(Connection.Id, plans);
+            if (RoutineIn(traceEvent) is { } routine && (previous is null || RoutineIn(previous) != routine))
+                Connection.ObservedRoutines.TryAdd(routine, 0);
             if (_shownInView && previous is not null)
             {
                 var selected = ReferenceEquals(SelectedEvent, previous);
@@ -242,6 +248,26 @@ public sealed partial class TraceViewModel : DocumentViewModel, IDatabaseDocumen
 
     private bool Matches(TraceEvent traceEvent) =>
         Filter.Length == 0 || traceEvent.Raw.Contains(Filter, StringComparison.OrdinalIgnoreCase);
+
+    private static (DatabaseObjectType Type, string Name)? RoutineIn(TraceEvent traceEvent)
+    {
+        var (type, prefix) = traceEvent.Kind switch
+        {
+            "EXECUTE_PROCEDURE_FINISH" => (DatabaseObjectType.Procedure, "Procedure "),
+            "EXECUTE_FUNCTION_FINISH" => (DatabaseObjectType.Function, "Function "),
+            _ => (default, null),
+        };
+        if (prefix is null)
+            return null;
+
+        var heading = traceEvent.Raw.Split('\n').FirstOrDefault(line => line.StartsWith(prefix, StringComparison.Ordinal));
+        if (heading is null || !heading.EndsWith(':'))
+            return null;
+
+        var name = heading[prefix.Length..^1];
+        // The trace prints package members with a dot. Names that could be qualified are ambiguous.
+        return name.Length > 0 && !name.Contains('.') ? (type, name) : null;
+    }
 
     internal static TraceEvent Parse(IReadOnlyList<string> lines)
     {

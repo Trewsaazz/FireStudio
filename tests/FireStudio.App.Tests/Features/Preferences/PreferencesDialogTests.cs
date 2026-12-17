@@ -3,8 +3,10 @@ using System.Windows;
 using System.ComponentModel;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using FireStudio.App.Commands;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.Scripts;
 using FireStudio.App.Tests.Support;
@@ -65,6 +67,30 @@ public sealed class PreferencesDialogTests : IDisposable
     // Known bug #8: the Editor page was taller than the window and could not be scrolled, so the
     // lowest settings could not be reached.
     private static readonly string[] EditorSettings = ["CodeFontBox", "FontSizeBox", "CheckBox", "SuggestBox", "KeywordCaseBox"];
+
+    [Fact]
+    public void CustomThemePageCanApplyAndRestoreTheBuiltInPalette()
+    {
+        var store = NewStore();
+        Sta.Run(() => Show(store, dialog =>
+        {
+            using var errors = new BindingErrors();
+            dialog.ShowPage(6);
+            dialog.UpdateLayout();
+            var page = Assert.IsType<StackPanel>(dialog.FindName("CustomThemePage"));
+            Assert.True(page.IsVisible);
+
+            var apply = Assert.IsType<Button>(dialog.FindName("ApplyCustomThemeButton"));
+            Assert.True(apply.IsEnabled);
+            apply.Command.Execute(null);
+            Assert.True(store.Current.UseCustomTheme);
+            var builtIn = Assert.IsType<Button>(dialog.FindName("UseBuiltInThemeButton"));
+            Assert.True(builtIn.IsEnabled);
+            builtIn.Command.Execute(null);
+            Assert.False(store.Current.UseCustomTheme);
+            Assert.Empty(errors.Messages);
+        }));
+    }
 
     [Fact]
     public void EditorPage_EverySettingCanBeReachedAndChanged()
@@ -337,6 +363,100 @@ public sealed class PreferencesDialogTests : IDisposable
         var tiles = (ListBox)dialog.FindName("ThemeTiles");
         Assert.Empty(Descendants<ScrollViewer>(tiles));
     }));
+
+    [Fact]
+    public void ShortcutsPage_BindsCleanly_SwitchesPresets_AndResolvesConflicts()
+    {
+        var store = NewStore();
+
+        var messages = Sta.Run(() =>
+        {
+            using var errors = new BindingErrors();
+            Show(store, dialog =>
+            {
+                dialog.ShowPage(4);
+                dialog.UpdateLayout();
+                Assert.Equal(Visibility.Visible, ((FrameworkElement)dialog.FindName("ShortcutsPage")).Visibility);
+
+                var presetBox = (ComboBox)dialog.FindName("KeymapPresetBox");
+                presetBox.SelectedItem = ((PreferencesViewModel)dialog.DataContext).KeymapPresets.Single(p => p.Value == KeymapPreset.IbExpert);
+                dialog.UpdateLayout();
+
+                var filterBox = (TextBox)dialog.FindName("ShortcutFilterBox");
+                filterBox.Text = "Format";
+                dialog.UpdateLayout();
+
+                var list = (ListBox)dialog.FindName("ShortcutList");
+                Assert.Single(list.Items);
+                list.SelectedIndex = 0;
+                dialog.UpdateLayout();
+
+                var preferences = (PreferencesViewModel)dialog.DataContext;
+                preferences.CaptureShortcut(KeyGestures.Create(Key.S, ModifierKeys.Control));
+                dialog.UpdateLayout();
+
+                var conflictText = (TextBlock)dialog.FindName("ShortcutConflictText");
+                Assert.Equal(Visibility.Visible, conflictText.Visibility);
+                ((Button)dialog.FindName("ReplaceConflictButton")).Command.Execute(null);
+                dialog.UpdateLayout();
+            });
+            return errors.Messages.ToList();
+        });
+
+        Assert.Empty(messages);
+        Assert.Equal(KeymapPreset.IbExpert, store.Current.KeymapPreset);
+        Assert.Equal("Ctrl+S", store.Current.KeymapOverrides["sql.format"]);
+        Assert.Null(store.Current.KeymapOverrides["file.save"]);
+    }
+
+    [Fact]
+    public void StartupBehavior_BindsCleanly_AndShowsSavedConnectionsOnlyForAutoReconnect()
+    {
+        var store = NewStore();
+        using var temp = new TempSavedConnections();
+        var dev = TestData.Saved("Dev", "C:/db/dev.fdb");
+        temp.Saved.Add(dev);
+
+        var messages = Sta.Run(() =>
+        {
+            using var errors = new BindingErrors();
+            var vm = new PreferencesViewModel(store,
+                new FireStudio.App.Features.Preferences.LicensePageViewModel(
+                    new FireStudio.App.Tests.Licensing.FakeLicense(new FireStudio.App.Licensing.LicenseStatus(FireStudio.App.Licensing.LicenseState.Trial)), TimeProvider.System),
+                new CommandRegistry(),
+                temp.Saved);
+            var dialog = new PreferencesDialog(vm) { ShowActivated = false, Left = -10000, Top = -10000 };
+            ControlGalleryTests.ApplyTheme(dialog.Resources, AppTheme.Merlot);
+            try
+            {
+                dialog.Show();
+                Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);
+
+                var startupBox = (ComboBox)dialog.FindName("StartupBehaviorBox");
+                var autoPanel = (FrameworkElement)dialog.FindName("AutoReconnectPanel");
+                Assert.Equal(Visibility.Collapsed, autoPanel.Visibility);
+
+                startupBox.SelectedItem = vm.StartupBehaviors.Single(b => b.Value == StartupBehavior.AutoReconnectConnections);
+                dialog.UpdateLayout();
+                Assert.Equal(Visibility.Visible, autoPanel.Visibility);
+
+                var list = (ItemsControl)dialog.FindName("AutoReconnectConnectionsList");
+                var container = list.ItemContainerGenerator.ContainerFromIndex(0);
+                var checkbox = Descendants<CheckBox>(container).Single();
+                checkbox.IsChecked = true;
+                dialog.UpdateLayout();
+            }
+            finally
+            {
+                dialog.Close();
+            }
+            return errors.Messages.ToList();
+        });
+
+        Assert.Empty(messages);
+        Assert.Equal(StartupBehavior.AutoReconnectConnections, store.Current.StartupBehavior);
+        Assert.Equal([dev.Id], store.Current.AutoReconnectConnectionIds);
+    }
 
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
     {

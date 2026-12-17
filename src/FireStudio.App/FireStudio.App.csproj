@@ -13,9 +13,9 @@
     <AssemblyName>FireStudio</AssemblyName>
     <NeutralLanguage>en</NeutralLanguage>
     <!-- The product version: shown in the exe's properties and used by the installer (eng/package-installer.ps1). -->
-    <Version>1.0.0</Version>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.0.0</FileVersion>
+    <Version>1.1.0</Version>
+    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <FileVersion>1.1.0.0</FileVersion>
     <Company>FireStudio</Company>
     <Product>FireStudio</Product>
     <!-- The exe's icon (taskbar, Task Manager, Explorer); regenerate it with eng/generate-app-icon.ps1. -->
@@ -68,6 +68,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\FireStudio.Bridge\FireStudio.Bridge.vcxproj" />
+    <ProjectReference Include="..\FireStudio.Palettes\FireStudio.Palettes.csproj" />
+    <EmbeddedResource Include="Theming\design-tokens.json" LogicalName="FireStudio.DesignTokens.json" />
   </ItemGroup>
 
   <!-- Bundled fonts (third_party/fonts), served at Theming/Fonts/ for Typography.xaml. -->
@@ -84,6 +86,7 @@
   <!-- The same icon for the windows (Window.Base), served at Assets/FireStudio.ico. -->
   <ItemGroup>
     <Resource Include="Assets\FireStudio.ico" />
+    <Resource Include="..\..\logos\FireStudio.png" Link="Assets\FireStudioMark.png" />
   </ItemGroup>
 
   <!-- Firebird client runtime and embedded engine, from the kit FireStudio.Core downloads (see eng/Firebird.props). -->

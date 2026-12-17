@@ -1,5 +1,10 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using FireStudio.App.Commands;
+using FireStudio.App.Connections;
 using FireStudio.App.Features.Scripts;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Resources;
@@ -14,20 +19,87 @@ public sealed record Choice<T>(T Value, string Label)
     public override string ToString() => Label;
 }
 
+public sealed partial class ShortcutItemViewModel : ObservableObject
+{
+    public ShortcutItemViewModel(string id, string label, KeyGesture? gesture, bool isCustom, bool hasConflict)
+    {
+        Id = id;
+        Label = label;
+        Gesture = gesture;
+        IsCustom = isCustom;
+        HasConflict = hasConflict;
+    }
+
+    public string Id { get; }
+
+    public string Label { get; }
+
+    public KeyGesture? Gesture { get; }
+
+    public bool HasGesture => Gesture is not null;
+
+    public string GestureText => Gesture is null ? Strings.Preferences_ShortcutNone : KeyGestures.FormatDisplay(Gesture);
+
+    public bool IsCustom { get; }
+
+    public bool HasConflict { get; }
+}
+
+public sealed partial class StartupConnectionItemViewModel : ObservableObject
+{
+    private readonly Action<Guid, bool>? _onChanged;
+
+    public StartupConnectionItemViewModel(Guid id, string name, string detail, bool isSelected, Action<Guid, bool> onChanged)
+    {
+        Id = id;
+        Name = name;
+        Detail = detail;
+        IsSelected = isSelected;
+        _onChanged = onChanged;
+    }
+
+    public Guid Id { get; }
+
+    public string Name { get; }
+
+    public string Detail { get; }
+
+    [ObservableProperty]
+    public partial bool IsSelected { get; set; }
+
+    partial void OnIsSelectedChanged(bool value) => _onChanged?.Invoke(Id, value);
+}
+
 // The Preferences window. Every change applies (and is saved) at once; there is nothing to confirm.
 public sealed partial class PreferencesViewModel : ObservableObject
 {
     private readonly SettingsStore _store;
+    private readonly IReadOnlyList<KeymapCommandInfo> _commandInfos;
+    private List<ShortcutItemViewModel> _allShortcuts = [];
 
-    public PreferencesViewModel(SettingsStore store, LicensePageViewModel license)
+    public PreferencesViewModel(SettingsStore store, LicensePageViewModel license, CommandRegistry? commands = null, SavedConnections? saved = null)
     {
         _store = store;
         License = license;
+        _commandInfos = commands is not null && commands.All.Count > 0
+            ? commands.All.Select(c => new KeymapCommandInfo(c.Id, c.Text, c.LocalGestureText)).ToList()
+            : Keymaps.DefaultCommands();
         var settings = store.Current;
+        CustomTheme = new CustomThemeViewModel(store);
         Theme = Themes.First(choice => choice.Value == settings.Theme);
+        Language = Languages.First(choice => choice.Value == settings.Language);
         Density = settings.Density;
-        ShowLauncherAtStartup = settings.ShowLauncherAtStartup && !settings.ReopenLastSession;
-        ReopenLastSession = settings.ReopenLastSession;
+        StartupBehavior = StartupBehaviors.First(choice => choice.Value == settings.StartupBehavior);
+        StartupConnections = (saved?.Items ?? [])
+            .Select(connection => new StartupConnectionItemViewModel(
+                connection.Id,
+                connection.Name,
+                connection.IsLocal || string.IsNullOrWhiteSpace(connection.Host)
+                    ? connection.Database
+                    : $"{connection.Host}:{connection.Port} · {connection.Database}",
+                settings.AutoReconnectConnectionIds.Contains(connection.Id),
+                OnStartupConnectionToggled))
+            .ToArray();
         CheckForUpdatesAtStartup = settings.CheckForUpdatesAtStartup;
         InterfaceFont = settings.InterfaceFont;
         CodeFont = AppearanceSettings.IsCodeFontAvailable(settings.CodeFont) ? settings.CodeFont : AppCodeFont.GoogleSansCode;
@@ -51,13 +123,22 @@ public sealed partial class PreferencesViewModel : ObservableObject
         _debugLockWaitText = settings.DebugLockWaitSeconds.ToString(CultureInfo.CurrentCulture);
         _debugT2BufferCapText = settings.DebugT2BufferCap.ToString(CultureInfo.CurrentCulture);
         _debugAutoStopIdleMinutesText = settings.DebugAutoStopIdleMinutes.ToString(CultureInfo.CurrentCulture);
+        KeymapPreset = KeymapPresets.First(choice => choice.Value == settings.KeymapPreset);
+        RefreshShortcuts();
     }
 
     // The License page: the standing, and a box for the key.
     public LicensePageViewModel License { get; }
+    public CustomThemeViewModel CustomTheme { get; }
 
     // Every theme, grouped Dark and Light by the picker.
     public IReadOnlyList<ThemeChoice> Themes => ThemeChoice.All;
+
+    public IReadOnlyList<Choice<AppLanguage>> Languages { get; } =
+    [
+        new(AppLanguage.English, Strings.Preferences_LanguageEnglish),
+        new(AppLanguage.Spanish, Strings.Preferences_LanguageSpanish),
+    ];
 
     public IReadOnlyList<Choice<AppDensity>> Densities { get; } =
     [
@@ -115,17 +196,80 @@ public sealed partial class PreferencesViewModel : ObservableObject
 
     public IReadOnlyList<Choice<ScriptAtEnd>> ScriptAtEnds => ScriptOptionChoices.AtEnds;
 
+    public IReadOnlyList<Choice<KeymapPreset>> KeymapPresets { get; } =
+    [
+        new(Commands.KeymapPreset.FireStudio, Strings.Preferences_PresetFireStudio),
+        new(Commands.KeymapPreset.IbExpert, Strings.Preferences_PresetIbExpert),
+        new(Commands.KeymapPreset.VsCode, Strings.Preferences_PresetVsCode),
+    ];
+
+    public ObservableCollection<ShortcutItemViewModel> FilteredShortcuts { get; } = [];
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ResetAllShortcutsCommand))]
+    public partial Choice<KeymapPreset> KeymapPreset { get; set; }
+
+    [ObservableProperty]
+    public partial string ShortcutFilter { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSelectedShortcut), nameof(ShortcutDisplayInput))]
+    [NotifyCanExecuteChangedFor(nameof(ClearSelectedShortcutCommand), nameof(ResetSelectedShortcutCommand))]
+    public partial ShortcutItemViewModel? SelectedShortcut { get; set; }
+
+    public bool HasSelectedShortcut => SelectedShortcut is not null;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasShortcutConflict), nameof(ShortcutDisplayInput))]
+    [NotifyCanExecuteChangedFor(nameof(ReplaceConflictCommand))]
+    public partial KeyGesture? PendingConflictGesture { get; private set; }
+
+    [ObservableProperty]
+    public partial ShortcutItemViewModel? ConflictingCommand { get; private set; }
+
+    [ObservableProperty]
+    public partial string ShortcutConflictText { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string ShortcutErrorText { get; private set; } = string.Empty;
+
+    public bool HasShortcutConflict => PendingConflictGesture is not null && ConflictingCommand is not null;
+
+    public bool HasCustomShortcuts => _store.Current.KeymapOverrides.Count > 0;
+
+    public string ShortcutDisplayInput =>
+        PendingConflictGesture is { } pending
+            ? KeyGestures.FormatDisplay(pending)
+            : SelectedShortcut?.Gesture is { } gesture
+                ? KeyGestures.FormatDisplay(gesture)
+                : string.Empty;
+
     [ObservableProperty]
     public partial ThemeChoice Theme { get; set; }
 
     [ObservableProperty]
+    public partial Choice<AppLanguage> Language { get; set; }
+
+    [ObservableProperty]
     public partial AppDensity Density { get; set; }
 
-    [ObservableProperty]
-    public partial bool ShowLauncherAtStartup { get; set; }
+    public IReadOnlyList<Choice<StartupBehavior>> StartupBehaviors { get; } =
+    [
+        new(Preferences.StartupBehavior.ShowLauncher, Strings.Preferences_StartupShowLauncher),
+        new(Preferences.StartupBehavior.RestoreLastSession, Strings.Preferences_StartupRestoreSession),
+        new(Preferences.StartupBehavior.OpenWelcomePage, Strings.Preferences_StartupOpenWelcome),
+        new(Preferences.StartupBehavior.AutoReconnectConnections, Strings.Preferences_StartupAutoReconnect),
+    ];
+
+    public IReadOnlyList<StartupConnectionItemViewModel> StartupConnections { get; }
+
+    public bool HasSavedConnections => StartupConnections.Count > 0;
 
     [ObservableProperty]
-    public partial bool ReopenLastSession { get; set; }
+    [NotifyPropertyChangedFor(nameof(IsAutoReconnectSelected))]
+    public partial Choice<StartupBehavior> StartupBehavior { get; set; }
+
+    public bool IsAutoReconnectSelected => StartupBehavior.Value == Preferences.StartupBehavior.AutoReconnectConnections;
 
     [ObservableProperty]
     public partial bool CheckForUpdatesAtStartup { get; set; }
@@ -272,20 +416,34 @@ public sealed partial class PreferencesViewModel : ObservableObject
 
     partial void OnDebugBreakOnHandledChanged(bool value) => _store.Update(settings => settings with { DebugBreakOnHandled = value });
 
-    partial void OnThemeChanged(ThemeChoice value) => _store.Update(settings => settings with { Theme = value.Value });
+    partial void OnThemeChanged(ThemeChoice value)
+    {
+        if (value is null || value.Value == _store.Current.Theme)
+            return;
+        _store.Update(settings => settings with { Theme = value.Value, UseCustomTheme = false });
+        CustomTheme.UpdateActive();
+    }
+    partial void OnLanguageChanged(Choice<AppLanguage> value)
+    {
+        if (value is null)
+            return;
+        _store.Update(settings => settings with { Language = value.Value });
+    }
     partial void OnDensityChanged(AppDensity value) => _store.Update(settings => settings with { Density = value });
-    partial void OnShowLauncherAtStartupChanged(bool value)
+    partial void OnStartupBehaviorChanged(Choice<StartupBehavior> value)
     {
-        if (value && ReopenLastSession)
-            ReopenLastSession = false;
-        _store.Update(settings => settings with { ShowLauncherAtStartup = value, ReopenLastSession = ReopenLastSession });
+        if (value is null)
+            return;
+        _store.Update(settings => settings with { StartupBehavior = value.Value });
     }
-    partial void OnReopenLastSessionChanged(bool value)
-    {
-        if (value && ShowLauncherAtStartup)
-            ShowLauncherAtStartup = false;
-        _store.Update(settings => settings with { ReopenLastSession = value, ShowLauncherAtStartup = ShowLauncherAtStartup });
-    }
+
+    private void OnStartupConnectionToggled(Guid id, bool isSelected) =>
+        _store.Update(settings => settings with
+        {
+            AutoReconnectConnectionIds = isSelected
+                ? settings.AutoReconnectConnectionIds.With(id)
+                : settings.AutoReconnectConnectionIds.Without(id),
+        });
     partial void OnInterfaceFontChanged(AppInterfaceFont value) => _store.Update(settings => settings with { InterfaceFont = value });
     partial void OnCodeFontChanged(AppCodeFont value) => _store.Update(settings => settings with { CodeFont = value });
 
@@ -312,4 +470,214 @@ public sealed partial class PreferencesViewModel : ObservableObject
     partial void OnScriptIgnoreHarmlessErrorsChanged(bool value) => _store.Update(settings => settings with { ScriptIgnoreHarmlessErrors = value });
 
     partial void OnScriptAtEndChanged(Choice<ScriptAtEnd> value) => _store.Update(settings => settings with { ScriptAtEnd = value.Value });
+
+    partial void OnKeymapPresetChanged(Choice<KeymapPreset> value)
+    {
+        if (value is null)
+            return;
+        _store.Update(settings => settings with { KeymapPreset = value.Value });
+        ClearPendingShortcutState();
+        RefreshShortcuts();
+    }
+
+    partial void OnShortcutFilterChanged(string value) => ApplyShortcutFilter();
+
+    partial void OnSelectedShortcutChanged(ShortcutItemViewModel? value) => ClearPendingShortcutState();
+
+    public void CaptureShortcut(KeyGesture? gesture, bool invalidKey = false)
+    {
+        if (SelectedShortcut is null)
+            return;
+
+        if (invalidKey)
+        {
+            PendingConflictGesture = null;
+            ConflictingCommand = null;
+            ShortcutConflictText = string.Empty;
+            ShortcutErrorText = Strings.Preferences_ShortcutInvalid;
+            return;
+        }
+
+        if (gesture is null)
+            return;
+
+        if (KeyGestures.AreEqual(SelectedShortcut.Gesture, gesture))
+        {
+            ClearPendingShortcutState();
+            return;
+        }
+
+        var conflict = FindConflict(SelectedShortcut.Id, gesture);
+        if (conflict is not null)
+        {
+            PendingConflictGesture = gesture;
+            ConflictingCommand = conflict;
+            ShortcutConflictText = string.Format(CultureInfo.CurrentCulture, Strings.Preferences_ShortcutConflict, conflict.Label);
+            ShortcutErrorText = string.Empty;
+            return;
+        }
+
+        AssignShortcut(SelectedShortcut.Id, gesture, conflictIdToClear: null);
+    }
+
+    public void CancelPendingShortcut() => ClearPendingShortcutState();
+
+    [RelayCommand(CanExecute = nameof(HasShortcutConflict))]
+    private void ReplaceConflict()
+    {
+        if (SelectedShortcut is null || PendingConflictGesture is null || ConflictingCommand is null)
+            return;
+
+        AssignShortcut(SelectedShortcut.Id, PendingConflictGesture, ConflictingCommand.Id);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanClearSelectedShortcut))]
+    private void ClearSelectedShortcut()
+    {
+        if (SelectedShortcut is null)
+            return;
+
+        var id = SelectedShortcut.Id;
+        var presetGesture = Keymaps.GetPresetGesture(_store.Current.KeymapPreset, id);
+        ClearPendingShortcutState();
+        _store.Update(settings =>
+        {
+            var next = presetGesture is null
+                ? settings.KeymapOverrides.Without(id)
+                : settings.KeymapOverrides.With(id, null);
+            return settings with { KeymapOverrides = next };
+        });
+        RefreshShortcuts(selectId: id);
+    }
+
+    private bool CanClearSelectedShortcut() => SelectedShortcut?.Gesture is not null;
+
+    [RelayCommand(CanExecute = nameof(CanResetSelectedShortcut))]
+    private void ResetSelectedShortcut()
+    {
+        if (SelectedShortcut is null)
+            return;
+
+        var id = SelectedShortcut.Id;
+        var presetGesture = Keymaps.GetPresetGesture(_store.Current.KeymapPreset, id);
+        if (presetGesture is not null && FindConflict(id, presetGesture) is { } conflict)
+        {
+            PendingConflictGesture = presetGesture;
+            ConflictingCommand = conflict;
+            ShortcutConflictText = string.Format(CultureInfo.CurrentCulture, Strings.Preferences_ShortcutConflict, conflict.Label);
+            ShortcutErrorText = string.Empty;
+            return;
+        }
+
+        ClearPendingShortcutState();
+        _store.Update(settings => settings with { KeymapOverrides = settings.KeymapOverrides.Without(id) });
+        RefreshShortcuts(selectId: id);
+    }
+
+    private bool CanResetSelectedShortcut() => SelectedShortcut?.IsCustom == true;
+
+    [RelayCommand(CanExecute = nameof(HasCustomShortcuts))]
+    private void ResetAllShortcuts()
+    {
+        var selectedId = SelectedShortcut?.Id;
+        ClearPendingShortcutState();
+        _store.Update(settings => settings with { KeymapOverrides = ShortcutOverrides.Empty });
+        RefreshShortcuts(selectId: selectedId);
+    }
+
+    private void AssignShortcut(string targetId, KeyGesture gesture, string? conflictIdToClear)
+    {
+        ClearPendingShortcutState();
+        var invariant = KeyGestures.FormatInvariant(gesture);
+        var preset = _store.Current.KeymapPreset;
+
+        _store.Update(settings =>
+        {
+            var overrides = settings.KeymapOverrides;
+            if (conflictIdToClear is not null)
+            {
+                var conflictPreset = Keymaps.GetPresetGesture(preset, conflictIdToClear);
+                overrides = conflictPreset is null
+                    ? overrides.Without(conflictIdToClear)
+                    : overrides.With(conflictIdToClear, null);
+            }
+
+            var targetPreset = Keymaps.GetPresetGesture(preset, targetId);
+            overrides = KeyGestures.AreEqual(targetPreset, gesture)
+                ? overrides.Without(targetId)
+                : overrides.With(targetId, invariant);
+
+            return settings with { KeymapOverrides = overrides };
+        });
+
+        RefreshShortcuts(selectId: targetId);
+    }
+
+    private ShortcutItemViewModel? FindConflict(string targetId, KeyGesture gesture) =>
+        _allShortcuts.FirstOrDefault(item => item.Id != targetId && KeyGestures.AreEqual(item.Gesture, gesture));
+
+    private void ClearPendingShortcutState()
+    {
+        PendingConflictGesture = null;
+        ConflictingCommand = null;
+        ShortcutConflictText = string.Empty;
+        ShortcutErrorText = string.Empty;
+    }
+
+    private void RefreshShortcuts(string? selectId = null)
+    {
+        var settings = _store.Current;
+        var resolved = _commandInfos
+            .Select(info => (
+                info.Id,
+                Label: Keymaps.StripAccessKey(info.Text),
+                Gesture: Keymaps.ResolveGesture(settings, info.Id),
+                IsCustom: settings.KeymapOverrides.ContainsKey(info.Id)))
+            .ToList();
+
+        var counts = new Dictionary<(Key Key, ModifierKeys Modifiers), int>();
+        foreach (var entry in resolved)
+        {
+            if (entry.Gesture is { } g)
+            {
+                var tuple = (g.Key, g.Modifiers);
+                counts[tuple] = counts.TryGetValue(tuple, out var n) ? n + 1 : 1;
+            }
+        }
+
+        _allShortcuts = resolved
+            .Select(entry =>
+            {
+                var conflict = entry.Gesture is { } g && counts[(g.Key, g.Modifiers)] > 1;
+                return new ShortcutItemViewModel(entry.Id, entry.Label, entry.Gesture, entry.IsCustom, conflict);
+            })
+            .ToList();
+
+        ApplyShortcutFilter(selectId ?? SelectedShortcut?.Id);
+        OnPropertyChanged(nameof(HasCustomShortcuts));
+        ResetAllShortcutsCommand.NotifyCanExecuteChanged();
+        ClearSelectedShortcutCommand.NotifyCanExecuteChanged();
+        ResetSelectedShortcutCommand.NotifyCanExecuteChanged();
+    }
+
+    private void ApplyShortcutFilter(string? selectId = null)
+    {
+        var query = ShortcutFilter.Trim();
+        FilteredShortcuts.Clear();
+        foreach (var item in _allShortcuts)
+        {
+            if (query.Length == 0
+                || item.Label.Contains(query, StringComparison.CurrentCultureIgnoreCase)
+                || item.Id.Contains(query, StringComparison.OrdinalIgnoreCase)
+                || item.GestureText.Contains(query, StringComparison.CurrentCultureIgnoreCase))
+            {
+                FilteredShortcuts.Add(item);
+            }
+        }
+
+        if (selectId is not null)
+            SelectedShortcut = FilteredShortcuts.FirstOrDefault(item => item.Id == selectId);
+        else if (SelectedShortcut is not null && !FilteredShortcuts.Contains(SelectedShortcut))
+            SelectedShortcut = null;
+    }
 }

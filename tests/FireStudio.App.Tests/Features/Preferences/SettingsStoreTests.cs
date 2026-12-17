@@ -1,4 +1,5 @@
 using System.IO;
+using FireStudio.App.Commands;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.Scripts;
 using FireStudio.App.Theming;
@@ -28,6 +29,8 @@ public sealed class SettingsStoreTests : IDisposable
 
         Assert.Equal(AppTheme.Forge, settings.Theme);
         Assert.Equal(ThemeService.Default, settings.Theme);
+        Assert.Equal(StartupBehavior.ShowLauncher, settings.StartupBehavior);
+        Assert.Empty(settings.AutoReconnectConnectionIds);
         Assert.Equal(13, settings.EditorFontSize);
         Assert.True(settings.CheckSqlAsYouType);
         Assert.True(settings.SuggestCompletions);
@@ -52,6 +55,9 @@ public sealed class SettingsStoreTests : IDisposable
                 bool flag => !flag,
                 int number => number + 1,
                 Enum current => Enum.GetValues(current.GetType()).Cast<object>().First(v => !v.Equals(current)),
+                ShortcutOverrides => new ShortcutOverrides(new Dictionary<string, string?> { ["sql.run"] = "F9", ["sql.format"] = null }),
+                StartupConnectionIds => new StartupConnectionIds([Guid.Parse("11111111-1111-1111-1111-111111111111")]),
+                null when property.Name == nameof(AppSettings.CustomTheme) => CustomThemeColors.Starter(isDark: true),
                 var other => throw new InvalidOperationException($"{property.Name}: add a case for {other?.GetType()}"),
             };
             changed = changed with { };
@@ -182,5 +188,17 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.Equal(0, loaded.ScriptCommitEvery);
         Assert.Equal(TransactionIsolation.ReadCommitted, loaded.ScriptIsolation);
         Assert.Equal(AppSettings.MaxRowsPerResult, loaded.ScriptRowsPerResult);
+    }
+
+    [Theory]
+    [InlineData("""{ "version": 1, "reopenLastSession": true }""", StartupBehavior.RestoreLastSession)]
+    [InlineData("""{ "version": 1, "showLauncherAtStartup": false }""", StartupBehavior.OpenWelcomePage)]
+    [InlineData("""{ "version": 1, "showLauncherAtStartup": true, "reopenLastSession": false }""", StartupBehavior.ShowLauncher)]
+    public void LegacyStartupFlags_MigrateToStartupBehavior(string json, StartupBehavior expected)
+    {
+        Directory.CreateDirectory(_directory);
+        File.WriteAllText(FilePath, json);
+
+        Assert.Equal(expected, Open().Current.StartupBehavior);
     }
 }

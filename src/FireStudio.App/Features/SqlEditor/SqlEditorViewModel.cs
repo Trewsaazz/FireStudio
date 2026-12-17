@@ -420,7 +420,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     [NotifyPropertyChangedFor(nameof(StatusText), nameof(StatusQueryText), nameof(ShowsResultsPlaceholder), nameof(IsEditorReadOnly), nameof(CanContinue))]
     [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(RunScriptCommand), nameof(RunFromCaretCommand),
         nameof(ContinueCommand), nameof(StopCommand), nameof(LoadMoreCommand), nameof(LoadAllCommand),
-        nameof(CommitCommand), nameof(RollbackCommand), nameof(FormatCommand), nameof(ExplainPlanCommand))]
+        nameof(CommitCommand), nameof(RollbackCommand), nameof(FormatCommand), nameof(ExplainPlanCommand), nameof(ExportCsvCommand))]
     public partial bool IsRunning { get; private set; }
 
     partial void OnIsRunningChanged(bool value) => MoveChanged();
@@ -474,7 +474,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         nameof(ResultColumns), nameof(ResultRows), nameof(HasMoreRows),
         nameof(FilterText), nameof(FilterStatus), nameof(SortColumn), nameof(SortDirection),
         nameof(ShowsResultsPlaceholder))]
-    [NotifyCanExecuteChangedFor(nameof(LoadMoreCommand), nameof(LoadAllCommand))]
+    [NotifyCanExecuteChangedFor(nameof(LoadMoreCommand), nameof(LoadAllCommand), nameof(ExportCsvCommand))]
     public partial SqlResultsTabItem? SelectedOutputTab { get; set; }
 
     private ScriptResultTab? SelectedResultTab => (SelectedOutputTab as ResultOutputTab)?.Result;
@@ -555,6 +555,31 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     public int? SortColumn => SelectedResultTab?.SortColumn;
 
     public ListSortDirection? SortDirection => SelectedResultTab?.SortDirection;
+
+    private bool CanExportCsv() => !_isDisposed && !IsRunning && ResultColumns.Count > 0;
+
+    [RelayCommand(CanExecute = nameof(CanExportCsv), IncludeCancelCommand = true)]
+    private async Task ExportCsvAsync(CancellationToken token)
+    {
+        var path = _dialogs.PickFileToSave(Strings.Csv_Export, "query-result.csv", Strings.Csv_FileFilter);
+        if (path is null)
+            return;
+
+        var columns = ResultColumns;
+        var rows = ResultRows.ToArray();
+        try
+        {
+            await Task.Run(() => ScriptOutput.SaveCsvAsync(path,
+                writer => ScriptOutput.WriteAsync(writer, columns, rows, token), token), token);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ErrorMessage = string.Format(CultureInfo.CurrentCulture, Strings.Csv_ExportFailed, ex.Message);
+        }
+    }
 
     // ---- Script Log ----
 
@@ -1462,6 +1487,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     public void Dispose()
     {
         _isDisposed = true;
+        ExportCsvCommand.Cancel();
         _executionPlan?.Cancel();
         ExplainPlanCommand.NotifyCanExecuteChanged();
         _checkCancel?.Cancel();
