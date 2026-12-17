@@ -47,6 +47,10 @@ public sealed partial class ExplorerViewModel : ToolViewModel
     [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(DisconnectCommand), nameof(RemoveCommand), nameof(ForgetPasswordCommand), nameof(ToggleProductionCommand), nameof(ShowPropertiesCommand), nameof(NewSqlEditorCommand), nameof(NewQueryBuilderCommand), nameof(ExtractMetadataCommand), nameof(SearchMetadataCommand))]
     [NotifyCanExecuteChangedFor(nameof(GenerateDatabaseDocumentationCommand), nameof(OpenDatabaseDesignerCommand), nameof(OpenSecurityCommand), nameof(OpenMaintenanceCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenActiveTransactionsCommand), nameof(OpenSqlMonitorCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenDatabaseStatisticsCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenIndexStatisticsCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenCodeAnalyzerCommand))]
+    [NotifyCanExecuteChangedFor(nameof(OpenTraceCommand))]
     public partial DatabaseNodeViewModel? SelectedDatabase { get; set; }
 
     partial void OnSelectedNodeChanged(ExplorerNode? value)
@@ -261,6 +265,42 @@ public sealed partial class ExplorerViewModel : ToolViewModel
             OpenActiveTransactionsRequested?.Invoke(this, target);
     }
 
+    public event EventHandler<DatabaseNodeViewModel>? OpenDatabaseStatisticsRequested;
+
+    [RelayCommand(CanExecute = nameof(CanShowProperties))]
+    private void OpenDatabaseStatistics(DatabaseNodeViewModel? node)
+    {
+        if (Target(node) is { IsConnected: true } target)
+            OpenDatabaseStatisticsRequested?.Invoke(this, target);
+    }
+
+    public event EventHandler<DatabaseNodeViewModel>? OpenIndexStatisticsRequested;
+
+    [RelayCommand(CanExecute = nameof(CanShowProperties))]
+    private void OpenIndexStatistics(DatabaseNodeViewModel? node)
+    {
+        if (Target(node) is { IsConnected: true } target)
+            OpenIndexStatisticsRequested?.Invoke(this, target);
+    }
+
+    public event EventHandler<DatabaseNodeViewModel>? OpenCodeAnalyzerRequested;
+
+    [RelayCommand(CanExecute = nameof(CanShowProperties))]
+    private void OpenCodeAnalyzer(DatabaseNodeViewModel? node)
+    {
+        if (Target(node) is { IsConnected: true } target)
+            OpenCodeAnalyzerRequested?.Invoke(this, target);
+    }
+
+    public event EventHandler<DatabaseNodeViewModel>? OpenTraceRequested;
+
+    [RelayCommand(CanExecute = nameof(CanShowProperties))]
+    private void OpenTrace(DatabaseNodeViewModel? node)
+    {
+        if (Target(node) is { IsConnected: true } target)
+            OpenTraceRequested?.Invoke(this, target);
+    }
+
     public event EventHandler<DatabaseNodeViewModel>? OpenSqlMonitorRequested;
 
     [RelayCommand(CanExecute = nameof(CanShowProperties))]
@@ -470,6 +510,10 @@ public sealed partial class ExplorerViewModel : ToolViewModel
         OpenMaintenanceCommand.NotifyCanExecuteChanged();
         OpenActiveTransactionsCommand.NotifyCanExecuteChanged();
         OpenSqlMonitorCommand.NotifyCanExecuteChanged();
+        OpenTraceCommand.NotifyCanExecuteChanged();
+        OpenCodeAnalyzerCommand.NotifyCanExecuteChanged();
+        OpenIndexStatisticsCommand.NotifyCanExecuteChanged();
+        OpenDatabaseStatisticsCommand.NotifyCanExecuteChanged();
         CompareTableDataCommand.NotifyCanExecuteChanged();
     }
 }

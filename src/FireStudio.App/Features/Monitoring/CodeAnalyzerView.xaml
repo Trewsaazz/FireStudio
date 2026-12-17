@@ -1,0 +1,46 @@
+<UserControl x:Class="FireStudio.App.Features.Monitoring.CodeAnalyzerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:connect="clr-namespace:FireStudio.App.Features.Connect"
+             xmlns:theming="clr-namespace:FireStudio.App.Theming"
+             xmlns:res="clr-namespace:FireStudio.App.Resources">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="MonitorVisibility" />
+    </UserControl.Resources>
+    <DockPanel>
+        <theming:ActivityLine DockPanel.Dock="Top" IsRunning="{Binding IsBusy}" />
+        <DockPanel Margin="{DynamicResource Inset.Island}">
+            <StackPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Bottom.2}">
+                <WrapPanel Margin="{DynamicResource Gap.Bottom.2}">
+                    <Button x:Name="RefreshButton" Content="{x:Static res:Strings.Command_Refresh}" Command="{Binding RefreshCommand}"
+                            Margin="{DynamicResource Gap.Right.2}" />
+                    <Button x:Name="OpenButton" Content="{x:Static res:Strings.Ana_Open}" Command="{Binding OpenSelectedCommand}" />
+                </WrapPanel>
+                <TextBlock Text="{x:Static res:Strings.Ana_Coverage}" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Error}" Style="{DynamicResource Text.Error}" TextWrapping="Wrap"
+                           AutomationProperties.LiveSetting="Polite" Margin="{DynamicResource Gap.Top.2}"
+                           Visibility="{Binding Error, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+            </StackPanel>
+            <Border Style="{DynamicResource Border.Pane}">
+                <Grid>
+                    <DataGrid x:Name="FindingsGrid" ItemsSource="{Binding Findings}" SelectedItem="{Binding SelectedFinding}"
+                              SelectionMode="Single" IsReadOnly="True" CanUserAddRows="False" AutoGenerateColumns="False"
+                              EnableRowVirtualization="True" AutomationProperties.Name="{x:Static res:Strings.Command_CodeAnalyzer}">
+                        <DataGrid.InputBindings>
+                            <MouseBinding MouseAction="LeftDoubleClick" Command="{Binding OpenSelectedCommand}" />
+                        </DataGrid.InputBindings>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="{x:Static res:Strings.Ana_Check}" Binding="{Binding Check}" Width="Auto" />
+                            <DataGridTextColumn Header="{x:Static res:Strings.Ana_Type}" Binding="{Binding TypeLabel}" Width="Auto" />
+                            <DataGridTextColumn Header="{x:Static res:Strings.Ana_Object}" Binding="{Binding ObjectName}" Width="*" MinWidth="140" />
+                            <DataGridTextColumn Header="{x:Static res:Strings.Ana_Evidence}" Binding="{Binding Evidence}" Width="2*" MinWidth="240" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Text="{x:Static res:Strings.Ana_Empty}" Style="{DynamicResource Text.Caption}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+                               Visibility="{Binding ShowEmpty, Converter={StaticResource MonitorVisibility}}" />
+                </Grid>
+            </Border>
+        </DockPanel>
+    </DockPanel>
+</UserControl>

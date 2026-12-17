@@ -78,6 +78,17 @@ internal sealed class FirebirdMaintenance(ConnectionSettings settings, string ru
             ["info_server_version", "info_implementation", "info_version", "info_capabilities", "info_get_env",
              "info_get_env_lock", "info_get_env_msg", "info_svr_db_info"], output, token);
 
+    // Firebird's physical statistics (gstat) through the Services Manager, so it works embedded and remote:
+    // header, then every user table with its data pages and record versions, and its indexes.
+    internal Task StatisticsAsync(IProgress<string> output, CancellationToken token) =>
+        RunAsync("fbsvcmgr", ["action_db_stats", "dbname", IsLocal(settings) ? Path.GetFullPath(settings.Database) : settings.Database,
+            "sts_data_pages", "sts_idx_pages", "sts_record_versions"], output, token);
+
+    // A user trace session through the Services Manager: it streams events until the process is stopped,
+    // which ends the session on the server (cancelling the token kills the process).
+    internal Task TraceAsync(string configFile, IProgress<string> output, CancellationToken token) =>
+        RunAsync("fbsvcmgr", ["action_trace_start", "trc_name", "FireStudio", "trc_cfg", configFile], output, token);
+
     internal static async Task<IReadOnlyList<SecondaryDatabaseFile>> ReadFilesAsync(IDatabaseSession session, CancellationToken token)
     {
         const string sql = """

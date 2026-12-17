@@ -542,6 +542,30 @@ New table and Edit table open the existing table editor. Add foreign key maps th
 
 `SqlMonitorViewModel` reads `MON$STATEMENTS` joined to `MON$ATTACHMENTS`, excluding its own attachment, and keeps the last read so "Show idle statements" filters without reading again. Running and stalled statements show by default; the SQL text is cut to its first 8,000 characters. The selected statement stays selected across refreshes while it still exists. This is a sample, not a stream: a statement that starts and ends between two refreshes is not seen; the trace viewer is meant to fill that gap.
 
+#### Database statistics
+
+**Tools > Database Statistics** and the Explorer database menu open one tab per connection. `DatabaseStatisticsViewModel` is a `MonitorViewModel`: its counters come from `MON$DATABASE` joined to the database-level rows of `MON$IO_STATS` and `MON$RECORD_STATS`, and are cumulative since the server first opened the database.
+
+The physical report is `fbsvcmgr action_db_stats` (data pages, index pages and record versions) run by `FirebirdMaintenance.StatisticsAsync` through the Services Manager, so it works embedded and against a server; it is bundled and needs no `gstat.exe`. `GstatReport` turns its text into table and index rows and the raw text stays in the Report tab. It runs on demand, can be cancelled, and is stopped with the tab. `IStoppableDocument` is what the shell stops and awaits when a tab with background work closes.
+
+#### Index statistics and usage
+
+**Tools > Index Statistics** and the Explorer database menu open one tab per connection (`IndexStatisticsViewModel`, a normal document on the main session, not a monitor). It reads `RDB$INDICES` and `RDB$INDEX_SEGMENTS`, shows the stored selectivity (1 / distinct keys) and recomputes one index or all active ones with `SET STATISTICS INDEX` (names quoted with `Ddl.Quote`, one transaction, reread after commit).
+
+Usage is evidence, never a verdict. "Check usage" reads the plan Firebird would use for a statement through the checker connection, and `IndexUsageEvidence` remembers the indexes in it per connection (compact `INDEX (...)` and `ORDER ...`, and detailed `Index "..."` forms). An index no plan has shown reads "No usage observed", not "unused".
+
+#### Code analyzer
+
+**Tools > Code Analyzer** and the Explorer database menu open `CodeAnalyzerViewModel`, one tab per connection. Three metadata queries produce findings: inactive triggers (`RDB$TRIGGER_INACTIVE`), compiled code Firebird marks invalid (`RDB$VALID_BLR` 0 on triggers, procedures and functions) and standalone procedures, functions and views with no row in `RDB$DEPENDENCIES` pointing at them (dependency types 5, 15 and 1). Packaged routines and legacy UDFs are left out. Every finding carries its evidence text, and Open object (or double-click) asks the shell for the object's editor. The tab always states what it cannot see (applications, dynamic SQL, other databases), so a finding is a lead, never proof.
+
+#### Trace viewer
+
+**Tools > Trace Viewer** and the Explorer database menu open `TraceViewModel`, one tab per connection. Start reads the database's server-side path (`MON$DATABASE_NAME`), writes a temporary trace configuration limited to that file name (a `SIMILAR TO` pattern: a full match, so no anchor) with statement start and finish, plans from 0 ms and errors, and runs `fbsvcmgr action_trace_start` through `FirebirdMaintenance.TraceAsync`. The utility streams events until it is stopped; stopping kills the process, which ends the trace session on the server (checked with `action_trace_list`).
+
+Output arrives line by line. A header line (`timestamp (pid:id) EVENT_NAME`) closes the event before it, and output that goes quiet for 300 ms shows the event read so far, which later lines update in place. Events are bounded to 2,000, filtered by text, and keep their raw text. Plan lines go to `IndexUsageEvidence`, so the index tab learns which indexes real statements used. The tab is an `IStoppableDocument`: closing it, disconnecting and quitting stop the utility and wait for it, and the configuration file is deleted. Trace content stays out of the application log.
+
+The viewer needs `plugins\fbtrace.dll` (Firebird 5's, shipped by `eng/Firebird.props`). Local ODS 12.0 files, which the bundled Firebird 3.0 engine opens, produced no statement events with the Firebird 5 or the 3.0 plugin, so they cannot be traced; a connection already open when the trace starts can show only part of its first statement.
+
 #### Example: the dependencies panel
 
 - `DependenciesViewModel` is a bottom tool panel. The shell feeds it the explorer's selection

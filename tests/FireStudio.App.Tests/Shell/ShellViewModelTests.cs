@@ -638,6 +638,33 @@ public sealed class ShellViewModelTests : IDisposable
         Assert.Equal(1, observer.DisposeCount);
     }
 
+    [Theory]
+    [InlineData("database.statistics", typeof(DatabaseStatisticsViewModel))]
+    [InlineData("database.indexStatistics", typeof(IndexStatisticsViewModel))]
+    [InlineData("database.codeAnalyzer", typeof(CodeAnalyzerViewModel))]
+    [InlineData("database.trace", typeof(TraceViewModel))]
+    public void MonitoringToolsOpenOneTabPerConnectionAndCloseOnDisconnect(string commandId, Type tool)
+    {
+        var command = _commands[commandId];
+        Assert.False(command.CanExecute(null));
+
+        _connections.Add(new FakeSession { Another = new FakeSession() });
+        var database = Assert.Single(_explorer.Databases);
+        _explorer.SelectedDatabase = database;
+        Assert.True(command.CanExecute(null));
+        command.Execute(null);
+        command.Execute(null);
+
+        var document = Assert.Single(_shell.Documents);
+        Assert.IsType(tool, document);
+        Assert.Same(document, _shell.ActiveDocument);
+
+        _connections.Disconnect(_connections.Connections.Single());
+
+        Assert.Empty(_shell.Documents);
+        Assert.False(command.CanExecute(null));
+    }
+
     [Fact]
     public void Disconnecting_ClosesThatDatabasesTabs()
     {

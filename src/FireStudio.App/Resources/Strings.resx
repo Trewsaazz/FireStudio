@@ -2833,7 +2833,7 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="Monitor_ReadWrite" xml:space="preserve"><value>Read/write</value></data>
   <data name="Command_SqlMonitor" xml:space="preserve"><value>SQL Monitor</value></data>
   <data name="SqlMonitor_Tab" xml:space="preserve"><value>SQL Monitor · {0}</value></data>
-  <data name="SqlMonitor_Visibility" xml:space="preserve"><value>Shows statements running on other connections that are visible to your Firebird login. A statement that finishes between two refreshes is not seen.</value></data>
+  <data name="SqlMonitor_Visibility" xml:space="preserve"><value>Shows statements running on other connections that are visible to your Firebird login. A statement that finishes between two refreshes is not seen; the Trace Viewer captures those.</value></data>
   <data name="SqlMonitor_ShowIdle" xml:space="preserve"><value>Show idle statements</value></data>
   <data name="SqlMonitor_Empty" xml:space="preserve"><value>No statements are running.</value></data>
   <data name="SqlMonitor_StatementId" xml:space="preserve"><value>Statement ID</value></data>
@@ -3022,4 +3022,123 @@ You can keep working and try again the next time FireStudio starts.</value>
   </data>
   <data name="Update_NotStarted" xml:space="preserve"><value>The installer did not start (was the administrator prompt declined?).</value></data>
   <data name="Update_HashMismatch" xml:space="preserve"><value>The downloaded installer does not match the checksum published with it, so it was not run.</value></data>
+  <data name="Command_DatabaseStatistics" xml:space="preserve"><value>Database Statistics</value></data>
+  <data name="Stat_Tab" xml:space="preserve"><value>Statistics · {0}</value></data>
+  <data name="Stat_Visibility" xml:space="preserve"><value>Counters come from Firebird's monitoring tables and are cumulative since the server first opened the database. The physical report reads every page, so it can take a while on a large database.</value></data>
+  <data name="Stat_Counters" xml:space="preserve"><value>Counters</value></data>
+  <data name="Stat_Tables" xml:space="preserve"><value>Tables</value></data>
+  <data name="Stat_Indexes" xml:space="preserve"><value>Indexes</value></data>
+  <data name="Stat_Report" xml:space="preserve"><value>Report text</value></data>
+  <data name="Stat_RunReport" xml:space="preserve"><value>Run physical report</value></data>
+  <data name="Stat_CancelReport" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Stat_ReportRunning" xml:space="preserve"><value>Reading database pages…</value></data>
+  <data name="Stat_ReportCollected" xml:space="preserve"><value>Physical report collected {0:G}</value></data>
+  <data name="Stat_ReportEmpty" xml:space="preserve"><value>Run the physical report to see page fill, fragmentation and record versions.</value></data>
+  <data name="Stat_CountersEmpty" xml:space="preserve"><value>No counters were returned.</value></data>
+  <data name="Stat_Group" xml:space="preserve"><value>Group</value></data>
+  <data name="Stat_Name" xml:space="preserve"><value>Counter</value></data>
+  <data name="Stat_Value" xml:space="preserve"><value>Value</value></data>
+  <data name="Stat_GroupPages" xml:space="preserve"><value>Pages</value></data>
+  <data name="Stat_GroupHorizon" xml:space="preserve"><value>Transactions</value></data>
+  <data name="Stat_GroupIo" xml:space="preserve"><value>I/O (cumulative)</value></data>
+  <data name="Stat_GroupRecords" xml:space="preserve"><value>Records (cumulative)</value></data>
+  <data name="Stat_PageSize" xml:space="preserve"><value>Page size (bytes)</value></data>
+  <data name="Stat_AllocatedPages" xml:space="preserve"><value>Allocated pages</value></data>
+  <data name="Stat_PageBuffers" xml:space="preserve"><value>Page buffers</value></data>
+  <data name="Stat_OldestTransaction" xml:space="preserve"><value>Oldest transaction</value></data>
+  <data name="Stat_OldestActive" xml:space="preserve"><value>Oldest active</value></data>
+  <data name="Stat_OldestSnapshot" xml:space="preserve"><value>Oldest snapshot</value></data>
+  <data name="Stat_NextTransaction" xml:space="preserve"><value>Next transaction</value></data>
+  <data name="Stat_ActiveGap" xml:space="preserve"><value>Next transaction minus oldest active</value></data>
+  <data name="Stat_SweepGap" xml:space="preserve"><value>Oldest snapshot minus oldest transaction</value></data>
+  <data name="Stat_SweepInterval" xml:space="preserve"><value>Sweep interval</value></data>
+  <data name="Stat_PageReads" xml:space="preserve"><value>Page reads</value></data>
+  <data name="Stat_PageWrites" xml:space="preserve"><value>Page writes</value></data>
+  <data name="Stat_PageFetches" xml:space="preserve"><value>Page fetches</value></data>
+  <data name="Stat_PageMarks" xml:space="preserve"><value>Page marks</value></data>
+  <data name="Stat_SeqReads" xml:space="preserve"><value>Sequential reads</value></data>
+  <data name="Stat_IdxReads" xml:space="preserve"><value>Index reads</value></data>
+  <data name="Stat_Inserts" xml:space="preserve"><value>Inserts</value></data>
+  <data name="Stat_Updates" xml:space="preserve"><value>Updates</value></data>
+  <data name="Stat_Deletes" xml:space="preserve"><value>Deletes</value></data>
+  <data name="Stat_Backouts" xml:space="preserve"><value>Backouts</value></data>
+  <data name="Stat_Purges" xml:space="preserve"><value>Purges</value></data>
+  <data name="Stat_Expunges" xml:space="preserve"><value>Expunges</value></data>
+  <data name="Stat_Table" xml:space="preserve"><value>Table</value></data>
+  <data name="Stat_Index" xml:space="preserve"><value>Index</value></data>
+  <data name="Stat_Records" xml:space="preserve"><value>Records</value></data>
+  <data name="Stat_Versions" xml:space="preserve"><value>Versions</value></data>
+  <data name="Stat_MaxVersions" xml:space="preserve"><value>Max versions</value></data>
+  <data name="Stat_Fragments" xml:space="preserve"><value>Fragments</value></data>
+  <data name="Stat_DataPages" xml:space="preserve"><value>Data pages</value></data>
+  <data name="Stat_AverageFill" xml:space="preserve"><value>Average fill %</value></data>
+  <data name="Stat_Depth" xml:space="preserve"><value>Depth</value></data>
+  <data name="Stat_LeafBuckets" xml:space="preserve"><value>Leaf buckets</value></data>
+  <data name="Stat_Nodes" xml:space="preserve"><value>Nodes</value></data>
+  <data name="Stat_Duplicates" xml:space="preserve"><value>Duplicates</value></data>
+  <data name="Stat_MaxDuplicates" xml:space="preserve"><value>Max duplicates</value></data>
+  <data name="Stat_Clustering" xml:space="preserve"><value>Clustering ratio</value></data>
+  <data name="Command_IndexStatistics" xml:space="preserve"><value>Index Statistics</value></data>
+  <data name="Idx_Tab" xml:space="preserve"><value>Indexes · {0}</value></data>
+  <data name="Idx_Visibility" xml:space="preserve"><value>Selectivity is 1 divided by the number of distinct keys, as Firebird last computed it. Usage is only what the checked statements and captured traces showed: an index with no usage observed may still be used by other queries.</value></data>
+  <data name="Idx_RecomputeSelected" xml:space="preserve"><value>Recompute selected</value></data>
+  <data name="Idx_RecomputeAll" xml:space="preserve"><value>Recompute all</value></data>
+  <data name="Idx_UsageSql" xml:space="preserve"><value>Statement to check</value></data>
+  <data name="Idx_CheckUsage" xml:space="preserve"><value>Check usage</value></data>
+  <data name="Idx_ClearUsage" xml:space="preserve"><value>Clear usage</value></data>
+  <data name="Idx_Empty" xml:space="preserve"><value>This database has no user indexes.</value></data>
+  <data name="Idx_Active" xml:space="preserve"><value>Active</value></data>
+  <data name="Idx_Inactive" xml:space="preserve"><value>Inactive</value></data>
+  <data name="Idx_Unique" xml:space="preserve"><value>Unique</value></data>
+  <data name="Idx_Expression" xml:space="preserve"><value>(expression)</value></data>
+  <data name="Idx_Recomputed" xml:space="preserve"><value>Recomputed the statistics of {0} index(es).</value></data>
+  <data name="Idx_NoPlan" xml:space="preserve"><value>Firebird returned no plan for this statement.</value></data>
+  <data name="Idx_PlanUses" xml:space="preserve"><value>The plan uses: {0}</value></data>
+  <data name="Idx_PlanUsesNoIndex" xml:space="preserve"><value>The plan uses no index.</value></data>
+  <data name="Idx_UsageInactive" xml:space="preserve"><value>Inactive</value></data>
+  <data name="Idx_UsageSeen" xml:space="preserve"><value>Seen in a plan</value></data>
+  <data name="Idx_UsageNone" xml:space="preserve"><value>No usage observed</value></data>
+  <data name="Idx_Columns" xml:space="preserve"><value>Columns</value></data>
+  <data name="Idx_Kind" xml:space="preserve"><value>Kind</value></data>
+  <data name="Idx_State" xml:space="preserve"><value>State</value></data>
+  <data name="Idx_Selectivity" xml:space="preserve"><value>Selectivity</value></data>
+  <data name="Idx_DistinctKeys" xml:space="preserve"><value>Distinct keys (approx.)</value></data>
+  <data name="Idx_Usage" xml:space="preserve"><value>Usage</value></data>
+  <data name="Command_CodeAnalyzer" xml:space="preserve"><value>Code Analyzer</value></data>
+  <data name="Ana_Tab" xml:space="preserve"><value>Analyzer · {0}</value></data>
+  <data name="Ana_Coverage" xml:space="preserve"><value>Findings come from the database's own metadata. Calls from applications, from dynamic SQL and from other databases are not visible here, so "no known callers" is a lead to check, not proof that code is unused.</value></data>
+  <data name="Ana_Open" xml:space="preserve"><value>Open object</value></data>
+  <data name="Ana_Empty" xml:space="preserve"><value>Nothing was flagged.</value></data>
+  <data name="Ana_Check" xml:space="preserve"><value>Finding</value></data>
+  <data name="Ana_Type" xml:space="preserve"><value>Type</value></data>
+  <data name="Ana_Object" xml:space="preserve"><value>Object</value></data>
+  <data name="Ana_Evidence" xml:space="preserve"><value>Evidence</value></data>
+  <data name="Ana_TypeTrigger" xml:space="preserve"><value>Trigger</value></data>
+  <data name="Ana_TypeProcedure" xml:space="preserve"><value>Procedure</value></data>
+  <data name="Ana_TypeFunction" xml:space="preserve"><value>Function</value></data>
+  <data name="Ana_TypeView" xml:space="preserve"><value>View</value></data>
+  <data name="Ana_CheckInactive" xml:space="preserve"><value>Inactive trigger</value></data>
+  <data name="Ana_CheckInvalid" xml:space="preserve"><value>Invalid compiled code</value></data>
+  <data name="Ana_CheckUnreferenced" xml:space="preserve"><value>No known callers</value></data>
+  <data name="Ana_EvidenceInactive" xml:space="preserve"><value>The trigger is inactive and does not fire on table {0}.</value></data>
+  <data name="Ana_EvidenceInactiveDatabase" xml:space="preserve"><value>The database trigger is inactive and does not fire.</value></data>
+  <data name="Ana_EvidenceInvalid" xml:space="preserve"><value>Firebird marks its compiled code invalid (RDB$VALID_BLR is 0): an object it uses was probably changed or dropped.</value></data>
+  <data name="Ana_EvidenceUnreferenced" xml:space="preserve"><value>Nothing else in this database depends on it (no entry in RDB$DEPENDENCIES).</value></data>
+  <data name="Command_TraceViewer" xml:space="preserve"><value>Trace Viewer</value></data>
+  <data name="Trace_Tab" xml:space="preserve"><value>Trace · {0}</value></data>
+  <data name="Trace_Start" xml:space="preserve"><value>Start trace</value></data>
+  <data name="Trace_Stop" xml:space="preserve"><value>Stop trace</value></data>
+  <data name="Trace_Clear" xml:space="preserve"><value>Clear</value></data>
+  <data name="Trace_FilterHint" xml:space="preserve"><value>Filter events</value></data>
+  <data name="Trace_Starting" xml:space="preserve"><value>Starting the trace…</value></data>
+  <data name="Trace_Running" xml:space="preserve"><value>Tracing (session {0})</value></data>
+  <data name="Trace_Stopped" xml:space="preserve"><value>Trace stopped.</value></data>
+  <data name="Trace_Ended" xml:space="preserve"><value>The trace ended.</value></data>
+  <data name="Trace_Notice" xml:space="preserve"><value>Shows statement start and finish events, with plans and errors, for this database while the trace runs. It needs SYSDBA or a login with trace rights. Local ODS 12.0 files, which FireStudio opens with its bundled Firebird 3.0 engine, cannot be traced. A connection that was already open when the trace started can show only part of its first statement. The events can show other users' SQL and are kept only in this tab.</value></data>
+  <data name="Trace_Empty" xml:space="preserve"><value>No events yet. Start the trace, then run statements on the database.</value></data>
+  <data name="Trace_Time" xml:space="preserve"><value>Time</value></data>
+  <data name="Trace_Event" xml:space="preserve"><value>Event</value></data>
+  <data name="Trace_Duration" xml:space="preserve"><value>ms</value></data>
+  <data name="Trace_Summary" xml:space="preserve"><value>Summary</value></data>
+  <data name="Trace_Detail" xml:space="preserve"><value>Raw event</value></data>
 </root>

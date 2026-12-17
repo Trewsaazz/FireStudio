@@ -153,6 +153,10 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         explorer.OpenMaintenanceRequested += (_, database) => OpenMaintenance(database);
         explorer.OpenActiveTransactionsRequested += (_, database) => OpenActiveTransactions(database);
         explorer.OpenSqlMonitorRequested += (_, database) => OpenSqlMonitor(database);
+        explorer.OpenTraceRequested += (_, database) => OpenTrace(database);
+        explorer.OpenCodeAnalyzerRequested += (_, database) => OpenCodeAnalyzer(database);
+        explorer.OpenIndexStatisticsRequested += (_, database) => OpenIndexStatistics(database);
+        explorer.OpenDatabaseStatisticsRequested += (_, database) => OpenDatabaseStatistics(database);
         explorer.NewSqlEditorRequested += (_, database) => NewSqlEditor(database);
         explorer.NewQueryBuilderRequested += (_, database) => NewQueryBuilder(database);
         explorer.OpenInQueryBuilderRequested += (_, node) =>
@@ -472,7 +476,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             await _debugger.StopAsync();
         await Task.WhenAll(Documents.OfType<TableDataCompareViewModel>().Select(compare => compare.StopAsync()));
         await Task.WhenAll(Documents.OfType<DatabaseDocumentationViewModel>().Select(documentation => documentation.StopAsync()));
-        await Task.WhenAll(Documents.OfType<MonitorViewModel>().Select(monitor => monitor.StopAsync()));
+        await Task.WhenAll(Documents.OfType<IStoppableDocument>().Select(document => document.StopAsync()));
         await Task.WhenAll(maintenance.Select(document => document.StopAsync()));
         return true;
     }
@@ -844,6 +848,10 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             new RelayCommand(() => OpenMaintenance(explorer.SelectedDatabase)));
         Commands.Register("database.activeTransactions", Strings.Command_ActiveTransactions, explorer.OpenActiveTransactionsCommand);
         Commands.Register("database.sqlMonitor", Strings.Command_SqlMonitor, explorer.OpenSqlMonitorCommand);
+        Commands.Register("database.trace", Strings.Command_TraceViewer, explorer.OpenTraceCommand);
+        Commands.Register("database.codeAnalyzer", Strings.Command_CodeAnalyzer, explorer.OpenCodeAnalyzerCommand);
+        Commands.Register("database.indexStatistics", Strings.Command_IndexStatistics, explorer.OpenIndexStatisticsCommand);
+        Commands.Register("database.statistics", Strings.Command_DatabaseStatistics, explorer.OpenDatabaseStatisticsCommand);
         Commands.Register("firebird.instances", Strings.Command_FirebirdInstances, new RelayCommand(OpenInstances));
 
         Commands.Register("file.exit", Strings.Command_FileExit,
@@ -1161,6 +1169,41 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         _ = monitor.RefreshCommand.ExecuteAsync(null);
     }
 
+    // Opens, or focuses, the one tab a tool has per connection; start runs its first read.
+    private void OpenPerConnection<T>(DatabaseNodeViewModel database, Func<ActiveConnection, string> contentId,
+        Func<ActiveConnection, T> create, Func<T, Task>? start) where T : DocumentViewModel
+    {
+        if (database.Active is not { } connection)
+            return;
+        if (Documents.FirstOrDefault(document => document.ContentId == contentId(connection)) is { } existing)
+        {
+            ActiveDocument = existing;
+            return;
+        }
+
+        var tool = create(connection);
+        OpenDocument(tool);
+        if (start is not null)
+            _ = start(tool);
+    }
+
+    private void OpenDatabaseStatistics(DatabaseNodeViewModel database) =>
+        OpenPerConnection(database, DatabaseStatisticsViewModel.ContentIdFor, connection => new DatabaseStatisticsViewModel(connection, database.Name), tool => tool.RefreshCommand.ExecuteAsync(null));
+
+    private void OpenIndexStatistics(DatabaseNodeViewModel database) =>
+        OpenPerConnection(database, IndexStatisticsViewModel.ContentIdFor, connection => new IndexStatisticsViewModel(connection, database.Name), tool => tool.RefreshCommand.ExecuteAsync(null));
+
+    private void OpenCodeAnalyzer(DatabaseNodeViewModel database) =>
+        OpenPerConnection(database, CodeAnalyzerViewModel.ContentIdFor, connection =>
+        {
+            var analyzer = new CodeAnalyzerViewModel(connection, database.Name);
+            analyzer.OpenRequested += (_, finding) => OpenEditor(database, finding.Type, finding.ObjectName);
+            return analyzer;
+        }, tool => tool.RefreshCommand.ExecuteAsync(null));
+
+    private void OpenTrace(DatabaseNodeViewModel database) =>
+        OpenPerConnection(database, TraceViewModel.ContentIdFor, connection => new TraceViewModel(connection, database.Name), null);
+
     private void OpenSqlMonitor(DatabaseNodeViewModel database)
     {
         if (database.Active is not { } connection)
@@ -1393,8 +1436,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
                 designer.Dispose();
             if (document is SecurityViewModel security)
                 security.Dispose();
-            if (document is MonitorViewModel monitor)
-                monitor.Dispose();
+            if (document is IStoppableDocument stoppable)
+                stoppable.Dispose();
             document.CloseRequested -= OnDocumentCloseRequested;
             Documents.Remove(document);
         }
@@ -1453,8 +1496,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             await compare.StopAsync();
         if (document is DatabaseDocumentationViewModel documentation)
             await documentation.StopAsync();
-        if (document is MonitorViewModel monitor)
-            await monitor.StopAsync();
+        if (document is IStoppableDocument stoppable)
+            await stoppable.StopAsync();
         if (document is MaintenanceViewModel { IsBusy: true } maintenance)
         {
             if (!_dialogs.Confirm(Strings.Maintenance_Title, Strings.Maintenance_CancelPrompt))
