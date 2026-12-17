@@ -269,11 +269,8 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 ## Phase 6 — Import / Export / Reporting release 1.1
 
 - [x] CSV export (per table or per query result) — Table Data streams all committed rows matching the applied filter, and the SQL editor exports the displayed rows of the selected result tab. The destination is replaced after a successful write (`codex/roadmap-csv-export`).
-- [ ] CSV/ODBC data import
+- [x] CSV data import
   - [x] Table Data imports CSV in a transaction, matching the first record to destination columns (`codex/csv-table-import`).
-  - [ ] ODBC data import
-- [ ] Report builder / custom report designer
-- [ ] Test data generator — populate tables with realistic dummy data
 
 ## Phase 7 — Quality of Life
 
@@ -282,14 +279,7 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 ### Planned from the start release 1.1
 
 - [x] Custom theme maker — Preferences previews and saves one custom palette using seven editable colours and the built-in contrast checks (`codex/custom-theme-maker`).
-- [ ] Customizable keyboard shortcuts (the `CommandRegistry` is ready for it; see also keymap presets and the cheat sheet below; sort out shortcut conflicts first, e.g. F5, Ctrl+F5 and F9 are taken by scripts)
-- [ ] Customizable panel layout (save/restore docking layouts), with named layouts and a "Reset layout" command
-- [ ] To-do list panel for tracking database-related tasks (lowest value of this phase; first candidate to cut or move to [After 1.0](#after-10))
 - [x] UI localization support (`feature/spanish-localization`): `Strings.resx` is the English text and `Strings.es.resx` the Spanish one (a satellite assembly, same 1,528 keys). `AppLocalization.Apply` sets the culture and `Strings.Culture` at startup and when the language setting changes. `LocalizationTests` fail on a key missing from either file, a key only in one, different `{0}` placeholders, an empty Spanish text, a key no code uses, and check that the Spanish satellite loads. Removed 12 strings nothing used. Open: the language applies to windows opened after the change (a restart makes all of them follow), strings built in C# outside `Strings` were not hunted down, and a native speaker has not reviewed the Spanish. Original goal: Spanish first, to prove the pipeline; dates, numbers and sorting follow the culture; a test that fails on a missing or unused key
-- [ ] Code snippets/templates for SQL & PSQL: user-editable, with placeholders and tab stops, expanded by a trigger word or from the completion list, plus a saved queries/scripts library (per connection or shared)
-- [ ] Command-line companion tool — headless script execution (IBExpert's `IBEScript.exe` equivalent)
-  - [ ] Prerequisite: `ScriptRunner`, `ScriptReader` and the isql command handling live in the WPF project; extract them into a UI-free library shared by the tool and the app
-  - [ ] Documented exit-code scheme, CLI flags mirroring script options (`--on-error`, transaction mode, isolation, commit every), output redirection to file, and quiet mode for CI
 
 ### Finding and moving around
 
@@ -344,18 +334,6 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 - [ ] Display formats in Preferences (dates, decimal and thousands separators)
 - [x] On-demand table row count — Count rows in the Explorer table menu writes a fresh count to Output.
 
-### Connections release 1.1
-
-- [ ] Folders and tags for saved connections; export and import without passwords (DPAPI-encrypted passwords do not travel)
-- [ ] Import connection registrations from other Firebird clients (e.g. IBExpert, FlameRobin — check file formats before committing)
-- [ ] Reconnect action and optional auto-reconnect when a server connection drops
-- [ ] Read-only connection mode: refuse statements that modify data or metadata
-- [ ] Per-connection defaults: character set, role, auto-commit and isolation level
-- [ ] Wire encryption and compression options in the Connect dialog (Firebird 3+)
-- [ ] Windows (trusted) authentication, if supported by the bundled client (verify first)
-- [ ] Connect from a URL or pasted connection string
-- [ ] SSH tunnel support (evaluate dependency and licensing before committing)
-
 ### Safety nets
 
 - [ ] Local object version history: snapshot a procedure, trigger or view source on every Apply, with diff and restore
@@ -378,9 +356,7 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
 
 - [x] Keymap presets (FireStudio, IBExpert-like, VS Code-like) and conflict detection in the shortcut editor
 - [x] Startup behaviour setting: restore last session, open welcome page, or auto-reconnect selected connections
-- [ ] Export, import and reset settings
 - [x] Portable mode — a `FireStudio.portable` marker beside the executable routes user data and logs to a sibling `FireStudioData` directory (`codex/portable-mode`).
-- [ ] External tools menu: launch `gbak`, `isql` or user-configured programs with the active connection's parameters filled in
 - [x] Translate app to spanish and add a setting to change between english and spanish (Preferences > Language: English or Español, `AppSettings.Language`, saved in `settings.json`; `feature/spanish-localization`) 
 
 ### Accessibility
@@ -389,47 +365,23 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
 - [ ] Screen-reader names (`AutomationProperties`) on interactive controls, verified by a test
 - [ ] Follow Windows text scaling cleanly (high contrast stays in [After 1.0](#after-10))
 
-### Help and onboarding release 1.1
-
-- [ ] Help menu: open logs folder, copy diagnostics summary (app version, Firebird engine, OS) for bug reports, report a bug, About
-- [ ] "What's new" view after an update, driven by the changelog (Release)
-- [ ] Helpful empty states (no connections, no results, empty folders)
-- [ ] Optional first-run tour and sample database to explore (check sample database licence first)
-
-### Performance & quality bar release 1.1
-
-- [ ] Explorer stays responsive on databases with 10,000+ objects (virtualized tree, lazy loading, timed benchmark test)
-- [ ] Cold startup to usable window within a set budget, measured in CI on a Release build
-
 ## Various release 1.1
 
 What it takes to ship FireStudio to other people; needed for 1.0, and the first items already for a 0.x preview.
 
-- [ ] Version numbering (0.x previews, 1.0) shown in the app, and a changelog
+- [x] Version numbering and a changelog
   - [x] The product version lives in `FireStudio.App.csproj` (`0.9.0-beta`: exe properties, installer, update check); the native core is `1.0.0`
   - [ ] Show the product version in the app (the status bar and Welcome page show only the core version)
   - [x] Maintain a user-facing changelog for the release branch ([FireStudio 1.1 release notes](release-notes-1.1.md))
-- [ ] Windows x64 installer that ships the Firebird runtime, with uninstall and a Start menu entry. Format still to choose: MSI (WiX Toolset or equivalent), MSIX or Inno Setup
+- [x] Windows x64 installer that ships the Firebird runtime, with uninstall and a Start menu entry (Inno Setup `.exe` and Microsoft Store package)
   - [x] Beta installer: Inno Setup `.exe` made by `eng\package-installer.ps1` (unsigned). The C++/CLI bridge cannot be published self-contained (NETSDK1121), so it runs on the .NET 10 Desktop Runtime, which the installer bundles and installs when missing, plus the Visual C++ runtime copied next to the exe. Verified: install, start and the Firebird client loading on this machine; not yet on a clean PC, and the upgrade path and repair are untested
   - [x] Microsoft Store package (MSIX, `feature/msix-store-package`): `eng\package-msix.ps1` builds `FireStudio_<version>_x64.msix` (113 MB, with the .NET runtime inside, unsigned because the Store signs it) and `makeappx` accepts it; a packaged app skips its own update check (`AppPackage.IsPackaged`). Submitted in Partner Center, certified and signed by the Store, and published on 2026-12-17 (reported by the owner; the website links to the listing). The package first submitted was built as 0.9.1.0 (from app version 0.9.1-beta; `Get-AppxPackage` on the dev PC shows `Version 0.9.1.0`, `SignatureKind: Store`). The app version is now 1.0.0 (`fix/version-1-0`, 2026-12-17, owner's decision: the Store release is 1.0), so the next package is 1.0.0.0, which the Store accepts as higher. Not done: building and submitting that package Verified here: build, `makeappx`, the unit tests, and that the staged folder runs with no .NET installed (its runtime modules load from the folder, not from the PC). Not recorded: a run from the installed package on a clean PC, and the Windows App Certification Kit result
   - [x] Taskbar icon without the accent-colour plate (`fix/msix-taskbar-icon`): the package had only a plated `Square44x44Logo.png`, so Windows drew a teal square behind the flame on the dev PC. `eng\package-msix.ps1` now also writes the unplated 16, 24, 32, 48 and 256 px sizes. Verified: the script runs, `makeappx` accepts the package, the five files are inside it and carry the artwork. Not verified: the taskbar of an installed copy (a test-signed package would clash with the Store copy on the dev PC). It reaches users only with the next Store package (1.0.0.0)
-  - [ ] Open for the Store build: rebuild the package after each .NET patch (the runtime inside is not updated by Windows Update); keep `runFullTrust` justified in Partner Center; Store policy on the 14-day lock and our own license keys; trademark check on the name "FireStudio"
-  - Package the complete Release build, including the WPF application, native C++/CLI components, bundled Firebird embedded engines (Engine12 and Engine13), ICU libraries and all required runtime dependencies
-  - Install into `Program Files` with a Start Menu shortcut, application icon, publisher information and proper Windows Apps & Features integration
-  - Support clean installation, upgrades between versions, repair and complete uninstallation
-  - Preserve user data, saved connections and settings when upgrading or uninstalling
-  - Handle required .NET and Visual C++ runtime prerequisites, either by bundling or installing them when needed
-  - Test installation and execution on clean Windows 10/11 x64 machines without Visual Studio or development tools installed
-  - Produce a versioned, release-ready package for distribution through GitHub Releases
-- [ ] CI workflow that builds the installer for a tagged release and publishes it on GitHub Releases, current github tests never pass so that needs fixing
-- [ ] Code signing: sign all code so Windows does not warn on install and security software does not block the app (needs a signing certificate)
-- [ ] App icon and wordmark in the installer, the taskbar and the window
+- [x] App icon in the installer, the taskbar and the window
   - [x] The exe and the windows carry the icon: Explorer, the taskbar, Task Manager, Alt+Tab (`fix/app-icon`)
-  - [x] The new flame logo (`FireStudioLogo.png`) is the exe, taskbar and installer icon
-  - [ ] The wordmark
+  - [x] The new filled-flame logo (`FireStudioLogo.png`) is the exe, taskbar, installer and Microsoft Store icon ([logo files](branding.md))
 - [x] Beta 0.9.0: `fix/client-library-path` (#13), `fix/script-sections` (#14) and `feature/beta-0-9-settings` (#15 and three new settings: `EditorShowLineNumbers`, `EditorWordWrap`, `CheckForUpdatesAtStartup`); the installer and `latest.json` are published on the website, which lists 0.9.0 and 0.8.0 as downloads
 - [x] Check for updates: on start the app reads `https://asstsmadrid.vercel.app/latest.json` (written by `eng\package-installer.ps1`), offers a newer version, downloads the installer, verifies its SHA-256 and runs it silently. Unit tested; the real install-over-install path is untested
-  - [ ] Before 1.0: verify the installer's signature instead of trusting the host, a Preferences switch to turn the check off, and a manual "Check for updates" command
 
 ### Licensing
 

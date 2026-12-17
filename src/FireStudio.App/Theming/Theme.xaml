@@ -28,7 +28,10 @@
         <ResourceDictionary Source="Controls/QueryBuilder.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
-    <!-- Flame gradient for the launcher wordmark/logo and trial banner. -->
+    <BitmapImage x:Key="Image.FireStudioLogo"
+                 UriSource="pack://application:,,,/FireStudio;component/Assets/FireStudioMark.png" DecodePixelWidth="256" />
+
+    <!-- Flame gradient for the launcher wordmark and trial banner. -->
     <LinearGradientBrush x:Key="Brush.Flame" StartPoint="0,0" EndPoint="1,0">
         <GradientStop Color="{DynamicResource Color.Flame.Start}" Offset="0" />
         <GradientStop Color="{DynamicResource Color.Flame.Mid}" Offset="0.5" />
