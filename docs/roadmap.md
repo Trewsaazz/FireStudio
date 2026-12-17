@@ -266,7 +266,7 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
   - [ ] Audit files configured privately on the server need a separately verified retrieval path; not attempted
   - [ ] A live feed of trace statement events inside the SQL monitor tab (today the monitor's caption points to the Trace Viewer)
 
-## Phase 6 — Import / Export / Reporting
+## Phase 6 — Import / Export / Reporting release 1.1
 
 - [ ] CSV export (per table or per query result) — copying query results as CSV, TSV or INSERTs is already in (Phase 2, `feature/query-results`)
 - [ ] CSV/ODBC data import
@@ -277,7 +277,7 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 
 What turns a working client into one people keep open all day. Reorder, cut, or move lower-priority items to [After 1.0](#after-10) as needed; items that depend on other work, or whose feasibility is still to be checked, say so.
 
-### Planned from the start
+### Planned from the start release 1.1
 
 - [ ] Custom theme maker
 - [ ] Customizable keyboard shortcuts (the `CommandRegistry` is ready for it; see also keymap presets and the cheat sheet below; sort out shortcut conflicts first, e.g. F5, Ctrl+F5 and F9 are taken by scripts)
@@ -342,7 +342,7 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 - [ ] Display formats in Preferences (dates, decimal and thousands separators)
 - [x] On-demand table row count — Count rows in the Explorer table menu writes a fresh count to Output.
 
-### Connections
+### Connections release 1.1
 
 - [ ] Folders and tags for saved connections; export and import without passwords (DPAPI-encrypted passwords do not travel)
 - [ ] Import connection registrations from other Firebird clients (e.g. IBExpert, FlameRobin — check file formats before committing)
@@ -362,16 +362,24 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 - [ ] Notify when a long run finishes while the window is unfocused (taskbar flash exists; pair with a toast once toasts exist)
 - [ ] Safe-mode startup flag (`--safe-mode`) to skip session/layout restore if a corrupted layout or tab prevents startup
 
-### Settings and personalisation
+### Settings and personalisation Release 1.1
 
-- [ ] Keymap presets (FireStudio, IBExpert-like, VS Code-like) and conflict detection in the shortcut editor
-- [ ] Keyboard shortcut cheat sheet, generated from `CommandRegistry`
-- [ ] Search/filter box in Preferences
-- [ ] Choice of editor and grid font family (not only size), plus a global UI scale separate from editor zoom
+- [x] Add welcome window on first startup that says: 
+
+Hi, I'm the developer behind FireStudio. It's a small, independent project, and it means a lot that you're trying it.
+If something breaks, feels wrong or is missing, tell me. Your feedback decides what I build next. Write to contact@easystems.pro or visit easystems.pro. Your 14-day free trial runs from the first time you open the app, feel free to ask for a free non-commercial license on easystems.pro.
+
+
+Hola, soy el desarrollador de FireStudio. Es un proyecto pequeño e independiente, y me alegra mucho que lo pruebes.
+Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentarios deciden lo que construyo después. Escríbeme a contact@easystems.pro o visita easystems.pro. Tu prueba gratuita de 14 días cuenta desde la primera vez que abres la aplicación.
+
+
+- [x] Keymap presets (FireStudio, IBExpert-like, VS Code-like) and conflict detection in the shortcut editor
 - [ ] Startup behaviour setting: restore last session, open welcome page, or auto-reconnect selected connections
 - [ ] Export, import and reset settings
 - [ ] Portable mode: store `%APPDATA%\FireStudio` data beside the executable
 - [ ] External tools menu: launch `gbak`, `isql` or user-configured programs with the active connection's parameters filled in
+- [ ] Translate app to spanish and add a setting to change between english and spanish 
 
 ### Accessibility
 
@@ -379,19 +387,19 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 - [ ] Screen-reader names (`AutomationProperties`) on interactive controls, verified by a test
 - [ ] Follow Windows text scaling cleanly (high contrast stays in [After 1.0](#after-10))
 
-### Help and onboarding
+### Help and onboarding release 1.1
 
 - [ ] Help menu: open logs folder, copy diagnostics summary (app version, Firebird engine, OS) for bug reports, report a bug, About
 - [ ] "What's new" view after an update, driven by the changelog (Release)
 - [ ] Helpful empty states (no connections, no results, empty folders)
 - [ ] Optional first-run tour and sample database to explore (check sample database licence first)
 
-### Performance & quality bar
+### Performance & quality bar release 1.1
 
 - [ ] Explorer stays responsive on databases with 10,000+ objects (virtualized tree, lazy loading, timed benchmark test)
 - [ ] Cold startup to usable window within a set budget, measured in CI on a Release build
 
-## Release
+## Various release 1.1
 
 What it takes to ship FireStudio to other people; needed for 1.0, and the first items already for a 0.x preview.
 
@@ -409,7 +417,7 @@ What it takes to ship FireStudio to other people; needed for 1.0, and the first 
   - Handle required .NET and Visual C++ runtime prerequisites, either by bundling or installing them when needed
   - Test installation and execution on clean Windows 10/11 x64 machines without Visual Studio or development tools installed
   - Produce a versioned, release-ready package for distribution through GitHub Releases
-- [ ] CI workflow that builds the installer for a tagged release and publishes it on GitHub Releases
+- [ ] CI workflow that builds the installer for a tagged release and publishes it on GitHub Releases, current github tests never pass so that needs fixing
 - [ ] Code signing: sign all code so Windows does not warn on install and security software does not block the app (needs a signing certificate)
 - [ ] App icon and wordmark in the installer, the taskbar and the window
   - [x] The exe and the windows carry the icon: Explorer, the taskbar, Task Manager, Alt+Tab (`fix/app-icon`)
@@ -424,7 +432,7 @@ What it takes to ship FireStudio to other people; needed for 1.0, and the first 
 - **Model (decided 2026-12-07):** every installation gets a 14-day free trial from its first start, then needs a license. This replaces the earlier "free for non-commercial use" model in the app.
 - **UI & abstraction:** `ILicenseService.Current` is the standing (`Trial` / `TrialEnded` with the trial's end, `Valid`, `Expired`); `ActivateAsync` answers a key (`Invalid`, `NetworkError`, `BackendUnavailable` leave the standing as it was), so the welcome UI stays independent of the future Software Solutions backend. No fake endpoints, fake key validation or hardcoded secrets.
 
-- [ ] Licensing integration (Welcome page + decoupled `ILicenseService`):
+- [X] Licensing integration (Welcome page + decoupled `ILicenseService`):
   - [x] UI & `ILicenseService` contract
   - [x] 14-day trial for everyone, shown (known-bugs #7, `fix/license-trial-reminder`): the trial starts the first time FireStudio opens (`license.json`); the welcome page shows the days left, or that the trial ended, and always asks for a key until one is active
   - [x] Licence keys: `ServerLicenseService` against the Software Solutions server (`feature/license-server-client`): one server-issued trial per machine (reinstalling does not restart it, first launch must be online), key activation, Ed25519-signed leases verified offline with BouncyCastle, 30-day offline limit, check-in at startup. It is used once `LicensePolicy.ServerUrl` and `PublicKey` are set; until then the local trial runs as before. Tested against leases signed by the server's own Python code
@@ -432,8 +440,7 @@ What it takes to ship FireStudio to other people; needed for 1.0, and the first 
   - [x] Set `LicensePolicy.ServerUrl` (`https://asstsmadrid.vercel.app`, which proxies `/api` to the production server) and `PublicKey` (from `keys public` on that server), `feature/license-gate-0-9-1`. Checked against an isolated server with its own key: the app reached it, started a trial and activated a key. Without them (a development build) the app still enforces nothing
   - [x] Enforcing the end of the trial (`feature/license-gate-0-9-1`, owner's decision of 2026-12-17: block everything): with the server-backed service, an ended trial, an expired license or no verified standing (`TrialEnded`, `Expired`, `Unverified`) shows a modal window that offers only the key box, "Check again" and Exit; it closes by itself once a trial or license is in force. Checked in the real app against an isolated server with a 0-day trial: locked at start, unlocked by a valid key, locked again while open when the server revoked the license, Exit ends the process. Limits: the standing is re-read at start and when a check-in changes it, not by the clock while FireStudio stays open (a trial that ends mid-session locks at the next start); a development build without a server never locks
   - [x] Fixed: the licensing server rejected every request from a real build (HTTP 422) because the app sent its version with the `+<commit>` build metadata (over the server's 40-character limit). Found only by running the app against a server
-  - [ ] Tell a legacy 0.9 beta user that the server restarts their trial once (the old local `trialStartedOn` is ignored); optional "Remove license" (deactivate) command, and a daily check-in for sessions left open past 30 days
-- [ ] `README.md` and `LICENSE` brought in line with the trial model (owner's decision; the app already shows the trial). Both still describe the old model (PolyForm Noncommercial 1.0.0)
+
 
 **Policy decisions requiring clarification before backend integration:**
 

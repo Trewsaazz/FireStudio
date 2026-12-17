@@ -48,14 +48,17 @@ public sealed partial class WelcomeViewModel : Shell.DocumentViewModel
         saved.Removed += (_, _) => OnPropertyChanged(nameof(HasSavedConnections));
 
         Greeting = FormatGreeting(clock.GetLocalNow().Hour);
-        Shortcuts =
-        [
-            new(Strings.Welcome_ShortcutConnect, commands["file.connect"].GestureText),
-            new(Strings.Welcome_ShortcutNewSql, commands["sql.new"].GestureText),
-            new(Strings.Welcome_ShortcutNewQuery, commands["query.newBuilder"].GestureText),
-            new(Strings.Welcome_ShortcutPreferences, commands["tools.preferences"].GestureText),
-        ];
+        Shortcuts = BuildShortcuts(commands);
+        commands.GesturesChanged += (_, _) => Shortcuts = BuildShortcuts(commands);
     }
+
+    private static IReadOnlyList<WelcomeShortcut> BuildShortcuts(CommandRegistry commands) =>
+    [
+        new(Strings.Welcome_ShortcutConnect, commands["file.connect"].GestureText),
+        new(Strings.Welcome_ShortcutNewSql, commands["sql.new"].GestureText),
+        new(Strings.Welcome_ShortcutNewQuery, commands["query.newBuilder"].GestureText),
+        new(Strings.Welcome_ShortcutPreferences, commands["tools.preferences"].GestureText),
+    ];
 
     public string CoreVersion { get; }
 
@@ -69,7 +72,8 @@ public sealed partial class WelcomeViewModel : Shell.DocumentViewModel
 
     public bool HasSavedConnections => Saved.Items.Count > 0;
 
-    public IReadOnlyList<WelcomeShortcut> Shortcuts { get; }
+    [ObservableProperty]
+    public partial IReadOnlyList<WelcomeShortcut> Shortcuts { get; private set; }
 
     // Takes the RecentConnection to open as parameter.
     public ICommand OpenRecentCommand { get; }

@@ -89,8 +89,10 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         _settings = settings;
         _license = license;
         _clock = clock;
-        settings.Changed += (_, _) =>
+        settings.Changed += (_, e) =>
         {
+            if (e.Current.KeymapPreset != e.Previous.KeymapPreset || !Equals(e.Current.KeymapOverrides, e.Previous.KeymapOverrides))
+                Keymaps.Apply(Commands, e.Current);
             foreach (var editor in Documents.OfType<SqlEditorViewModel>())
                 ApplySettings(editor);
             foreach (var builder in Documents.OfType<QueryBuilderViewModel>())
@@ -203,6 +205,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         history.OpenRequested += (_, entry) => OpenFromHistory(entry);
 
         RegisterCommands(explorer, output, dependencies, history, debugger);
+        Keymaps.Apply(Commands, settings.Current);
+        Commands.GesturesChanged += (_, _) => OnPropertyChanged(nameof(PreferencesTooltip));
 
         _welcome = new WelcomeViewModel(
             CoreVersion,
@@ -905,7 +909,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             new KeyGesture(Key.B, ModifierKeys.Control | ModifierKeys.Alt));
 
         Commands.Register("tools.preferences", Strings.Command_Preferences,
-            new RelayCommand(() => _dialogs.ShowPreferences(new PreferencesViewModel(_settings, new LicensePageViewModel(_license, _clock)))),
+            new RelayCommand(() => _dialogs.ShowPreferences(new PreferencesViewModel(_settings, new LicensePageViewModel(_license, _clock), Commands))),
             new KeyGesture(Key.OemComma, ModifierKeys.Control, Strings.Gesture_CtrlComma));
 
         Commands.Register("view.welcome", Strings.Command_ViewWelcome,

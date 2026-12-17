@@ -2,6 +2,7 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using FireStudio.App.Commands;
 using FireStudio.App.Connections;
 using FireStudio.App.Theming;
 using Microsoft.Extensions.Logging;
@@ -85,6 +86,7 @@ public sealed class SettingsStore
             Density = Read(root, "density", defaults.Density),
             ShowLauncherAtStartup = Read(root, "showLauncherAtStartup", defaults.ShowLauncherAtStartup),
             ReopenLastSession = Read(root, "reopenLastSession", defaults.ReopenLastSession),
+            HasSeenWelcomeWindow = Read(root, "hasSeenWelcomeWindow", defaults.HasSeenWelcomeWindow),
             CheckForUpdatesAtStartup = Read(root, "checkForUpdatesAtStartup", defaults.CheckForUpdatesAtStartup),
             InterfaceFont = Read(root, "interfaceFont", defaults.InterfaceFont),
             CodeFont = Read(root, "codeFont", defaults.CodeFont),
@@ -94,6 +96,8 @@ public sealed class SettingsStore
             EditorShowLineNumbers = Read(root, "editorShowLineNumbers", defaults.EditorShowLineNumbers),
             EditorWordWrap = Read(root, "editorWordWrap", defaults.EditorWordWrap),
             KeywordCase = Read(root, "keywordCase", defaults.KeywordCase),
+            KeymapPreset = Read(root, "keymapPreset", defaults.KeymapPreset),
+            KeymapOverrides = Read(root, "keymapOverrides", defaults.KeymapOverrides),
             ScriptMode = Read(root, "scriptMode", defaults.ScriptMode),
             ScriptOnError = Read(root, "scriptOnError", defaults.ScriptOnError),
             ScriptIgnoreHarmlessErrors = Read(root, "scriptIgnoreHarmlessErrors", defaults.ScriptIgnoreHarmlessErrors),

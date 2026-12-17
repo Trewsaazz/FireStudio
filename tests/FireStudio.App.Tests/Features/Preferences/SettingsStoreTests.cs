@@ -1,4 +1,5 @@
 using System.IO;
+using FireStudio.App.Commands;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.Scripts;
 using FireStudio.App.Theming;
@@ -52,6 +53,7 @@ public sealed class SettingsStoreTests : IDisposable
                 bool flag => !flag,
                 int number => number + 1,
                 Enum current => Enum.GetValues(current.GetType()).Cast<object>().First(v => !v.Equals(current)),
+                ShortcutOverrides => new ShortcutOverrides(new Dictionary<string, string?> { ["sql.run"] = "F9", ["sql.format"] = null }),
                 var other => throw new InvalidOperationException($"{property.Name}: add a case for {other?.GetType()}"),
             };
             changed = changed with { };
