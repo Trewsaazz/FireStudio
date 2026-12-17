@@ -18,6 +18,12 @@ public static class TableQuery
         ArgumentOutOfRangeException.ThrowIfNegative(skip);
         ArgumentOutOfRangeException.ThrowIfLessThan(take, 1);
 
+        return BuildSelect(table, filter, sortColumn, descending)
+            + string.Create(CultureInfo.InvariantCulture, $" rows {skip + 1} to {skip + take + 1}");
+    }
+
+    internal static string BuildSelect(string table, string? filter, string? sortColumn, bool descending)
+    {
         var sql = new StringBuilder("select * from ").Append(Quote(table));
 
         if (!string.IsNullOrWhiteSpace(filter))
@@ -26,7 +32,6 @@ public static class TableQuery
         if (!string.IsNullOrEmpty(sortColumn))
             sql.Append(" order by ").Append(Quote(sortColumn)).Append(descending ? " desc" : " asc");
 
-        sql.Append(CultureInfo.InvariantCulture, $" rows {skip + 1} to {skip + take + 1}");
         return sql.ToString();
     }
 }

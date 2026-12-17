@@ -10,7 +10,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 
 ## Where things stand
 
-- **Next up:** CSV export in [Phase 6](#phase-6--import--export--reporting). Phase 5 is implemented; its open verification items (real servers, remote and permission-scoped runs) are listed under each item.
+- **Next up:** CSV/ODBC import in [Phase 6](#phase-6--import--export--reporting). The Phase 5 follow-ups and open verification steps are listed under each item.
 - **Design system:** the [Weightless redesign](redesign-roadmap.md#4-ordered-tasks) is complete. Remaining UI enhancements are tracked below.
 - **Beta 0.9.0:** fixes for the first-connect "unavailable database" (#13), the comparer script sections (#14) and settings that did not survive a restart (#15), plus three new settings (line numbers, wrapping of long lines, check for updates at startup). Released on the website with 0.8.0 kept as an earlier version.
 - **Known bugs:** every entry in [known-bugs.md](known-bugs.md) is closed (including #12 to #15). New bugs are fixed before new features.
@@ -268,7 +268,7 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 
 ## Phase 6 — Import / Export / Reporting release 1.1
 
-- [ ] CSV export (per table or per query result) — copying query results as CSV, TSV or INSERTs is already in (Phase 2, `feature/query-results`)
+- [x] CSV export (per table or per query result) — Table Data streams all committed rows matching the applied filter, and the SQL editor exports the displayed rows of the selected result tab. The destination is replaced after a successful write (`codex/roadmap-csv-export`).
 - [ ] CSV/ODBC data import
 - [ ] Report builder / custom report designer
 - [ ] Test data generator — populate tables with realistic dummy data

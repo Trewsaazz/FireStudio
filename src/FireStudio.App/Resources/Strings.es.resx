@@ -1574,4 +1574,10 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="Launcher_MinutesAgo" xml:space="preserve"><value>Hace {0} min</value></data>
   <data name="Launcher_HoursAgo" xml:space="preserve"><value>Hace {0} h</value></data>
   <data name="Launcher_DaysAgo" xml:space="preserve"><value>Hace {0} d</value></data>
+  <data name="Csv_Export" xml:space="preserve"><value>Exportar CSV</value></data>
+  <data name="Csv_ExportShown" xml:space="preserve"><value>Exportar filas visibles</value></data>
+  <data name="Csv_ExportFailed" xml:space="preserve"><value>No se pudo exportar el CSV. {0}</value></data>
+  <data name="Csv_FileFilter" xml:space="preserve"><value>Archivos CSV (*.csv)|*.csv</value></data>
+  <data name="Csv_TableHint" xml:space="preserve"><value>Exporta todas las filas confirmadas que coinciden con el filtro aplicado, en el orden actual.</value></data>
+  <data name="Csv_ResultHint" xml:space="preserve"><value>Guarda las filas visibles en CSV. Usa Cargar todo para incluir más filas.</value></data>
 </root>

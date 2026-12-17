@@ -60,6 +60,49 @@ public sealed class TableEditingDatabaseTests : IDisposable
         row[_table.Columns.ToList().FindIndex(c => c.Name == column)];
 
     [Fact]
+    public async Task ExportCsv_StreamsCommittedRowsInTheAppliedOrder()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await _session.ExecuteAsync("""
+            execute block as
+                declare variable n integer = 3;
+            begin
+                while (n <= 1010) do
+                begin
+                    insert into items (id, name) values (:n, '');
+                    n = n + 1;
+                end
+            end
+            """, cancellationToken: token);
+        _table.Filter = "ID >= 2";
+        await _table.ApplyFilterCommand.ExecuteAsync(null);
+        await _table.SortByCommand.ExecuteAsync("ID");
+        await _table.SortByCommand.ExecuteAsync("ID");
+        Type(_table.Rows[0], "NAME", "staged edit");
+        _table.Filter = "ID = 5";
+
+        var path = Path.ChangeExtension(_path, ".csv");
+        try
+        {
+            _dialogs.FileToSave = path;
+            await _table.ExportCsvCommand.ExecuteAsync(null);
+
+            Assert.Null(_table.ErrorMessage);
+            Assert.True(_table.HasMoreRows);
+            Assert.Equal(1, _table.PendingChanges);
+            var lines = await File.ReadAllLinesAsync(path, token);
+            Assert.Equal(1010, lines.Length);
+            Assert.StartsWith("ID,NAME,PRICE,", lines[0]);
+            Assert.StartsWith("1010,\"\",NULL,", lines[1]);
+            Assert.StartsWith("2,Toaster,NULL,", lines[^1]);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public async Task Commit_WritesEveryValueKind_AndReloadsWhatTheDatabaseHolds()
     {
         await _table.LoadAsync();

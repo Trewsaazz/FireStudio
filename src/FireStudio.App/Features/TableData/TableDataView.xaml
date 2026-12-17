@@ -22,6 +22,12 @@
             <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
                     theming:ButtonIcon.Glyph="{DynamicResource Icon.RefreshCw}" Content="{x:Static res:Strings.Command_Refresh}" Command="{Binding RefreshCommand}" />
             <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
+                    theming:ButtonIcon.Glyph="{DynamicResource Icon.Download}" Content="{x:Static res:Strings.Csv_Export}"
+                    ToolTip="{x:Static res:Strings.Csv_TableHint}" Command="{Binding ExportCsvCommand}" />
+            <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}" Content="{x:Static res:Strings.Common_Cancel}"
+                    Command="{Binding ExportCsvCancelCommand}"
+                    Visibility="{Binding ExportCsvCommand.IsRunning, Converter={StaticResource BoolToVisibility}}" />
+            <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
                     theming:ButtonIcon.Glyph="{DynamicResource Icon.Search}" Content="{x:Static res:Strings.TableData_Apply}" Command="{Binding ApplyFilterCommand}" />
             <TextBox x:Name="FilterBox" Style="{DynamicResource TextBox.Code}"
                      Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}"

@@ -465,6 +465,13 @@ A good tour of how the pieces fit:
   cell edit. Values of 16 MB or more may have been cut off when loaded, so the editor keeps them
   read-only.
 
+Table Data's **Export CSV** streams the full result of the applied filter and sort from a read-only
+snapshot on a separate attachment. It exports committed values and leaves both the current page and
+staged edits in place. In the SQL editor, **Export shown rows** saves the active result tab in its
+displayed order with its current filter. Use **Load all** first if the cursor still has rows. Both
+commands produce UTF-8 CSV using the script engine's field encoding and replace the destination
+only after the export completes.
+
 #### Example: the object editors
 
 Every object editor derives from `ObjectEditorViewModel`, which does the shared work:
