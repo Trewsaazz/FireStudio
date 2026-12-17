@@ -5,6 +5,7 @@
 - **Save table data to CSV.** Use **Export CSV** in a table or view to save all committed rows that match the applied filter, in the current sort order.
 - **Save SQL results to CSV.** Use **Export shown rows** in a results tab to save the rows in its current filter and sort order. Select **Load all** first if you need the rest of the result.
 - **See short queries in SQL Monitor.** Open **Tools → SQL Monitor → Live events** and start a trace. The feed can show statements that finish between snapshots, with plans, timings, errors, and a filter. Local Firebird 3 databases opened with the bundled ODS 12.0 engine are still limited to snapshots.
+- **Trace databases with hyphens in their filenames.** Trace no longer rejects the database filter for these names. Remote traces and their permission checks were verified on Firebird 3 and 5.
 - **Use trace evidence in Code Analyzer.** On refresh, successful trace events remove the “no known callers” finding for the standalone procedures and functions they identify. Inactive and invalid code still appears in the analyzer.
 
 ## Startup and preferences
