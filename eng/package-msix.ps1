@@ -13,7 +13,7 @@
 
     The package is NOT signed: the Store signs what it publishes. To install it on a PC to try it, sign it
     with -TestSign (a self-signed certificate whose subject is the Partner Center publisher) and trust the
-    .cer it writes; see docs\plans\msix-store.md.
+    .cer it writes (docs\architecture.md, Packaging).
 
     The identity values must match Partner Center > Product management > Product identity exactly.
 
@@ -95,16 +95,18 @@ $fxr = Get-ChildItem (Join-Path $dotnet 'host\fxr') -Directory |
 Copy-Item (Join-Path $fxr.FullName 'hostfxr.dll') $stage
 
 # 4. The tile and Store logos, from the app icon (its 256 px frame) centred on a transparent square.
+#    The taskbar, Alt+Tab and Start draw a packaged app's icon on a coloured plate (the user's accent colour) unless
+#    an "unplated" asset exists for the size they ask for, so the 44 px logo is also written unplated at those sizes.
 Add-Type -AssemblyName System.Drawing
 $assets = Join-Path $stage 'Assets'
 New-Item -ItemType Directory -Force $assets | Out-Null
 $frame = (New-Object System.Drawing.Icon($icon, 256, 256)).ToBitmap()
-function New-Logo([int]$size, [string]$name) {
+function New-Logo([int]$size, [string]$name, [double]$marginRatio = 0.08) {
     $bitmap = New-Object System.Drawing.Bitmap($size, $size, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
     $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
     $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::HighQuality
-    $margin = [int][math]::Round($size * 0.08)
+    $margin = [int][math]::Round($size * $marginRatio)
     $graphics.DrawImage($frame, $margin, $margin, $size - 2 * $margin, $size - 2 * $margin)
     $graphics.Dispose()
     $bitmap.Save((Join-Path $assets $name), [System.Drawing.Imaging.ImageFormat]::Png)
@@ -113,6 +115,7 @@ function New-Logo([int]$size, [string]$name) {
 New-Logo 44 'Square44x44Logo.png'
 New-Logo 150 'Square150x150Logo.png'
 New-Logo 50 'StoreLogo.png'
+foreach ($size in 16, 24, 32, 48, 256) { New-Logo $size "Square44x44Logo.targetsize-${size}_altform-unplated.png" 0 }
 $frame.Dispose()
 
 # 5. The manifest.
