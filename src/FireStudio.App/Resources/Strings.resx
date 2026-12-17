@@ -3194,4 +3194,7 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="Csv_FileFilter" xml:space="preserve"><value>CSV files (*.csv)|*.csv</value></data>
   <data name="Csv_TableHint" xml:space="preserve"><value>Export all committed rows matching the applied filter, in the current sort order.</value></data>
   <data name="Csv_ResultHint" xml:space="preserve"><value>Save the displayed rows to CSV. Use Load all to include more rows.</value></data>
+  <data name="Startup_PortableFolderError" xml:space="preserve"><value>FireStudio cannot write to its portable data folder: {0}
+
+{1}</value></data>
 </root>

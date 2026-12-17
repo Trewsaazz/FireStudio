@@ -754,6 +754,11 @@ app ILogger<T> ─────────────────────�
 Core and app messages end up in the same log file and Output panel. Debug builds log at Debug
 level, release builds at Information.
 
+When `FireStudio.portable` sits beside the executable, `AppDataFolder` selects `FireStudioData`
+beside it. Startup checks that this directory is writable before opening any stores, skips the
+legacy profile migration, and sends logs to `FireStudioData/logs`. Credential encryption and license
+verification keep their usual Windows user and machine bindings.
+
 ## Build and runtime files
 
 - `eng/FireStudio.Cpp.props`: shared C++ settings (C++20, warnings as errors).

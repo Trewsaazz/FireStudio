@@ -123,6 +123,7 @@ FireStudio.App/
 │   ├── SavedConnection(s).cs       Saved connections list
 │   ├── RecentConnections.cs        Recently used list
 │   ├── ConnectionStore.cs, JsonListFile.cs   JSON files under %APPDATA%\FireStudio
+│   ├── AppDataFolder.cs            Selects the profile or portable data root and migrates legacy profile data
 │   ├── CredentialProtector.cs      DPAPI password encryption
 │   └── DatabaseNames.cs            Display names for databases
 ├── Diagnostics/                    ErrorHandler, LogFiles, CoreLogForwarder, OutputPanelLoggerProvider
