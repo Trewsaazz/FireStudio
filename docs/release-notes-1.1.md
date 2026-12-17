@@ -1,0 +1,23 @@
+# FireStudio 1.1 release notes
+
+## Data and monitoring
+
+- **Save table data to CSV.** Use **Export CSV** in a table or view to save all committed rows that match the applied filter, in the current sort order.
+- **Save SQL results to CSV.** Use **Export shown rows** in a results tab to save the rows in its current filter and sort order. Select **Load all** first if you need the rest of the result.
+- **See short queries in SQL Monitor.** Open **Tools → SQL Monitor → Live events** and start a trace. The feed can show statements that finish between snapshots, with plans, timings, errors, and a filter. Local Firebird 3 databases opened with the bundled ODS 12.0 engine are still limited to snapshots.
+- **Use trace evidence in Code Analyzer.** On refresh, successful trace events remove the “no known callers” finding for the standalone procedures and functions they identify. Inactive and invalid code still appears in the analyzer.
+
+## Startup and preferences
+
+- **English and Spanish.** Select your language in **Preferences → Appearance**. Restart FireStudio to refresh text in windows that are already open.
+- **Choose what opens at startup.** Show the launcher, restore your last session, open the Welcome page, or reconnect to selected saved databases.
+- **Customize shortcuts.** Use the FireStudio, IBExpert-style, or VS Code-style keymap. Assign, clear, or reset individual shortcuts in Preferences, and review conflicts before replacing a shortcut.
+- **First-run welcome.** New users see a welcome note with contact and feedback information.
+- **Portable mode.** In a writable app folder, create an empty file named `FireStudio.portable` beside `FireStudio.exe` before launch. The app writes settings, connections, sessions and logs to `FireStudioData` beside the executable. Saved passwords and license leases keep their Windows user and machine bindings.
+
+## Installation and licensing
+
+- **Microsoft Store packaging.** The Store package includes the .NET desktop runtime and receives its updates through the Store. Its taskbar assets support the FireStudio flame without the Windows accent-color background.
+- **License requests and purchases.** Visit [easystems.pro](https://easystems.pro) to request a free non-commercial license or buy a commercial license.
+
+[Full history of changes on the Release 1.1 branch](https://github.com/Trewsaazz/FireStudio/compare/46c060a23253eb850d7ae8683f7e76a7df0046b7...release/firestudio1.1)

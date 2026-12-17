@@ -32,7 +32,7 @@ To run from a writable app folder in portable mode, create an empty file named `
 - **Administration & monitoring:** Manage users, roles and grants, back up and restore databases, and view active transactions, SQL statements, database statistics, index usage, and trace events.
 - **UI & preferences:** Dockable panels, themes with automated contrast checks, English and Spanish, configurable shortcuts, and startup options for restoring sessions or reconnecting to selected databases.
 
-Release 1.1 development is tracked in the [roadmap](docs/roadmap.md).
+See the [FireStudio 1.1 release notes](docs/release-notes-1.1.md) for merged changes and the [roadmap](docs/roadmap.md) for upcoming work.
 
 ## Database compatibility
 

@@ -38,6 +38,7 @@ instead of a dozen greps. It is gitignored, so it may be missing on a fresh clon
 | [redesign-roadmap.md](redesign-roadmap.md) | The Weightless redesign and the Phoenix theme: audit, motion map, design system brief and the ordered design tasks (D0 to D7) |
 | [snapshots.md](snapshots.md) | How to render screens to PNG to review the design, and how to add a screen |
 | [roadmap.md](roadmap.md) | What is done, what is next, and the order of work |
+| [release-notes-1.1.md](release-notes-1.1.md) | User-facing changes merged for FireStudio 1.1 |
 | [known-bugs.md](known-bugs.md) | Runtime bugs found while testing. Code comments cite them as "known-bugs #N" |
 | [plans/execution-plan-viewer.md](plans/execution-plan-viewer.md) | Implementation plan for debugger bug #12 and the estimated execution plan viewer |
 | [plans/design-spacing.md](plans/design-spacing.md) | Implementation plan for design roadmap D0.2 and D0.3 |
