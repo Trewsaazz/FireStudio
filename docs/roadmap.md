@@ -10,7 +10,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 
 ## Where things stand
 
-- **Next up:** Database statistics in [Phase 5](#phase-5--monitoring--performance).
+- **Next up:** Index selectivity in [Phase 5](#phase-5--monitoring--performance).
 - **Design system:** the [Weightless redesign](redesign-roadmap.md#4-ordered-tasks) is complete. Remaining UI enhancements are tracked below.
 - **Known bugs:** every entry in [known-bugs.md](known-bugs.md) is closed (including #12). New bugs are fixed before new features.
   - [x] Fix known runtime bugs ([known-bugs.md](known-bugs.md)) before continuing (#4 was not a bug; #5, the results pane, in `fix/sql-results-pane`)
@@ -253,7 +253,8 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 - [x] Active transaction monitor — inspect open transactions from Tools or Explorer, with manual refresh and optional polling. Verified on embedded Firebird 3 and 5, with login visibility checked on an isolated Firebird 5 server.
 - [x] SQL monitor — see live queries hitting the database in real time (`feature/sql-monitor`): Tools > SQL Monitor and the Explorer database menu open one tab per connection that lists the running and stalled statements of other attachments (idle prepared ones on request) with user, transaction, start time, elapsed time and SQL, and shows the selected statement's text in full; manual refresh and opt-in five-second polling. Verified on embedded Firebird 3 and 5 by sampling a running statement on a second attachment. It samples `MON$STATEMENTS`, so a statement that finishes between two refreshes is not seen
   - [ ] Show query events between snapshots with the trace stream (depends on the trace viewer below)
-- [ ] Database statistics (page usage, fragmentation, record versions)
+- [x] Database statistics (page usage, fragmentation, record versions) (`feature/phase-5-monitoring-statistics`): Tools > Database Statistics and the Explorer database menu open one tab per connection with the live counters (page size and allocated pages, the transaction horizon and its gaps, cumulative I/O and record counters, from `MON$DATABASE`, `MON$IO_STATS` and `MON$RECORD_STATS`) and an on-demand physical report (gstat through `fbsvcmgr action_db_stats`: page fill, fragments and record versions per table, depth, nodes and duplicates per index, and the raw text), cancellable. Verified on embedded Firebird 3 and 5
+  - [ ] Verify the physical report against an isolated remote Firebird 3 and 5 server, and with a login that is denied access (an error shows inline; not exercised against a real server)
 - [ ] Index selectivity recompute
 - [ ] Index usage/analysis
 - [ ] Stored procedure/trigger/view analyzer — flag unused or problematic code

@@ -542,6 +542,12 @@ New table and Edit table open the existing table editor. Add foreign key maps th
 
 `SqlMonitorViewModel` reads `MON$STATEMENTS` joined to `MON$ATTACHMENTS`, excluding its own attachment, and keeps the last read so "Show idle statements" filters without reading again. Running and stalled statements show by default; the SQL text is cut to its first 8,000 characters. The selected statement stays selected across refreshes while it still exists. This is a sample, not a stream: a statement that starts and ends between two refreshes is not seen; the trace viewer is meant to fill that gap.
 
+#### Database statistics
+
+**Tools > Database Statistics** and the Explorer database menu open one tab per connection. `DatabaseStatisticsViewModel` is a `MonitorViewModel`: its counters come from `MON$DATABASE` joined to the database-level rows of `MON$IO_STATS` and `MON$RECORD_STATS`, and are cumulative since the server first opened the database.
+
+The physical report is `fbsvcmgr action_db_stats` (data pages, index pages and record versions) run by `FirebirdMaintenance.StatisticsAsync` through the Services Manager, so it works embedded and against a server; it is bundled and needs no `gstat.exe`. `GstatReport` turns its text into table and index rows and the raw text stays in the Report tab. It runs on demand, can be cancelled, and is stopped with the tab. `IStoppableDocument` is what the shell stops and awaits when a tab with background work closes.
+
 #### Example: the dependencies panel
 
 - `DependenciesViewModel` is a bottom tool panel. The shell feeds it the explorer's selection
