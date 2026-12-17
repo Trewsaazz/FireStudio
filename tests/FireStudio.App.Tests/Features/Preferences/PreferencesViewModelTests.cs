@@ -283,7 +283,7 @@ public sealed class PreferencesViewModelTests : IDisposable
 
         public event EventHandler? Changed;
 
-        public void Apply(AppTheme theme)
+        public void Apply(AppTheme theme, CustomThemeColors? custom = null)
         {
             Current = theme;
             Changed?.Invoke(this, EventArgs.Empty);

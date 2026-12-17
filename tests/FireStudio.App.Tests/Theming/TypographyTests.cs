@@ -143,6 +143,6 @@ public class TypographyTests
         public AppTheme Current => ThemeService.Default;
         public DockTheme DockTheme => throw new NotSupportedException();
         public event EventHandler? Changed { add { } remove { } }
-        public void Apply(AppTheme theme) { }
+        public void Apply(AppTheme theme, CustomThemeColors? custom = null) { }
     }
 }

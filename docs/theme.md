@@ -88,13 +88,18 @@ have shipped in the app.
 
 ### How a palette is made
 
-`Theming/design-tokens.json` is the single source. A theme there is a name, a kind (`dark` or
+`Theming/design-tokens.json` defines the built-in themes. A theme there is a name, a kind (`dark` or
 `light`), a tagline, **seven seed colours** (`canvas`, `panel`, `elevated`, `border`, `text`,
 `muted`, `accent`) and optional `overrides`. `eng/generate-tokens.ps1` (the tool in
 `src/FireStudio.DesignTokens`) derives every key of the palette from the seeds and writes
 `Theming/Palettes/<Name>.xaml`; the same file's `metrics` write `Theming/Metrics.xaml`. The XAML is
 committed and carries a "GENERATED" header; a test fails if it differs from what the JSON generates.
 `Typography.xaml` stays hand-written, because its font families are pack URIs.
+
+Preferences > Custom theme starts from Graphite or Champagne and lets the user edit those same
+seven colours. Both the preview and applied palette use the shared `FireStudio.Palettes` library.
+The app validates the result against the same rules as the built-in palettes and keeps the selected
+custom colours in the user's settings.
 
 | Seed | Dark theme | Light theme |
 | --- | --- | --- |

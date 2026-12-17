@@ -68,6 +68,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\FireStudio.Bridge\FireStudio.Bridge.vcxproj" />
+    <ProjectReference Include="..\FireStudio.Palettes\FireStudio.Palettes.csproj" />
+    <EmbeddedResource Include="Theming\design-tokens.json" LogicalName="FireStudio.DesignTokens.json" />
   </ItemGroup>
 
   <!-- Bundled fonts (third_party/fonts), served at Theming/Fonts/ for Typography.xaml. -->

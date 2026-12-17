@@ -48,8 +48,9 @@ public static class AppearanceSettings
     // changed, so FIRESTUDIO_THEME's choice for this session stays while other settings change.
     public static void Apply(AppSettings settings, AppSettings? previous, IThemeService themes, ResourceDictionary resources)
     {
-        if (previous is null || previous.Theme != settings.Theme)
-            themes.Apply(settings.Theme);
+        if (previous is null || previous.Theme != settings.Theme || previous.UseCustomTheme != settings.UseCustomTheme ||
+            settings.UseCustomTheme && previous.CustomTheme != settings.CustomTheme)
+            themes.Apply(settings.Theme, settings.UseCustomTheme ? settings.CustomTheme : null);
         if (previous is null || previous.Density != settings.Density)
             ApplyDensity(resources, settings.Density);
         resources[CodeFontSizeKey] = (double)settings.EditorFontSize;

@@ -57,6 +57,7 @@ public sealed class SettingsStoreTests : IDisposable
                 Enum current => Enum.GetValues(current.GetType()).Cast<object>().First(v => !v.Equals(current)),
                 ShortcutOverrides => new ShortcutOverrides(new Dictionary<string, string?> { ["sql.run"] = "F9", ["sql.format"] = null }),
                 StartupConnectionIds => new StartupConnectionIds([Guid.Parse("11111111-1111-1111-1111-111111111111")]),
+                null when property.Name == nameof(AppSettings.CustomTheme) => CustomThemeColors.Starter(isDark: true),
                 var other => throw new InvalidOperationException($"{property.Name}: add a case for {other?.GetType()}"),
             };
             changed = changed with { };

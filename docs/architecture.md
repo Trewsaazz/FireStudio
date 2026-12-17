@@ -669,11 +669,10 @@ Rules:
   `DockingManager.Theme` from `IThemeService.DockTheme` and replaces it on `Changed`.
   `DockTheme.BrushMap` lists which VS2013 brushes follow the palette.
 
-**The token pipeline.** `design-tokens.json` → `FireStudio.DesignTokens` (a console tool in the
-solution; the app does not reference it, the tests do) → the palette and metrics XAML, committed.
-The tool's `PaletteDeriver` turns a theme's seven seeds into the whole key set (rules in
-[theme.md](theme.md#4-palettes)), `XamlPaletteWriter` and `XamlMetricsWriter` write the files, and
-`ContrastRules` holds the WCAG checks that the tests run on every palette. A new theme is a JSON
+**The token pipeline.** `design-tokens.json` supplies the built-in palettes. The
+`FireStudio.Palettes` library derives the whole key set from seven seeds and implements the contrast
+and distinctness checks in [theme.md](theme.md#4-palettes). The `FireStudio.DesignTokens` console tool
+uses the library to generate the committed palette and metrics XAML. A new built-in theme is a JSON
 entry, an `AppTheme` value, an `AppThemes.IsDark` case and a display string (`Preferences_Theme<Name>`);
 `DesignTokensTests` ties the enum, the JSON, the files and the strings together. The app never
 tests a theme's name for its look: `DockTheme` picks AvalonDock's dark or light base from the
@@ -688,6 +687,11 @@ selection, and a choice is saved and applied at once. The list has no ScrollView
 template is a border around the items): the page scrolls, and a ScrollViewer inside a scrolling page
 swallows the mouse wheel over it (known-bugs #11). Keep that in mind for any list or editor placed inside
 a page that scrolls.
+
+Preferences > Custom theme uses the same palette library to preview and validate seven editable
+colours. It saves one custom palette and an activation flag in `settings.json`. `ThemeService`
+materializes the palette as WPF resources, restyles AvalonDock from those resources and falls back
+to the chosen built-in palette if saved custom colours fail validation.
 
 The theme is chosen in Preferences. To see another one for a single session without saving it, set
 `FIRESTUDIO_THEME=Merlot` (or `Linen`, or any `AppTheme` name) in the environment that starts it.

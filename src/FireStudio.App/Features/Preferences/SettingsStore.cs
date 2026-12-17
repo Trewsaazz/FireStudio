@@ -83,6 +83,8 @@ public sealed class SettingsStore
         return new AppSettings
         {
             Theme = Read(root, "theme", defaults.Theme),
+            CustomTheme = Read(root, "customTheme", defaults.CustomTheme),
+            UseCustomTheme = Read(root, "useCustomTheme", defaults.UseCustomTheme),
             Language = Read(root, "language", defaults.Language),
             Density = Read(root, "density", defaults.Density),
             StartupBehavior = ReadStartupBehavior(root, defaults.StartupBehavior),
