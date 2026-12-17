@@ -800,7 +800,7 @@ It is x64, `Windows.Desktop`, with `runFullTrust`; its logos are generated from 
 
 `AppPackage.IsPackaged` (`GetCurrentPackageFullName`) tells the two apart. A packaged app skips the startup update
 check and hides that setting (`App.xaml.cs`, Preferences): the Store updates it, and its rules do not allow an app to
-download and run its own installer. Published on the Store on 2026-12-17 as package version 0.9.1.0 (the package version is the app's `<Version>` as major.minor.build.0).
+download and run its own installer. First published on the Store on 2026-12-17 as package 0.9.1.0, built before the version moved to 1.0.0; the next submission is 1.0.0.0 (the package version is the app's `<Version>` as major.minor.build.0, and the Store only accepts a higher one).
 
 ## Testing
 
