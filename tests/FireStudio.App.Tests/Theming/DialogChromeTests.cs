@@ -158,7 +158,9 @@ public sealed class DialogChromeTests : IDisposable
         "Choice" => new ChoiceDialog("Open transaction", "Commit it, or roll it back?", [new("Commit", DialogChoiceKind.Primary), new("Roll back", DialogChoiceKind.Danger)]),
         "ChoiceTyped" => new ChoiceDialog("Drop database", "Type employee to confirm.", [new("Drop Database", DialogChoiceKind.Danger)], expectedToType: "employee"),
         "Preferences" => new PreferencesDialog(new PreferencesViewModel(
-            new SettingsStore(Path.Combine(_directory, "settings.json"), NullLogger<SettingsStore>.Instance))),
+            new SettingsStore(Path.Combine(_directory, "settings.json"), NullLogger<SettingsStore>.Instance),
+            new FireStudio.App.Features.Preferences.LicensePageViewModel(
+                new FireStudio.App.Tests.Licensing.FakeLicense(new FireStudio.App.Licensing.LicenseStatus(FireStudio.App.Licensing.LicenseState.Trial)), TimeProvider.System))),
         "Connect" => new ConnectDialog(new ConnectDialogViewModel(new FakeConnector(), new FakeProtector())),
         "BlobEditor" => new BlobEditorDialog(new BlobEditorViewModel(new FakeDialogService(),
             new ResultColumn { Name = "PHOTO", TypeName = "BLOB SUB_TYPE BINARY", Kind = ResultColumnKind.Binary, IsNullable = true },

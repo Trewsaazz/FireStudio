@@ -33,7 +33,7 @@ public sealed class PreferencesDialogTests : IDisposable
         var messages = Sta.Run(() =>
         {
             using var errors = new BindingErrors();
-            var dialog = new PreferencesDialog(new PreferencesViewModel(store)) { ShowActivated = false, Left = -10000, Top = -10000 };
+            var dialog = new PreferencesDialog(FireStudio.App.Tests.Licensing.PreferencesFactory.Create(store)) { ShowActivated = false, Left = -10000, Top = -10000 };
             dialog.Loaded += (_, _) => dialog.Dispatcher.BeginInvoke(() =>
             {
                 Assert.Equal(Visibility.Visible, ((FrameworkElement)dialog.FindName("AppearancePage")).Visibility);
@@ -238,14 +238,12 @@ public sealed class PreferencesDialogTests : IDisposable
     public void DebuggerNumbers_OutOfRange_AreNotApplied()
     {
         var store = NewStore();
-        var preferences = new PreferencesViewModel(store)
-        {
-            DebugMaxValueLengthText = "5",
-            DebugMaxEventsText = "99999999999",
-            DebugLockWaitText = "-1",
-            DebugT2BufferCapText = "5",
-            DebugAutoStopIdleMinutesText = "2000",
-        };
+        var preferences = FireStudio.App.Tests.Licensing.PreferencesFactory.Create(store);
+        preferences.DebugMaxValueLengthText = "5";
+        preferences.DebugMaxEventsText = "99999999999";
+        preferences.DebugLockWaitText = "-1";
+        preferences.DebugT2BufferCapText = "5";
+        preferences.DebugAutoStopIdleMinutesText = "2000";
 
         Assert.Equal(AppSettings.MaxDebugValueLength, store.Current.DebugMaxValueLength);
         Assert.Equal(2_000_000, store.Current.DebugMaxEvents);
@@ -357,7 +355,7 @@ public sealed class PreferencesDialogTests : IDisposable
     // Shows the real window off screen, in Merlot, and runs the checks.
     private static void Show(SettingsStore store, Action<PreferencesDialog> check)
     {
-        var dialog = new PreferencesDialog(new PreferencesViewModel(store)) { ShowActivated = false, Left = -10000, Top = -10000 };
+        var dialog = new PreferencesDialog(FireStudio.App.Tests.Licensing.PreferencesFactory.Create(store)) { ShowActivated = false, Left = -10000, Top = -10000 };
         ControlGalleryTests.ApplyTheme(dialog.Resources, AppTheme.Merlot);
         try
         {
