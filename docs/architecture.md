@@ -699,7 +699,17 @@ tone separation (the islands a step lighter than the canvas; hover, separators, 
 All UI text is in `Resources/Strings.resx`, used from XAML as `{x:Static res:Strings.Name}` and
 from code as `Strings.Name`. Keys are prefixed by area (`Command_`, `Connect_`, `TableData_`, …).
 Formats take `{0}` placeholders and are applied with `CultureInfo.CurrentCulture`. No text should
-be hard-coded in XAML or C#, so the UI can be translated later.
+be hard-coded in XAML or C#.
+
+`Strings.resx` is the English (neutral) text and `Strings.es.resx` the Spanish one; the build turns the latter
+into a satellite assembly and `ResourceManager` picks it by culture. The language is a setting
+(`AppSettings.Language`, `AppLanguage`, Preferences > Language). `AppLocalization.Apply` sets the thread cultures
+and `Strings.Culture` at startup (`App.xaml.cs`) and again when the setting changes, so numbers and dates follow the
+language too. Windows already open keep the text they were built with; Preferences says to restart for a full
+switch. To add a string: add the key to both files with the same `{0}` placeholders (`LocalizationTests` fail on a
+missing key, a different placeholder, an empty Spanish text or a key no code uses). A key built at run time, like
+`GetString($"Preferences_Theme{theme}")`, counts as used through its prefix. To add a language: a new
+`Strings.<culture>.resx` and an `AppLanguage` value.
 
 ## Cross-cutting concerns
 
@@ -790,7 +800,7 @@ It is x64, `Windows.Desktop`, with `runFullTrust`; its logos are generated from 
 
 `AppPackage.IsPackaged` (`GetCurrentPackageFullName`) tells the two apart. A packaged app skips the startup update
 check and hides that setting (`App.xaml.cs`, Preferences): the Store updates it, and its rules do not allow an app to
-download and run its own installer. Published on the Store as 1.0.0.0 on 2026-12-17.
+download and run its own installer. Published on the Store on 2026-12-17 as package version 0.9.1.0 (the package version is the app's `<Version>` as major.minor.build.0).
 
 ## Testing
 

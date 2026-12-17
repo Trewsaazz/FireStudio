@@ -8,6 +8,13 @@ using FireStudio.Bridge;
 
 namespace FireStudio.App.Features.Preferences;
 
+// UI language for FireStudio.
+public enum AppLanguage
+{
+    English,
+    Spanish,
+}
+
 // How the SQL formatter writes keywords.
 public enum KeywordCase
 {
@@ -129,6 +136,8 @@ public sealed record AppSettings
 
     public AppTheme Theme { get; init; } = ThemeService.Default;
 
+    public AppLanguage Language { get; init; } = AppLanguage.English;
+
     public AppDensity Density { get; init; } = AppDensity.Comfortable;
 
     public StartupBehavior StartupBehavior { get; init; } = StartupBehavior.ShowLauncher;
@@ -202,6 +211,7 @@ public sealed record AppSettings
     public AppSettings Normalized() => this with
     {
         StartupBehavior = Enum.IsDefined(StartupBehavior) ? StartupBehavior : StartupBehavior.ShowLauncher,
+        Language = Enum.IsDefined(Language) ? Language : AppLanguage.English,
         AutoReconnectConnectionIds = AutoReconnectConnectionIds ?? StartupConnectionIds.Empty,
         Density = Enum.IsDefined(Density) ? Density : AppDensity.Comfortable,
         InterfaceFont = Enum.IsDefined(InterfaceFont) ? InterfaceFont : AppInterfaceFont.GoogleSansFlex,

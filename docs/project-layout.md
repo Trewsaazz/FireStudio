@@ -150,7 +150,8 @@ FireStudio.App/
 │   ├── Output/                     Log panel
 │   └── Welcome/                    StartupWelcomeWindow (first-run developer note), WelcomeView (full start page) and EmptyWorkspaceView (shown when no tabs are open)
 ├── Licensing/                      ILicenseService (trial, license standing, activation) and LocalLicenseService (license.json) until the backend exists
-├── Resources/Strings.resx          Every UI string
+├── Resources/Strings.resx          Every UI string (English)
+├── Resources/Strings.es.resx       The same strings in Spanish (satellite assembly)
 ├── Shell/                          ShellViewModel, WindowProgressState, pane base classes, dialogs, pane templates
 ├── Updates/                        UpdateService and UpdateCoordinator (the check against latest.json) and AppPackage (is this the Store package? then the Store updates it and the check is off)
 └── Theming/                        Colours, fonts and base styles (see architecture.md#theming)
@@ -211,6 +212,7 @@ tests/
     ├── Support/WpfTracing.cs       Enables binding traces once at test-module initialization
     ├── Licensing/LocalLicenseServiceTests.cs  The trial starts on first launch, lasts 14 days, is remembered; keys get no fake validation
     ├── Updates/AppPackageTests.cs  A plain process is not packaged, so the update check stays on outside the Store
+    ├── Localization/LocalizationTests.cs  Spanish has every key and placeholder of the English file, no empty text, no unused key, and the satellite assembly loads
     ├── Shell/AppIconTests.cs       The exe and every window carry the app icon, in every size Windows asks for
     ├── Theming/ThemeRulesTests.cs  No colour/font literals or nonzero view spacing literals, known resource keys, pill radii scoped to pill styles, theme styles and generated palettes
     ├── Theming/DesignTokensTests.cs  The committed XAML is what design-tokens.json generates; Merlot and Linen keep their colours (Fixtures/); enum, JSON, files and names agree
