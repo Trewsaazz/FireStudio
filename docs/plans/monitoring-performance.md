@@ -1,6 +1,6 @@
 # Phase 5 — Monitoring & Performance
 
-Ship each part through its normal entry point and verify it before moving to the next. The active transaction monitor is implemented. The live SQL monitor is next on the [roadmap](../roadmap.md#phase-5--monitoring--performance).
+Ship each part through its normal entry point and verify it before moving to the next. The active transaction monitor and the live SQL monitor are implemented. Database statistics are next on the [roadmap](../roadmap.md#phase-5--monitoring--performance).
 
 ## 1. Active transaction monitor
 
@@ -12,6 +12,8 @@ Ship each part through its normal entry point and verify it before moving to the
 Firebird holds monitoring data fixed until the transaction ends. The same read-only snapshot can support several related queries in a later part. [Firebird 3 monitoring tables](https://www.firebirdsql.org/file/documentation/chunk/en/refdocs/fblangref30/fblangref30-appx05-montables.html) · [Firebird 5 monitoring tables](https://www.firebirdsql.org/file/documentation/chunk/en/refdocs/fblangref50/fblangref50-appx05-montables.html)
 
 ## 2. Live SQL monitor
+
+Implemented as `SqlMonitorViewModel` on the shared `MonitorViewModel`. Showing query events between snapshots is left for the trace viewer (part 6).
 
 - Reuse the monitoring document's attachment and refresh lifecycle for `MON$STATEMENTS`. Show running statements and stalled cursors with their attachment, transaction and SQL text. Display Firebird's sample time and keep statement text in the document. Use part 6's trace stream for query events between snapshots.
 - **Acceptance.** On Firebird 3 and 5, observe a running statement or open cursor from a second attachment, inspect its SQL text and verify that its status updates after execution or cursor close. Verify empty and permission-scoped results and ensure shared polling stays bounded to one in-flight capture per document.
