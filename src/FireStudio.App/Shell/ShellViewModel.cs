@@ -152,6 +152,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         explorer.OpenSecurityRequested += (_, database) => OpenSecurity(database);
         explorer.OpenMaintenanceRequested += (_, database) => OpenMaintenance(database);
         explorer.OpenActiveTransactionsRequested += (_, database) => OpenActiveTransactions(database);
+        explorer.OpenSqlMonitorRequested += (_, database) => OpenSqlMonitor(database);
         explorer.NewSqlEditorRequested += (_, database) => NewSqlEditor(database);
         explorer.NewQueryBuilderRequested += (_, database) => NewQueryBuilder(database);
         explorer.OpenInQueryBuilderRequested += (_, node) =>
@@ -349,11 +350,11 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
 
         if (_watchedDocument is not null)
             _watchedDocument.PropertyChanged -= OnActiveDocumentPropertyChanged;
-        (_watchedDocument as ActiveTransactionsViewModel)?.SetSelected(false);
+        (_watchedDocument as MonitorViewModel)?.SetSelected(false);
         _watchedDocument = value;
         if (_watchedDocument is not null)
             _watchedDocument.PropertyChanged += OnActiveDocumentPropertyChanged;
-        (value as ActiveTransactionsViewModel)?.SetSelected(true);
+        (value as MonitorViewModel)?.SetSelected(true);
 
         // Run follows the active tab's (connected, not already running).
         if (_watchedRun is not null)
@@ -471,7 +472,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             await _debugger.StopAsync();
         await Task.WhenAll(Documents.OfType<TableDataCompareViewModel>().Select(compare => compare.StopAsync()));
         await Task.WhenAll(Documents.OfType<DatabaseDocumentationViewModel>().Select(documentation => documentation.StopAsync()));
-        await Task.WhenAll(Documents.OfType<ActiveTransactionsViewModel>().Select(monitor => monitor.StopAsync()));
+        await Task.WhenAll(Documents.OfType<MonitorViewModel>().Select(monitor => monitor.StopAsync()));
         await Task.WhenAll(maintenance.Select(document => document.StopAsync()));
         return true;
     }
@@ -842,6 +843,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         Commands.Register("database.maintenance", Strings.Command_DatabaseMaintenance,
             new RelayCommand(() => OpenMaintenance(explorer.SelectedDatabase)));
         Commands.Register("database.activeTransactions", Strings.Command_ActiveTransactions, explorer.OpenActiveTransactionsCommand);
+        Commands.Register("database.sqlMonitor", Strings.Command_SqlMonitor, explorer.OpenSqlMonitorCommand);
         Commands.Register("firebird.instances", Strings.Command_FirebirdInstances, new RelayCommand(OpenInstances));
 
         Commands.Register("file.exit", Strings.Command_FileExit,
@@ -1159,6 +1161,21 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         _ = monitor.RefreshCommand.ExecuteAsync(null);
     }
 
+    private void OpenSqlMonitor(DatabaseNodeViewModel database)
+    {
+        if (database.Active is not { } connection)
+            return;
+        if (Documents.FirstOrDefault(document => document.ContentId == SqlMonitorViewModel.ContentIdFor(connection)) is { } existing)
+        {
+            ActiveDocument = existing;
+            return;
+        }
+
+        var monitor = new SqlMonitorViewModel(connection, database.Name);
+        OpenDocument(monitor);
+        _ = monitor.RefreshCommand.ExecuteAsync(null);
+    }
+
     private void OpenSecurity(DatabaseNodeViewModel database)
     {
         if (database.Active is not { } connection)
@@ -1376,7 +1393,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
                 designer.Dispose();
             if (document is SecurityViewModel security)
                 security.Dispose();
-            if (document is ActiveTransactionsViewModel monitor)
+            if (document is MonitorViewModel monitor)
                 monitor.Dispose();
             document.CloseRequested -= OnDocumentCloseRequested;
             Documents.Remove(document);
@@ -1436,7 +1453,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             await compare.StopAsync();
         if (document is DatabaseDocumentationViewModel documentation)
             await documentation.StopAsync();
-        if (document is ActiveTransactionsViewModel monitor)
+        if (document is MonitorViewModel monitor)
             await monitor.StopAsync();
         if (document is MaintenanceViewModel { IsBusy: true } maintenance)
         {

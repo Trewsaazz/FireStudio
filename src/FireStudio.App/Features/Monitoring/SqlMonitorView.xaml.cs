@@ -1,0 +1,8 @@
+using System.Windows.Controls;
+
+namespace FireStudio.App.Features.Monitoring;
+
+public partial class SqlMonitorView : UserControl
+{
+    public SqlMonitorView() => InitializeComponent();
+}

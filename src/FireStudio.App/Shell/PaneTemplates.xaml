@@ -69,6 +69,10 @@
         <monitoring:ActiveTransactionsView />
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type monitoring:SqlMonitorViewModel}">
+        <monitoring:SqlMonitorView />
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type security:SecurityViewModel}">
         <security:SecurityView />
     </DataTemplate>

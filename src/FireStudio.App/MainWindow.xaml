@@ -110,6 +110,7 @@
                         <MenuItem Command="{Binding Commands[database.security]}" />
                         <MenuItem Command="{Binding Commands[database.maintenance]}" />
                         <MenuItem Command="{Binding Commands[database.activeTransactions]}" />
+                        <MenuItem Command="{Binding Commands[database.sqlMonitor]}" />
                         <MenuItem Command="{Binding Commands[firebird.instances]}" />
                         <MenuItem Command="{Binding Commands[database.documentation]}" />
                         <Separator />
