@@ -554,6 +554,10 @@ The physical report is `fbsvcmgr action_db_stats` (data pages, index pages and r
 
 Usage is evidence, never a verdict. "Check usage" reads the plan Firebird would use for a statement through the checker connection, and `IndexUsageEvidence` remembers the indexes in it per connection (compact `INDEX (...)` and `ORDER ...`, and detailed `Index "..."` forms). An index no plan has shown reads "No usage observed", not "unused".
 
+#### Code analyzer
+
+**Tools > Code Analyzer** and the Explorer database menu open `CodeAnalyzerViewModel`, one tab per connection. Three metadata queries produce findings: inactive triggers (`RDB$TRIGGER_INACTIVE`), compiled code Firebird marks invalid (`RDB$VALID_BLR` 0 on triggers, procedures and functions) and standalone procedures, functions and views with no row in `RDB$DEPENDENCIES` pointing at them (dependency types 5, 15 and 1). Packaged routines and legacy UDFs are left out. Every finding carries its evidence text, and Open object (or double-click) asks the shell for the object's editor. The tab always states what it cannot see (applications, dynamic SQL, other databases), so a finding is a lead, never proof.
+
 #### Example: the dependencies panel
 
 - `DependenciesViewModel` is a bottom tool panel. The shell feeds it the explorer's selection
