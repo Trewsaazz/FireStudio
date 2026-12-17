@@ -35,6 +35,8 @@ FireStudio/
 │   ├── generate-app-icon.ps1       Regenerates Assets/FireStudio.ico from Assets/FireStudioLogo.png (flame on grey)
 │   ├── package-installer.ps1      Builds the setup .exe (artifacts/installer) and latest.json for the update check
 │   ├── installer/FireStudio.iss    The Inno Setup script it compiles
+│   ├── package-msix.ps1            Builds the Microsoft Store package FireStudio_<version>_x64.msix (-TestSign makes a self-signed one for local tries)
+│   ├── msix/AppxManifest.template.xml  Its manifest: identity from Partner Center, x64, runFullTrust
 │   ├── make-test-databases.ps1     Rebuilds tests/fixtures with Firebird 3.0 and 4.0 (by hand only)
 │   ├── run-tests.ps1               Runs both test suites against an existing build
 │   ├── snapshots.ps1               Renders screens to artifacts/snapshots/<Theme>/<screen>.png (docs/snapshots.md)
@@ -150,6 +152,7 @@ FireStudio.App/
 ├── Licensing/                      ILicenseService (trial, license standing, activation) and LocalLicenseService (license.json) until the backend exists
 ├── Resources/Strings.resx          Every UI string
 ├── Shell/                          ShellViewModel, WindowProgressState, pane base classes, dialogs, pane templates
+├── Updates/                        UpdateService and UpdateCoordinator (the check against latest.json) and AppPackage (is this the Store package? then the Store updates it and the check is off)
 └── Theming/                        Colours, fonts and base styles (see architecture.md#theming)
     ├── design-tokens.json          The single source of the look: themes (seed colours, overrides) and shared sizes
     ├── Palettes/<Name>.xaml        One per theme (Linen, Merlot, and the collection themes), GENERATED from design-tokens.json; ThemeService swaps between them
@@ -207,6 +210,7 @@ tests/
     ├── Support/Sta.cs              Runs a test body on an STA thread (views, resource dictionaries)
     ├── Support/WpfTracing.cs       Enables binding traces once at test-module initialization
     ├── Licensing/LocalLicenseServiceTests.cs  The trial starts on first launch, lasts 14 days, is remembered; keys get no fake validation
+    ├── Updates/AppPackageTests.cs  A plain process is not packaged, so the update check stays on outside the Store
     ├── Shell/AppIconTests.cs       The exe and every window carry the app icon, in every size Windows asks for
     ├── Theming/ThemeRulesTests.cs  No colour/font literals or nonzero view spacing literals, known resource keys, pill radii scoped to pill styles, theme styles and generated palettes
     ├── Theming/DesignTokensTests.cs  The committed XAML is what design-tokens.json generates; Merlot and Linen keep their colours (Fixtures/); enum, JSON, files and names agree

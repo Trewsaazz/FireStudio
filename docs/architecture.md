@@ -774,6 +774,22 @@ machine is never tried. Firebird tries the providers in order:
 - `.github/workflows/build.yml`: CI builds Debug and Release, starts a test server, runs every
   test and uploads the Release app as an artifact.
 
+### Packaging
+
+Two ways out, from the same staged build: the Inno Setup installer (`eng\package-installer.ps1`) and the Microsoft
+Store package (`eng\package-msix.ps1`, manifest in `eng\msix`). The C++/CLI bridge cannot be published
+self-contained (NETSDK1121), so the installer installs the .NET 10 Desktop Runtime when it is missing. A package
+cannot install prerequisites, so the MSIX carries the runtime itself: `hostfxr.dll` next to `FireStudio.exe` plus
+`shared\Microsoft.NETCore.App` and `shared\Microsoft.WindowsDesktop.App` make the app host use them, and the
+Visual C++ runtime sits next to the exe in both. The runtime inside the package is not updated by Windows Update:
+rebuild the package after each .NET patch. We do not sign the package: Partner Center gives its identity
+(name, publisher) and the Store signs what it publishes (`-TestSign` makes a self-signed one for local tries).
+It is x64, `Windows.Desktop`, with `runFullTrust`; its logos are generated from `Assets\FireStudio.ico`.
+
+`AppPackage.IsPackaged` (`GetCurrentPackageFullName`) tells the two apart. A packaged app skips the startup update
+check and hides that setting (`App.xaml.cs`, Preferences): the Store updates it, and its rules do not allow an app to
+download and run its own installer. Published on the Store as 1.0.0.0 on 2026-12-17.
+
 ## Testing
 
 | Suite | Tests | How |
