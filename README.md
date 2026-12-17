@@ -4,11 +4,15 @@ A fast Windows desktop client for Firebird SQL 3.0+.
 
 Built with a native C++20 core, a thin C++/CLI bridge, and a WPF (.NET 10) UI. Local `.fdb` files open directly with bundled Firebird 5 and Firebird 3 engines — no server install required, and no silent ODS upgrades.
 
-![Status](https://img.shields.io/badge/status-0.x%20preview-orange)
+![Status](https://img.shields.io/badge/status-1.0-blue)
 ![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)
 ![Platform](https://img.shields.io/badge/platform-Windows%20x64-0078D6)
 ![Stack](https://img.shields.io/badge/C%2B%2B20%20%7C%20C%2B%2B%2FCLI%20%7C%20WPF%20.NET%2010-512BD4)
 ![Firebird](https://img.shields.io/badge/Firebird-3.0%20--%205.0-F40F02)
+
+## Install
+
+FireStudio runs on Windows 10 and 11 (x64). Distribution includes a Microsoft Store package and an Inno Setup installer. Both include the Firebird embedded engines. The installer installs the .NET 10 Desktop Runtime if needed, and the Store package includes it. [FireStudio website](https://easystems.pro)
 
 ## What it does today
 
@@ -21,9 +25,11 @@ Built with a native C++20 core, a thin C++/CLI bridge, and a WPF (.NET 10) UI. L
 - **Visual query builder:** Drag tables in, wire joins from foreign keys or columns, configure criteria/grouping/sorting, and open the generated SQL.
 - **PSQL debugger:** Step through stored procedures, functions, package routines, and triggers with breakpoints (conditional, hit count, logpoints), watches, context variables, time travel (`Step back`, `Re-run to here`, `Set value`), and DDL trigger / multi-trigger chain support.
 - **Execution plan viewer:** `Query → Explain Plan` shows detailed and compact Firebird plans with full table scan, index operation, and full index scan counts.
-- **UI & themes:** Island-based dockable shell (AvalonDock), custom title bars, bundled Inter and JetBrains Mono fonts, Lucide icons, and 27 themes (Merlot default, Linen, 15 collection themes, and 10 accessible themes) checked against WCAG AA contrast rules.
+- **Database comparison & design:** Compare schemas and generate sync scripts, compare rows by key, explore foreign keys in an ER diagram, and export a linked schema reference as HTML or PDF.
+- **Administration & monitoring:** Manage users, roles and grants, back up and restore databases, and view active transactions, SQL statements, database statistics, index usage, and trace events.
+- **UI & preferences:** Dockable panels, themes with automated contrast checks, English and Spanish, configurable shortcuts, and startup options for restoring sessions or reconnecting to selected databases.
 
-Still missing for 1.0: Windows installer/code signing, database & data comparer, admin tools (users/grants/backup-restore), CSV import/export, command palette, toasts, and backend license validation. Progress is tracked in [docs/roadmap.md](docs/roadmap.md).
+Release 1.1 development is tracked in the [roadmap](docs/roadmap.md).
 
 ## Database compatibility
 
@@ -70,10 +76,10 @@ WPF and C++/CLI are Windows-only, so FireStudio builds and runs on **Windows 10/
 
 **Build**
 
-Open `FireStudio.sln` in Visual Studio, select `x64`, and press `F5`, or build from a *Developer PowerShell for VS 2026*:
+Open `FireStudio.sln` in Visual Studio, select `x64`, and press `F5`, or build from PowerShell:
 
 ```powershell
-msbuild FireStudio.sln -restore -p:Configuration=Release -p:Platform=x64
+.\eng\build.cmd Release x64
 ```
 
 The first build downloads and SHA-256-verifies two official Firebird kits:
