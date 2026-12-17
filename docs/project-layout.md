@@ -116,7 +116,7 @@ FireStudio.App/
 │   ├── FirebirdConnector.cs        The real implementation over the bridge (Task.Run per call)
 │   ├── FirebirdMetadata.cs         Runs the bundled isql extractor with the session's connection settings
 │   ├── ScriptDatabases.cs          CONNECT, CREATE DATABASE and typed-confirmation DROP for scripts
-│   ├── ConnectionManager.cs        ActiveConnection, ConnectionManager (all open sessions)
+│   ├── ConnectionManager.cs        ActiveConnection (including observed routine calls), ConnectionManager (all open sessions)
 │   ├── CheckerConnection.cs        Shared attachment for SQL checks, estimated plans and metadata searches
 │   ├── SchemaCache.cs              A database's schema outline for SQL completion, kept until DDL
 │   ├── ConnectionCoordinator.cs    Connect workflows (new, saved, recent, a local .fdb file)
