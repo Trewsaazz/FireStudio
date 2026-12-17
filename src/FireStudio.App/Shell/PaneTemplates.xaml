@@ -81,6 +81,10 @@
         <monitoring:CodeAnalyzerView />
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type monitoring:TraceViewModel}">
+        <monitoring:TraceView />
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type monitoring:SqlMonitorViewModel}">
         <monitoring:SqlMonitorView />
     </DataTemplate>

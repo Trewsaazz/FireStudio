@@ -1,6 +1,6 @@
 # Phase 5 — Monitoring & Performance
 
-Ship each part through its normal entry point and verify it before moving to the next. The active transaction monitor and the live SQL monitor are implemented. Database statistics are next on the [roadmap](../roadmap.md#phase-5--monitoring--performance).
+Ship each part through its normal entry point and verify it before moving to the next. All six parts are implemented (the open verification items, mostly on real servers, are listed under each item in the [roadmap](../roadmap.md#phase-5--monitoring--performance)).
 
 ## 1. Active transaction monitor
 
