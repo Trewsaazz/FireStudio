@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using FireStudio.App.Updates;
 
 namespace FireStudio.App.Features.Preferences;
 
@@ -12,6 +13,10 @@ public partial class PreferencesDialog : Window
     {
         InitializeComponent();
         DataContext = preferences;
+
+        // The Store updates the packaged app, so there is no update check to switch off.
+        if (AppPackage.IsPackaged)
+            UpdatesCheck.Visibility = Visibility.Collapsed;
 
         // The themes in a Dark group and a Light group.
         var themes = new ListCollectionView(preferences.Themes.ToList());

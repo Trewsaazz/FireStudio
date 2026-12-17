@@ -115,7 +115,7 @@ public partial class App : Application
         });
 
         // Offers a newer release in the background; the app is usable meanwhile.
-        if (settings.Current.CheckForUpdatesAtStartup)
+        if (settings.Current.CheckForUpdatesAtStartup && !AppPackage.IsPackaged)
             _ = _services.GetRequiredService<UpdateCoordinator>().RunAsync();
 
         if (startupFile is not null)
