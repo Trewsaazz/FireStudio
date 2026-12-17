@@ -377,7 +377,7 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
 - [x] Keymap presets (FireStudio, IBExpert-like, VS Code-like) and conflict detection in the shortcut editor
 - [x] Startup behaviour setting: restore last session, open welcome page, or auto-reconnect selected connections
 - [ ] Export, import and reset settings
-- [ ] Portable mode: store `%APPDATA%\FireStudio` data beside the executable
+- [x] Portable mode — a `FireStudio.portable` marker beside the executable routes user data and logs to a sibling `FireStudioData` directory (`codex/portable-mode`).
 - [ ] External tools menu: launch `gbak`, `isql` or user-configured programs with the active connection's parameters filled in
 - [x] Translate app to spanish and add a setting to change between english and spanish (Preferences > Language: English or Español, `AppSettings.Language`, saved in `settings.json`; `feature/spanish-localization`) 
 

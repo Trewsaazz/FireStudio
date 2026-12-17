@@ -1,12 +1,14 @@
 using System.IO;
+using FireStudio.App.Connections;
 
 namespace FireStudio.App.Diagnostics;
 
-// Where FireStudio writes its log files: %LOCALAPPDATA%\FireStudio\logs, one file per day.
+// One file per day, in the local profile or under the portable data directory.
 public sealed class LogFiles
 {
     public LogFiles()
-        : this(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FireStudio", "logs"))
+        : this(Path.Combine(AppDataFolder.PortablePath ??
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FireStudio"), "logs"))
     {
     }
 

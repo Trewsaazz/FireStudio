@@ -1580,4 +1580,7 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="Csv_FileFilter" xml:space="preserve"><value>Archivos CSV (*.csv)|*.csv</value></data>
   <data name="Csv_TableHint" xml:space="preserve"><value>Exporta todas las filas confirmadas que coinciden con el filtro aplicado, en el orden actual.</value></data>
   <data name="Csv_ResultHint" xml:space="preserve"><value>Guarda las filas visibles en CSV. Usa Cargar todo para incluir más filas.</value></data>
+  <data name="Startup_PortableFolderError" xml:space="preserve"><value>FireStudio no puede escribir en su carpeta de datos portátil: {0}
+
+{1}</value></data>
 </root>

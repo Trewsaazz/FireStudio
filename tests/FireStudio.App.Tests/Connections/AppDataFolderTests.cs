@@ -16,6 +16,27 @@ public sealed class AppDataFolderTests : IDisposable
     private string Current => Path.Combine(_root, "FireStudio");
 
     [Fact]
+    public void PortableMode_RequiresAMarkerBesideTheExecutable()
+    {
+        Assert.Null(AppDataFolder.FindPortablePath(_root));
+        File.WriteAllText(Path.Combine(_root, "FireStudio.portable"), "");
+
+        var data = Assert.IsType<string>(AppDataFolder.FindPortablePath(_root));
+        Assert.Equal(Path.Combine(_root, "FireStudioData"), data);
+        AppDataFolder.PreparePortableDirectory(data);
+        Assert.Empty(Directory.GetFileSystemEntries(data));
+    }
+
+    [Fact]
+    public void PortableMode_FailsWhenTheDataPathIsAFile()
+    {
+        var data = Path.Combine(_root, "FireStudioData");
+        File.WriteAllText(data, "existing");
+        Assert.Throws<IOException>(() => AppDataFolder.PreparePortableDirectory(data));
+        Assert.Equal("existing", File.ReadAllText(data));
+    }
+
+    [Fact]
     public void MigrateLegacyData_MovesTheOldFolder()
     {
         Directory.CreateDirectory(Legacy);

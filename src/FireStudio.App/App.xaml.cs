@@ -17,6 +17,7 @@ using FireStudio.App.Features.QueryBuilder;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Features.Welcome;
 using FireStudio.App.Licensing;
+using FireStudio.App.Resources;
 using FireStudio.App.Shell;
 using FireStudio.App.Theming;
 using FireStudio.App.Updates;
@@ -34,6 +35,21 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        if (AppDataFolder.PortablePath is { } portablePath)
+        {
+            try
+            {
+                AppDataFolder.PreparePortableDirectory(portablePath);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                var message = string.Format(System.Globalization.CultureInfo.CurrentCulture, Strings.Startup_PortableFolderError, portablePath, ex.Message);
+                MessageBox.Show(message, Strings.Error_Title, MessageBoxButton.OK, MessageBoxImage.Error);
+                Shutdown(1);
+                return;
+            }
+        }
 
         // Before anything reads the connection files.
         Exception? migrationError = null;

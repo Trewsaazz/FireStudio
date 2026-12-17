@@ -14,6 +14,8 @@ Built with a native C++20 core, a thin C++/CLI bridge, and a WPF (.NET 10) UI. L
 
 FireStudio runs on Windows 10 and 11 (x64). Distribution includes a Microsoft Store package and an Inno Setup installer. Both include the Firebird embedded engines. The installer installs the .NET 10 Desktop Runtime if needed, and the Store package includes it. [FireStudio website](https://easystems.pro)
 
+To run from a writable app folder in portable mode, create an empty file named `FireStudio.portable` beside `FireStudio.exe` before launch. The app creates `FireStudioData` there for settings, connections, sessions and logs. Saved passwords and license leases remain bound to the Windows profile or machine that issued them.
+
 ## What it does today
 
 - **Connections:** Connect to Firebird servers or open local `.fdb` files directly. Multiple simultaneous connections, saved connections with Windows DPAPI password encryption, recent connections, and a `Production` flag that confirms before committing.
