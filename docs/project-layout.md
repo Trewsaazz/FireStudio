@@ -52,7 +52,8 @@ FireStudio/
 │   ├── FireStudio.Core/                Native C++20 static library: all database logic
 │   ├── FireStudio.Bridge/              C++/CLI DLL: .NET wrapper around the core
 │   ├── FireStudio.App/                 WPF application (FireStudio.exe)
-│   └── FireStudio.DesignTokens/        Console tool: derives each theme's palette from design-tokens.json and writes the XAML (not shipped)
+│   ├── FireStudio.Palettes/            Shared palette derivation and validation for the app and generator
+│   └── FireStudio.DesignTokens/        Console tool: generates built-in XAML palettes and metrics (not shipped)
 │
 └── tests/
     ├── FireStudio.Core.Tests/          doctest executable for the core
@@ -175,6 +176,7 @@ FireStudio.App/
     ├── Controls/                   Control templates: Base (windows, dialogs, focus, text), StateLayer, Buttons, Inputs, Choices, Disclosure (Expander), SqlEditor, QueryBuilder, …
     ├── Theme.xaml                  Merges the dictionaries above (App.xaml adds the palette)
     ├── ThemeService.cs             IThemeService, AppTheme
+    ├── CustomThemeColors.cs        Custom theme seeds and the adapter from shared palette values to WPF resources
     └── DockTheme.cs                AvalonDock theme fed by the palette
 ```
 
@@ -186,13 +188,20 @@ A console tool, not shipped; the app does not reference it and the app tests do.
 ```
 FireStudio.DesignTokens/
 ├── Program.cs                      CLI: writes the generated XAML; --check lists files that differ; --report shows contrast failures and derived-versus-used colours; --file tries another token file
+├── XamlPaletteReader.cs            Reads committed palettes for tests
+└── Generator.cs, XamlPaletteWriter.cs, XamlMetricsWriter.cs   Writes Palettes/<Name>.xaml and Metrics.xaml
+```
+
+## src/FireStudio.Palettes
+
+```
+FireStudio.Palettes/
 ├── TokenFile.cs                    Loads and validates design-tokens.json (themes, seeds, overrides, metrics)
 ├── PaletteLayout.cs                Every palette key in file order, with its kind and section comment
 ├── PaletteDeriver.cs               Seeds → the whole palette (the rules of docs/theme.md section 4)
 ├── ContrastRules.cs                The WCAG AA and distinctness rules every palette must meet
 ├── ColorMath.cs, Rgba.cs           sRGB, WCAG contrast, OKLab/OKLCH, mixing, finding the nearest shade that reaches a contrast
-├── TokenValue.cs, XamlPaletteReader.cs   A palette in memory, and reading one from XAML (for the tests)
-└── Generator.cs, XamlPaletteWriter.cs, XamlMetricsWriter.cs   Writes Palettes/<Name>.xaml and Metrics.xaml
+└── TokenValue.cs                   A palette in memory and its typed resource values
 ```
 
 ## tests

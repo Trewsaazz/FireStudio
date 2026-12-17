@@ -1595,4 +1595,21 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="CsvImport_InvalidHeader" xml:space="preserve"><value>La columna «{0}» es desconocida, incompatible o está repetida en el origen.</value></data>
   <data name="CsvImport_ColumnCount" xml:space="preserve"><value>Se esperaban {0} campos y se encontraron {1}.</value></data>
   <data name="CsvImport_RecordError" xml:space="preserve"><value>No se pudo importar el registro {0:N0}. {1}</value></data>
+  <data name="CustomTheme_Title" xml:space="preserve"><value>Tema personalizado</value></data>
+  <data name="CustomTheme_StartingColors" xml:space="preserve"><value>Colores iniciales</value></data>
+  <data name="CustomTheme_ResetColors" xml:space="preserve"><value>Restablecer colores</value></data>
+  <data name="CustomTheme_Canvas" xml:space="preserve"><value>Fondo de la ventana</value></data>
+  <data name="CustomTheme_Panel" xml:space="preserve"><value>Fondo de los paneles</value></data>
+  <data name="CustomTheme_Elevated" xml:space="preserve"><value>Superficie elevada</value></data>
+  <data name="CustomTheme_Border" xml:space="preserve"><value>Borde</value></data>
+  <data name="CustomTheme_Text" xml:space="preserve"><value>Texto</value></data>
+  <data name="CustomTheme_Muted" xml:space="preserve"><value>Texto atenuado</value></data>
+  <data name="CustomTheme_Accent" xml:space="preserve"><value>Acento</value></data>
+  <data name="CustomTheme_Preview" xml:space="preserve"><value>Vista previa del editor</value></data>
+  <data name="CustomTheme_PreviewSql" xml:space="preserve"><value>SELECT * FROM CUSTOMERS;</value></data>
+  <data name="CustomTheme_Apply" xml:space="preserve"><value>Aplicar tema personalizado</value></data>
+  <data name="CustomTheme_UseBuiltIn" xml:space="preserve"><value>Usar tema incluido</value></data>
+  <data name="CustomTheme_Active" xml:space="preserve"><value>Tu tema personalizado está activo.</value></data>
+  <data name="CustomTheme_InvalidColor" xml:space="preserve"><value>Introduce seis dígitos hexadecimales para cada color, por ejemplo #A1B2C3.</value></data>
+  <data name="CustomTheme_ContrastError" xml:space="preserve"><value>Ajusta {0} o {1}. El valor medido es {2:0.000} y el mínimo es {3:0.000}.</value></data>
 </root>

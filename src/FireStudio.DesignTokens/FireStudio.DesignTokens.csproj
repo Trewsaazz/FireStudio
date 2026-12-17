@@ -16,4 +16,8 @@
     <RootNamespace>FireStudio.DesignTokens</RootNamespace>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\FireStudio.Palettes\FireStudio.Palettes.csproj" />
+  </ItemGroup>
+
 </Project>

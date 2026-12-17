@@ -3209,4 +3209,21 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="CsvImport_InvalidHeader" xml:space="preserve"><value>Column “{0}” is unknown, unsupported, or repeated in the source.</value></data>
   <data name="CsvImport_ColumnCount" xml:space="preserve"><value>Expected {0} fields and found {1}.</value></data>
   <data name="CsvImport_RecordError" xml:space="preserve"><value>Record {0:N0} could not be imported. {1}</value></data>
+  <data name="CustomTheme_Title" xml:space="preserve"><value>Custom theme</value></data>
+  <data name="CustomTheme_StartingColors" xml:space="preserve"><value>Starting colors</value></data>
+  <data name="CustomTheme_ResetColors" xml:space="preserve"><value>Reset colors</value></data>
+  <data name="CustomTheme_Canvas" xml:space="preserve"><value>Window background</value></data>
+  <data name="CustomTheme_Panel" xml:space="preserve"><value>Panel background</value></data>
+  <data name="CustomTheme_Elevated" xml:space="preserve"><value>Raised surface</value></data>
+  <data name="CustomTheme_Border" xml:space="preserve"><value>Border</value></data>
+  <data name="CustomTheme_Text" xml:space="preserve"><value>Text</value></data>
+  <data name="CustomTheme_Muted" xml:space="preserve"><value>Muted text</value></data>
+  <data name="CustomTheme_Accent" xml:space="preserve"><value>Accent</value></data>
+  <data name="CustomTheme_Preview" xml:space="preserve"><value>Editor preview</value></data>
+  <data name="CustomTheme_PreviewSql" xml:space="preserve"><value>SELECT * FROM CUSTOMERS;</value></data>
+  <data name="CustomTheme_Apply" xml:space="preserve"><value>Apply custom theme</value></data>
+  <data name="CustomTheme_UseBuiltIn" xml:space="preserve"><value>Use built-in theme</value></data>
+  <data name="CustomTheme_Active" xml:space="preserve"><value>Your custom theme is active.</value></data>
+  <data name="CustomTheme_InvalidColor" xml:space="preserve"><value>Enter six hexadecimal digits for each color, for example #A1B2C3.</value></data>
+  <data name="CustomTheme_ContrastError" xml:space="preserve"><value>Adjust {0} or {1}. The measured value is {2:0.000} and the minimum is {3:0.000}.</value></data>
 </root>

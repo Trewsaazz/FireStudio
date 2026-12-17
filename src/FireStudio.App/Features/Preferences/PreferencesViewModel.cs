@@ -85,6 +85,7 @@ public sealed partial class PreferencesViewModel : ObservableObject
             ? commands.All.Select(c => new KeymapCommandInfo(c.Id, c.Text, c.LocalGestureText)).ToList()
             : Keymaps.DefaultCommands();
         var settings = store.Current;
+        CustomTheme = new CustomThemeViewModel(store);
         Theme = Themes.First(choice => choice.Value == settings.Theme);
         Language = Languages.First(choice => choice.Value == settings.Language);
         Density = settings.Density;
@@ -128,6 +129,7 @@ public sealed partial class PreferencesViewModel : ObservableObject
 
     // The License page: the standing, and a box for the key.
     public LicensePageViewModel License { get; }
+    public CustomThemeViewModel CustomTheme { get; }
 
     // Every theme, grouped Dark and Light by the picker.
     public IReadOnlyList<ThemeChoice> Themes => ThemeChoice.All;
@@ -414,7 +416,13 @@ public sealed partial class PreferencesViewModel : ObservableObject
 
     partial void OnDebugBreakOnHandledChanged(bool value) => _store.Update(settings => settings with { DebugBreakOnHandled = value });
 
-    partial void OnThemeChanged(ThemeChoice value) => _store.Update(settings => settings with { Theme = value.Value });
+    partial void OnThemeChanged(ThemeChoice value)
+    {
+        if (value is null || value.Value == _store.Current.Theme)
+            return;
+        _store.Update(settings => settings with { Theme = value.Value, UseCustomTheme = false });
+        CustomTheme.UpdateActive();
+    }
     partial void OnLanguageChanged(Choice<AppLanguage> value)
     {
         if (value is null)

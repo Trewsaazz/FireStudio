@@ -135,6 +135,8 @@ public sealed record AppSettings
     public const int DefaultDebugAutoStopIdleMinutes = 30;
 
     public AppTheme Theme { get; init; } = ThemeService.Default;
+    public CustomThemeColors? CustomTheme { get; init; }
+    public bool UseCustomTheme { get; init; }
 
     public AppLanguage Language { get; init; } = AppLanguage.English;
 
@@ -210,6 +212,8 @@ public sealed record AppSettings
     // The same settings with every value in its range.
     public AppSettings Normalized() => this with
     {
+        Theme = Enum.IsDefined(Theme) ? Theme : ThemeService.Default,
+        UseCustomTheme = UseCustomTheme && CustomTheme is not null,
         StartupBehavior = Enum.IsDefined(StartupBehavior) ? StartupBehavior : StartupBehavior.ShowLauncher,
         Language = Enum.IsDefined(Language) ? Language : AppLanguage.English,
         AutoReconnectConnectionIds = AutoReconnectConnectionIds ?? StartupConnectionIds.Empty,

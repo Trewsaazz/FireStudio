@@ -281,7 +281,7 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 
 ### Planned from the start release 1.1
 
-- [ ] Custom theme maker
+- [x] Custom theme maker — Preferences previews and saves one custom palette using seven editable colours and the built-in contrast checks (`codex/custom-theme-maker`).
 - [ ] Customizable keyboard shortcuts (the `CommandRegistry` is ready for it; see also keymap presets and the cheat sheet below; sort out shortcut conflicts first, e.g. F5, Ctrl+F5 and F9 are taken by scripts)
 - [ ] Customizable panel layout (save/restore docking layouts), with named layouts and a "Reset layout" command
 - [ ] To-do list panel for tracking database-related tasks (lowest value of this phase; first candidate to cut or move to [After 1.0](#after-10))

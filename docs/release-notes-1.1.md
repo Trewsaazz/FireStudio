@@ -14,6 +14,7 @@
 - **English and Spanish.** Select your language in **Preferences → Appearance**. Restart FireStudio to refresh text in windows that are already open.
 - **Choose what opens at startup.** Show the launcher, restore your last session, open the Welcome page, or reconnect to selected saved databases.
 - **Customize shortcuts.** Use the FireStudio, IBExpert-style, or VS Code-style keymap. Assign, clear, or reset individual shortcuts in Preferences, and review conflicts before replacing a shortcut.
+- **Make a custom theme.** Open **Preferences → Custom theme** to preview dark or light starting colors and edit the window, panel, border, text, and accent colors. Apply the result once it passes the contrast checks, or switch back to your built-in theme.
 - **First-run welcome.** New users see a welcome note with contact and feedback information.
 - **Portable mode.** In a writable app folder, create an empty file named `FireStudio.portable` beside `FireStudio.exe` before launch. The app writes settings, connections, sessions and logs to `FireStudioData` beside the executable. Saved passwords and license leases keep their Windows user and machine bindings.
 

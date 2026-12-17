@@ -29,13 +29,13 @@ public partial class PreferencesDialog : Window
         ThemeTiles.ItemsSource = themes;
     }
 
-    // Shows the page at this index (0 Appearance, 1 Editor, 2 Scripts, 3 Debugger, 4 Shortcuts, 5 License).
+    // Shows the page at this index (0 Appearance, 1 Editor, 2 Scripts, 3 Debugger, 4 Shortcuts, 5 License, 6 Custom theme).
     public void ShowPage(int index) => Pages.SelectedIndex = index;
 
     private void OnPageChanged(object sender, SelectionChangedEventArgs e)
     {
         if (AppearancePage is null || EditorPage is null || ScriptsPage is null
-            || DebuggerPage is null || ShortcutsPage is null || LicensePage is null)
+            || DebuggerPage is null || ShortcutsPage is null || LicensePage is null || CustomThemePage is null)
             return;
         AppearancePage.Visibility = Pages.SelectedIndex == 0 ? Visibility.Visible : Visibility.Collapsed;
         EditorPage.Visibility = Pages.SelectedIndex == 1 ? Visibility.Visible : Visibility.Collapsed;
@@ -43,6 +43,7 @@ public partial class PreferencesDialog : Window
         DebuggerPage.Visibility = Pages.SelectedIndex == 3 ? Visibility.Visible : Visibility.Collapsed;
         ShortcutsPage.Visibility = Pages.SelectedIndex == 4 ? Visibility.Visible : Visibility.Collapsed;
         LicensePage.Visibility = Pages.SelectedIndex == 5 ? Visibility.Visible : Visibility.Collapsed;
+        CustomThemePage.Visibility = Pages.SelectedIndex == 6 ? Visibility.Visible : Visibility.Collapsed;
         PageScroller.ScrollToTop();
     }
 

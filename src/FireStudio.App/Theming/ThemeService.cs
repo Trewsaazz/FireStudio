@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
+using FireStudio.DesignTokens;
 
 namespace FireStudio.App.Theming;
 
@@ -106,7 +107,7 @@ public interface IThemeService
     // Raised after a different theme is applied.
     event EventHandler? Changed;
 
-    void Apply(AppTheme theme);
+    void Apply(AppTheme theme, CustomThemeColors? custom = null);
 }
 
 // Swaps the palette dictionary in the application resources. Everything that uses a palette key
@@ -115,6 +116,7 @@ public sealed class ThemeService : IThemeService
 {
     private readonly ResourceDictionary _resources;
     private ResourceDictionary _palette;
+    private CustomThemeColors? _custom;
 
     // The theme the app starts in (docs/theme.md, section 3). App.xaml merges its palette.
     public const AppTheme Default = AppTheme.Forge;
@@ -152,14 +154,24 @@ public sealed class ThemeService : IThemeService
         Enum.GetValues<AppTheme>().Cast<AppTheme?>()
             .FirstOrDefault(theme => string.Equals(theme.ToString(), name?.Trim(), StringComparison.OrdinalIgnoreCase));
 
-    public void Apply(AppTheme theme)
+    public void Apply(AppTheme theme, CustomThemeColors? custom = null)
     {
-        if (theme == Current)
+        if (theme == Current && custom == _custom)
             return;
 
-        var palette = ThemePalettes.Load(theme);
+        ResourceDictionary? palette = null;
+        if (custom?.Derive() is { } derived && !ContrastRules.Check("Custom", derived).Any())
+            palette = PaletteResources.Create(derived);
+        else
+            custom = null;
+
+        if (theme == Current && custom == _custom)
+            return;
+
+        palette ??= ThemePalettes.Load(theme);
         _resources.MergedDictionaries[_resources.MergedDictionaries.IndexOf(_palette)] = palette;
         _palette = palette;
+        _custom = custom;
         Current = theme;
         DockTheme = DockTheme.Create(theme, palette);
         UpdateFlameBrush(palette);

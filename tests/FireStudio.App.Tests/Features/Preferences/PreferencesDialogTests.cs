@@ -69,6 +69,30 @@ public sealed class PreferencesDialogTests : IDisposable
     private static readonly string[] EditorSettings = ["CodeFontBox", "FontSizeBox", "CheckBox", "SuggestBox", "KeywordCaseBox"];
 
     [Fact]
+    public void CustomThemePageCanApplyAndRestoreTheBuiltInPalette()
+    {
+        var store = NewStore();
+        Sta.Run(() => Show(store, dialog =>
+        {
+            using var errors = new BindingErrors();
+            dialog.ShowPage(6);
+            dialog.UpdateLayout();
+            var page = Assert.IsType<StackPanel>(dialog.FindName("CustomThemePage"));
+            Assert.True(page.IsVisible);
+
+            var apply = Assert.IsType<Button>(dialog.FindName("ApplyCustomThemeButton"));
+            Assert.True(apply.IsEnabled);
+            apply.Command.Execute(null);
+            Assert.True(store.Current.UseCustomTheme);
+            var builtIn = Assert.IsType<Button>(dialog.FindName("UseBuiltInThemeButton"));
+            Assert.True(builtIn.IsEnabled);
+            builtIn.Command.Execute(null);
+            Assert.False(store.Current.UseCustomTheme);
+            Assert.Empty(errors.Messages);
+        }));
+    }
+
+    [Fact]
     public void EditorPage_EverySettingCanBeReachedAndChanged()
     {
         var store = NewStore();
