@@ -11,7 +11,7 @@ namespace FireStudio.App.Features.Monitoring;
 
 // A read-only document that samples Firebird's monitoring tables on its own attachment: one read at a
 // time, each in a fresh read-only snapshot, optionally polled while the tab is selected.
-public abstract partial class MonitorViewModel : DocumentViewModel, IDatabaseDocument, IDisposable
+public abstract partial class MonitorViewModel : DocumentViewModel, IDatabaseDocument, IStoppableDocument
 {
     private readonly CancellationTokenSource _lifetime = new();
     private readonly DispatcherTimer _pollTimer = new() { Interval = TimeSpan.FromSeconds(5) };
@@ -111,14 +111,14 @@ public abstract partial class MonitorViewModel : DocumentViewModel, IDatabaseDoc
         }
     }
 
-    internal async Task StopAsync()
+    public virtual async Task StopAsync()
     {
         Dispose();
         if (RefreshCommand.ExecutionTask is { } refresh)
             await refresh;
     }
 
-    public void Dispose()
+    public virtual void Dispose()
     {
         if (_disposed)
             return;

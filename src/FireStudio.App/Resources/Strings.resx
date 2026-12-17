@@ -3022,4 +3022,60 @@ You can keep working and try again the next time FireStudio starts.</value>
   </data>
   <data name="Update_NotStarted" xml:space="preserve"><value>The installer did not start (was the administrator prompt declined?).</value></data>
   <data name="Update_HashMismatch" xml:space="preserve"><value>The downloaded installer does not match the checksum published with it, so it was not run.</value></data>
+  <data name="Command_DatabaseStatistics" xml:space="preserve"><value>Database Statistics</value></data>
+  <data name="Stat_Tab" xml:space="preserve"><value>Statistics · {0}</value></data>
+  <data name="Stat_Visibility" xml:space="preserve"><value>Counters come from Firebird's monitoring tables and are cumulative since the server first opened the database. The physical report reads every page, so it can take a while on a large database.</value></data>
+  <data name="Stat_Counters" xml:space="preserve"><value>Counters</value></data>
+  <data name="Stat_Tables" xml:space="preserve"><value>Tables</value></data>
+  <data name="Stat_Indexes" xml:space="preserve"><value>Indexes</value></data>
+  <data name="Stat_Report" xml:space="preserve"><value>Report text</value></data>
+  <data name="Stat_RunReport" xml:space="preserve"><value>Run physical report</value></data>
+  <data name="Stat_CancelReport" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Stat_ReportRunning" xml:space="preserve"><value>Reading database pages…</value></data>
+  <data name="Stat_ReportCollected" xml:space="preserve"><value>Physical report collected {0:G}</value></data>
+  <data name="Stat_ReportEmpty" xml:space="preserve"><value>Run the physical report to see page fill, fragmentation and record versions.</value></data>
+  <data name="Stat_CountersEmpty" xml:space="preserve"><value>No counters were returned.</value></data>
+  <data name="Stat_Group" xml:space="preserve"><value>Group</value></data>
+  <data name="Stat_Name" xml:space="preserve"><value>Counter</value></data>
+  <data name="Stat_Value" xml:space="preserve"><value>Value</value></data>
+  <data name="Stat_GroupPages" xml:space="preserve"><value>Pages</value></data>
+  <data name="Stat_GroupHorizon" xml:space="preserve"><value>Transactions</value></data>
+  <data name="Stat_GroupIo" xml:space="preserve"><value>I/O (cumulative)</value></data>
+  <data name="Stat_GroupRecords" xml:space="preserve"><value>Records (cumulative)</value></data>
+  <data name="Stat_PageSize" xml:space="preserve"><value>Page size (bytes)</value></data>
+  <data name="Stat_AllocatedPages" xml:space="preserve"><value>Allocated pages</value></data>
+  <data name="Stat_PageBuffers" xml:space="preserve"><value>Page buffers</value></data>
+  <data name="Stat_OldestTransaction" xml:space="preserve"><value>Oldest transaction</value></data>
+  <data name="Stat_OldestActive" xml:space="preserve"><value>Oldest active</value></data>
+  <data name="Stat_OldestSnapshot" xml:space="preserve"><value>Oldest snapshot</value></data>
+  <data name="Stat_NextTransaction" xml:space="preserve"><value>Next transaction</value></data>
+  <data name="Stat_ActiveGap" xml:space="preserve"><value>Next transaction minus oldest active</value></data>
+  <data name="Stat_SweepGap" xml:space="preserve"><value>Oldest snapshot minus oldest transaction</value></data>
+  <data name="Stat_SweepInterval" xml:space="preserve"><value>Sweep interval</value></data>
+  <data name="Stat_PageReads" xml:space="preserve"><value>Page reads</value></data>
+  <data name="Stat_PageWrites" xml:space="preserve"><value>Page writes</value></data>
+  <data name="Stat_PageFetches" xml:space="preserve"><value>Page fetches</value></data>
+  <data name="Stat_PageMarks" xml:space="preserve"><value>Page marks</value></data>
+  <data name="Stat_SeqReads" xml:space="preserve"><value>Sequential reads</value></data>
+  <data name="Stat_IdxReads" xml:space="preserve"><value>Index reads</value></data>
+  <data name="Stat_Inserts" xml:space="preserve"><value>Inserts</value></data>
+  <data name="Stat_Updates" xml:space="preserve"><value>Updates</value></data>
+  <data name="Stat_Deletes" xml:space="preserve"><value>Deletes</value></data>
+  <data name="Stat_Backouts" xml:space="preserve"><value>Backouts</value></data>
+  <data name="Stat_Purges" xml:space="preserve"><value>Purges</value></data>
+  <data name="Stat_Expunges" xml:space="preserve"><value>Expunges</value></data>
+  <data name="Stat_Table" xml:space="preserve"><value>Table</value></data>
+  <data name="Stat_Index" xml:space="preserve"><value>Index</value></data>
+  <data name="Stat_Records" xml:space="preserve"><value>Records</value></data>
+  <data name="Stat_Versions" xml:space="preserve"><value>Versions</value></data>
+  <data name="Stat_MaxVersions" xml:space="preserve"><value>Max versions</value></data>
+  <data name="Stat_Fragments" xml:space="preserve"><value>Fragments</value></data>
+  <data name="Stat_DataPages" xml:space="preserve"><value>Data pages</value></data>
+  <data name="Stat_AverageFill" xml:space="preserve"><value>Average fill %</value></data>
+  <data name="Stat_Depth" xml:space="preserve"><value>Depth</value></data>
+  <data name="Stat_LeafBuckets" xml:space="preserve"><value>Leaf buckets</value></data>
+  <data name="Stat_Nodes" xml:space="preserve"><value>Nodes</value></data>
+  <data name="Stat_Duplicates" xml:space="preserve"><value>Duplicates</value></data>
+  <data name="Stat_MaxDuplicates" xml:space="preserve"><value>Max duplicates</value></data>
+  <data name="Stat_Clustering" xml:space="preserve"><value>Clustering ratio</value></data>
 </root>
