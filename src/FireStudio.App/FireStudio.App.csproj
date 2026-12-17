@@ -54,6 +54,8 @@
 
   <ItemGroup>
     <PackageReference Include="AvalonEdit" Version="6.3.1.120" />
+    <!-- Ed25519, to verify the license leases the Software Solutions server signs (the .NET BCL has none). -->
+    <PackageReference Include="BouncyCastle.Cryptography" Version="2.7.0" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="Dirkster.AvalonDock" Version="5.0.0" />
     <PackageReference Include="Dirkster.AvalonDock.Themes.VS2013" Version="5.0.0" />

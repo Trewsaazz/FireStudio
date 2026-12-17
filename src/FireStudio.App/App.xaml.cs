@@ -97,6 +97,8 @@ public partial class App : Application
         MainWindow = window;
         window.Show();
 
+        _ = RefreshLicenseAsync(_services.GetRequiredService<ILicenseService>(), logger);
+
         // Offers a newer release in the background; the app is usable meanwhile.
         if (settings.Current.CheckForUpdatesAtStartup)
             _ = _services.GetRequiredService<UpdateCoordinator>().RunAsync();
@@ -176,8 +178,7 @@ public partial class App : Application
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<ConnectionCoordinator>();
         services.AddSingleton<IScriptDatabases, ScriptDatabases>();
-        services.AddSingleton<ILicenseService>(provider => new LocalLicenseService(
-            LocalLicenseService.DefaultPath, provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<LocalLicenseService>>()));
+        services.AddSingleton(CreateLicenseService);
 
         // Updates
         services.AddSingleton(provider => new UpdateService(
@@ -225,6 +226,41 @@ public partial class App : Application
     }
 
     // The product version from the project file, e.g. 0.8.0-beta (the build adds "+commit", which is ignored).
+    // The server-backed service once LicensePolicy (or the environment) says where the licensing server is;
+    // until then the local trial that enforces nothing.
+    private static ILicenseService CreateLicenseService(IServiceProvider provider)
+    {
+        var clock = provider.GetRequiredService<TimeProvider>();
+        if (LicenseServerOptions.Resolve(Environment.GetEnvironmentVariable) is { } options)
+        {
+            try
+            {
+                return new ServerLicenseService(
+                    ServerLicenseService.DefaultPath, clock, MachineIdentity.Compute(), options.PublicKey,
+                    new HttpLicenseApi(new HttpClient { Timeout = TimeSpan.FromSeconds(15) }, options.BaseAddress),
+                    InstalledVersion(), provider.GetRequiredService<ILogger<ServerLicenseService>>());
+            }
+            catch (InvalidOperationException ex)
+            {
+                provider.GetRequiredService<ILogger<App>>().LogWarning(ex, "Cannot identify this PC; using the local trial");
+            }
+        }
+        return new LocalLicenseService(LocalLicenseService.DefaultPath, clock, provider.GetRequiredService<ILogger<LocalLicenseService>>());
+    }
+
+    // Starts the trial or renews the license in the background; the app is usable meanwhile.
+    private static async Task RefreshLicenseAsync(ILicenseService license, ILogger<App> logger)
+    {
+        try
+        {
+            await license.RefreshAsync();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            logger.LogWarning(ex, "The license check failed");
+        }
+    }
+
     private static string InstalledVersion() =>
         typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
         ?? typeof(App).Assembly.GetName().Version?.ToString(3)

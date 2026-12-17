@@ -61,6 +61,7 @@ public sealed partial class LauncherViewModel : ObservableObject
             LicenseState.Trial when daysLeft == 1 => Strings.License_TrialLastDaySummary,
             LicenseState.Trial when daysLeft > 1 => string.Format(Strings.License_TrialSummary, daysLeft),
             LicenseState.Expired => Strings.License_ExpiredSummary,
+            LicenseState.Unverified => Strings.License_UnverifiedSummary,
             _ => Strings.License_TrialEndedSummary,
         };
     }
