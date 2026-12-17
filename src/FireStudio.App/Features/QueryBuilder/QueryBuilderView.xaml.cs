@@ -6,8 +6,10 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
+using FireStudio.App.Commands;
 using FireStudio.App.Features.Explorer;
 using FireStudio.App.Resources;
+using FireStudio.App.Shell;
 
 namespace FireStudio.App.Features.QueryBuilder;
 
@@ -20,6 +22,7 @@ public partial class QueryBuilderView : UserControl
     public const string ColumnFormat = "FireStudio.QueryColumn";
 
     private QueryBuilderViewModel? _viewModel;
+    private CommandRegistry? _syncedCommands;
     private Point? _columnDragStart;
     private QueryTableColumn? _columnDragSource;
     private Point? _listDragStart;
@@ -29,8 +32,16 @@ public partial class QueryBuilderView : UserControl
     public QueryBuilderView()
     {
         InitializeComponent();
-        Loaded += (_, _) => Attach(DataContext as QueryBuilderViewModel);
-        Unloaded += (_, _) => Attach(null);
+        Loaded += (_, _) =>
+        {
+            Attach(DataContext as QueryBuilderViewModel);
+            AttachCommandSync();
+        };
+        Unloaded += (_, _) =>
+        {
+            DetachCommandSync();
+            Attach(null);
+        };
         DataContextChanged += (_, _) => Attach(DataContext as QueryBuilderViewModel);
         CanvasScroll.SizeChanged += (_, _) => UpdateExtent();
     }
@@ -52,6 +63,36 @@ public partial class QueryBuilderView : UserControl
             SqlPreview.Text = viewModel.Sql;
         }
         UpdateExtent();
+        SyncInputBindings();
+    }
+
+    private void AttachCommandSync()
+    {
+        DetachCommandSync();
+        if (Window.GetWindow(this)?.DataContext is ShellViewModel shell)
+        {
+            _syncedCommands = shell.Commands;
+            _syncedCommands.GesturesChanged += OnCommandsGesturesChanged;
+            SyncInputBindings();
+        }
+    }
+
+    private void DetachCommandSync()
+    {
+        if (_syncedCommands is null)
+            return;
+        _syncedCommands.GesturesChanged -= OnCommandsGesturesChanged;
+        _syncedCommands = null;
+    }
+
+    private void OnCommandsGesturesChanged(object? sender, EventArgs e) => SyncInputBindings();
+
+    private void SyncInputBindings()
+    {
+        if (_syncedCommands is null || _viewModel is null)
+            return;
+
+        Keymaps.SyncInputBindings(this, _syncedCommands, [("sql.run", _viewModel.RunCommand)]);
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)

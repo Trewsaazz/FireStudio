@@ -1,3 +1,4 @@
+using FireStudio.App.Commands;
 using FireStudio.App.Features.Scripts;
 using FireStudio.App.Theming;
 using FireStudio.Bridge;
@@ -41,6 +42,9 @@ public sealed record AppSettings
 
     public bool ReopenLastSession { get; init; }
 
+    // Whether the one-time welcome window has already been shown on startup.
+    public bool HasSeenWelcomeWindow { get; init; }
+
     // Whether FireStudio looks for a newer release when it starts (the update prompt still asks before installing).
     public bool CheckForUpdatesAtStartup { get; init; } = true;
 
@@ -63,6 +67,10 @@ public sealed record AppSettings
     public bool EditorWordWrap { get; init; }
 
     public KeywordCase KeywordCase { get; init; } = KeywordCase.Upper;
+
+    public KeymapPreset KeymapPreset { get; init; } = KeymapPreset.FireStudio;
+
+    public ShortcutOverrides KeymapOverrides { get; init; } = ShortcutOverrides.Empty;
 
     public ScriptMode ScriptMode { get; init; } = ScriptMode.IsqlCompatible;
 
@@ -104,6 +112,8 @@ public sealed record AppSettings
         Density = Enum.IsDefined(Density) ? Density : AppDensity.Comfortable,
         InterfaceFont = Enum.IsDefined(InterfaceFont) ? InterfaceFont : AppInterfaceFont.GoogleSansFlex,
         CodeFont = Enum.IsDefined(CodeFont) ? CodeFont : AppCodeFont.GoogleSansCode,
+        KeymapPreset = Enum.IsDefined(KeymapPreset) ? KeymapPreset : KeymapPreset.FireStudio,
+        KeymapOverrides = KeymapOverrides ?? ShortcutOverrides.Empty,
         EditorFontSize = Math.Clamp(EditorFontSize, MinFontSize, MaxFontSize),
         ScriptCommitEvery = Math.Clamp(ScriptCommitEvery, 0, MaxCommitEvery),
         ScriptRowsPerResult = Math.Clamp(ScriptRowsPerResult, MinRowsPerResult, MaxRowsPerResult),

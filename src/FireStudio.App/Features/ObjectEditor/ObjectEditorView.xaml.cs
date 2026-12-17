@@ -26,13 +26,19 @@ public partial class ObjectEditorView : UserControl
 
     internal static bool TryDebugKey(KeyEventArgs e, CommandRegistry commands)
     {
-        var id = (e.Key, Keyboard.Modifiers) switch
-        {
-            (Key.F5, ModifierKeys.None) => "debug.start",
-            (Key.F5, ModifierKeys.Shift) => "debug.stop",
-            _ => null,
-        };
-        if (id is null || commands.All.FirstOrDefault(c => c.Id == id) is not { } command || !command.CanExecute(null))
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        var modifiers = Keyboard.Modifiers;
+        var startGesture = commands.TryGet("debug.start", out var startCmd) && startCmd.Gesture is { } sg
+            ? sg
+            : new KeyGesture(Key.F5, ModifierKeys.None);
+        var stopGesture = commands.TryGet("debug.stop", out var stopCmd) && stopCmd.Gesture is { } tg
+            ? tg
+            : new KeyGesture(Key.F5, ModifierKeys.Shift);
+
+        var id = (key == startGesture.Key && modifiers == startGesture.Modifiers) ? "debug.start"
+            : (key == stopGesture.Key && modifiers == stopGesture.Modifiers) ? "debug.stop"
+            : null;
+        if (id is null || !commands.TryGet(id, out var command) || !command.CanExecute(null))
             return false;
         command.Execute(null);
         return true;

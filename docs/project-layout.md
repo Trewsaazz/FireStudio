@@ -110,7 +110,7 @@ FireStudio.App/
 ├── App.xaml/.cs                    Startup/shutdown, dependency injection, logging setup
 ├── MainWindow.xaml/.cs             Menu, docking manager, key bindings from the command registry
 ├── Assets/                         The logo (FireStudioLogo.png) and the app icon made from it (FireStudio.ico)
-├── Commands/                       AppCommand, CommandRegistry (menus/toolbars/shortcuts)
+├── Commands/                       AppCommand, CommandRegistry, Keymaps (presets, overrides, gesture parsing)
 ├── Connections/                    Everything about open and remembered databases
 │   ├── IDatabaseSession.cs         IDatabaseSession, IDatabaseTransaction, IDatabaseConnector
 │   ├── FirebirdConnector.cs        The real implementation over the bridge (Task.Run per call)
@@ -148,7 +148,7 @@ FireStudio.App/
 │   ├── TableData/                  Table grid: TableQuery, TableRow, TableEdit, ValueFormatter, ValueParser
 │   ├── Launcher/                   Unified animated startup/launcher window (LauncherViewModel, LauncherWindow)
 │   ├── Output/                     Log panel
-│   └── Welcome/                    WelcomeView (full start page) and EmptyWorkspaceView (shown when no tabs are open)
+│   └── Welcome/                    StartupWelcomeWindow (first-run developer note), WelcomeView (full start page) and EmptyWorkspaceView (shown when no tabs are open)
 ├── Licensing/                      ILicenseService (trial, license standing, activation) and LocalLicenseService (license.json) until the backend exists
 ├── Resources/Strings.resx          Every UI string
 ├── Shell/                          ShellViewModel, WindowProgressState, pane base classes, dialogs, pane templates

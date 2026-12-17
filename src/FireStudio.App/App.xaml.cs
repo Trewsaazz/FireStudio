@@ -15,6 +15,7 @@ using FireStudio.App.Features.Output;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.QueryBuilder;
 using FireStudio.App.Features.SqlEditor;
+using FireStudio.App.Features.Welcome;
 using FireStudio.App.Licensing;
 using FireStudio.App.Shell;
 using FireStudio.App.Theming;
@@ -89,6 +90,8 @@ public partial class App : Application
             Shutdown(0);
             return;
         }
+
+        ShowStartupWelcomeIfFirstRun(settings, () => _services.GetRequiredService<StartupWelcomeWindow>());
 
         var startupFile = e.Args.FirstOrDefault(arg => !string.IsNullOrWhiteSpace(arg) && File.Exists(arg));
         LauncherResult? launcherResult = null;
@@ -218,6 +221,7 @@ public partial class App : Application
             provider.GetRequiredService<ILicenseService>(),
             provider.GetRequiredService<TimeProvider>()));
         services.AddTransient<LauncherWindow>();
+        services.AddTransient<StartupWelcomeWindow>();
 
         // Tool panels
         services.AddSingleton<ExplorerViewModel>();
@@ -306,6 +310,32 @@ public partial class App : Application
         {
             logger.LogWarning(ex, "The license check failed");
         }
+    }
+
+    internal static void ShowStartupWelcomeIfFirstRun(SettingsStore settings, Action showWelcome)
+    {
+        if (settings.Current.HasSeenWelcomeWindow)
+            return;
+
+        if (Current is { } app)
+        {
+            var previousMode = app.ShutdownMode;
+            app.ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown;
+            try
+            {
+                showWelcome();
+            }
+            finally
+            {
+                app.ShutdownMode = previousMode;
+            }
+        }
+        else
+        {
+            showWelcome();
+        }
+
+        settings.Update(current => current with { HasSeenWelcomeWindow = true });
     }
 
     // Without the "+<commit>" build metadata the SDK appends: the licensing server rejects a version over 40 characters.

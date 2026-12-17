@@ -3181,4 +3181,30 @@ You can keep working and try again the next time FireStudio starts.</value>
   <data name="Trace_Duration" xml:space="preserve"><value>ms</value></data>
   <data name="Trace_Summary" xml:space="preserve"><value>Summary</value></data>
   <data name="Trace_Detail" xml:space="preserve"><value>Raw event</value></data>
+  <data name="StartupWelcome_Title" xml:space="preserve"><value>Welcome to FireStudio</value></data>
+  <data name="StartupWelcome_MessageEn" xml:space="preserve"><value>Hi, I'm the developer behind FireStudio. It's a small, independent project, and it means a lot that you're trying it.
+If something breaks, feels wrong or is missing, tell me. Your feedback decides what I build next. Write to contact@easystems.pro or visit easystems.pro. Your 14-day free trial runs from the first time you open the app, feel free to ask for a free non-commercial license on easystems.pro.</value></data>
+  <data name="StartupWelcome_MessageEs" xml:space="preserve"><value>Hola, soy el desarrollador de FireStudio. Es un proyecto pequeño e independiente, y me alegra mucho que lo pruebes.
+Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentarios deciden lo que construyo después. Escríbeme a contact@easystems.pro o visita easystems.pro. Tu prueba gratuita de 14 días cuenta desde la primera vez que abres la aplicación.</value></data>
+  <data name="StartupWelcome_Email" xml:space="preserve"><value>contact@easystems.pro</value></data>
+  <data name="StartupWelcome_Website" xml:space="preserve"><value>easystems.pro</value></data>
+  <data name="StartupWelcome_Continue" xml:space="preserve"><value>Continue</value></data>
+  <data name="Preferences_Shortcuts" xml:space="preserve"><value>Shortcuts</value></data>
+  <data name="Preferences_KeymapPreset" xml:space="preserve"><value>Keymap preset</value></data>
+  <data name="Preferences_PresetFireStudio" xml:space="preserve"><value>FireStudio (default)</value></data>
+  <data name="Preferences_PresetIbExpert" xml:space="preserve"><value>IBExpert-like</value></data>
+  <data name="Preferences_PresetVsCode" xml:space="preserve"><value>VS Code-like</value></data>
+  <data name="Preferences_ShortcutFilterHint" xml:space="preserve"><value>Filter commands or shortcuts</value></data>
+  <data name="Preferences_ShortcutResetAll" xml:space="preserve"><value>Reset all</value></data>
+  <data name="Preferences_ShortcutInputLabel" xml:space="preserve"><value>Shortcut for selected command</value></data>
+  <data name="Preferences_ShortcutInputPlaceholder" xml:space="preserve"><value>Click here and press keys…</value></data>
+  <data name="Preferences_ShortcutClear" xml:space="preserve"><value>Clear</value></data>
+  <data name="Preferences_ShortcutReset" xml:space="preserve"><value>Reset</value></data>
+  <data name="Preferences_ShortcutReplace" xml:space="preserve"><value>Replace</value></data>
+  <data name="Preferences_ShortcutCustom" xml:space="preserve"><value>Custom</value></data>
+  <data name="Preferences_ShortcutConflictBadge" xml:space="preserve"><value>Conflict</value></data>
+  <data name="Preferences_ShortcutNone" xml:space="preserve"><value>None</value></data>
+  <data name="Preferences_ShortcutInvalid" xml:space="preserve"><value>Use Ctrl or Alt with a key, or a function key.</value></data>
+  <data name="Preferences_ShortcutConflict" xml:space="preserve"><value>Already used by "{0}". Click Replace to reassign it here.</value></data>
+  <data name="Preferences_ShortcutHint" xml:space="preserve"><value>Choose a keymap preset or select a command and press a key combination to change its shortcut. Changes apply at once.</value></data>
 </root>

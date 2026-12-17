@@ -3,8 +3,10 @@ using System.Windows;
 using System.ComponentModel;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using FireStudio.App.Commands;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.Scripts;
 using FireStudio.App.Tests.Support;
@@ -337,6 +339,51 @@ public sealed class PreferencesDialogTests : IDisposable
         var tiles = (ListBox)dialog.FindName("ThemeTiles");
         Assert.Empty(Descendants<ScrollViewer>(tiles));
     }));
+
+    [Fact]
+    public void ShortcutsPage_BindsCleanly_SwitchesPresets_AndResolvesConflicts()
+    {
+        var store = NewStore();
+
+        var messages = Sta.Run(() =>
+        {
+            using var errors = new BindingErrors();
+            Show(store, dialog =>
+            {
+                dialog.ShowPage(4);
+                dialog.UpdateLayout();
+                Assert.Equal(Visibility.Visible, ((FrameworkElement)dialog.FindName("ShortcutsPage")).Visibility);
+
+                var presetBox = (ComboBox)dialog.FindName("KeymapPresetBox");
+                presetBox.SelectedItem = ((PreferencesViewModel)dialog.DataContext).KeymapPresets.Single(p => p.Value == KeymapPreset.IbExpert);
+                dialog.UpdateLayout();
+
+                var filterBox = (TextBox)dialog.FindName("ShortcutFilterBox");
+                filterBox.Text = "Format";
+                dialog.UpdateLayout();
+
+                var list = (ListBox)dialog.FindName("ShortcutList");
+                Assert.Single(list.Items);
+                list.SelectedIndex = 0;
+                dialog.UpdateLayout();
+
+                var preferences = (PreferencesViewModel)dialog.DataContext;
+                preferences.CaptureShortcut(KeyGestures.Create(Key.S, ModifierKeys.Control));
+                dialog.UpdateLayout();
+
+                var conflictText = (TextBlock)dialog.FindName("ShortcutConflictText");
+                Assert.Equal(Visibility.Visible, conflictText.Visibility);
+                ((Button)dialog.FindName("ReplaceConflictButton")).Command.Execute(null);
+                dialog.UpdateLayout();
+            });
+            return errors.Messages.ToList();
+        });
+
+        Assert.Empty(messages);
+        Assert.Equal(KeymapPreset.IbExpert, store.Current.KeymapPreset);
+        Assert.Equal("Ctrl+S", store.Current.KeymapOverrides["sql.format"]);
+        Assert.Null(store.Current.KeymapOverrides["file.save"]);
+    }
 
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
     {
