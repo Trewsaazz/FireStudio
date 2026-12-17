@@ -536,6 +536,12 @@ New table and Edit table open the existing table editor. Add foreign key maps th
 
 `ActiveTransactionsViewModel` opens a dedicated attachment and reads `MON$TRANSACTIONS` and `MON$ATTACHMENTS` through a new read-only snapshot for every refresh, excluding its own attachment. The tab refreshes on open and on demand. Opt-in polling runs every five seconds while the document is selected. Errors leave the last successful snapshot and its refresh time visible. Closing the tab, disconnecting, or exiting cancels pending work and releases the monitor's attachment.
 
+#### SQL monitor
+
+**Tools > SQL Monitor** and the Explorer database menu open one tab per connection with the statements other attachments are running. `MonitorViewModel` is the base shared with Active Transactions: it owns the dedicated attachment, the one-read-at-a-time refresh in a fresh read-only snapshot, the opt-in five-second polling while the tab is selected, and the cancel-and-release on close; each monitor only says what to read (`CaptureAsync`).
+
+`SqlMonitorViewModel` reads `MON$STATEMENTS` joined to `MON$ATTACHMENTS`, excluding its own attachment, and keeps the last read so "Show idle statements" filters without reading again. Running and stalled statements show by default; the SQL text is cut to its first 8,000 characters. The selected statement stays selected across refreshes while it still exists. This is a sample, not a stream: a statement that starts and ends between two refreshes is not seen; the trace viewer is meant to fill that gap.
+
 #### Example: the dependencies panel
 
 - `DependenciesViewModel` is a bottom tool panel. The shell feeds it the explorer's selection

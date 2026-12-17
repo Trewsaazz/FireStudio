@@ -2831,6 +2831,17 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="Monitor_ReadCommittedReadConsistency" xml:space="preserve"><value>Read committed (read consistency)</value></data>
   <data name="Monitor_ReadOnly" xml:space="preserve"><value>Read-only</value></data>
   <data name="Monitor_ReadWrite" xml:space="preserve"><value>Read/write</value></data>
+  <data name="Command_SqlMonitor" xml:space="preserve"><value>SQL Monitor</value></data>
+  <data name="SqlMonitor_Tab" xml:space="preserve"><value>SQL Monitor · {0}</value></data>
+  <data name="SqlMonitor_Visibility" xml:space="preserve"><value>Shows statements running on other connections that are visible to your Firebird login. A statement that finishes between two refreshes is not seen.</value></data>
+  <data name="SqlMonitor_ShowIdle" xml:space="preserve"><value>Show idle statements</value></data>
+  <data name="SqlMonitor_Empty" xml:space="preserve"><value>No statements are running.</value></data>
+  <data name="SqlMonitor_StatementId" xml:space="preserve"><value>Statement ID</value></data>
+  <data name="SqlMonitor_Started" xml:space="preserve"><value>Started (session time)</value></data>
+  <data name="SqlMonitor_Elapsed" xml:space="preserve"><value>Elapsed</value></data>
+  <data name="SqlMonitor_Sql" xml:space="preserve"><value>SQL</value></data>
+  <data name="SqlMonitor_Statement" xml:space="preserve"><value>Statement</value></data>
+  <data name="Monitor_Stalled" xml:space="preserve"><value>Stalled</value></data>
   <data name="Designer_Title" xml:space="preserve"><value>Database Designer</value></data>
   <data name="Designer_Tab" xml:space="preserve"><value>ER Diagram · {0}</value></data>
   <data name="Designer_Summary" xml:space="preserve"><value>{0:N0} tables · {1:N0} relationships</value></data>

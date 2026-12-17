@@ -10,7 +10,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 
 ## Where things stand
 
-- **Next up:** Live SQL monitor in [Phase 5](#phase-5--monitoring--performance).
+- **Next up:** Database statistics in [Phase 5](#phase-5--monitoring--performance).
 - **Design system:** the [Weightless redesign](redesign-roadmap.md#4-ordered-tasks) is complete. Remaining UI enhancements are tracked below.
 - **Known bugs:** every entry in [known-bugs.md](known-bugs.md) is closed (including #12). New bugs are fixed before new features.
   - [x] Fix known runtime bugs ([known-bugs.md](known-bugs.md)) before continuing (#4 was not a bug; #5, the results pane, in `fix/sql-results-pane`)
@@ -251,7 +251,8 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 ## Phase 5 — Monitoring & Performance
 
 - [x] Active transaction monitor — inspect open transactions from Tools or Explorer, with manual refresh and optional polling. Verified on embedded Firebird 3 and 5, with login visibility checked on an isolated Firebird 5 server.
-- [ ] SQL monitor — see live queries hitting the database in real time
+- [x] SQL monitor — see live queries hitting the database in real time (`feature/sql-monitor`): Tools > SQL Monitor and the Explorer database menu open one tab per connection that lists the running and stalled statements of other attachments (idle prepared ones on request) with user, transaction, start time, elapsed time and SQL, and shows the selected statement's text in full; manual refresh and opt-in five-second polling. Verified on embedded Firebird 3 and 5 by sampling a running statement on a second attachment. It samples `MON$STATEMENTS`, so a statement that finishes between two refreshes is not seen
+  - [ ] Show query events between snapshots with the trace stream (depends on the trace viewer below)
 - [ ] Database statistics (page usage, fragmentation, record versions)
 - [ ] Index selectivity recompute
 - [ ] Index usage/analysis
@@ -271,6 +272,7 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 
 ### Planned from the start
 
+- [ ] Custom theme maker
 - [ ] Customizable keyboard shortcuts (the `CommandRegistry` is ready for it; see also keymap presets and the cheat sheet below; sort out shortcut conflicts first, e.g. F5, Ctrl+F5 and F9 are taken by scripts)
 - [ ] Customizable panel layout (save/restore docking layouts), with named layouts and a "Reset layout" command
 - [ ] To-do list panel for tracking database-related tasks (lowest value of this phase; first candidate to cut or move to [After 1.0](#after-10))
