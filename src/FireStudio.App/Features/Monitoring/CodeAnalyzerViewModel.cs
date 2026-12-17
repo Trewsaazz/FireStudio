@@ -20,9 +20,7 @@ public sealed record AnalyzerFinding(string Check, DatabaseObjectType Type, stri
     };
 }
 
-// Flags triggers, procedures, functions and views that look unused or broken, from the database's own
-// metadata. It only reports what the metadata shows: callers outside the database and dynamic SQL are
-// invisible to it, which the tab says, so "no known callers" is a lead and never a verdict.
+// Flags inactive or invalid code, and reports objects with no dependencies or observed executions.
 public sealed partial class CodeAnalyzerViewModel : DocumentViewModel, IDatabaseDocument
 {
     private const string InactiveSql = """
@@ -45,12 +43,12 @@ public sealed partial class CodeAnalyzerViewModel : DocumentViewModel, IDatabase
 
     // RDB$DEPENDED_ON_TYPE: 1 view, 5 procedure, 15 function. Packaged routines and legacy UDFs are left out.
     private const string UnreferencedSql = """
-        select 'P', trim(p.rdb$procedure_name) from rdb$procedures p
+        select 'P', trim(trailing from p.rdb$procedure_name) from rdb$procedures p
         where p.rdb$package_name is null and coalesce(p.rdb$system_flag, 0) = 0
           and not exists (select 1 from rdb$dependencies d
                           where d.rdb$depended_on_name = p.rdb$procedure_name and d.rdb$depended_on_type = 5)
         union all
-        select 'F', trim(f.rdb$function_name) from rdb$functions f
+        select 'F', trim(trailing from f.rdb$function_name) from rdb$functions f
         where f.rdb$package_name is null and f.rdb$module_name is null and coalesce(f.rdb$system_flag, 0) = 0
           and not exists (select 1 from rdb$dependencies d
                           where d.rdb$depended_on_name = f.rdb$function_name and d.rdb$depended_on_type = 15)
@@ -115,7 +113,12 @@ public sealed partial class CodeAnalyzerViewModel : DocumentViewModel, IDatabase
             foreach (var row in (await session.ExecuteAsync(InvalidSql)).Rows)
                 findings.Add(new AnalyzerFinding(Strings.Ana_CheckInvalid, TypeOf((string)row[0]!), (string)row[1]!, Strings.Ana_EvidenceInvalid));
             foreach (var row in (await session.ExecuteAsync(UnreferencedSql)).Rows)
-                findings.Add(new AnalyzerFinding(Strings.Ana_CheckUnreferenced, TypeOf((string)row[0]!), (string)row[1]!, Strings.Ana_EvidenceUnreferenced));
+            {
+                var type = TypeOf((string)row[0]!);
+                var name = (string)row[1]!;
+                if (!Connection.ObservedRoutines.ContainsKey((type, name)))
+                    findings.Add(new AnalyzerFinding(Strings.Ana_CheckUnreferenced, type, name, Strings.Ana_EvidenceUnreferenced));
+            }
 
             Findings = findings;
             HasLoaded = true;

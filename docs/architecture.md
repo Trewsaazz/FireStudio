@@ -589,7 +589,7 @@ Usage is evidence, never a verdict. "Check usage" reads the plan Firebird would 
 
 #### Code analyzer
 
-**Tools > Code Analyzer** and the Explorer database menu open `CodeAnalyzerViewModel`, one tab per connection. Three metadata queries produce findings: inactive triggers (`RDB$TRIGGER_INACTIVE`), compiled code Firebird marks invalid (`RDB$VALID_BLR` 0 on triggers, procedures and functions) and standalone procedures, functions and views with no row in `RDB$DEPENDENCIES` pointing at them (dependency types 5, 15 and 1). Packaged routines and legacy UDFs are left out. Every finding carries its evidence text, and Open object (or double-click) asks the shell for the object's editor. The tab always states what it cannot see (applications, dynamic SQL, other databases), so a finding is a lead, never proof.
+**Tools > Code Analyzer** and the Explorer database menu open `CodeAnalyzerViewModel`, one tab per connection. Three metadata queries identify inactive triggers (`RDB$TRIGGER_INACTIVE`), compiled code Firebird marks invalid (`RDB$VALID_BLR` 0 on triggers, procedures and functions) and standalone procedures, functions and views with no incoming `RDB$DEPENDENCIES` row (types 5, 15 and 1). An analyzer refresh omits the no-known-callers finding for a standalone routine when a live trace on that connection has captured a successful execution. FireStudio clears those observations when it detects routine or unspecified schema changes. Packaged routines and legacy UDFs are excluded. Open object (or double-click) opens the editor for the finding.
 
 #### Trace viewer
 

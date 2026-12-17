@@ -3122,7 +3122,7 @@ You can keep working and try again the next time FireStudio starts.</value>
   <data name="Idx_Usage" xml:space="preserve"><value>Usage</value></data>
   <data name="Command_CodeAnalyzer" xml:space="preserve"><value>Code Analyzer</value></data>
   <data name="Ana_Tab" xml:space="preserve"><value>Analyzer · {0}</value></data>
-  <data name="Ana_Coverage" xml:space="preserve"><value>Findings come from the database's own metadata. Calls from applications, from dynamic SQL and from other databases are not visible here, so "no known callers" is a lead to check, not proof that code is unused.</value></data>
+  <data name="Ana_Coverage" xml:space="preserve"><value>The analyzer uses database metadata and successful routine calls captured by your trace. Some callers may be outside the trace's coverage. Check each "no known callers" finding before making changes.</value></data>
   <data name="Ana_Open" xml:space="preserve"><value>Open object</value></data>
   <data name="Ana_Empty" xml:space="preserve"><value>Nothing was flagged.</value></data>
   <data name="Ana_Check" xml:space="preserve"><value>Finding</value></data>
@@ -3150,7 +3150,7 @@ You can keep working and try again the next time FireStudio starts.</value>
   <data name="Trace_Running" xml:space="preserve"><value>Tracing (session {0})</value></data>
   <data name="Trace_Stopped" xml:space="preserve"><value>Trace stopped.</value></data>
   <data name="Trace_Ended" xml:space="preserve"><value>The trace ended.</value></data>
-  <data name="Trace_Notice" xml:space="preserve"><value>Shows statement start and finish events, with plans and errors, for this database while the trace runs. It needs SYSDBA or a login with trace rights. Local ODS 12.0 files, which FireStudio opens with its bundled Firebird 3.0 engine, cannot be traced. A connection that was already open when the trace started can show only part of its first statement. The events can show other users' SQL and are kept only in this tab.</value></data>
+  <data name="Trace_Notice" xml:space="preserve"><value>Captures statements, procedure and function completions, plans and errors visible to your trace login. Local ODS 12.0 files opened with the bundled Firebird 3.0 engine cannot be traced. A connection already open when the trace started can show only part of its first statement. The tab can display other users' SQL.</value></data>
   <data name="Trace_Time" xml:space="preserve"><value>Time</value></data>
   <data name="Trace_Event" xml:space="preserve"><value>Event</value></data>
   <data name="Trace_Duration" xml:space="preserve"><value>ms</value></data>
