@@ -2,8 +2,10 @@ namespace FireStudio.App.Licensing;
 
 // Every installation starts a 14-day free trial the first time FireStudio opens; after that it
 // needs a license key. The Software Solutions server issues the trial per machine and signs it, so
-// reinstalling does not restart it. Until ServerUrl and PublicKey are set (release step) the app uses
-// LocalLicenseService, which enforces nothing: the welcome page shows the days left and asks for a key.
+// reinstalling does not restart it. With ServerUrl and PublicKey set (the release build) the app uses
+// ServerLicenseService and LicenseLock locks it once the trial or the license is over; without them (a
+// development build) it uses LocalLicenseService, which enforces nothing: the welcome page shows the days
+// left and asks for a key.
 public static class LicensePolicy
 {
     // How long the free trial lasts, counted from the day FireStudio first opens (the server decides;
@@ -13,8 +15,8 @@ public static class LicensePolicy
     // The licensing server, such as "https://easystems.example", and its Ed25519 public key (base64,
     // `python -m eas_server keys public`). Empty until the production server exists; the environment
     // variables FIRESTUDIO_LICENSE_URL and FIRESTUDIO_LICENSE_PUBLIC_KEY override them for testing.
-    public const string ServerUrl = "";
-    public const string PublicKey = "";
+    public const string ServerUrl = "https://asstsmadrid.vercel.app";
+    public const string PublicKey = "rt/bDgoovw/IT9GQfetlAZJpJ/Q00kG6Wzb6oDwFCt0=";
 }
 
 public enum LicenseState
@@ -52,6 +54,9 @@ public interface ILicenseService
 
     // Raised when Current changes.
     event EventHandler<LicenseStatus>? Changed;
+
+    // Whether an ended trial or license locks the app (LicenseLock). Only the server-backed service says yes.
+    bool EnforcesLicense => false;
 
     // Tries a key. A Valid or Expired answer becomes the standing; Invalid, NetworkError and
     // BackendUnavailable answer this attempt only.
