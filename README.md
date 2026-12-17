@@ -107,9 +107,7 @@ After the trial, FireStudio is licensed under the [PolyForm Noncommercial Licens
 - **Free for non-commercial use** (personal use, hobby projects, study, research, non-profits, education, and public bodies) — request a free license.
 - **Paid for commercial use** (including internal use inside a company) — requires a commercial license.
 
-To request either license, [open an issue](https://github.com/Trewsaazz/FireStudio/issues).
-
-> Release builds check the trial and license keys against the licensing server and lock FireStudio when the trial or the license is over, until a valid key is entered.
+To request a free non-commercial license or buy a commercial license, visit [easystems.pro](https://easystems.pro).
 
 ## Contributing
 
