@@ -37,9 +37,19 @@ public static class SyncScriptGenerator
         var scriptItems = new List<ScriptEntry>();
         var comments = new List<string>();
 
-        void AddSql(string sql) => scriptItems.Add(new ScriptEntry(sql, IsPsql: false, IsComment: false));
-        void AddPsql(string sql) => scriptItems.Add(new ScriptEntry(sql, IsPsql: true, IsComment: false));
-        void AddNote(string text) => scriptItems.Add(new ScriptEntry("-- " + text, IsPsql: false, IsComment: true));
+        // A section's banner is written just before its first statement, so a section nothing was added to leaves no trace.
+        string? pendingSection = null;
+        void Section(string title) => pendingSection = title;
+        void FlushSection()
+        {
+            if (pendingSection is null)
+                return;
+            scriptItems.Add(new ScriptEntry(SectionBanner(pendingSection), IsPsql: false, IsComment: true));
+            pendingSection = null;
+        }
+        void AddSql(string sql) { FlushSection(); scriptItems.Add(new ScriptEntry(sql, IsPsql: false, IsComment: false)); }
+        void AddPsql(string sql) { FlushSection(); scriptItems.Add(new ScriptEntry(sql, IsPsql: true, IsComment: false)); }
+        void AddNote(string text) { FlushSection(); scriptItems.Add(new ScriptEntry("-- " + text, IsPsql: false, IsComment: true)); }
 
         var droppedTables = selected
             .Where(i => i.Type == DatabaseObjectType.Table && i.Kind == SchemaDiffKind.Removed)
@@ -97,6 +107,7 @@ public static class SyncScriptGenerator
                     droppedTriggers.Add(trigger.Name);
             }
         }
+        Section("Drop triggers");
         foreach (var name in droppedTriggers.OrderBy(n => n, StringComparer.Ordinal))
             AddSql($"drop trigger {Ddl.Quote(name)}");
 
@@ -105,6 +116,7 @@ public static class SyncScriptGenerator
             .Where(i => i.Type == DatabaseObjectType.View && i.Kind == SchemaDiffKind.Removed && options.IncludeDrops)
             .Select(i => i.Name)
             .ToList();
+        Section("Drop views");
         foreach (var viewName in OrderByDependency(viewsToDrop, DatabaseObjectType.View, target.Uses, reverse: true))
             AddSql($"drop view {Ddl.Quote(viewName)}");
 
@@ -138,6 +150,7 @@ public static class SyncScriptGenerator
                     droppedIndices.Add(index.Name);
             }
         }
+        Section("Drop indices");
         foreach (var name in droppedIndices.OrderBy(n => n, StringComparer.Ordinal))
             AddSql($"drop index {Ddl.Quote(name)}");
 
@@ -202,10 +215,12 @@ public static class SyncScriptGenerator
         }
         fkAdds.AddRange(reAddTempFks);
 
+        Section("Drop foreign keys");
         foreach (var (tableName, fkName) in fkDrops)
             AddSql($"alter table {Ddl.Quote(tableName)} drop constraint {Ddl.Quote(fkName)}");
 
         // Phase 5: Drop removed/modified CHECK, UNIQUE, and PK constraints on modified tables.
+        Section("Drop check, unique and primary key constraints");
         foreach (var (tableName, item) in modifiedTables)
         {
             var detail = item.TableDetail!;
@@ -236,6 +251,7 @@ public static class SyncScriptGenerator
         }
 
         // Phase 6: Create & Alter foundational objects (Roles, Exceptions, Generators, Domains).
+        Section("Roles");
         foreach (var item in selected.Where(i => i.Type == DatabaseObjectType.Role))
         {
             if (item.Kind == SchemaDiffKind.Added)
@@ -253,6 +269,7 @@ public static class SyncScriptGenerator
             }
         }
 
+        Section("Exceptions");
         foreach (var item in selected.Where(i => i.Type == DatabaseObjectType.Exception))
         {
             if (item.Kind == SchemaDiffKind.Added)
@@ -272,6 +289,7 @@ public static class SyncScriptGenerator
             }
         }
 
+        Section("Sequences");
         foreach (var item in selected.Where(i => i.Type == DatabaseObjectType.Generator))
         {
             if (item.Kind == SchemaDiffKind.Added)
@@ -291,6 +309,7 @@ public static class SyncScriptGenerator
             }
         }
 
+        Section("Domains");
         foreach (var item in selected.Where(i => i.Type == DatabaseObjectType.Domain))
         {
             if (item.Kind == SchemaDiffKind.Added)
@@ -327,6 +346,7 @@ public static class SyncScriptGenerator
         }
 
         // Phase 7: Create new tables (without FKs) & add/alter columns & non-FK constraints on modified tables.
+        Section("Create tables");
         foreach (var item in selected.Where(i => i.Type == DatabaseObjectType.Table && i.Kind == SchemaDiffKind.Added))
         {
             var entry = source.Tables[item.Name];
@@ -347,6 +367,7 @@ public static class SyncScriptGenerator
             }
         }
 
+        Section("Alter tables: columns, keys and checks");
         foreach (var (tableName, item) in modifiedTables)
         {
             var detail = item.TableDetail!;
@@ -414,6 +435,7 @@ public static class SyncScriptGenerator
         var addedOrModifiedPackages = selected
             .Where(i => i.Type == DatabaseObjectType.Package && i.Kind is SchemaDiffKind.Added or SchemaDiffKind.Modified)
             .ToList();
+        Section("Package headers");
         foreach (var item in addedOrModifiedPackages)
         {
             var pkg = source.Packages[item.Name];
@@ -448,6 +470,7 @@ public static class SyncScriptGenerator
             + addedOrModifiedProcedures.Count + addedOrModifiedViews.Count + addedOrModifiedTriggers.Count;
         if (totalProgrammable >= 2)
         {
+            Section("Function and procedure stubs, so routines can refer to each other");
             foreach (var item in addedOrModifiedFunctions.Where(i => i.Kind == SchemaDiffKind.Added))
             {
                 var fn = source.Functions[item.Name];
@@ -464,6 +487,7 @@ public static class SyncScriptGenerator
 
         // Views in topological dependency order (base views before dependent views).
         var viewNames = addedOrModifiedViews.Select(i => i.Name).ToList();
+        Section("Views");
         foreach (var viewName in OrderByDependency(viewNames, DatabaseObjectType.View, source.Uses, reverse: false))
         {
             var item = byKey[new SchemaObjectKey(DatabaseObjectType.View, viewName)];
@@ -480,6 +504,7 @@ public static class SyncScriptGenerator
         }
 
         // Standalone functions.
+        Section("Functions");
         foreach (var item in addedOrModifiedFunctions)
         {
             var f = source.Functions[item.Name];
@@ -496,6 +521,7 @@ public static class SyncScriptGenerator
         }
 
         // Standalone procedures.
+        Section("Procedures");
         foreach (var item in addedOrModifiedProcedures)
         {
             var p = source.Procedures[item.Name];
@@ -512,6 +538,7 @@ public static class SyncScriptGenerator
         }
 
         // Package bodies: RECREATE PACKAGE BODY whenever header OR body changed (Firebird drops the body or invalidates it on header alter).
+        Section("Package bodies");
         foreach (var item in addedOrModifiedPackages)
         {
             var pkg = source.Packages[item.Name];
@@ -537,6 +564,7 @@ public static class SyncScriptGenerator
         }
 
         // Triggers.
+        Section("Triggers");
         foreach (var item in addedOrModifiedTriggers)
         {
             var t = source.Triggers[item.Name];
@@ -562,6 +590,7 @@ public static class SyncScriptGenerator
         // Phase 9: Drop obsolete routines, columns, reorder columns, drop tables, domains, generators, exceptions, roles.
         if (options.IncludeDrops)
         {
+            Section("Drop packages and routines");
             foreach (var item in selected.Where(i => i.Type == DatabaseObjectType.Package && i.Kind == SchemaDiffKind.Removed))
                 AddSql($"drop package {Ddl.Quote(item.Name)}");
 
@@ -593,6 +622,7 @@ public static class SyncScriptGenerator
             }
         }
 
+        Section("Drop and reorder columns");
         foreach (var (tableName, item) in modifiedTables)
         {
             var detail = item.TableDetail!;
@@ -613,6 +643,7 @@ public static class SyncScriptGenerator
 
         if (options.IncludeDrops)
         {
+            Section("Drop tables, domains, sequences, exceptions and roles");
             foreach (var name in droppedTables.OrderBy(n => n, StringComparer.Ordinal))
                 AddSql($"drop table {Ddl.Quote(name)}");
             foreach (var item in selected.Where(i => i.Type == DatabaseObjectType.Domain && i.Kind == SchemaDiffKind.Removed))
@@ -626,9 +657,11 @@ public static class SyncScriptGenerator
         }
 
         // Phase 10: Foreign keys, indices, and comments.
+        Section("Foreign keys");
         foreach (var (tableName, fk) in fkAdds)
             AddSql($"alter table {Ddl.Quote(tableName)} add {SchemaObjectDdl.ForeignKeyClause(fk)}");
 
+        Section("Indices");
         foreach (var item in selected.Where(i => i.Type == DatabaseObjectType.Index && i.Kind is SchemaDiffKind.Added or SchemaDiffKind.Modified))
         {
             var idx = source.Indices[item.Name];
@@ -649,6 +682,7 @@ public static class SyncScriptGenerator
                 comments.Add(Ddl.Comment("index", idx.Name, idx.Description));
         }
 
+        Section("Descriptions");
         foreach (var comment in comments)
             AddSql(comment);
 
@@ -661,6 +695,12 @@ public static class SyncScriptGenerator
     }
 
     private sealed record ScriptEntry(string Sql, bool IsPsql, bool IsComment);
+
+    private static string SectionBanner(string title)
+    {
+        var rule = "-- " + new string('=', 60);
+        return rule + Environment.NewLine + "-- " + title + Environment.NewLine + rule;
+    }
 
     private static string RenderScript(
         string sourceName,

@@ -197,4 +197,85 @@ public sealed class SyncScriptGeneratorTests
         Assert.DoesNotContain("G_SKIP", result.Script, StringComparison.Ordinal);
         Assert.DoesNotContain("G_DROP", result.Script, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Generate_DividesTheScriptIntoTitledSections_OnlyForPartsThatHaveStatements()
+    {
+        var source = new DatabaseSchemaSnapshot
+        {
+            Name = "source",
+            OdsMajor = 13,
+            Generators = new Dictionary<string, GeneratorDefinition>(StringComparer.Ordinal)
+            {
+                ["G_NEW"] = new() { Name = "G_NEW", InitialValue = 1, Increment = 1, Description = "Counter" },
+            },
+            Tables = new Dictionary<string, TableSchemaEntry>(StringComparer.Ordinal)
+            {
+                ["T_NEW"] = new(new TableDefinition { Name = "T_NEW", Columns = [new() { Name = "ID", DataType = "INTEGER" }] }, []),
+            },
+            Procedures = new Dictionary<string, ProcedureDefinition>(StringComparer.Ordinal)
+            {
+                ["P_NEW"] = new() { Name = "P_NEW", Source = "begin end", Inputs = [], Outputs = [] },
+            },
+        };
+        var target = new DatabaseSchemaSnapshot
+        {
+            Name = "target",
+            OdsMajor = 13,
+            Generators = new Dictionary<string, GeneratorDefinition>(StringComparer.Ordinal)
+            {
+                ["G_OLD"] = new() { Name = "G_OLD", InitialValue = 1, Increment = 1 },
+            },
+        };
+
+        var script = SyncScriptGenerator.Generate(SchemaComparer.Compare(source, target)).Script;
+
+        static int Banner(string script, string title) => script.IndexOf("-- " + title + "\r\n", StringComparison.Ordinal) is var crlf and >= 0
+            ? crlf : script.IndexOf("-- " + title + "\n", StringComparison.Ordinal);
+
+        var sequences = Banner(script, "Sequences");
+        var tables = Banner(script, "Create tables");
+        var procedures = Banner(script, "Procedures");
+        var descriptions = Banner(script, "Descriptions");
+        var drops = Banner(script, "Drop tables, domains, sequences, exceptions and roles");
+
+        // Each banner comes before the statements it introduces, in the order the script has to run them.
+        Assert.True(sequences >= 0 && sequences < script.IndexOf("create sequence \"G_NEW\"", StringComparison.Ordinal));
+        Assert.True(sequences < tables && tables < script.IndexOf("create table \"T_NEW\"", StringComparison.Ordinal));
+        Assert.True(tables < procedures && procedures < script.IndexOf("create or alter procedure \"P_NEW\"", StringComparison.Ordinal));
+        Assert.True(procedures < descriptions && descriptions < script.IndexOf("comment on sequence", StringComparison.Ordinal));
+        Assert.True(drops < script.IndexOf("drop sequence \"G_OLD\"", StringComparison.Ordinal));
+
+        // Parts with nothing in them get no banner.
+        foreach (var unused in new[] { "Drop triggers", "Drop views", "Roles", "Exceptions", "Domains", "Triggers", "Views", "Foreign keys", "Indices" })
+            Assert.True(Banner(script, unused) < 0, unused);
+    }
+
+    [Fact]
+    public void Generate_LeavesOutTheDropSectionsWhenDropsAreOff()
+    {
+        var target = new DatabaseSchemaSnapshot
+        {
+            Name = "target",
+            OdsMajor = 13,
+            Generators = new Dictionary<string, GeneratorDefinition>(StringComparer.Ordinal)
+            {
+                ["G_OLD"] = new() { Name = "G_OLD", InitialValue = 1, Increment = 1 },
+            },
+        };
+        var source = new DatabaseSchemaSnapshot
+        {
+            Name = "source",
+            OdsMajor = 13,
+            Generators = new Dictionary<string, GeneratorDefinition>(StringComparer.Ordinal)
+            {
+                ["G_NEW"] = new() { Name = "G_NEW", InitialValue = 1, Increment = 1 },
+            },
+        };
+
+        var script = SyncScriptGenerator.Generate(SchemaComparer.Compare(source, target, new SchemaCompareOptions(IncludeDrops: false))).Script;
+
+        Assert.DoesNotContain("Drop tables", script, StringComparison.Ordinal);
+        Assert.DoesNotContain("G_OLD", script, StringComparison.Ordinal);
+    }
 }
