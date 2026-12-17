@@ -103,6 +103,62 @@ public sealed class TableEditingDatabaseTests : IDisposable
     }
 
     [Fact]
+    public async Task ImportCsv_MatchesHeadersAndPreservesQuotedValuesAndDefaults()
+    {
+        await _table.LoadAsync();
+        var path = Path.ChangeExtension(_path, ".csv");
+        try
+        {
+            await File.WriteAllTextAsync(path, "name,ID,ADDED\r\n\"Díaz, \"\"S\"\"\nSur\",3,2026-09-24\r\nNULL,4,NULL\r\n\"\",5,\r\n\"NULL\",6,\r\n",
+                TestContext.Current.CancellationToken);
+            _dialogs.FileToOpen = path;
+            await _table.ImportCsvCommand.ExecuteAsync(null);
+
+            Assert.Null(_table.ErrorMessage);
+            Assert.Contains("4", _table.ImportStatus);
+            var inserted = _table.Rows.Where(row => (long)row[0]! >= 3).OrderBy(row => row[0]).ToArray();
+            Assert.Equal(4, inserted.Length);
+            Assert.Equal("Díaz, \"S\"\nSur", Value(inserted[0], "NAME"));
+            Assert.Equal(new DateOnly(2026, 9, 24), Value(inserted[0], "ADDED"));
+            Assert.Null(Value(inserted[1], "NAME"));
+            Assert.Equal("", Value(inserted[2], "NAME"));
+            Assert.Equal("NULL", Value(inserted[3], "NAME"));
+            Assert.All(inserted, row => Assert.Equal("none", Value(row, "NOTE")));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Theory]
+    [InlineData("ID,NAME\r\n3,Valid\r\n1,Duplicate\r\n")]
+    [InlineData("ID,NAME\r\n3,Valid\r\n4,\"Unclosed\r\n")]
+    [InlineData("ID,NAME\r\n3,Valid\r\n4,Too,Many\r\n")]
+    [InlineData("ID,NAME\r\n3,Valid\r\n999999999999999999999999999,Overflow\r\n")]
+    [InlineData("ID,UNKNOWN\r\n3,Invalid\r\n")]
+    public async Task ImportCsv_LeavesTheTableUnchangedWhenAnyRecordFails(string csv)
+    {
+        await _table.LoadAsync();
+        var path = Path.ChangeExtension(_path, ".csv");
+        try
+        {
+            await File.WriteAllTextAsync(path, csv, TestContext.Current.CancellationToken);
+            _dialogs.FileToOpen = path;
+            await _table.ImportCsvCommand.ExecuteAsync(null);
+
+            Assert.NotNull(_table.ErrorMessage);
+            Assert.Null(_table.ImportStatus);
+            await _table.RefreshCommand.ExecuteAsync(null);
+            Assert.Equal(2, _table.Rows.Count);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public async Task Commit_WritesEveryValueKind_AndReloadsWhatTheDatabaseHolds()
     {
         await _table.LoadAsync();

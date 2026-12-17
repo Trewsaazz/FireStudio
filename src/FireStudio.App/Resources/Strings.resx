@@ -3199,4 +3199,14 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="Startup_PortableFolderError" xml:space="preserve"><value>FireStudio cannot write to its portable data folder: {0}
 
 {1}</value></data>
+  <data name="CsvImport_Title" xml:space="preserve"><value>Import CSV</value></data>
+  <data name="CsvImport_Hint" xml:space="preserve"><value>Append rows from a CSV file. The first record must name the destination columns.</value></data>
+  <data name="CsvImport_Production" xml:space="preserve"><value>Append rows from {0} to the production table {1}?</value></data>
+  <data name="CsvImport_Importing" xml:space="preserve"><value>Importing rows…</value></data>
+  <data name="CsvImport_Imported" xml:space="preserve"><value>Rows imported: {0:N0}</value></data>
+  <data name="CsvImport_MalformedRecord" xml:space="preserve"><value>Invalid CSV quoting.</value></data>
+  <data name="CsvImport_MissingHeader" xml:space="preserve"><value>The first CSV record must name every source column.</value></data>
+  <data name="CsvImport_InvalidHeader" xml:space="preserve"><value>Column “{0}” is unknown, unsupported, or repeated in the source.</value></data>
+  <data name="CsvImport_ColumnCount" xml:space="preserve"><value>Expected {0} fields and found {1}.</value></data>
+  <data name="CsvImport_RecordError" xml:space="preserve"><value>Record {0:N0} could not be imported. {1}</value></data>
 </root>

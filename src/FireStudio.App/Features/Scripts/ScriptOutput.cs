@@ -68,6 +68,8 @@ internal static class ScriptOutput
         var text = value switch
         {
             byte[] bytes => Convert.ToHexString(bytes),
+            DateOnly date => date.ToString("O", CultureInfo.InvariantCulture),
+            TimeOnly time => time.ToString("O", CultureInfo.InvariantCulture),
             DateTime date => date.ToString("O", CultureInfo.InvariantCulture),
             DateTimeOffset instant => instant.ToString("O", CultureInfo.InvariantCulture),
             IFormattable formatted => formatted.ToString(null, CultureInfo.InvariantCulture),

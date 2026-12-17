@@ -18,13 +18,13 @@ public static class TableEdit
         if (edited.Count == 0)
             return new EditStatement($"insert into {TableQuery.Quote(table)} default values", []);
 
-        var sql = new StringBuilder("insert into ").Append(TableQuery.Quote(table)).Append(" (")
-            .AppendJoin(", ", edited.Select(i => TableQuery.Quote(columns[i])))
-            .Append(") values (")
-            .AppendJoin(", ", edited.Select(_ => "?"))
-            .Append(')');
-        return new EditStatement(sql.ToString(), edited.Select(i => ToParameter(row[i])).ToList());
+        var sql = InsertSql(table, edited.Select(i => columns[i]).ToArray());
+        return new EditStatement(sql, edited.Select(i => ToParameter(row[i])).ToList());
     }
+
+    internal static string InsertSql(string table, IReadOnlyList<string> columns) =>
+        $"insert into {TableQuery.Quote(table)} ({string.Join(", ", columns.Select(TableQuery.Quote))})"
+        + $" values ({string.Join(", ", Enumerable.Repeat("?", columns.Count))})";
 
     // Sets the edited columns of the row whose primary key had the loaded values.
     public static EditStatement Update(string table, IReadOnlyList<string> columns, IReadOnlyList<int> key, TableRow row)

@@ -1,3 +1,4 @@
+using System.IO;
 using System.Text.RegularExpressions;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.TableData;
@@ -31,6 +32,31 @@ public class TableDataViewModelTests
             Truncated = rows.Count > maxRows,
         };
     };
+
+    [Fact]
+    public async Task CancelledCsvImportDisposesTheTransactionWithoutCommitting()
+    {
+        var path = Path.GetTempFileName();
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        try
+        {
+            File.WriteAllText(path, "ID\r\n1\r\n2\r\n");
+            _session.TransactionPending = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            var importing = TableDataImport.AppendCsvAsync(_session, _table.Table,
+                [new ResultColumn { Name = "ID", Kind = ResultColumnKind.Integer }], path, cts.Token);
+            await cts.CancelAsync();
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => importing);
+            var transaction = Assert.Single(_session.Transactions);
+            Assert.Single(transaction.ExecutedSql);
+            Assert.Equal(1, transaction.DisposeCount);
+            Assert.False(transaction.Committed);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
 
     [Fact]
     public void Title_NamesTheTableAndDatabase()

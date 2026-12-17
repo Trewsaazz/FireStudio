@@ -472,6 +472,11 @@ displayed order with its current filter. Use **Load all** first if the cursor st
 commands produce UTF-8 CSV using the script engine's field encoding and replace the destination
 only after the export completes.
 
+On a table, **Import CSV** matches the file's header to destination columns and inserts the records
+in one transaction. Columns omitted from the header keep their Firebird defaults. The parser
+preserves quoted text and line breaks and treats unquoted `NULL` as a database null. A failed
+record or cancellation before commit rolls the import back. The grid reloads after commit.
+
 #### Example: the object editors
 
 Every object editor derives from `ObjectEditorViewModel`, which does the shared work:
