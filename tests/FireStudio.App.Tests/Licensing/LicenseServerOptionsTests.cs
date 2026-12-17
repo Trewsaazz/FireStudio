@@ -20,15 +20,34 @@ public sealed class LicenseServerOptionsTests
     }
 
     [Theory]
-    [InlineData(null, null)]
-    [InlineData("https://licenses.example", null)]
-    [InlineData(null, "AAAA")]
     [InlineData("not a url", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")]
     [InlineData("ftp://licenses.example", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")]
     [InlineData("https://licenses.example", "AAAA")]
     [InlineData("https://licenses.example", "not base64!")]
-    public void MissingOrBadSettings_MeanTheLocalTrial(string? url, string? key) =>
+    public void BadSettings_MeanTheLocalTrial(string? url, string? key) =>
         Assert.Null(LicenseServerOptions.Resolve(Env(url, key)));
+
+    // The release build carries its server and key, so nothing set means that server, and one setting
+    // alone (a test pointing at another server) only replaces its own half.
+    [Fact]
+    public void NothingSet_UsesTheBuiltInServerAndKey()
+    {
+        var options = LicenseServerOptions.Resolve(Env(null, null));
+
+        Assert.NotNull(options);
+        Assert.Equal(new Uri(LicensePolicy.ServerUrl.TrimEnd('/') + "/"), options.BaseAddress);
+        Assert.Equal(Convert.FromBase64String(LicensePolicy.PublicKey), options.PublicKey);
+    }
+
+    [Fact]
+    public void OneSettingAlone_ReplacesOnlyItsHalf()
+    {
+        var options = LicenseServerOptions.Resolve(Env("https://licenses.example", null));
+
+        Assert.NotNull(options);
+        Assert.Equal(new Uri("https://licenses.example/"), options.BaseAddress);
+        Assert.Equal(Convert.FromBase64String(LicensePolicy.PublicKey), options.PublicKey);
+    }
 
     [Fact]
     public void MachineId_IsAStableHash_NotTheRawGuid()

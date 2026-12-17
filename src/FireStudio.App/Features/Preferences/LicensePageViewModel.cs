@@ -46,6 +46,9 @@ public sealed partial class LicensePageViewModel(ILicenseService license, TimePr
         }
     }
 
+    // Reads the standing again, for a window that stays open while a check-in finishes.
+    public void Refresh() => Standing = license.Current;
+
     private DateOnly Today => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
 
     private bool CanActivate() => !IsActivating && !string.IsNullOrWhiteSpace(LicenseKey);

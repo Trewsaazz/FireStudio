@@ -52,6 +52,8 @@ public sealed class ServerLicenseService : ILicenseService
 
     public static string DefaultPath => LocalLicenseService.DefaultPath;
 
+    public bool EnforcesLicense => true;
+
     public LicenseStatus Current { get; private set; }
 
     public event EventHandler<LicenseStatus>? Changed;

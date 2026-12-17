@@ -10,6 +10,7 @@ using FireStudio.App.Features.Dependencies;
 using FireStudio.App.Features.Explorer;
 using FireStudio.App.Features.History;
 using FireStudio.App.Features.Launcher;
+using FireStudio.App.Features.LicenseGate;
 using FireStudio.App.Features.Output;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.QueryBuilder;
@@ -81,6 +82,14 @@ public partial class App : Application
             logger.LogInformation("Theme {Theme} from {Variable}", previewTheme, ThemeService.PreviewVariable);
         }
 
+        // A copy whose trial or license is over gets nothing but a place to enter a key (LicenseLock).
+        var license = _services.GetRequiredService<ILicenseService>();
+        if (!EnsureLicensed(license, owner: null))
+        {
+            Shutdown(0);
+            return;
+        }
+
         var startupFile = e.Args.FirstOrDefault(arg => !string.IsNullOrWhiteSpace(arg) && File.Exists(arg));
         LauncherResult? launcherResult = null;
         if (startupFile is null && settings.Current.ShowLauncherAtStartup && !settings.Current.ReopenLastSession)
@@ -97,7 +106,13 @@ public partial class App : Application
         MainWindow = window;
         window.Show();
 
-        _ = RefreshLicenseAsync(_services.GetRequiredService<ILicenseService>(), logger);
+        _ = RefreshLicenseAsync(license, logger);
+        license.Changed += (_, status) => Dispatcher.InvokeAsync(() =>
+        {
+            // A check-in found the license revoked or the trial over while FireStudio was open.
+            if (LicenseLock.IsLocked(status.State) && !EnsureLicensed(license, MainWindow))
+                Shutdown(0);
+        });
 
         // Offers a newer release in the background; the app is usable meanwhile.
         if (settings.Current.CheckForUpdatesAtStartup)
@@ -248,6 +263,38 @@ public partial class App : Application
         return new LocalLicenseService(LocalLicenseService.DefaultPath, clock, provider.GetRequiredService<ILogger<LocalLicenseService>>());
     }
 
+    // True when the app may run: already licensed, or the user entered a key in the gate window. The gate
+    // is modal and also stops a second one from opening while it is up.
+    private bool _gateOpen;
+
+    private bool EnsureLicensed(ILicenseService license, Window? owner)
+    {
+        if (!LicenseLock.IsLocked(license))
+            return true;
+        if (_gateOpen)
+            return true;
+
+        _gateOpen = true;
+        var previousMode = ShutdownMode;
+        ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown;
+        try
+        {
+            var clock = _services!.GetRequiredService<TimeProvider>();
+            var gate = new LicenseGateWindow(new LicenseGateViewModel(license, new LicensePageViewModel(license, clock)));
+            if (owner is { IsVisible: true })
+            {
+                gate.Owner = owner;
+                gate.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            }
+            return gate.ShowDialog() == true;
+        }
+        finally
+        {
+            ShutdownMode = previousMode;
+            _gateOpen = false;
+        }
+    }
+
     // Starts the trial or renews the license in the background; the app is usable meanwhile.
     private static async Task RefreshLicenseAsync(ILicenseService license, ILogger<App> logger)
     {
@@ -261,8 +308,9 @@ public partial class App : Application
         }
     }
 
+    // Without the "+<commit>" build metadata the SDK appends: the licensing server rejects a version over 40 characters.
     private static string InstalledVersion() =>
-        typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+        typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0]
         ?? typeof(App).Assembly.GetName().Version?.ToString(3)
         ?? "0.0.0";
 

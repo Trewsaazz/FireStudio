@@ -413,8 +413,17 @@ The welcome page shows the standing ("Free trial · 9 days left", "Free trial en
 key is active, a panel with the trial reminder, where to buy a license and the key field, with the
 in-progress, error and retry states. The days left are counted from the clock on each read, so a
 page left open past midnight stays right. Preferences › License shows the same standing with a key
-box (`LicensePageViewModel`), so a key can be entered before the trial ends. Nothing is blocked when
-the trial ends yet: what an ended trial blocks is an open decision (roadmap, Licensing).
+box (`LicensePageViewModel`), so a key can be entered before the trial ends.
+
+`LicenseLock` decides what blocks the app: with a service that `EnforcesLicense` (only
+`ServerLicenseService`), the states `TrialEnded`, `Expired` and `Unverified` lock it. `App.xaml.cs`
+(`EnsureLicensed`) shows `LicenseGateWindow` modally before the launcher, and again over the open app
+when `Changed` reports a locked standing (a revocation found by the check-in). The window has the key
+box, "Check again" (a `RefreshAsync`, which also starts the trial on a first launch) and Exit, and
+closes by itself when the standing becomes `Trial` or `Valid` (`LicenseGateViewModel.Unlocked`).
+`Unverified` locks too, or blocking the server would give a free trial. The clock is read when the
+standing is evaluated, not continuously, so a trial that ends mid-session locks at the next start.
+`LocalLicenseService` (no server configured) never locks.
 
 `App.xaml.cs` (`CreateLicenseService`) picks the implementation. With a server address and public key
 (`LicensePolicy.ServerUrl` / `PublicKey`, or `FIRESTUDIO_LICENSE_URL` / `FIRESTUDIO_LICENSE_PUBLIC_KEY`)

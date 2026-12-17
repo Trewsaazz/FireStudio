@@ -103,7 +103,7 @@ After the trial, FireStudio is licensed under the [PolyForm Noncommercial Licens
 
 To request either license, [open an issue](https://github.com/Trewsaazz/FireStudio/issues).
 
-> License key generation/validation and trial enforcement are not wired up yet (planned before 1.0).
+> Release builds check the trial and license keys against the licensing server and lock FireStudio when the trial or the license is over, until a valid key is entered.
 
 ## Contributing
 

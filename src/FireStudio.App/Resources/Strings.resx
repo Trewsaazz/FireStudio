@@ -255,7 +255,7 @@ ODS {2}.{3} · {4} byte pages</value>
     <comment>{0} = last day of the trial (long date)</comment>
   </data>
   <data name="License_PurchaseInfo" xml:space="preserve">
-    <value>To buy a license, open an issue in the FireStudio repository on GitHub (github.com/Trewsaazz/FireStudio/issues).</value>
+    <value>To get a license, request one at asstsmadrid.vercel.app/pricing.</value>
   </data>
   <data name="License_KeyPlaceholder" xml:space="preserve">
     <value>Enter license key (EAS-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX)</value>
@@ -265,6 +265,18 @@ ODS {2}.{3} · {4} byte pages</value>
   </data>
   <data name="License_Activating" xml:space="preserve">
     <value>Checking license…</value>
+  </data>
+  <data name="License_GateTitle" xml:space="preserve">
+    <value>FireStudio needs a license</value>
+  </data>
+  <data name="License_GateChecking" xml:space="preserve">
+    <value>Contacting the licensing server…</value>
+  </data>
+  <data name="License_GateCheckAgain" xml:space="preserve">
+    <value>Check again</value>
+  </data>
+  <data name="License_GateExit" xml:space="preserve">
+    <value>Exit FireStudio</value>
   </data>
   <data name="License_Retry" xml:space="preserve">
     <value>Retry</value>
