@@ -47,6 +47,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     private readonly SqlSessionStore _session;
     private readonly QueryBuilderSessionStore _builderSession;
     private readonly SettingsStore _settings;
+    private readonly ILicenseService _license;
+    private readonly TimeProvider _clock;
     private readonly QueryHistoryViewModel _history;
     private readonly DebuggerViewModel _debugger;
     private readonly ILogger<ShellViewModel> _logger;
@@ -85,6 +87,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         _session = session;
         _builderSession = builderSession;
         _settings = settings;
+        _license = license;
+        _clock = clock;
         settings.Changed += (_, _) =>
         {
             foreach (var editor in Documents.OfType<SqlEditorViewModel>())
@@ -901,7 +905,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             new KeyGesture(Key.B, ModifierKeys.Control | ModifierKeys.Alt));
 
         Commands.Register("tools.preferences", Strings.Command_Preferences,
-            new RelayCommand(() => _dialogs.ShowPreferences(new PreferencesViewModel(_settings))),
+            new RelayCommand(() => _dialogs.ShowPreferences(new PreferencesViewModel(_settings, new LicensePageViewModel(_license, _clock)))),
             new KeyGesture(Key.OemComma, ModifierKeys.Control, Strings.Gesture_CtrlComma));
 
         Commands.Register("view.welcome", Strings.Command_ViewWelcome,
