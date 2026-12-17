@@ -207,8 +207,10 @@ public sealed class TraceDatabaseTests : IDisposable
 
     // Local ODS 12.0 files go through the bundled Firebird 3.0 engine, whose statements the trace does not see
     // (checked by hand), so only a Firebird 5 database is traced here.
-    [Fact]
-    public async Task AKnownStatementOnAnotherAttachmentIsCapturedWithItsStartFinishAndPlan()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AKnownStatementOnAnotherAttachmentIsCapturedWithItsStartFinishAndPlan(bool inMonitor)
     {
         var path = Path.Combine(_root.FullName, "traced.fdb");
         var settings = new ConnectionSettings { Database = path, User = "SYSDBA" };
@@ -221,7 +223,8 @@ public sealed class TraceDatabaseTests : IDisposable
             await work.CommitAsync(Token);
         }
         var connection = new ActiveConnection(session, null);
-        var vm = new TraceViewModel(connection, "Database");
+        using var monitor = inMonitor ? new SqlMonitorViewModel(connection, "Database") : null;
+        using var vm = monitor?.LiveTrace ?? new TraceViewModel(connection, "Database");
 
         var run = vm.StartCommand.ExecuteAsync(null);
         try
@@ -242,7 +245,7 @@ public sealed class TraceDatabaseTests : IDisposable
         finally
         {
             // Always end the session: a utility left running would outlive the test.
-            await vm.StopAsync();
+            await (monitor?.StopAsync() ?? vm.StopAsync());
             await run.WaitAsync(TimeSpan.FromSeconds(20), Token);
         }
 

@@ -253,7 +253,7 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 
 - [x] Active transaction monitor — inspect open transactions from Tools or Explorer, with manual refresh and optional polling. Verified on embedded Firebird 3 and 5, with login visibility checked on an isolated Firebird 5 server.
 - [x] SQL monitor — see live queries hitting the database in real time (`feature/sql-monitor`): Tools > SQL Monitor and the Explorer database menu open one tab per connection that lists the running and stalled statements of other attachments (idle prepared ones on request) with user, transaction, start time, elapsed time and SQL, and shows the selected statement's text in full; manual refresh and opt-in five-second polling. Verified on embedded Firebird 3 and 5 by sampling a running statement on a second attachment. It samples `MON$STATEMENTS`, so a statement that finishes between two refreshes is not seen
-  - [ ] Show query events between snapshots inside this tab (the Trace Viewer captures them in its own tab; see below)
+  - [x] SQL Monitor's Live events tab captures statements that start and finish between snapshots. Verified with the Firebird 5 embedded engine.
 - [x] Database statistics (page usage, fragmentation, record versions) (`feature/phase-5-monitoring-statistics`): Tools > Database Statistics and the Explorer database menu open one tab per connection with the live counters (page size and allocated pages, the transaction horizon and its gaps, cumulative I/O and record counters, from `MON$DATABASE`, `MON$IO_STATS` and `MON$RECORD_STATS`) and an on-demand physical report (gstat through `fbsvcmgr action_db_stats`: page fill, fragments and record versions per table, depth, nodes and duplicates per index, and the raw text), cancellable. Verified on embedded Firebird 3 and 5
   - [ ] Verify the physical report against an isolated remote Firebird 3 and 5 server, and with a login that is denied access (an error shows inline; not exercised against a real server)
 - [x] Index selectivity recompute (`feature/phase-5-monitoring-indexes`): Tools > Index Statistics and the Explorer database menu list every user index with its columns, state, stored selectivity and the distinct keys it implies; recompute one index or all active ones with `SET STATISTICS INDEX` in one transaction, reread after commit, Firebird's error (permissions) inline. Verified on embedded Firebird 3 and 5 with a stale index
@@ -264,7 +264,7 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
   - Known limits, shown in the tab: local ODS 12.0 files (opened by the bundled Firebird 3.0 engine) produce no statement events with either version's trace plugin, and a connection that was already open when the trace started can show only part of its first statement
   - [ ] Verify on isolated Firebird 3 and 5 servers: a regular login's own-sessions-only trace against SYSDBA's, and trace permission errors (not exercised against a real server)
   - [ ] Audit files configured privately on the server need a separately verified retrieval path; not attempted
-  - [ ] A live feed of trace statement events inside the SQL monitor tab (today the monitor's caption points to the Trace Viewer)
+  - [x] The SQL Monitor's Live events tab uses the same trace controls, bounded event list and detail view.
 
 ## Phase 6 — Import / Export / Reporting release 1.1
 
