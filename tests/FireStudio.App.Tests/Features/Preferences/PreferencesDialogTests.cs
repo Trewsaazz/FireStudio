@@ -385,6 +385,55 @@ public sealed class PreferencesDialogTests : IDisposable
         Assert.Null(store.Current.KeymapOverrides["file.save"]);
     }
 
+    [Fact]
+    public void StartupBehavior_BindsCleanly_AndShowsSavedConnectionsOnlyForAutoReconnect()
+    {
+        var store = NewStore();
+        using var temp = new TempSavedConnections();
+        var dev = TestData.Saved("Dev", "C:/db/dev.fdb");
+        temp.Saved.Add(dev);
+
+        var messages = Sta.Run(() =>
+        {
+            using var errors = new BindingErrors();
+            var vm = new PreferencesViewModel(store,
+                new FireStudio.App.Features.Preferences.LicensePageViewModel(
+                    new FireStudio.App.Tests.Licensing.FakeLicense(new FireStudio.App.Licensing.LicenseStatus(FireStudio.App.Licensing.LicenseState.Trial)), TimeProvider.System),
+                new CommandRegistry(),
+                temp.Saved);
+            var dialog = new PreferencesDialog(vm) { ShowActivated = false, Left = -10000, Top = -10000 };
+            ControlGalleryTests.ApplyTheme(dialog.Resources, AppTheme.Merlot);
+            try
+            {
+                dialog.Show();
+                Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);
+
+                var startupBox = (ComboBox)dialog.FindName("StartupBehaviorBox");
+                var autoPanel = (FrameworkElement)dialog.FindName("AutoReconnectPanel");
+                Assert.Equal(Visibility.Collapsed, autoPanel.Visibility);
+
+                startupBox.SelectedItem = vm.StartupBehaviors.Single(b => b.Value == StartupBehavior.AutoReconnectConnections);
+                dialog.UpdateLayout();
+                Assert.Equal(Visibility.Visible, autoPanel.Visibility);
+
+                var list = (ItemsControl)dialog.FindName("AutoReconnectConnectionsList");
+                var container = list.ItemContainerGenerator.ContainerFromIndex(0);
+                var checkbox = Descendants<CheckBox>(container).Single();
+                checkbox.IsChecked = true;
+                dialog.UpdateLayout();
+            }
+            finally
+            {
+                dialog.Close();
+            }
+            return errors.Messages.ToList();
+        });
+
+        Assert.Empty(messages);
+        Assert.Equal(StartupBehavior.AutoReconnectConnections, store.Current.StartupBehavior);
+        Assert.Equal([dev.Id], store.Current.AutoReconnectConnectionIds);
+    }
+
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
     {
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)

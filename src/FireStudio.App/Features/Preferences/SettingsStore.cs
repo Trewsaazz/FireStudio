@@ -84,8 +84,8 @@ public sealed class SettingsStore
         {
             Theme = Read(root, "theme", defaults.Theme),
             Density = Read(root, "density", defaults.Density),
-            ShowLauncherAtStartup = Read(root, "showLauncherAtStartup", defaults.ShowLauncherAtStartup),
-            ReopenLastSession = Read(root, "reopenLastSession", defaults.ReopenLastSession),
+            StartupBehavior = ReadStartupBehavior(root, defaults.StartupBehavior),
+            AutoReconnectConnectionIds = Read(root, "autoReconnectConnectionIds", defaults.AutoReconnectConnectionIds),
             HasSeenWelcomeWindow = Read(root, "hasSeenWelcomeWindow", defaults.HasSeenWelcomeWindow),
             CheckForUpdatesAtStartup = Read(root, "checkForUpdatesAtStartup", defaults.CheckForUpdatesAtStartup),
             InterfaceFont = Read(root, "interfaceFont", defaults.InterfaceFont),
@@ -113,6 +113,18 @@ public sealed class SettingsStore
             DebugT2BufferCap = Read(root, "debugT2BufferCap", defaults.DebugT2BufferCap),
             DebugAutoStopIdleMinutes = Read(root, "debugAutoStopIdleMinutes", defaults.DebugAutoStopIdleMinutes),
         }.Normalized();
+    }
+
+    private StartupBehavior ReadStartupBehavior(JsonObject root, StartupBehavior fallback)
+    {
+        if (root["startupBehavior"] is not null)
+            return Read(root, "startupBehavior", fallback);
+        // Migrate the two older boolean startup flags from earlier settings.json files.
+        if (Read(root, "reopenLastSession", false))
+            return StartupBehavior.RestoreLastSession;
+        if (root["showLauncherAtStartup"] is not null && !Read(root, "showLauncherAtStartup", true))
+            return StartupBehavior.OpenWelcomePage;
+        return fallback;
     }
 
     private T Read<T>(JsonObject root, string name, T fallback)

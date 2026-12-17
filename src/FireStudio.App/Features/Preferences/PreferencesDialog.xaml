@@ -69,10 +69,37 @@
                               SelectedValuePath="Value" DisplayMemberPath="Label" Width="220" HorizontalAlignment="Left"
                               Margin="{DynamicResource Gap.Bottom.2}" />
                     <TextBlock Style="{DynamicResource Text.Lead}" Margin="{DynamicResource Inset.Top.3.Bottom.1}" Text="{x:Static res:Strings.Preferences_Startup}" />
-                    <CheckBox x:Name="ShowLauncherCheck" IsChecked="{Binding ShowLauncherAtStartup}"
-                              Content="{x:Static res:Strings.Preferences_ShowLauncher}" Margin="{DynamicResource Gap.Bottom.1}" />
-                    <CheckBox x:Name="ReopenSessionCheck" IsChecked="{Binding ReopenLastSession}"
-                              Content="{x:Static res:Strings.Preferences_ReopenLastSession}" Margin="{DynamicResource Gap.Bottom.1}" />
+                    <Label Target="{Binding ElementName=StartupBehaviorBox}" Content="{x:Static res:Strings.Preferences_StartupBehavior}" />
+                    <ComboBox x:Name="StartupBehaviorBox" Width="280" ItemsSource="{Binding StartupBehaviors}"
+                              SelectedItem="{Binding StartupBehavior}" DisplayMemberPath="Label"
+                              Margin="{DynamicResource Gap.Bottom.2}" />
+                    <StackPanel x:Name="AutoReconnectPanel" Margin="{DynamicResource Gap.Bottom.2}"
+                                Visibility="{Binding IsAutoReconnectSelected, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel Visibility="{Binding HasSavedConnections, Converter={StaticResource BoolToVisibility}}">
+                            <Label Content="{x:Static res:Strings.Preferences_StartupConnections}" />
+                            <Border Background="{DynamicResource Brush.Surface.Panel}"
+                                    BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="1"
+                                    CornerRadius="{DynamicResource Radius.Control}"
+                                    Padding="{DynamicResource Inset.All.2}"
+                                    Margin="{DynamicResource Gap.Top.1}">
+                                <ItemsControl x:Name="AutoReconnectConnectionsList" ItemsSource="{Binding StartupConnections}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type local:StartupConnectionItemViewModel}">
+                                            <CheckBox IsChecked="{Binding IsSelected}" Margin="{DynamicResource Gap.Bottom.1}">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Name}" />
+                                                    <TextBlock Text="{Binding Detail}" Style="{DynamicResource Text.Caption}" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </CheckBox>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Border>
+                        </StackPanel>
+                        <TextBlock x:Name="NoSavedConnectionsHint" Style="{StaticResource Hint}" Margin="{DynamicResource Gap.Top.1}"
+                                   Text="{x:Static res:Strings.Preferences_StartupNoSavedConnections}"
+                                   Visibility="{Binding HasSavedConnections, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}" />
+                    </StackPanel>
                     <CheckBox x:Name="UpdatesCheck" IsChecked="{Binding CheckForUpdatesAtStartup}"
                               Content="{x:Static res:Strings.Preferences_CheckForUpdates}" Margin="{DynamicResource Gap.Bottom.3}" />
                     <Label Target="{Binding ElementName=ThemeTiles}" Content="{x:Static res:Strings.Preferences_Theme}" />

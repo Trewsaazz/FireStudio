@@ -375,7 +375,7 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
 
 
 - [x] Keymap presets (FireStudio, IBExpert-like, VS Code-like) and conflict detection in the shortcut editor
-- [ ] Startup behaviour setting: restore last session, open welcome page, or auto-reconnect selected connections
+- [x] Startup behaviour setting: restore last session, open welcome page, or auto-reconnect selected connections
 - [ ] Export, import and reset settings
 - [ ] Portable mode: store `%APPDATA%\FireStudio` data beside the executable
 - [ ] External tools menu: launch `gbak`, `isql` or user-configured programs with the active connection's parameters filled in

@@ -4,6 +4,7 @@ using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FireStudio.App.Commands;
+using FireStudio.App.Connections;
 using FireStudio.App.Features.Scripts;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Resources;
@@ -44,6 +45,31 @@ public sealed partial class ShortcutItemViewModel : ObservableObject
     public bool HasConflict { get; }
 }
 
+public sealed partial class StartupConnectionItemViewModel : ObservableObject
+{
+    private readonly Action<Guid, bool>? _onChanged;
+
+    public StartupConnectionItemViewModel(Guid id, string name, string detail, bool isSelected, Action<Guid, bool> onChanged)
+    {
+        Id = id;
+        Name = name;
+        Detail = detail;
+        IsSelected = isSelected;
+        _onChanged = onChanged;
+    }
+
+    public Guid Id { get; }
+
+    public string Name { get; }
+
+    public string Detail { get; }
+
+    [ObservableProperty]
+    public partial bool IsSelected { get; set; }
+
+    partial void OnIsSelectedChanged(bool value) => _onChanged?.Invoke(Id, value);
+}
+
 // The Preferences window. Every change applies (and is saved) at once; there is nothing to confirm.
 public sealed partial class PreferencesViewModel : ObservableObject
 {
@@ -51,7 +77,7 @@ public sealed partial class PreferencesViewModel : ObservableObject
     private readonly IReadOnlyList<KeymapCommandInfo> _commandInfos;
     private List<ShortcutItemViewModel> _allShortcuts = [];
 
-    public PreferencesViewModel(SettingsStore store, LicensePageViewModel license, CommandRegistry? commands = null)
+    public PreferencesViewModel(SettingsStore store, LicensePageViewModel license, CommandRegistry? commands = null, SavedConnections? saved = null)
     {
         _store = store;
         License = license;
@@ -61,8 +87,17 @@ public sealed partial class PreferencesViewModel : ObservableObject
         var settings = store.Current;
         Theme = Themes.First(choice => choice.Value == settings.Theme);
         Density = settings.Density;
-        ShowLauncherAtStartup = settings.ShowLauncherAtStartup && !settings.ReopenLastSession;
-        ReopenLastSession = settings.ReopenLastSession;
+        StartupBehavior = StartupBehaviors.First(choice => choice.Value == settings.StartupBehavior);
+        StartupConnections = (saved?.Items ?? [])
+            .Select(connection => new StartupConnectionItemViewModel(
+                connection.Id,
+                connection.Name,
+                connection.IsLocal || string.IsNullOrWhiteSpace(connection.Host)
+                    ? connection.Database
+                    : $"{connection.Host}:{connection.Port} · {connection.Database}",
+                settings.AutoReconnectConnectionIds.Contains(connection.Id),
+                OnStartupConnectionToggled))
+            .ToArray();
         CheckForUpdatesAtStartup = settings.CheckForUpdatesAtStartup;
         InterfaceFont = settings.InterfaceFont;
         CodeFont = AppearanceSettings.IsCodeFontAvailable(settings.CodeFont) ? settings.CodeFont : AppCodeFont.GoogleSansCode;
@@ -206,11 +241,23 @@ public sealed partial class PreferencesViewModel : ObservableObject
     [ObservableProperty]
     public partial AppDensity Density { get; set; }
 
-    [ObservableProperty]
-    public partial bool ShowLauncherAtStartup { get; set; }
+    public IReadOnlyList<Choice<StartupBehavior>> StartupBehaviors { get; } =
+    [
+        new(Preferences.StartupBehavior.ShowLauncher, Strings.Preferences_StartupShowLauncher),
+        new(Preferences.StartupBehavior.RestoreLastSession, Strings.Preferences_StartupRestoreSession),
+        new(Preferences.StartupBehavior.OpenWelcomePage, Strings.Preferences_StartupOpenWelcome),
+        new(Preferences.StartupBehavior.AutoReconnectConnections, Strings.Preferences_StartupAutoReconnect),
+    ];
+
+    public IReadOnlyList<StartupConnectionItemViewModel> StartupConnections { get; }
+
+    public bool HasSavedConnections => StartupConnections.Count > 0;
 
     [ObservableProperty]
-    public partial bool ReopenLastSession { get; set; }
+    [NotifyPropertyChangedFor(nameof(IsAutoReconnectSelected))]
+    public partial Choice<StartupBehavior> StartupBehavior { get; set; }
+
+    public bool IsAutoReconnectSelected => StartupBehavior.Value == Preferences.StartupBehavior.AutoReconnectConnections;
 
     [ObservableProperty]
     public partial bool CheckForUpdatesAtStartup { get; set; }
@@ -359,18 +406,20 @@ public sealed partial class PreferencesViewModel : ObservableObject
 
     partial void OnThemeChanged(ThemeChoice value) => _store.Update(settings => settings with { Theme = value.Value });
     partial void OnDensityChanged(AppDensity value) => _store.Update(settings => settings with { Density = value });
-    partial void OnShowLauncherAtStartupChanged(bool value)
+    partial void OnStartupBehaviorChanged(Choice<StartupBehavior> value)
     {
-        if (value && ReopenLastSession)
-            ReopenLastSession = false;
-        _store.Update(settings => settings with { ShowLauncherAtStartup = value, ReopenLastSession = ReopenLastSession });
+        if (value is null)
+            return;
+        _store.Update(settings => settings with { StartupBehavior = value.Value });
     }
-    partial void OnReopenLastSessionChanged(bool value)
-    {
-        if (value && ShowLauncherAtStartup)
-            ShowLauncherAtStartup = false;
-        _store.Update(settings => settings with { ReopenLastSession = value, ShowLauncherAtStartup = ShowLauncherAtStartup });
-    }
+
+    private void OnStartupConnectionToggled(Guid id, bool isSelected) =>
+        _store.Update(settings => settings with
+        {
+            AutoReconnectConnectionIds = isSelected
+                ? settings.AutoReconnectConnectionIds.With(id)
+                : settings.AutoReconnectConnectionIds.Without(id),
+        });
     partial void OnInterfaceFontChanged(AppInterfaceFont value) => _store.Update(settings => settings with { InterfaceFont = value });
     partial void OnCodeFontChanged(AppCodeFont value) => _store.Update(settings => settings with { CodeFont = value });
 

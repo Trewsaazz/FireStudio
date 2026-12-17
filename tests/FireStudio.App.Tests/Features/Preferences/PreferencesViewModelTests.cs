@@ -2,6 +2,8 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using FireStudio.App.Commands;
+using FireStudio.App.Connections;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.Scripts;
 using FireStudio.App.Tests.Support;
@@ -196,22 +198,49 @@ public sealed class PreferencesViewModelTests : IDisposable
     }
 
     [Fact]
-    public void StartupOptions_DefaultToLauncher_AndMutuallyExcludeReopen()
+    public void StartupOptions_DefaultToLauncher_AndPersistEachBehaviorAndSelection()
     {
-        var preferences = FireStudio.App.Tests.Licensing.PreferencesFactory.Create(_store);
+        using var temp = new TempSavedConnections();
+        var first = TestData.Saved("Dev", "C:/db/dev.fdb");
+        var second = TestData.Saved("Prod", "C:/db/prod.fdb");
+        temp.Saved.Add(first);
+        temp.Saved.Add(second);
 
-        Assert.True(preferences.ShowLauncherAtStartup);
-        Assert.False(preferences.ReopenLastSession);
+        var preferences = new PreferencesViewModel(_store,
+            new LicensePageViewModel(new FireStudio.App.Tests.Licensing.FakeLicense(new FireStudio.App.Licensing.LicenseStatus(FireStudio.App.Licensing.LicenseState.Trial)), TimeProvider.System),
+            new CommandRegistry(),
+            temp.Saved);
 
-        preferences.ReopenLastSession = true;
-        Assert.False(preferences.ShowLauncherAtStartup);
-        Assert.True(_store.Current.ReopenLastSession);
-        Assert.False(_store.Current.ShowLauncherAtStartup);
+        Assert.Equal(StartupBehavior.ShowLauncher, preferences.StartupBehavior.Value);
+        Assert.False(preferences.IsAutoReconnectSelected);
+        Assert.True(preferences.HasSavedConnections);
+        Assert.Equal(2, preferences.StartupConnections.Count);
 
-        preferences.ShowLauncherAtStartup = true;
-        Assert.False(preferences.ReopenLastSession);
-        Assert.True(_store.Current.ShowLauncherAtStartup);
-        Assert.False(_store.Current.ReopenLastSession);
+        preferences.StartupBehavior = preferences.StartupBehaviors.Single(c => c.Value == StartupBehavior.RestoreLastSession);
+        Assert.Equal(StartupBehavior.RestoreLastSession, _store.Current.StartupBehavior);
+
+        preferences.StartupBehavior = preferences.StartupBehaviors.Single(c => c.Value == StartupBehavior.OpenWelcomePage);
+        Assert.Equal(StartupBehavior.OpenWelcomePage, _store.Current.StartupBehavior);
+
+        preferences.StartupBehavior = preferences.StartupBehaviors.Single(c => c.Value == StartupBehavior.AutoReconnectConnections);
+        Assert.True(preferences.IsAutoReconnectSelected);
+        Assert.Equal(StartupBehavior.AutoReconnectConnections, _store.Current.StartupBehavior);
+
+        preferences.StartupConnections[0].IsSelected = true;
+        preferences.StartupConnections[1].IsSelected = true;
+        Assert.Equal([first.Id, second.Id], _store.Current.AutoReconnectConnectionIds);
+
+        preferences.StartupConnections[0].IsSelected = false;
+        Assert.Equal([second.Id], _store.Current.AutoReconnectConnectionIds);
+
+        var reloadedStore = new SettingsStore(_store.FilePath, NullLogger<SettingsStore>.Instance);
+        var reopened = new PreferencesViewModel(reloadedStore,
+            new LicensePageViewModel(new FireStudio.App.Tests.Licensing.FakeLicense(new FireStudio.App.Licensing.LicenseStatus(FireStudio.App.Licensing.LicenseState.Trial)), TimeProvider.System),
+            new CommandRegistry(),
+            temp.Saved);
+        Assert.Equal(StartupBehavior.AutoReconnectConnections, reopened.StartupBehavior.Value);
+        Assert.False(reopened.StartupConnections[0].IsSelected);
+        Assert.True(reopened.StartupConnections[1].IsSelected);
     }
 
     [Fact]

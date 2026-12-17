@@ -1,3 +1,6 @@
+using System.Collections;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using FireStudio.App.Commands;
 using FireStudio.App.Features.Scripts;
 using FireStudio.App.Theming;
@@ -11,6 +14,96 @@ public enum KeywordCase
     Upper,
     Lower,
     AsTyped,
+}
+
+// What FireStudio does when it starts without a database file argument.
+public enum StartupBehavior
+{
+    ShowLauncher,
+    RestoreLastSession,
+    OpenWelcomePage,
+    AutoReconnectConnections,
+}
+
+// Value-equated ordered set of saved connection IDs to reconnect at startup.
+[JsonConverter(typeof(StartupConnectionIdsJsonConverter))]
+public sealed class StartupConnectionIds : IReadOnlyList<Guid>, IEquatable<StartupConnectionIds>
+{
+    public static readonly StartupConnectionIds Empty = new([]);
+
+    private readonly Guid[] _ids;
+
+    public StartupConnectionIds(IEnumerable<Guid> ids)
+    {
+        _ids = ids.Where(id => id != Guid.Empty).Distinct().ToArray();
+    }
+
+    public int Count => _ids.Length;
+
+    public Guid this[int index] => _ids[index];
+
+    public bool Contains(Guid id) => id != Guid.Empty && Array.IndexOf(_ids, id) >= 0;
+
+    public StartupConnectionIds With(Guid id) =>
+        id == Guid.Empty || Contains(id) ? this : new([.. _ids, id]);
+
+    public StartupConnectionIds Without(Guid id)
+    {
+        if (!Contains(id))
+            return this;
+        var remaining = _ids.Where(existing => existing != id).ToArray();
+        return remaining.Length == 0 ? Empty : new(remaining);
+    }
+
+    public IEnumerator<Guid> GetEnumerator() => ((IEnumerable<Guid>)_ids).GetEnumerator();
+
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+    public bool Equals(StartupConnectionIds? other)
+    {
+        if (ReferenceEquals(this, other))
+            return true;
+        if (other is null || _ids.Length != other._ids.Length)
+            return false;
+        return new HashSet<Guid>(_ids).SetEquals(other._ids);
+    }
+
+    public override bool Equals(object? obj) => obj is StartupConnectionIds other && Equals(other);
+
+    public override int GetHashCode()
+    {
+        var hash = 0;
+        foreach (var id in _ids)
+            hash ^= id.GetHashCode();
+        return hash;
+    }
+}
+
+internal sealed class StartupConnectionIdsJsonConverter : JsonConverter<StartupConnectionIds>
+{
+    public override StartupConnectionIds Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.Null)
+            return StartupConnectionIds.Empty;
+        if (reader.TokenType != JsonTokenType.StartArray)
+            throw new JsonException("Expected an array of connection IDs.");
+
+        var ids = new List<Guid>();
+        while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+        {
+            if (reader.TokenType == JsonTokenType.String && Guid.TryParse(reader.GetString(), out var id) && id != Guid.Empty)
+                ids.Add(id);
+        }
+        return ids.Count == 0 ? StartupConnectionIds.Empty : new(ids);
+    }
+
+    public override void Write(Utf8JsonWriter writer, StartupConnectionIds value, JsonSerializerOptions options)
+    {
+        writer.WriteStartArray();
+        foreach (var id in value)
+            writer.WriteStringValue(id.ToString("D"));
+        writer.WriteEndArray();
+    }
 }
 
 // What the user chose in Preferences (settings.json).
@@ -38,9 +131,9 @@ public sealed record AppSettings
 
     public AppDensity Density { get; init; } = AppDensity.Comfortable;
 
-    public bool ShowLauncherAtStartup { get; init; } = true;
+    public StartupBehavior StartupBehavior { get; init; } = StartupBehavior.ShowLauncher;
 
-    public bool ReopenLastSession { get; init; }
+    public StartupConnectionIds AutoReconnectConnectionIds { get; init; } = StartupConnectionIds.Empty;
 
     // Whether the one-time welcome window has already been shown on startup.
     public bool HasSeenWelcomeWindow { get; init; }
@@ -108,7 +201,8 @@ public sealed record AppSettings
     // The same settings with every value in its range.
     public AppSettings Normalized() => this with
     {
-        ShowLauncherAtStartup = ReopenLastSession ? false : ShowLauncherAtStartup,
+        StartupBehavior = Enum.IsDefined(StartupBehavior) ? StartupBehavior : StartupBehavior.ShowLauncher,
+        AutoReconnectConnectionIds = AutoReconnectConnectionIds ?? StartupConnectionIds.Empty,
         Density = Enum.IsDefined(Density) ? Density : AppDensity.Comfortable,
         InterfaceFont = Enum.IsDefined(InterfaceFont) ? InterfaceFont : AppInterfaceFont.GoogleSansFlex,
         CodeFont = Enum.IsDefined(CodeFont) ? CodeFont : AppCodeFont.GoogleSansCode,
