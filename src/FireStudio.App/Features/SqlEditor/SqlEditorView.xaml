@@ -289,6 +289,7 @@
 
             <Border Style="{StaticResource EditorOnlyVisibility}">
                 <local:SqlTextEditor x:Name="Editor" FontSize="{Binding EditorFontSize}" SuggestAsYouType="{Binding SuggestCompletions}"
+                                 LineNumbersVisible="{Binding ShowLineNumbers}" WordWrap="{Binding WordWrap}"
                                  IsReadOnly="{Binding IsEditorReadOnly}" />
             </Border>
 

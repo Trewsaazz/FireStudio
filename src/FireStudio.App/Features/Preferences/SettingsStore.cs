@@ -82,11 +82,17 @@ public sealed class SettingsStore
         return new AppSettings
         {
             Theme = Read(root, "theme", defaults.Theme),
+            Density = Read(root, "density", defaults.Density),
+            ShowLauncherAtStartup = Read(root, "showLauncherAtStartup", defaults.ShowLauncherAtStartup),
+            ReopenLastSession = Read(root, "reopenLastSession", defaults.ReopenLastSession),
+            CheckForUpdatesAtStartup = Read(root, "checkForUpdatesAtStartup", defaults.CheckForUpdatesAtStartup),
             InterfaceFont = Read(root, "interfaceFont", defaults.InterfaceFont),
             CodeFont = Read(root, "codeFont", defaults.CodeFont),
             EditorFontSize = Read(root, "editorFontSize", defaults.EditorFontSize),
             CheckSqlAsYouType = Read(root, "checkSqlAsYouType", defaults.CheckSqlAsYouType),
             SuggestCompletions = Read(root, "suggestCompletions", defaults.SuggestCompletions),
+            EditorShowLineNumbers = Read(root, "editorShowLineNumbers", defaults.EditorShowLineNumbers),
+            EditorWordWrap = Read(root, "editorWordWrap", defaults.EditorWordWrap),
             KeywordCase = Read(root, "keywordCase", defaults.KeywordCase),
             ScriptMode = Read(root, "scriptMode", defaults.ScriptMode),
             ScriptOnError = Read(root, "scriptOnError", defaults.ScriptOnError),
@@ -100,6 +106,8 @@ public sealed class SettingsStore
             DebugContainAutonomous = Read(root, "debugContainAutonomous", defaults.DebugContainAutonomous),
             DebugBreakOnHandled = Read(root, "debugBreakOnHandled", defaults.DebugBreakOnHandled),
             DebugLockWaitSeconds = Read(root, "debugLockWaitSeconds", defaults.DebugLockWaitSeconds),
+            DebugT2BufferCap = Read(root, "debugT2BufferCap", defaults.DebugT2BufferCap),
+            DebugAutoStopIdleMinutes = Read(root, "debugAutoStopIdleMinutes", defaults.DebugAutoStopIdleMinutes),
         }.Normalized();
     }
 

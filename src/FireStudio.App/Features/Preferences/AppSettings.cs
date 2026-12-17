@@ -41,6 +41,9 @@ public sealed record AppSettings
 
     public bool ReopenLastSession { get; init; }
 
+    // Whether FireStudio looks for a newer release when it starts (the update prompt still asks before installing).
+    public bool CheckForUpdatesAtStartup { get; init; } = true;
+
     public AppInterfaceFont InterfaceFont { get; init; } = AppInterfaceFont.GoogleSansFlex;
 
     public AppCodeFont CodeFont { get; init; } = AppCodeFont.GoogleSansCode;
@@ -52,6 +55,12 @@ public sealed record AppSettings
 
     // Whether the SQL editor's completion list opens by itself while typing (Ctrl+Space always opens it).
     public bool SuggestCompletions { get; init; } = true;
+
+    // Line numbers in the gutter of the SQL editor tabs.
+    public bool EditorShowLineNumbers { get; init; } = true;
+
+    // Long lines wrap at the edge of the SQL editor instead of scrolling sideways.
+    public bool EditorWordWrap { get; init; }
 
     public KeywordCase KeywordCase { get; init; } = KeywordCase.Upper;
 

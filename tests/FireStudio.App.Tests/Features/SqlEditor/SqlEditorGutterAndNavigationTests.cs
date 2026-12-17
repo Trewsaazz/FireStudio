@@ -106,4 +106,36 @@ public sealed class SqlEditorGutterAndNavigationTests
         editor.ClearContinueAnchor();
         Assert.Null(editor.GetContinuePosition());
     });
+
+    [Fact]
+    public void HidingTheLineNumbers_KeepsTheRestOfTheGutter() => Sta.Run(() =>
+    {
+        var editor = CreateEditor("select 1;\nselect 2;");
+        var margins = editor.TextArea.LeftMargins;
+        var before = margins.Count;
+        var numbers = margins.OfType<ICSharpCode.AvalonEdit.Editing.LineNumberMargin>().Single();
+        Assert.Equal(Visibility.Visible, numbers.Visibility);
+
+        editor.LineNumbersVisible = false;
+        editor.SetStatementMark(0, StatementMarkKind.Succeeded);
+
+        Assert.Equal(Visibility.Collapsed, numbers.Visibility);
+        Assert.Equal(before, margins.Count);
+        Assert.Equal([(1, StatementMarkKind.Succeeded)], editor.VisibleStatementMarks);
+
+        editor.LineNumbersVisible = true;
+        Assert.Equal(Visibility.Visible, numbers.Visibility);
+        Assert.Equal(before, margins.Count);
+    });
+
+    [Fact]
+    public void WordWrap_FollowsTheProperty() => Sta.Run(() =>
+    {
+        var editor = CreateEditor("select 1;");
+        Assert.False(editor.WordWrap);
+
+        editor.WordWrap = true;
+
+        Assert.True(editor.WordWrap);
+    });
 }

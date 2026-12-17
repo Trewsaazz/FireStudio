@@ -31,8 +31,41 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.Equal(13, settings.EditorFontSize);
         Assert.True(settings.CheckSqlAsYouType);
         Assert.True(settings.SuggestCompletions);
+        Assert.True(settings.EditorShowLineNumbers);
+        Assert.False(settings.EditorWordWrap);
+        Assert.True(settings.CheckForUpdatesAtStartup);
         Assert.Equal(KeywordCase.Upper, settings.KeywordCase);
         Assert.False(File.Exists(FilePath));
+    }
+
+    // Every setting has to be read back by name (SettingsStore.Load lists them), so a new one that is forgotten there
+    // would reset at every start: Density, the launcher and the reopen choice did exactly that.
+    [Fact]
+    public void EverySetting_IsSaved_AndReadBackAsItWas()
+    {
+        var defaults = new AppSettings();
+        var changed = defaults;
+        foreach (var property in typeof(AppSettings).GetProperties().Where(p => p.CanWrite && p.DeclaringType == typeof(AppSettings)))
+        {
+            object? value = property.GetValue(defaults) switch
+            {
+                bool flag => !flag,
+                int number => number + 1,
+                Enum current => Enum.GetValues(current.GetType()).Cast<object>().First(v => !v.Equals(current)),
+                var other => throw new InvalidOperationException($"{property.Name}: add a case for {other?.GetType()}"),
+            };
+            changed = changed with { };
+            property.SetValue(changed, value);
+            // A setting already at the top of its range changes downwards instead.
+            if (value is int up && !Equals(property.GetValue(changed.Normalized()), up))
+                property.SetValue(changed, up - 2);
+        }
+
+        Open().Update(_ => changed);
+        var readBack = Open().Current;
+
+        foreach (var property in typeof(AppSettings).GetProperties().Where(p => p.CanWrite && p.DeclaringType == typeof(AppSettings)))
+            Assert.True(Equals(property.GetValue(changed), property.GetValue(readBack)), $"{property.Name} was not read back");
     }
 
     [Fact]
@@ -44,10 +77,17 @@ public sealed class SettingsStoreTests : IDisposable
             EditorFontSize = 16,
             CheckSqlAsYouType = false,
             SuggestCompletions = false,
+            EditorShowLineNumbers = false,
+            EditorWordWrap = true,
+            CheckForUpdatesAtStartup = false,
             KeywordCase = KeywordCase.Lower,
         });
 
         var settings = Open().Current;
+
+        Assert.False(settings.EditorShowLineNumbers);
+        Assert.True(settings.EditorWordWrap);
+        Assert.False(settings.CheckForUpdatesAtStartup);
 
         Assert.Equal(AppTheme.Linen, settings.Theme);
         Assert.Equal(16, settings.EditorFontSize);

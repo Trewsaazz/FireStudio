@@ -1291,6 +1291,13 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     [ObservableProperty]
     public partial bool SuggestCompletions { get; set; } = true;
 
+    // Line numbers and wrapping of long lines in the editor (Preferences).
+    [ObservableProperty]
+    public partial bool ShowLineNumbers { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool WordWrap { get; set; }
+
     // The schema outline completion offers names from: the tab's database's, read once and kept
     // until the schema changes (ActiveConnection.Schema). Null while the tab is disconnected or
     // when the outline cannot be read; completion then offers keywords only.

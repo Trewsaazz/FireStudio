@@ -618,6 +618,23 @@ public sealed class SqlTextEditor : TextEditor
         name, typeof(Brush), typeof(SqlTextEditor),
         new PropertyMetadata(null, (d, _) => ((SqlTextEditor)d).TextArea.TextView.Redraw()));
 
+    // Whether the line numbers show. AvalonEdit's own ShowLineNumbers rebuilds the whole gutter when it changes and would
+    // drop the statement marks, the breakpoint strip and the spacing set up in ReplaceLineNumberSeparator, so this hides
+    // just the numbers.
+    public static readonly DependencyProperty LineNumbersVisibleProperty = DependencyProperty.Register(
+        nameof(LineNumbersVisible), typeof(bool), typeof(SqlTextEditor),
+        new PropertyMetadata(true, (d, e) =>
+        {
+            foreach (var margin in ((SqlTextEditor)d).TextArea.LeftMargins.OfType<LineNumberMargin>())
+                margin.Visibility = (bool)e.NewValue ? Visibility.Visible : Visibility.Collapsed;
+        }));
+
+    public bool LineNumbersVisible
+    {
+        get => (bool)GetValue(LineNumbersVisibleProperty);
+        set => SetValue(LineNumbersVisibleProperty, value);
+    }
+
     protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
