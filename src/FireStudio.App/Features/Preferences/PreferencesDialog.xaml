@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:connect="clr-namespace:FireStudio.App.Features.Connect"
         xmlns:local="clr-namespace:FireStudio.App.Features.Preferences"
         xmlns:res="clr-namespace:FireStudio.App.Resources"
         xmlns:sys="clr-namespace:System;assembly=System.Runtime"
@@ -49,6 +50,7 @@
             <ListBoxItem Content="{x:Static res:Strings.Preferences_Editor}" />
             <ListBoxItem Content="{x:Static res:Strings.Preferences_Scripts}" />
             <ListBoxItem Content="{x:Static res:Strings.Preferences_Debugger}" />
+            <ListBoxItem Content="{x:Static res:Strings.Preferences_License}" />
         </ListBox>
 
         <!-- A page taller than the window scrolls (known-bugs #8); the hints keep wrapping. -->
@@ -200,6 +202,24 @@
                     <TextBox x:Name="DebugAutoStopIdleMinutesBox" Width="100" HorizontalAlignment="Left" Margin="{DynamicResource Gap.Top.1}"
                              Text="{Binding DebugAutoStopIdleMinutesText, UpdateSourceTrigger=PropertyChanged}" />
                     <TextBlock Style="{StaticResource Hint}" Margin="{DynamicResource Gap.Top.1}" Text="{x:Static res:Strings.Preferences_DebugAutoStopIdleMinutesHint}" />
+                </StackPanel>
+
+                <StackPanel x:Name="LicensePage" Visibility="Collapsed" DataContext="{Binding License}">
+                    <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="{DynamicResource Gap.Bottom.3}" Text="{x:Static res:Strings.Preferences_License}" />
+                    <TextBlock Style="{DynamicResource Text.Lead}" TextWrapping="Wrap" Text="{Binding Summary}" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="{DynamicResource Inset.Top.1.Bottom.3}" Text="{x:Static res:Strings.Preferences_LicenseHint}" />
+
+                    <Label Target="{Binding ElementName=LicenseKeyBox}" Content="{x:Static res:Strings.Preferences_LicenseKey}" />
+                    <DockPanel Margin="{DynamicResource Gap.Top.1}">
+                        <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}" MinWidth="90"
+                                Content="{x:Static res:Strings.License_Activate}" IsDefault="False"
+                                Command="{Binding ActivateCommand}" />
+                        <TextBox x:Name="LicenseKeyBox" Style="{DynamicResource TextBox.Code}"
+                                 Text="{Binding LicenseKey, UpdateSourceTrigger=PropertyChanged}"
+                                 theming:Placeholder.Text="{x:Static res:Strings.License_KeyPlaceholder}" />
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Hint}" Margin="{DynamicResource Gap.Top.2}" Text="{Binding Detail}"
+                               Visibility="{Binding Detail, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
                 </StackPanel>
             </Grid>
         </ScrollViewer>

@@ -19,9 +19,10 @@ public sealed partial class PreferencesViewModel : ObservableObject
 {
     private readonly SettingsStore _store;
 
-    public PreferencesViewModel(SettingsStore store)
+    public PreferencesViewModel(SettingsStore store, LicensePageViewModel license)
     {
         _store = store;
+        License = license;
         var settings = store.Current;
         Theme = Themes.First(choice => choice.Value == settings.Theme);
         Density = settings.Density;
@@ -51,6 +52,9 @@ public sealed partial class PreferencesViewModel : ObservableObject
         _debugT2BufferCapText = settings.DebugT2BufferCap.ToString(CultureInfo.CurrentCulture);
         _debugAutoStopIdleMinutesText = settings.DebugAutoStopIdleMinutes.ToString(CultureInfo.CurrentCulture);
     }
+
+    // The License page: the standing, and a box for the key.
+    public LicensePageViewModel License { get; }
 
     // Every theme, grouped Dark and Light by the picker.
     public IReadOnlyList<ThemeChoice> Themes => ThemeChoice.All;

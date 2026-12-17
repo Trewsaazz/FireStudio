@@ -425,14 +425,18 @@ What it takes to ship FireStudio to other people; needed for 1.0, and the first 
 - [ ] Licensing integration (Welcome page + decoupled `ILicenseService`):
   - [x] UI & `ILicenseService` contract
   - [x] 14-day trial for everyone, shown (known-bugs #7, `fix/license-trial-reminder`): the trial starts the first time FireStudio opens (`license.json`); the welcome page shows the days left, or that the trial ended, and always asks for a key until one is active. Nothing is enforced yet
-  - [ ] Licence keys before 1.0: generation and validation (the Software Solutions backend behind `ILicenseService`), and enforcing the end of the 14-day trial the welcome page already shows (known-bugs #7)
+  - [x] Licence keys: `ServerLicenseService` against the Software Solutions server (`feature/license-server-client`): one server-issued trial per machine (reinstalling does not restart it, first launch must be online), key activation, Ed25519-signed leases verified offline with BouncyCastle, 30-day offline limit, check-in at startup. It is used once `LicensePolicy.ServerUrl` and `PublicKey` are set; until then the local trial runs as before. Tested against leases signed by the server's own Python code
+  - [x] Preferences › License: the standing and a key box, so a key can be entered early
+  - [ ] **(release)** Set `LicensePolicy.ServerUrl` and `PublicKey` to the production server (domain, tunnel and `keys init` on the server first; never embed a test key). Without them the app does not enforce anything
+  - [ ] Enforcing the end of the trial (known-bugs #7): blocked on the owner's decision below; `Current` already reports `TrialEnded` and `Unverified`
+  - [ ] Tell a legacy 0.9 beta user that the server restarts their trial once (the old local `trialStartedOn` is ignored); optional "Remove license" (deactivate) command, and a daily check-in for sessions left open past 30 days
 - [ ] `README.md` and `LICENSE` brought in line with the trial model (owner's decision; the app already shows the trial). Both still describe the old model (PolyForm Noncommercial 1.0.0)
 
 **Policy decisions requiring clarification before backend integration:**
 
-1. *After the trial:* what an ended trial blocks (read-only, a nag on start, or everything but the license panel), and whether the trial start must resist reinstalls (today `license.json` in %APPDATA% can simply be deleted).
-2. *Offline & renewal grace:* how long a cached license token remains valid offline (e.g., 14 or 30 days) and what an expired license falls back to.
-3. *Seat / activation binding:* whether keys bind per user, per machine fingerprint, or floating seat count, and deactivation flow when moving machines.
+1. *After the trial:* what an ended trial blocks (read-only, a nag on start, or everything but the license panel). The reinstall question is answered: the server keeps the trial per machine (a new Windows install or a VM still gets a new one).
+2. *Offline & renewal grace:* decided with the server: a lease lasts 30 days, renewed at each start; an expired license shows `Expired`.
+3. *Seat / activation binding:* decided: per machine (hash of `MachineGuid`), a seat frees itself after 60 days without a check-in; freeing one by hand is a server command (`license release`). Deactivation from the app is not built.
 4. *Purchase & portal URLs:* final Software Solutions checkout/licensing URL once the website backend goes live (the welcome page points to the repository's GitHub issues for now).
 
 ---

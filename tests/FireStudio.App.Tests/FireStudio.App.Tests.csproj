@@ -34,6 +34,11 @@
     <None Include="Features\Debugger\Corpus\*.sql" Link="Corpus\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 
+  <!-- A license and a trial lease signed by the Software Solutions server code with a fixed test key. -->
+  <ItemGroup>
+    <None Include="Licensing\lease-fixtures.json" Link="lease-fixtures.json" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
   <!-- The palettes and metrics as they were before design-tokens.json generated them (see DesignTokensTests). -->
   <ItemGroup>
     <Page Remove="Theming\Fixtures\*.xaml" />

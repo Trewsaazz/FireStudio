@@ -30,7 +30,7 @@ public sealed class PreferencesViewModelTests : IDisposable
     {
         _store.Update(settings => settings with { Theme = AppTheme.Linen, EditorFontSize = 15 });
 
-        var preferences = new PreferencesViewModel(_store);
+        var preferences = FireStudio.App.Tests.Licensing.PreferencesFactory.Create(_store);
 
         Assert.Equal(AppTheme.Linen, preferences.Theme.Value);
         Assert.Equal(15, preferences.EditorFontSize);
@@ -42,7 +42,7 @@ public sealed class PreferencesViewModelTests : IDisposable
     [Fact]
     public void TheEditorAndUpdateChoices_StartAsStoredAndApplyAtOnce()
     {
-        var preferences = new PreferencesViewModel(_store);
+        var preferences = FireStudio.App.Tests.Licensing.PreferencesFactory.Create(_store);
         Assert.True(preferences.EditorShowLineNumbers);
         Assert.False(preferences.EditorWordWrap);
         Assert.True(preferences.CheckForUpdatesAtStartup);
@@ -54,7 +54,7 @@ public sealed class PreferencesViewModelTests : IDisposable
         Assert.False(_store.Current.EditorShowLineNumbers);
         Assert.True(_store.Current.EditorWordWrap);
         Assert.False(_store.Current.CheckForUpdatesAtStartup);
-        var reopened = new PreferencesViewModel(_store);
+        var reopened = FireStudio.App.Tests.Licensing.PreferencesFactory.Create(_store);
         Assert.False(reopened.EditorShowLineNumbers);
         Assert.True(reopened.EditorWordWrap);
         Assert.False(reopened.CheckForUpdatesAtStartup);
@@ -63,7 +63,7 @@ public sealed class PreferencesViewModelTests : IDisposable
     [Fact]
     public void EachChange_AppliesAtOnce()
     {
-        var preferences = new PreferencesViewModel(_store);
+        var preferences = FireStudio.App.Tests.Licensing.PreferencesFactory.Create(_store);
 
         preferences.Theme = preferences.Themes.Single(choice => choice.Value == AppTheme.Linen);
         preferences.EditorFontSize = 18;
@@ -84,7 +84,7 @@ public sealed class PreferencesViewModelTests : IDisposable
     [Fact]
     public void FontSizes_OfferTheWholeRange()
     {
-        var preferences = new PreferencesViewModel(_store);
+        var preferences = FireStudio.App.Tests.Licensing.PreferencesFactory.Create(_store);
 
         Assert.Equal(AppSettings.MinFontSize, preferences.FontSizes[0]);
         Assert.Equal(AppSettings.MaxFontSize, preferences.FontSizes[^1]);
@@ -93,7 +93,7 @@ public sealed class PreferencesViewModelTests : IDisposable
     [Fact]
     public void FontChoices_SurviveReloadAndOfferInstalledCodeFonts() => Sta.Run(() =>
     {
-        var preferences = new PreferencesViewModel(_store);
+        var preferences = FireStudio.App.Tests.Licensing.PreferencesFactory.Create(_store);
         var installed = Fonts.SystemFontFamilies.Select(font => font.Source).ToHashSet(StringComparer.OrdinalIgnoreCase);
         Assert.Contains(preferences.CodeFonts, choice => choice.Value == AppCodeFont.CascadiaCode);
         Assert.Equal(installed.Contains("Cascadia Mono"), preferences.CodeFonts.Any(choice => choice.Value == AppCodeFont.CascadiaMono));
@@ -103,7 +103,7 @@ public sealed class PreferencesViewModelTests : IDisposable
         preferences.InterfaceFont = AppInterfaceFont.Inter;
         preferences.CodeFont = preferences.CodeFonts[^1].Value;
         var reopenedStore = new SettingsStore(_store.FilePath, NullLogger<SettingsStore>.Instance);
-        var reopened = new PreferencesViewModel(reopenedStore);
+        var reopened = FireStudio.App.Tests.Licensing.PreferencesFactory.Create(reopenedStore);
         Assert.Equal(AppInterfaceFont.Inter, reopened.InterfaceFont);
         Assert.Equal(preferences.CodeFont, reopened.CodeFont);
     });
@@ -121,7 +121,7 @@ public sealed class PreferencesViewModelTests : IDisposable
         code.SetResourceReference(TextBlock.FontFamilyProperty, "Font.Code");
         var themes = new RecordingThemes();
         var defaults = new AppSettings();
-        var choices = new PreferencesViewModel(_store).CodeFonts;
+        var choices = FireStudio.App.Tests.Licensing.PreferencesFactory.Create(_store).CodeFonts;
         var changed = defaults with { InterfaceFont = AppInterfaceFont.Inter, CodeFont = choices[^1].Value };
         var originalUi = ui.FontFamily;
         var originalDisplay = display.FontFamily;
@@ -174,7 +174,7 @@ public sealed class PreferencesViewModelTests : IDisposable
     [Fact]
     public void ScriptSettings_ApplyAtOnce_AndDisableTransactionOptionsInEachStatementMode()
     {
-        var preferences = new PreferencesViewModel(_store);
+        var preferences = FireStudio.App.Tests.Licensing.PreferencesFactory.Create(_store);
         Assert.True(preferences.ScriptUsesTransaction);
 
         preferences.ScriptMode = preferences.ScriptModes.Single(c => c.Value == ScriptMode.EachStatement);
@@ -198,7 +198,7 @@ public sealed class PreferencesViewModelTests : IDisposable
     [Fact]
     public void StartupOptions_DefaultToLauncher_AndMutuallyExcludeReopen()
     {
-        var preferences = new PreferencesViewModel(_store);
+        var preferences = FireStudio.App.Tests.Licensing.PreferencesFactory.Create(_store);
 
         Assert.True(preferences.ShowLauncherAtStartup);
         Assert.False(preferences.ReopenLastSession);
@@ -217,7 +217,7 @@ public sealed class PreferencesViewModelTests : IDisposable
     [Fact]
     public void Density_DefaultsToComfortable_AndLiveSwitchesMetrics() => Support.Sta.Run(() =>
     {
-        var preferences = new PreferencesViewModel(_store);
+        var preferences = FireStudio.App.Tests.Licensing.PreferencesFactory.Create(_store);
         Assert.Equal(AppDensity.Comfortable, preferences.Density);
 
         var resources = new System.Windows.ResourceDictionary();

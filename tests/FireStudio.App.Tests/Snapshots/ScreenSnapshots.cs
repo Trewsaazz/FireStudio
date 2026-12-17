@@ -473,7 +473,8 @@ public sealed class ScreenSnapshots : IDisposable
         using var motion = MotionSettings.Current.OverrideForTest(false);
         var store = new SettingsStore(Path.Combine(_settingsDirectory, "settings.json"), NullLogger<SettingsStore>.Instance);
         store.Update(settings => settings with { Theme = theme });
-        var vm = new PreferencesViewModel(store);
+        var vm = new PreferencesViewModel(store, new FireStudio.App.Features.Preferences.LicensePageViewModel(
+            new FireStudio.App.Tests.Licensing.FakeLicense(new FireStudio.App.Licensing.LicenseStatus(FireStudio.App.Licensing.LicenseState.Trial)), TimeProvider.System));
         var dialog = new PreferencesDialog(vm);
         FrameworkElement content = null!;
 

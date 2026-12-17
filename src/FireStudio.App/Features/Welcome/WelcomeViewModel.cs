@@ -122,6 +122,7 @@ public sealed partial class WelcomeViewModel : Shell.DocumentViewModel
         LicenseState.Trial when TrialDaysLeft == 1 => Strings.License_TrialLastDaySummary,
         LicenseState.Trial => Format(Strings.License_TrialSummary, TrialDaysLeft),
         LicenseState.TrialEnded => Strings.License_TrialEndedSummary,
+        LicenseState.Unverified => Strings.License_UnverifiedSummary,
         LicenseState.Valid when LicenseStatus.ExpiresOn is { } expiry =>
             Format(Strings.License_ValidWithExpiry, LicenseStatus.Holder ?? string.Empty, expiry.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
         LicenseState.Valid => Format(Strings.License_ValidSummary, LicenseStatus.Holder ?? string.Empty),
@@ -138,6 +139,7 @@ public sealed partial class WelcomeViewModel : Shell.DocumentViewModel
             Format(Strings.License_TrialEndedReminder, LongDate(ends.AddDays(-1))),
         LicenseState.Expired when LicenseStatus.ExpiresOn is { } expiry =>
             Format(Strings.License_ExpiredDetail, LongDate(expiry)),
+        LicenseState.Unverified => Strings.License_UnverifiedReminder,
         _ => Format(Strings.License_Info, LicensePolicy.TrialDays),
     };
 
