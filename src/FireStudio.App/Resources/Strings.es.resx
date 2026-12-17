@@ -1239,7 +1239,9 @@ Probablemente sea un error en FireStudio. Los detalles se guardaron en los archi
   <data name="Monitor_ReadWrite" xml:space="preserve"><value>Lectura y escritura</value></data>
   <data name="Command_SqlMonitor" xml:space="preserve"><value>Monitor SQL</value></data>
   <data name="SqlMonitor_Tab" xml:space="preserve"><value>Monitor SQL · {0}</value></data>
-  <data name="SqlMonitor_Visibility" xml:space="preserve"><value>Muestra sentencias en ejecución en otras conexiones visibles para tu usuario de Firebird. Una sentencia que termine entre dos actualizaciones no se verá; el Visor de trazas las captura.</value></data>
+  <data name="SqlMonitor_Visibility" xml:space="preserve"><value>Muestra sentencias en ejecución en otras conexiones visibles para tu usuario de Firebird. Inicia una traza en Eventos en directo para ver las sentencias que terminen entre actualizaciones.</value></data>
+  <data name="SqlMonitor_Snapshot" xml:space="preserve"><value>Sentencias actuales</value></data>
+  <data name="SqlMonitor_LiveEvents" xml:space="preserve"><value>Eventos en directo</value></data>
   <data name="SqlMonitor_ShowIdle" xml:space="preserve"><value>Mostrar sentencias inactivas</value></data>
   <data name="SqlMonitor_Empty" xml:space="preserve"><value>No hay sentencias en ejecución.</value></data>
   <data name="SqlMonitor_StatementId" xml:space="preserve"><value>ID de sentencia</value></data>

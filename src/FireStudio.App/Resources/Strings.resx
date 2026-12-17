@@ -2847,7 +2847,9 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="Monitor_ReadWrite" xml:space="preserve"><value>Read/write</value></data>
   <data name="Command_SqlMonitor" xml:space="preserve"><value>SQL Monitor</value></data>
   <data name="SqlMonitor_Tab" xml:space="preserve"><value>SQL Monitor · {0}</value></data>
-  <data name="SqlMonitor_Visibility" xml:space="preserve"><value>Shows statements running on other connections that are visible to your Firebird login. A statement that finishes between two refreshes is not seen; the Trace Viewer captures those.</value></data>
+  <data name="SqlMonitor_Visibility" xml:space="preserve"><value>Shows statements running on other connections that are visible to your Firebird login. Start a trace in Live events to see statements that finish between refreshes.</value></data>
+  <data name="SqlMonitor_Snapshot" xml:space="preserve"><value>Current statements</value></data>
+  <data name="SqlMonitor_LiveEvents" xml:space="preserve"><value>Live events</value></data>
   <data name="SqlMonitor_ShowIdle" xml:space="preserve"><value>Show idle statements</value></data>
   <data name="SqlMonitor_Empty" xml:space="preserve"><value>No statements are running.</value></data>
   <data name="SqlMonitor_StatementId" xml:space="preserve"><value>Statement ID</value></data>

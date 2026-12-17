@@ -43,9 +43,20 @@ public sealed partial class SqlMonitorViewModel : MonitorViewModel
     public SqlMonitorViewModel(ActiveConnection connection, string databaseName)
         : base(connection, ContentIdFor(connection), string.Format(CultureInfo.CurrentCulture, Strings.SqlMonitor_Tab, databaseName))
     {
+        LiveTrace = new TraceViewModel(connection, databaseName);
     }
 
     public static string ContentIdFor(ActiveConnection connection) => $"database.sqlMonitor:{connection.Id}";
+
+    public TraceViewModel LiveTrace { get; }
+
+    public override Task StopAsync() => Task.WhenAll(base.StopAsync(), LiveTrace.StopAsync());
+
+    public override void Dispose()
+    {
+        LiveTrace.Dispose();
+        base.Dispose();
+    }
 
     // The statements shown: running and stalled ones, plus idle ones when ShowIdle is on.
     [ObservableProperty]

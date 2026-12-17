@@ -573,7 +573,7 @@ New table and Edit table open the existing table editor. Add foreign key maps th
 
 **Tools > SQL Monitor** and the Explorer database menu open one tab per connection with the statements other attachments are running. `MonitorViewModel` is the base shared with Active Transactions: it owns the dedicated attachment, the one-read-at-a-time refresh in a fresh read-only snapshot, the opt-in five-second polling while the tab is selected, and the cancel-and-release on close; each monitor only says what to read (`CaptureAsync`).
 
-`SqlMonitorViewModel` reads `MON$STATEMENTS` joined to `MON$ATTACHMENTS`, excluding its own attachment, and keeps the last read so "Show idle statements" filters without reading again. Running and stalled statements show by default; the SQL text is cut to its first 8,000 characters. The selected statement stays selected across refreshes while it still exists. This is a sample, not a stream: a statement that starts and ends between two refreshes is not seen; the trace viewer is meant to fill that gap.
+`SqlMonitorViewModel` reads `MON$STATEMENTS` joined to `MON$ATTACHMENTS`, excluding its own attachment, and keeps the last read so "Show idle statements" filters without reading again. Running and stalled statements show by default; the SQL text is cut to its first 8,000 characters. The selected statement stays selected across refreshes while it still exists. Start a capture in **Live events** to see statements that start and end between snapshots. This tab hosts the same trace view and model as the standalone Trace Viewer. Closing SQL Monitor cancels the snapshot refresh and its trace session.
 
 #### Database statistics
 
