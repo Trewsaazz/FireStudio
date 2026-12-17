@@ -12,7 +12,8 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 
 - **Next up:** CSV export in [Phase 6](#phase-6--import--export--reporting). Phase 5 is implemented; its open verification items (real servers, remote and permission-scoped runs) are listed under each item.
 - **Design system:** the [Weightless redesign](redesign-roadmap.md#4-ordered-tasks) is complete. Remaining UI enhancements are tracked below.
-- **Known bugs:** every entry in [known-bugs.md](known-bugs.md) is closed (including #12). New bugs are fixed before new features.
+- **Beta 0.9.0:** fixes for the first-connect "unavailable database" (#13), the comparer script sections (#14) and settings that did not survive a restart (#15), plus three new settings (line numbers, wrapping of long lines, check for updates at startup). Released on the website with 0.8.0 kept as an earlier version.
+- **Known bugs:** every entry in [known-bugs.md](known-bugs.md) is closed (including #12 to #15). New bugs are fixed before new features.
   - [x] Fix known runtime bugs ([known-bugs.md](known-bugs.md)) before continuing (#4 was not a bug; #5, the results pane, in `fix/sql-results-pane`)
 
 ## Technical decisions
@@ -395,7 +396,7 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 What it takes to ship FireStudio to other people; needed for 1.0, and the first items already for a 0.x preview.
 
 - [ ] Version numbering (0.x previews, 1.0) shown in the app, and a changelog
-  - [x] The product version lives in `FireStudio.App.csproj` (`0.8.0-beta`: exe properties, installer, update check); the native core is `1.0.0`
+  - [x] The product version lives in `FireStudio.App.csproj` (`0.9.0-beta`: exe properties, installer, update check); the native core is `1.0.0`
   - [ ] Show the product version in the app (the status bar and Welcome page show only the core version), and a changelog
 - [ ] Windows x64 installer that ships the Firebird runtime, with uninstall and a Start menu entry. Format still to choose: MSI (WiX Toolset or equivalent), MSIX or Inno Setup
   - [x] Beta installer: Inno Setup `.exe` made by `eng\package-installer.ps1` (unsigned). The C++/CLI bridge cannot be published self-contained (NETSDK1121), so it runs on the .NET 10 Desktop Runtime, which the installer bundles and installs when missing, plus the Visual C++ runtime copied next to the exe. Verified: install, start and the Firebird client loading on this machine; not yet on a clean PC, and the upgrade path and repair are untested
@@ -412,6 +413,7 @@ What it takes to ship FireStudio to other people; needed for 1.0, and the first 
   - [x] The exe and the windows carry the icon: Explorer, the taskbar, Task Manager, Alt+Tab (`fix/app-icon`)
   - [x] The new flame logo (`FireStudioLogo.png`) is the exe, taskbar and installer icon
   - [ ] The wordmark
+- [x] Beta 0.9.0: `fix/client-library-path` (#13), `fix/script-sections` (#14) and `feature/beta-0-9-settings` (#15 and three new settings: `EditorShowLineNumbers`, `EditorWordWrap`, `CheckForUpdatesAtStartup`); the installer and `latest.json` are published on the website, which lists 0.9.0 and 0.8.0 as downloads
 - [x] Check for updates: on start the app reads `https://asstsmadrid.vercel.app/latest.json` (written by `eng\package-installer.ps1`), offers a newer version, downloads the installer, verifies its SHA-256 and runs it silently. Unit tested; the real install-over-install path is untested
   - [ ] Before 1.0: verify the installer's signature instead of trusting the host, a Preferences switch to turn the check off, and a manual "Check for updates" command
 

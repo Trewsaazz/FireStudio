@@ -40,6 +40,27 @@ public sealed class PreferencesViewModelTests : IDisposable
     }
 
     [Fact]
+    public void TheEditorAndUpdateChoices_StartAsStoredAndApplyAtOnce()
+    {
+        var preferences = new PreferencesViewModel(_store);
+        Assert.True(preferences.EditorShowLineNumbers);
+        Assert.False(preferences.EditorWordWrap);
+        Assert.True(preferences.CheckForUpdatesAtStartup);
+
+        preferences.EditorShowLineNumbers = false;
+        preferences.EditorWordWrap = true;
+        preferences.CheckForUpdatesAtStartup = false;
+
+        Assert.False(_store.Current.EditorShowLineNumbers);
+        Assert.True(_store.Current.EditorWordWrap);
+        Assert.False(_store.Current.CheckForUpdatesAtStartup);
+        var reopened = new PreferencesViewModel(_store);
+        Assert.False(reopened.EditorShowLineNumbers);
+        Assert.True(reopened.EditorWordWrap);
+        Assert.False(reopened.CheckForUpdatesAtStartup);
+    }
+
+    [Fact]
     public void EachChange_AppliesAtOnce()
     {
         var preferences = new PreferencesViewModel(_store);

@@ -27,11 +27,14 @@ public sealed partial class PreferencesViewModel : ObservableObject
         Density = settings.Density;
         ShowLauncherAtStartup = settings.ShowLauncherAtStartup && !settings.ReopenLastSession;
         ReopenLastSession = settings.ReopenLastSession;
+        CheckForUpdatesAtStartup = settings.CheckForUpdatesAtStartup;
         InterfaceFont = settings.InterfaceFont;
         CodeFont = AppearanceSettings.IsCodeFontAvailable(settings.CodeFont) ? settings.CodeFont : AppCodeFont.GoogleSansCode;
         EditorFontSize = settings.EditorFontSize;
         CheckSqlAsYouType = settings.CheckSqlAsYouType;
         SuggestCompletions = settings.SuggestCompletions;
+        EditorShowLineNumbers = settings.EditorShowLineNumbers;
+        EditorWordWrap = settings.EditorWordWrap;
         KeywordCase = KeywordCases.First(choice => choice.Value == settings.KeywordCase);
         ScriptMode = ScriptModes.First(choice => choice.Value == settings.ScriptMode);
         ScriptIsolation = ScriptIsolations.First(choice => choice.Value == settings.ScriptIsolation);
@@ -121,6 +124,9 @@ public sealed partial class PreferencesViewModel : ObservableObject
     public partial bool ReopenLastSession { get; set; }
 
     [ObservableProperty]
+    public partial bool CheckForUpdatesAtStartup { get; set; }
+
+    [ObservableProperty]
     public partial AppInterfaceFont InterfaceFont { get; set; }
 
     [ObservableProperty]
@@ -134,6 +140,12 @@ public sealed partial class PreferencesViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool SuggestCompletions { get; set; }
+
+    [ObservableProperty]
+    public partial bool EditorShowLineNumbers { get; set; }
+
+    [ObservableProperty]
+    public partial bool EditorWordWrap { get; set; }
 
     [ObservableProperty]
     public partial Choice<KeywordCase> KeywordCase { get; set; }
@@ -278,6 +290,12 @@ public sealed partial class PreferencesViewModel : ObservableObject
     partial void OnCheckSqlAsYouTypeChanged(bool value) => _store.Update(settings => settings with { CheckSqlAsYouType = value });
 
     partial void OnSuggestCompletionsChanged(bool value) => _store.Update(settings => settings with { SuggestCompletions = value });
+
+    partial void OnEditorShowLineNumbersChanged(bool value) => _store.Update(settings => settings with { EditorShowLineNumbers = value });
+
+    partial void OnEditorWordWrapChanged(bool value) => _store.Update(settings => settings with { EditorWordWrap = value });
+
+    partial void OnCheckForUpdatesAtStartupChanged(bool value) => _store.Update(settings => settings with { CheckForUpdatesAtStartup = value });
 
     partial void OnKeywordCaseChanged(Choice<KeywordCase> value) => _store.Update(settings => settings with { KeywordCase = value.Value });
 

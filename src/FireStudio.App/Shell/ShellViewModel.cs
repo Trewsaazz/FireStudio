@@ -609,6 +609,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     {
         editor.CheckAsYouType = _settings.Current.CheckSqlAsYouType;
         editor.SuggestCompletions = _settings.Current.SuggestCompletions;
+        editor.ShowLineNumbers = _settings.Current.EditorShowLineNumbers;
+        editor.WordWrap = _settings.Current.EditorWordWrap;
         editor.KeywordCase = _settings.Current.KeywordCase;
         editor.BaseFontSize = _settings.Current.EditorFontSize;
         editor.ApplyScriptDefaults(_settings.Current);

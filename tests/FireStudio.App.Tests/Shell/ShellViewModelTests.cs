@@ -1472,6 +1472,25 @@ public sealed class ShellViewModelTests : IDisposable
     }
 
     [Fact]
+    public void SqlTabs_LineNumbersAndWrapping_AsPreferencesSay_IncludingTabsAlreadyOpen()
+    {
+        _connections.Add(new FakeSession("C:/data/a.fdb"));
+        _commands["sql.new"].Execute(null);
+        var first = (SqlEditorViewModel)_shell.ActiveDocument!;
+        Assert.True(first.ShowLineNumbers);
+        Assert.False(first.WordWrap);
+
+        _temp.Settings.Update(settings => settings with { EditorShowLineNumbers = false, EditorWordWrap = true });
+        _commands["sql.new"].Execute(null);
+        var second = (SqlEditorViewModel)_shell.ActiveDocument!;
+
+        Assert.False(first.ShowLineNumbers);
+        Assert.True(first.WordWrap);
+        Assert.False(second.ShowLineNumbers);
+        Assert.True(second.WordWrap);
+    }
+
+    [Fact]
     public void SqlTabs_UseTheFontSizeFromPreferences_EachZoomingFromIt()
     {
         _connections.Add(new FakeSession("C:/data/a.fdb"));

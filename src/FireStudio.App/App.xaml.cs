@@ -98,7 +98,8 @@ public partial class App : Application
         window.Show();
 
         // Offers a newer release in the background; the app is usable meanwhile.
-        _ = _services.GetRequiredService<UpdateCoordinator>().RunAsync();
+        if (settings.Current.CheckForUpdatesAtStartup)
+            _ = _services.GetRequiredService<UpdateCoordinator>().RunAsync();
 
         if (startupFile is not null)
         {

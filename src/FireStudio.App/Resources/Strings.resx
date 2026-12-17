@@ -2797,6 +2797,16 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="Launcher_Close" xml:space="preserve"><value>Close launcher</value></data>
   <data name="Preferences_Startup" xml:space="preserve"><value>Startup</value></data>
   <data name="Preferences_ShowLauncher" xml:space="preserve"><value>Show launcher at startup</value></data>
+  <data name="Preferences_CheckForUpdates" xml:space="preserve"><value>Check for updates at startup</value></data>
+  <data name="Preferences_ShowLineNumbers" xml:space="preserve">
+    <value>Show _line numbers</value>
+  </data>
+  <data name="Preferences_WordWrap" xml:space="preserve">
+    <value>_Wrap long lines</value>
+  </data>
+  <data name="Preferences_WordWrapHint" xml:space="preserve">
+    <value>Long lines in the SQL editor continue on the next row instead of scrolling sideways.</value>
+  </data>
   <data name="Preferences_ReopenLastSession" xml:space="preserve"><value>Reopen last session instead</value></data>
   <data name="EmptyWorkspace_Heading" xml:space="preserve"><value>Connect to a database</value></data>
   <data name="EmptyWorkspace_RecentPrompt" xml:space="preserve"><value>Open a recent connection…</value></data>

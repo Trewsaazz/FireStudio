@@ -68,7 +68,9 @@
                     <CheckBox x:Name="ShowLauncherCheck" IsChecked="{Binding ShowLauncherAtStartup}"
                               Content="{x:Static res:Strings.Preferences_ShowLauncher}" Margin="{DynamicResource Gap.Bottom.1}" />
                     <CheckBox x:Name="ReopenSessionCheck" IsChecked="{Binding ReopenLastSession}"
-                              Content="{x:Static res:Strings.Preferences_ReopenLastSession}" Margin="{DynamicResource Gap.Bottom.3}" />
+                              Content="{x:Static res:Strings.Preferences_ReopenLastSession}" Margin="{DynamicResource Gap.Bottom.1}" />
+                    <CheckBox x:Name="UpdatesCheck" IsChecked="{Binding CheckForUpdatesAtStartup}"
+                              Content="{x:Static res:Strings.Preferences_CheckForUpdates}" Margin="{DynamicResource Gap.Bottom.3}" />
                     <Label Target="{Binding ElementName=ThemeTiles}" Content="{x:Static res:Strings.Preferences_Theme}" />
                     <!-- Dark and Light groups of swatches; the dialog sets the grouped ItemsSource (PreferencesDialog.xaml.cs). -->
                     <ListBox x:Name="ThemeTiles" Style="{DynamicResource ListBox.ThemeTiles}" SelectedItem="{Binding Theme}"
@@ -120,6 +122,11 @@
 
                     <CheckBox x:Name="SuggestBox" Content="{x:Static res:Strings.Preferences_SuggestCompletions}" IsChecked="{Binding SuggestCompletions}" />
                     <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.Preferences_SuggestCompletionsHint}" />
+
+                    <CheckBox x:Name="LineNumbersBox" Content="{x:Static res:Strings.Preferences_ShowLineNumbers}" IsChecked="{Binding EditorShowLineNumbers}"
+                              Margin="{DynamicResource Gap.Bottom.1}" />
+                    <CheckBox x:Name="WordWrapBox" Content="{x:Static res:Strings.Preferences_WordWrap}" IsChecked="{Binding EditorWordWrap}" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.Preferences_WordWrapHint}" />
 
                     <Label Target="{Binding ElementName=KeywordCaseBox}" Margin="{DynamicResource Gap.Top.1}" Content="{x:Static res:Strings.Preferences_KeywordCase}" />
                     <ComboBox x:Name="KeywordCaseBox" ItemsSource="{Binding KeywordCases}" SelectedItem="{Binding KeywordCase}" DisplayMemberPath="Label" />

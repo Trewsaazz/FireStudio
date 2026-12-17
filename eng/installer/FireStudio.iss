@@ -1,8 +1,8 @@
 ; Inno Setup script for the FireStudio installer. Do not run it by hand: eng\package-installer.ps1 builds
 ; the app, stages the files and passes the /D defines below.
 ;
-;   AppVersion   product version, e.g. 0.8.0-beta (read from FireStudio.App.csproj)
-;   NumericVersion  the same without the suffix, as four numbers: 0.8.0.0
+;   AppVersion   product version, e.g. 0.9.0-beta (read from FireStudio.App.csproj)
+;   NumericVersion  the same without the suffix, as four numbers: 0.9.0.0
 ;   StageDir     the staged app files (build output, minus debug files, plus the Visual C++ runtime)
 ;   PrereqDir    holds the .NET Desktop Runtime installer that is run when the runtime is missing
 ;   OutputDir    where the setup .exe goes
