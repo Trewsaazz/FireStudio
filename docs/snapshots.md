@@ -50,6 +50,7 @@ trait `Category=Snapshots`, so they also run with the rest of the app tests and 
 | `ThemedGridResolvesBindingsWithRowsAndRefreshError` | `active-transactions.png` | Transaction monitor with a retained snapshot after a refresh error |
 | `ThemedViewResolvesBindingsWithAStatementSelected` | `sql-monitor.png` | SQL monitor with a running and a stalled statement and the selected statement's text |
 | `ThemedViewResolvesBindings` (statistics) | `database-statistics.png` | Database statistics with counters and a failed physical report |
+| `ThemedViewResolvesBindings` (indexes) | `index-statistics.png` | Index statistics with a selected index and a statement to check |
 | `SecurityDocumentRendersGrantAndAccessViews` | `database-security.png`, `database-security-diagram.png` | Direct, role and PUBLIC grants, with the paths shown in a separate diagram |
 | `MaintenanceViewRendersInForge` | `database-maintenance.png` | Backup and restore setup with an operation output panel |
 

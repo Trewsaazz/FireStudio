@@ -548,6 +548,12 @@ New table and Edit table open the existing table editor. Add foreign key maps th
 
 The physical report is `fbsvcmgr action_db_stats` (data pages, index pages and record versions) run by `FirebirdMaintenance.StatisticsAsync` through the Services Manager, so it works embedded and against a server; it is bundled and needs no `gstat.exe`. `GstatReport` turns its text into table and index rows and the raw text stays in the Report tab. It runs on demand, can be cancelled, and is stopped with the tab. `IStoppableDocument` is what the shell stops and awaits when a tab with background work closes.
 
+#### Index statistics and usage
+
+**Tools > Index Statistics** and the Explorer database menu open one tab per connection (`IndexStatisticsViewModel`, a normal document on the main session, not a monitor). It reads `RDB$INDICES` and `RDB$INDEX_SEGMENTS`, shows the stored selectivity (1 / distinct keys) and recomputes one index or all active ones with `SET STATISTICS INDEX` (names quoted with `Ddl.Quote`, one transaction, reread after commit).
+
+Usage is evidence, never a verdict. "Check usage" reads the plan Firebird would use for a statement through the checker connection, and `IndexUsageEvidence` remembers the indexes in it per connection (compact `INDEX (...)` and `ORDER ...`, and detailed `Index "..."` forms). An index no plan has shown reads "No usage observed", not "unused".
+
 #### Example: the dependencies panel
 
 - `DependenciesViewModel` is a bottom tool panel. The shell feeds it the explorer's selection

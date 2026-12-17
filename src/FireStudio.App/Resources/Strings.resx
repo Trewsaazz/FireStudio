@@ -3078,4 +3078,30 @@ You can keep working and try again the next time FireStudio starts.</value>
   <data name="Stat_Duplicates" xml:space="preserve"><value>Duplicates</value></data>
   <data name="Stat_MaxDuplicates" xml:space="preserve"><value>Max duplicates</value></data>
   <data name="Stat_Clustering" xml:space="preserve"><value>Clustering ratio</value></data>
+  <data name="Command_IndexStatistics" xml:space="preserve"><value>Index Statistics</value></data>
+  <data name="Idx_Tab" xml:space="preserve"><value>Indexes · {0}</value></data>
+  <data name="Idx_Visibility" xml:space="preserve"><value>Selectivity is 1 divided by the number of distinct keys, as Firebird last computed it. Usage is only what the checked statements and captured traces showed: an index with no usage observed may still be used by other queries.</value></data>
+  <data name="Idx_RecomputeSelected" xml:space="preserve"><value>Recompute selected</value></data>
+  <data name="Idx_RecomputeAll" xml:space="preserve"><value>Recompute all</value></data>
+  <data name="Idx_UsageSql" xml:space="preserve"><value>Statement to check</value></data>
+  <data name="Idx_CheckUsage" xml:space="preserve"><value>Check usage</value></data>
+  <data name="Idx_ClearUsage" xml:space="preserve"><value>Clear usage</value></data>
+  <data name="Idx_Empty" xml:space="preserve"><value>This database has no user indexes.</value></data>
+  <data name="Idx_Active" xml:space="preserve"><value>Active</value></data>
+  <data name="Idx_Inactive" xml:space="preserve"><value>Inactive</value></data>
+  <data name="Idx_Unique" xml:space="preserve"><value>Unique</value></data>
+  <data name="Idx_Expression" xml:space="preserve"><value>(expression)</value></data>
+  <data name="Idx_Recomputed" xml:space="preserve"><value>Recomputed the statistics of {0} index(es).</value></data>
+  <data name="Idx_NoPlan" xml:space="preserve"><value>Firebird returned no plan for this statement.</value></data>
+  <data name="Idx_PlanUses" xml:space="preserve"><value>The plan uses: {0}</value></data>
+  <data name="Idx_PlanUsesNoIndex" xml:space="preserve"><value>The plan uses no index.</value></data>
+  <data name="Idx_UsageInactive" xml:space="preserve"><value>Inactive</value></data>
+  <data name="Idx_UsageSeen" xml:space="preserve"><value>Seen in a plan</value></data>
+  <data name="Idx_UsageNone" xml:space="preserve"><value>No usage observed</value></data>
+  <data name="Idx_Columns" xml:space="preserve"><value>Columns</value></data>
+  <data name="Idx_Kind" xml:space="preserve"><value>Kind</value></data>
+  <data name="Idx_State" xml:space="preserve"><value>State</value></data>
+  <data name="Idx_Selectivity" xml:space="preserve"><value>Selectivity</value></data>
+  <data name="Idx_DistinctKeys" xml:space="preserve"><value>Distinct keys (approx.)</value></data>
+  <data name="Idx_Usage" xml:space="preserve"><value>Usage</value></data>
 </root>

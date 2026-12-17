@@ -73,6 +73,10 @@
         <monitoring:DatabaseStatisticsView />
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type monitoring:IndexStatisticsViewModel}">
+        <monitoring:IndexStatisticsView />
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type monitoring:SqlMonitorViewModel}">
         <monitoring:SqlMonitorView />
     </DataTemplate>

@@ -86,6 +86,9 @@
             <MenuItem Header="{x:Static res:Strings.Command_DatabaseStatistics}"
                       Command="{Binding PlacementTarget.Tag.OpenDatabaseStatisticsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                       CommandParameter="{Binding}" />
+            <MenuItem Header="{x:Static res:Strings.Command_IndexStatistics}"
+                      Command="{Binding PlacementTarget.Tag.OpenIndexStatisticsCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding}" />
             <MenuItem Header="{x:Static res:Strings.Command_SqlMonitor}"
                       Command="{Binding PlacementTarget.Tag.OpenSqlMonitorCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                       CommandParameter="{Binding}" />

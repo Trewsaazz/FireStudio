@@ -153,6 +153,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         explorer.OpenMaintenanceRequested += (_, database) => OpenMaintenance(database);
         explorer.OpenActiveTransactionsRequested += (_, database) => OpenActiveTransactions(database);
         explorer.OpenSqlMonitorRequested += (_, database) => OpenSqlMonitor(database);
+        explorer.OpenIndexStatisticsRequested += (_, database) => OpenIndexStatistics(database);
         explorer.OpenDatabaseStatisticsRequested += (_, database) => OpenDatabaseStatistics(database);
         explorer.NewSqlEditorRequested += (_, database) => NewSqlEditor(database);
         explorer.NewQueryBuilderRequested += (_, database) => NewQueryBuilder(database);
@@ -845,6 +846,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             new RelayCommand(() => OpenMaintenance(explorer.SelectedDatabase)));
         Commands.Register("database.activeTransactions", Strings.Command_ActiveTransactions, explorer.OpenActiveTransactionsCommand);
         Commands.Register("database.sqlMonitor", Strings.Command_SqlMonitor, explorer.OpenSqlMonitorCommand);
+        Commands.Register("database.indexStatistics", Strings.Command_IndexStatistics, explorer.OpenIndexStatisticsCommand);
         Commands.Register("database.statistics", Strings.Command_DatabaseStatistics, explorer.OpenDatabaseStatisticsCommand);
         Commands.Register("firebird.instances", Strings.Command_FirebirdInstances, new RelayCommand(OpenInstances));
 
@@ -1183,6 +1185,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
 
     private void OpenDatabaseStatistics(DatabaseNodeViewModel database) =>
         OpenPerConnection(database, DatabaseStatisticsViewModel.ContentIdFor, connection => new DatabaseStatisticsViewModel(connection, database.Name), tool => tool.RefreshCommand.ExecuteAsync(null));
+
+    private void OpenIndexStatistics(DatabaseNodeViewModel database) =>
+        OpenPerConnection(database, IndexStatisticsViewModel.ContentIdFor, connection => new IndexStatisticsViewModel(connection, database.Name), tool => tool.RefreshCommand.ExecuteAsync(null));
 
     private void OpenSqlMonitor(DatabaseNodeViewModel database)
     {
