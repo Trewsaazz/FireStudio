@@ -188,6 +188,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
                 return false;
             if (debugConfirmed && _debugger.IsDebugging(connection))
                 await _debugger.StopAsync();
+            await Task.WhenAll(Documents.OfType<TableDataViewModel>().Where(table => table.Connection == connection)
+                .Select(table => table.StopAsync()));
             return true;
         };
         connections.Added += (_, _) => NotifyConnectionPropertiesChanged();

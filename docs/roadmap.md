@@ -270,6 +270,8 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 
 - [x] CSV export (per table or per query result) — Table Data streams all committed rows matching the applied filter, and the SQL editor exports the displayed rows of the selected result tab. The destination is replaced after a successful write (`codex/roadmap-csv-export`).
 - [ ] CSV/ODBC data import
+  - [x] Table Data imports CSV in a transaction, matching the first record to destination columns (`codex/csv-table-import`).
+  - [ ] ODBC data import
 - [ ] Report builder / custom report designer
 - [ ] Test data generator — populate tables with realistic dummy data
 

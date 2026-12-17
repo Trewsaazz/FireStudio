@@ -1585,4 +1585,14 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="Startup_PortableFolderError" xml:space="preserve"><value>FireStudio no puede escribir en su carpeta de datos portátil: {0}
 
 {1}</value></data>
+  <data name="CsvImport_Title" xml:space="preserve"><value>Importar CSV</value></data>
+  <data name="CsvImport_Hint" xml:space="preserve"><value>Añade filas desde un archivo CSV. El primer registro debe indicar las columnas de destino.</value></data>
+  <data name="CsvImport_Production" xml:space="preserve"><value>¿Añadir las filas de {0} a la tabla de producción {1}?</value></data>
+  <data name="CsvImport_Importing" xml:space="preserve"><value>Importando filas…</value></data>
+  <data name="CsvImport_Imported" xml:space="preserve"><value>Filas importadas: {0:N0}</value></data>
+  <data name="CsvImport_MalformedRecord" xml:space="preserve"><value>Las comillas del CSV no son válidas.</value></data>
+  <data name="CsvImport_MissingHeader" xml:space="preserve"><value>El primer registro del CSV debe indicar el nombre de todas las columnas de origen.</value></data>
+  <data name="CsvImport_InvalidHeader" xml:space="preserve"><value>La columna «{0}» es desconocida, incompatible o está repetida en el origen.</value></data>
+  <data name="CsvImport_ColumnCount" xml:space="preserve"><value>Se esperaban {0} campos y se encontraron {1}.</value></data>
+  <data name="CsvImport_RecordError" xml:space="preserve"><value>No se pudo importar el registro {0:N0}. {1}</value></data>
 </root>
