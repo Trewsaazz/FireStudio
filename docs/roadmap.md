@@ -10,7 +10,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 
 ## Where things stand
 
-- **Next up:** Index selectivity in [Phase 5](#phase-5--monitoring--performance).
+- **Next up:** The code analyzer in [Phase 5](#phase-5--monitoring--performance).
 - **Design system:** the [Weightless redesign](redesign-roadmap.md#4-ordered-tasks) is complete. Remaining UI enhancements are tracked below.
 - **Known bugs:** every entry in [known-bugs.md](known-bugs.md) is closed (including #12). New bugs are fixed before new features.
   - [x] Fix known runtime bugs ([known-bugs.md](known-bugs.md)) before continuing (#4 was not a bug; #5, the results pane, in `fix/sql-results-pane`)
@@ -255,7 +255,7 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
   - [ ] Show query events between snapshots with the trace stream (depends on the trace viewer below)
 - [x] Database statistics (page usage, fragmentation, record versions) (`feature/phase-5-monitoring-statistics`): Tools > Database Statistics and the Explorer database menu open one tab per connection with the live counters (page size and allocated pages, the transaction horizon and its gaps, cumulative I/O and record counters, from `MON$DATABASE`, `MON$IO_STATS` and `MON$RECORD_STATS`) and an on-demand physical report (gstat through `fbsvcmgr action_db_stats`: page fill, fragments and record versions per table, depth, nodes and duplicates per index, and the raw text), cancellable. Verified on embedded Firebird 3 and 5
   - [ ] Verify the physical report against an isolated remote Firebird 3 and 5 server, and with a login that is denied access (an error shows inline; not exercised against a real server)
-- [ ] Index selectivity recompute
+- [x] Index selectivity recompute (`feature/phase-5-monitoring-indexes`): Tools > Index Statistics and the Explorer database menu list every user index with its columns, state, stored selectivity and the distinct keys it implies; recompute one index or all active ones with `SET STATISTICS INDEX` in one transaction, reread after commit, Firebird's error (permissions) inline. Verified on embedded Firebird 3 and 5 with a stale index
 - [ ] Index usage/analysis
 - [ ] Stored procedure/trigger/view analyzer — flag unused or problematic code
 - [ ] Trace/audit log viewer (via Firebird's trace API)
