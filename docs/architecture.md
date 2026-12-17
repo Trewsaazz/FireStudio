@@ -397,27 +397,42 @@ Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model an
 
 Every installation gets a 14-day free trial (`LicensePolicy.TrialDays`) from the first time
 FireStudio opens; after that it needs a license key. `Licensing/ILicenseService` is the boundary
-between the UI and the licensing backend that is still to be built:
+between the UI and the Software Solutions licensing server:
 
 - `Current` is where the user stands, a `LicenseStatus`: `Trial` or `TrialEnded` with the day the
-  trial ends, `Valid` with holder and expiry, or `Expired`. `Changed` announces a new standing.
+  trial ends, `Valid` with holder and expiry, `Expired`, or `Unverified` (no valid signed lease
+  yet: the first launch without a connection, or a lease that ran out while offline). `Changed`
+  announces a new standing.
 - `ActivateAsync(key)` answers a key. `Valid` or `Expired` becomes the standing; `Invalid`,
   `NetworkError` and `BackendUnavailable` answer that attempt only, so a mistyped key never hides
   the trial.
+- `RefreshAsync()` checks in at startup (`App.xaml.cs`, in the background): it starts the trial on
+  the first launch and renews or revokes the stored license. A network failure keeps the standing.
 
 The welcome page shows the standing ("Free trial · 9 days left", "Free trial ended") and, until a
 key is active, a panel with the trial reminder, where to buy a license and the key field, with the
 in-progress, error and retry states. The days left are counted from the clock on each read, so a
-page left open past midnight stays right. Nothing is blocked when the trial ends: enforcement comes
-with the backend (roadmap, Release).
+page left open past midnight stays right. Preferences › License shows the same standing with a key
+box (`LicensePageViewModel`), so a key can be entered before the trial ends. Nothing is blocked when
+the trial ends yet: what an ended trial blocks is an open decision (roadmap, Licensing).
 
-`LocalLicenseService` is the implementation until the backend exists. It keeps the day the trial
-started in `%APPDATA%\FireStudio\license.json` (`{ "version": 1, "trialStartedOn": "2026-12-07" }`),
-written on the first start; a missing, damaged or future date starts the trial today. It rejects an
-empty key and answers any other with `BackendUnavailable`: it validates no keys and holds no
-secrets. The real service replaces it in `App.xaml.cs` and nothing else changes; the open questions
-for it (what an ended trial blocks, offline grace, seat binding, purchase URLs) are listed in the
-roadmap.
+`App.xaml.cs` (`CreateLicenseService`) picks the implementation. With a server address and public key
+(`LicensePolicy.ServerUrl` / `PublicKey`, or `FIRESTUDIO_LICENSE_URL` / `FIRESTUDIO_LICENSE_PUBLIC_KEY`)
+it uses `ServerLicenseService`; without them, `LocalLicenseService`.
+
+- `ServerLicenseService`: the server is the authority. `POST /api/v1/trials` starts one trial per
+  machine (`MachineIdentity`: a hash of the Windows `MachineGuid`), so reinstalling does not restart
+  it, and `POST /api/v1/licenses/activate` answers a key. Both return a **lease** signed with Ed25519;
+  `LeaseVerifier` (BouncyCastle) checks the signature against the embedded public key, that the lease
+  is for this machine, and the dates against the clock. A lease lasts at most 30 days, so the app
+  works offline until then; after that the standing is `Unverified` until it can check in. The first
+  launch needs the internet. `license.json` is `{ "version": 2, "trialLease", "trialEndedAt",
+  "licenseKey", "licenseLease", "licenseExpiresAt" }`; only a verified lease can make the standing
+  `Trial` or `Valid`, the unsigned dates can only say "ended". `HttpLicenseApi` is the HTTP client
+  (`ILicenseApi`, faked in the tests). The protocol is in `server/README.md` of the website repo.
+- `LocalLicenseService`: keeps the day the trial started in `%APPDATA%\FireStudio\license.json`
+  (`{ "version": 1, "trialStartedOn": "2026-12-07" }`); it validates no keys and holds no secrets.
+  It answers any key with `BackendUnavailable` and enforces nothing.
 
 #### Example: the table data grid
 
