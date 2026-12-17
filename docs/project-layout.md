@@ -145,7 +145,7 @@ FireStudio.App/
 │   ├── Explorer/                   Database tree: DatabaseNode, ObjectFolderNode, ObjectNode
 │   ├── Metadata/                   DDL extraction, clipboard and file export, metadata search and result navigation
 │   ├── ObjectEditor/               Object editors: ObjectEditorViewModel (base), one view model + form per type (including ProcedureEditorViewModel/ProcedureForm, TriggerEditorViewModel/TriggerForm, PsqlBodyBinding), Ddl
-│   ├── TableData/                  Table grid: TableQuery, TableRow, TableEdit, ValueFormatter, ValueParser
+│   ├── TableData/                  Table grid and snapshot CSV export: TableQuery, TableRow, TableEdit, ValueFormatter, ValueParser
 │   ├── Launcher/                   Unified animated startup/launcher window (LauncherViewModel, LauncherWindow)
 │   ├── Output/                     Log panel
 │   └── Welcome/                    StartupWelcomeWindow (first-run developer note), WelcomeView (full start page) and EmptyWorkspaceView (shown when no tabs are open)

@@ -3188,4 +3188,10 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="Launcher_MinutesAgo" xml:space="preserve"><value>{0}m ago</value></data>
   <data name="Launcher_HoursAgo" xml:space="preserve"><value>{0}h ago</value></data>
   <data name="Launcher_DaysAgo" xml:space="preserve"><value>{0}d ago</value></data>
+  <data name="Csv_Export" xml:space="preserve"><value>Export CSV</value></data>
+  <data name="Csv_ExportShown" xml:space="preserve"><value>Export shown rows</value></data>
+  <data name="Csv_ExportFailed" xml:space="preserve"><value>Could not export CSV. {0}</value></data>
+  <data name="Csv_FileFilter" xml:space="preserve"><value>CSV files (*.csv)|*.csv</value></data>
+  <data name="Csv_TableHint" xml:space="preserve"><value>Export all committed rows matching the applied filter, in the current sort order.</value></data>
+  <data name="Csv_ResultHint" xml:space="preserve"><value>Save the displayed rows to CSV. Use Load all to include more rows.</value></data>
 </root>

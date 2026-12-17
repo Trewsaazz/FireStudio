@@ -377,6 +377,12 @@
                                          AutomationProperties.Name="{x:Static res:Strings.SqlEditor_FilterPlaceholder}" />
                                 <TextBlock DockPanel.Dock="Left" Margin="{DynamicResource Gap.Left.2}" VerticalAlignment="Center" Style="{DynamicResource Text.Muted}"
                                            Text="{Binding FilterStatus}" />
+                                <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
+                                        theming:ButtonIcon.Glyph="{DynamicResource Icon.Download}" Content="{x:Static res:Strings.Csv_ExportShown}"
+                                        ToolTip="{x:Static res:Strings.Csv_ResultHint}" Command="{Binding ExportCsvCommand}" />
+                                <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}" Content="{x:Static res:Strings.Common_Cancel}"
+                                        Command="{Binding ExportCsvCancelCommand}"
+                                        Visibility="{Binding ExportCsvCommand.IsRunning, Converter={StaticResource BoolToVisibility}}" />
                                 <Button x:Name="LoadAllButton" DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}" Focusable="False"
                                         theming:ButtonIcon.Glyph="{DynamicResource Icon.Download}" Content="{x:Static res:Strings.SqlEditor_LoadAll}"
                                         ToolTip="{x:Static res:Strings.SqlEditor_LoadAllTip}" Command="{Binding LoadAllCommand}"
