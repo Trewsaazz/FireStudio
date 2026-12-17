@@ -84,6 +84,11 @@ internal sealed class FirebirdMaintenance(ConnectionSettings settings, string ru
         RunAsync("fbsvcmgr", ["action_db_stats", "dbname", IsLocal(settings) ? Path.GetFullPath(settings.Database) : settings.Database,
             "sts_data_pages", "sts_idx_pages", "sts_record_versions"], output, token);
 
+    // A user trace session through the Services Manager: it streams events until the process is stopped,
+    // which ends the session on the server (cancelling the token kills the process).
+    internal Task TraceAsync(string configFile, IProgress<string> output, CancellationToken token) =>
+        RunAsync("fbsvcmgr", ["action_trace_start", "trc_name", "FireStudio", "trc_cfg", configFile], output, token);
+
     internal static async Task<IReadOnlyList<SecondaryDatabaseFile>> ReadFilesAsync(IDatabaseSession session, CancellationToken token)
     {
         const string sql = """

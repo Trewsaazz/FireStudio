@@ -558,6 +558,14 @@ Usage is evidence, never a verdict. "Check usage" reads the plan Firebird would 
 
 **Tools > Code Analyzer** and the Explorer database menu open `CodeAnalyzerViewModel`, one tab per connection. Three metadata queries produce findings: inactive triggers (`RDB$TRIGGER_INACTIVE`), compiled code Firebird marks invalid (`RDB$VALID_BLR` 0 on triggers, procedures and functions) and standalone procedures, functions and views with no row in `RDB$DEPENDENCIES` pointing at them (dependency types 5, 15 and 1). Packaged routines and legacy UDFs are left out. Every finding carries its evidence text, and Open object (or double-click) asks the shell for the object's editor. The tab always states what it cannot see (applications, dynamic SQL, other databases), so a finding is a lead, never proof.
 
+#### Trace viewer
+
+**Tools > Trace Viewer** and the Explorer database menu open `TraceViewModel`, one tab per connection. Start reads the database's server-side path (`MON$DATABASE_NAME`), writes a temporary trace configuration limited to that file name (a `SIMILAR TO` pattern: a full match, so no anchor) with statement start and finish, plans from 0 ms and errors, and runs `fbsvcmgr action_trace_start` through `FirebirdMaintenance.TraceAsync`. The utility streams events until it is stopped; stopping kills the process, which ends the trace session on the server (checked with `action_trace_list`).
+
+Output arrives line by line. A header line (`timestamp (pid:id) EVENT_NAME`) closes the event before it, and output that goes quiet for 300 ms shows the event read so far, which later lines update in place. Events are bounded to 2,000, filtered by text, and keep their raw text. Plan lines go to `IndexUsageEvidence`, so the index tab learns which indexes real statements used. The tab is an `IStoppableDocument`: closing it, disconnecting and quitting stop the utility and wait for it, and the configuration file is deleted. Trace content stays out of the application log.
+
+The viewer needs `plugins\fbtrace.dll` (Firebird 5's, shipped by `eng/Firebird.props`). Local ODS 12.0 files, which the bundled Firebird 3.0 engine opens, produced no statement events with the Firebird 5 or the 3.0 plugin, so they cannot be traced; a connection already open when the trace starts can show only part of its first statement.
+
 #### Example: the dependencies panel
 
 - `DependenciesViewModel` is a bottom tool panel. The shell feeds it the explorer's selection
