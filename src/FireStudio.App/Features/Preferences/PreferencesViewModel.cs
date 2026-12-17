@@ -86,6 +86,7 @@ public sealed partial class PreferencesViewModel : ObservableObject
             : Keymaps.DefaultCommands();
         var settings = store.Current;
         Theme = Themes.First(choice => choice.Value == settings.Theme);
+        Language = Languages.First(choice => choice.Value == settings.Language);
         Density = settings.Density;
         StartupBehavior = StartupBehaviors.First(choice => choice.Value == settings.StartupBehavior);
         StartupConnections = (saved?.Items ?? [])
@@ -130,6 +131,12 @@ public sealed partial class PreferencesViewModel : ObservableObject
 
     // Every theme, grouped Dark and Light by the picker.
     public IReadOnlyList<ThemeChoice> Themes => ThemeChoice.All;
+
+    public IReadOnlyList<Choice<AppLanguage>> Languages { get; } =
+    [
+        new(AppLanguage.English, Strings.Preferences_LanguageEnglish),
+        new(AppLanguage.Spanish, Strings.Preferences_LanguageSpanish),
+    ];
 
     public IReadOnlyList<Choice<AppDensity>> Densities { get; } =
     [
@@ -237,6 +244,9 @@ public sealed partial class PreferencesViewModel : ObservableObject
 
     [ObservableProperty]
     public partial ThemeChoice Theme { get; set; }
+
+    [ObservableProperty]
+    public partial Choice<AppLanguage> Language { get; set; }
 
     [ObservableProperty]
     public partial AppDensity Density { get; set; }
@@ -405,6 +415,12 @@ public sealed partial class PreferencesViewModel : ObservableObject
     partial void OnDebugBreakOnHandledChanged(bool value) => _store.Update(settings => settings with { DebugBreakOnHandled = value });
 
     partial void OnThemeChanged(ThemeChoice value) => _store.Update(settings => settings with { Theme = value.Value });
+    partial void OnLanguageChanged(Choice<AppLanguage> value)
+    {
+        if (value is null)
+            return;
+        _store.Update(settings => settings with { Language = value.Value });
+    }
     partial void OnDensityChanged(AppDensity value) => _store.Update(settings => settings with { Density = value });
     partial void OnStartupBehaviorChanged(Choice<StartupBehavior> value)
     {

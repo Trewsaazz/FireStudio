@@ -60,6 +60,11 @@
             <Grid Margin="{DynamicResource Gap.Right.2}">
                 <StackPanel x:Name="AppearancePage">
                     <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="{DynamicResource Gap.Bottom.3}" Text="{x:Static res:Strings.Preferences_Appearance}" />
+                    <Label Target="{Binding ElementName=LanguageBox}" Content="{x:Static res:Strings.Preferences_Language}" />
+                    <ComboBox x:Name="LanguageBox" ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}"
+                              DisplayMemberPath="Label" Width="220" HorizontalAlignment="Left" />
+                    <TextBlock Style="{StaticResource Hint}" Margin="{DynamicResource Inset.Top.1.Bottom.2}"
+                               Text="{x:Static res:Strings.Preferences_LanguageHint}" />
                     <Label Target="{Binding ElementName=InterfaceFontBox}" Content="{x:Static res:Strings.Preferences_InterfaceFont}" />
                     <ComboBox x:Name="InterfaceFontBox" ItemsSource="{Binding InterfaceFonts}" SelectedValue="{Binding InterfaceFont}"
                               SelectedValuePath="Value" DisplayMemberPath="Label" Width="240" HorizontalAlignment="Left"

@@ -70,11 +70,17 @@ public partial class App : Application
             return;
         }
 
-        // The appearance chosen in Preferences, now and whenever it changes.
+        // The appearance and language chosen in Preferences, now and whenever they change.
         var settings = _services.GetRequiredService<SettingsStore>();
+        AppLocalization.Apply(settings.Current.Language);
         var themes = _services.GetRequiredService<IThemeService>();
         AppearanceSettings.Apply(settings.Current, previous: null, themes, Resources);
-        settings.Changed += (_, e) => AppearanceSettings.Apply(e.Current, e.Previous, themes, Resources);
+        settings.Changed += (_, e) =>
+        {
+            if (e.Current.Language != e.Previous.Language)
+                AppLocalization.Apply(e.Current.Language);
+            AppearanceSettings.Apply(e.Current, e.Previous, themes, Resources);
+        };
 
         // FIRESTUDIO_THEME=Linen shows another theme for this session (not saved).
         if (ThemeService.Parse(Environment.GetEnvironmentVariable(ThemeService.PreviewVariable)) is { } previewTheme)

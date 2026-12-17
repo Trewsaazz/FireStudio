@@ -1,3 +1,4 @@
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FireStudio.App.Connections;
 using FireStudio.App.Licensing;
@@ -115,13 +116,13 @@ public sealed partial class LauncherViewModel : ObservableObject
 
         var elapsed = now - lastUsed;
         if (elapsed.TotalMinutes < 1)
-            return "Just now";
+            return Strings.Launcher_JustNow;
         if (elapsed.TotalHours < 1)
-            return $"{(int)elapsed.TotalMinutes}m ago";
+            return string.Format(CultureInfo.CurrentCulture, Strings.Launcher_MinutesAgo, (int)elapsed.TotalMinutes);
         if (elapsed.TotalDays < 1)
-            return $"{(int)elapsed.TotalHours}h ago";
+            return string.Format(CultureInfo.CurrentCulture, Strings.Launcher_HoursAgo, (int)elapsed.TotalHours);
         if (elapsed.TotalDays < 7)
-            return $"{(int)elapsed.TotalDays}d ago";
-        return lastUsed.ToLocalTime().ToString("d");
+            return string.Format(CultureInfo.CurrentCulture, Strings.Launcher_DaysAgo, (int)elapsed.TotalDays);
+        return lastUsed.ToLocalTime().ToString("d", CultureInfo.CurrentCulture);
     }
 }
