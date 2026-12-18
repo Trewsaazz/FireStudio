@@ -422,6 +422,45 @@ public sealed class SqlEditorViewTests
         Assert.Empty(errors.Messages);
         editor.Dispose();
     });
+
+    [Fact]
+    public void Format_ReplacesSqlWithExistingSyntaxProblems_AndKeepsUndoHistory() => Sta.Run(() =>
+    {
+        const string sql = "SELECT c.customer_id, c.full_name, COUNT(o.order_id) AS total_orders " +
+            "FROM customers c INNER JOIN orders o ON o.customer_id = c.customer_id " +
+            "WHERE o.created_at >= :start_date AND o.total_amount > :min_amount " +
+            "GROUP BY c.customer_id, c.full_name HAVING COUNT(o.order_id) >= 3 ORDER BY total_orders DESC ROWS 50;";
+        var connections = new ConnectionManager(NullLogger<ConnectionManager>.Instance);
+        var active = connections.Add(new FakeSession
+        {
+            Another = new FakeSession
+            {
+                Check = _ => new SqlProblem { Kind = SqlProblemKind.UnknownObject, Line = 1, Column = 1, Message = "Table unknown" },
+            },
+        });
+        using var editor = new SqlEditorViewModel(connections, active, "employee.fdb", 1, new FakeDialogService())
+        {
+            CheckDelay = TimeSpan.Zero,
+        };
+        var view = new SqlEditorView { DataContext = editor };
+        var textEditor = (SqlTextEditor)view.FindName("Editor");
+        editor.Text = sql;
+        editor.WhenChecked.GetAwaiter().GetResult();
+        Assert.Single(textEditor.VisibleProblems);
+
+        editor.FormatCommand.Execute(null);
+        editor.WhenChecked.GetAwaiter().GetResult();
+
+        Assert.NotEqual(sql, textEditor.Text);
+        Assert.Equal(editor.Text, textEditor.Text);
+        Assert.True(SqlFormatter.SameMeaning(sql, textEditor.Text));
+        Assert.Single(textEditor.VisibleProblems);
+
+        textEditor.Undo();
+        Assert.Equal(sql, textEditor.Text);
+        Assert.Equal(sql, editor.Text);
+    });
+
     [Fact]
     public void Completion_OffersTheTabsDatabaseNames_AndCtrlSpacePutsASingleMatchInAtOnce() => Sta.Run(() =>
     {
