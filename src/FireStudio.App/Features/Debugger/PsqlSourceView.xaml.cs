@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using FireStudio.App.Features.ObjectEditor;
 using FireStudio.App.Shell;
+using FireStudio.Bridge;
 using ICSharpCode.AvalonEdit.Document;
 
 namespace FireStudio.App.Features.Debugger;
@@ -23,6 +24,10 @@ public partial class PsqlSourceView : UserControl
         SourceEditor.DebugValueLookup = name => _viewModel?.ValueLookup?.Invoke(name);
         SourceEditor.TextArea.Caret.PositionChanged += (_, _) => PushCaret();
         SourceEditor.TextArea.SelectionChanged += (_, _) => PushCaret();
+        SourceEditor.GoToDefinitionRequested += (_, target) =>
+            (Window.GetWindow(this)?.DataContext as ShellViewModel)?.OpenSymbolDefinition(_viewModel?.Connection, target);
+        SourceEditor.FindUsagesRequested += (_, target) =>
+            (Window.GetWindow(this)?.DataContext as ShellViewModel)?.FindSymbolUsages(_viewModel?.Connection, target);
 
         DataContextChanged += (_, _) => Attach(DataContext as PsqlSourceDocumentViewModel);
         Loaded += (_, _) => Attach(DataContext as PsqlSourceDocumentViewModel);
@@ -45,6 +50,20 @@ public partial class PsqlSourceView : UserControl
         }
 
         _viewModel = viewModel;
+        SourceEditor.OutlineSource = viewModel is null
+            ? null
+            : async () =>
+            {
+                try
+                {
+                    return await viewModel.Connection.Schema.GetAsync();
+                }
+                catch (CoreException)
+                {
+                    return null;
+                }
+            };
+        SourceEditor.CurrentOutline = viewModel is null ? null : () => viewModel.Connection.Schema.Current;
         if (viewModel is null)
             return;
 

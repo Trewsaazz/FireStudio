@@ -30,6 +30,10 @@ public partial class SqlEditorView : UserControl
         Editor.TextArea.Caret.PositionChanged += (_, _) => PushCaret();
         Editor.TextArea.SelectionChanged += (_, _) => PushCaret();
         Editor.PreviewMouseWheel += OnEditorMouseWheel;
+        Editor.GoToDefinitionRequested += (_, target) =>
+            (Window.GetWindow(this)?.DataContext as ShellViewModel)?.OpenSymbolDefinition(_viewModel?.Connection, target);
+        Editor.FindUsagesRequested += (_, target) =>
+            (Window.GetWindow(this)?.DataContext as ShellViewModel)?.FindSymbolUsages(_viewModel?.Connection, target);
         Loaded += (_, _) =>
         {
             AttachCommandSync();
@@ -62,6 +66,7 @@ public partial class SqlEditorView : UserControl
 
         _viewModel = viewModel;
         Editor.OutlineSource = viewModel is null ? null : viewModel.GetOutlineAsync;
+        Editor.CurrentOutline = viewModel is null ? null : () => viewModel.Connection?.Schema.Current;
         if (viewModel is null)
             return;
 

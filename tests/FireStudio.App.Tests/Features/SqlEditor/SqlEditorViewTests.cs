@@ -757,4 +757,58 @@ public sealed class SqlEditorViewTests
         Assert.False(isolationCombo.IsEnabled);
         Assert.Empty(errors.Messages);
     });
+
+    [Fact]
+    public void SymbolNavigation_F12AndContextMenu_ResolveAndRaiseEvents() => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        var editor = new SqlTextEditor
+        {
+            Text = "select * from CUSTOMERS",
+            CaretOffset = 16,
+            CurrentOutline = () => new SchemaOutline
+            {
+                Relations = [new() { Name = "CUSTOMERS", IsView = false, IsSystem = false, Columns = [], PrimaryKey = [] }],
+                Routines = [],
+                Packages = [],
+                ForeignKeys = [],
+            },
+        };
+
+        SqlSymbolTarget? definitionTarget = null;
+        SqlSymbolTarget? usagesTarget = null;
+        editor.GoToDefinitionRequested += (_, target) => definitionTarget = target;
+        editor.FindUsagesRequested += (_, target) => usagesTarget = target;
+
+        var window = new Window { Content = editor, Width = 500, Height = 300, ShowActivated = false, Left = -10000, Top = -10000 };
+        FireStudio.App.Tests.Theming.ControlGalleryTests.ApplyTheme(window.Resources, FireStudio.App.Theming.AppTheme.Merlot);
+        window.Show();
+        try
+        {
+            var source = PresentationSource.FromVisual(editor)!;
+            editor.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.F12)
+            {
+                RoutedEvent = UIElement.PreviewKeyDownEvent,
+            });
+            editor.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
+
+            Assert.NotNull(definitionTarget);
+            Assert.Equal("CUSTOMERS", definitionTarget!.Name);
+            Assert.Equal(DatabaseObjectType.Table, definitionTarget.Type);
+
+            editor.ContextMenu!.RaiseEvent(new RoutedEventArgs(ContextMenu.OpenedEvent));
+            var findUsagesItem = Assert.Single(editor.ContextMenu.Items.OfType<MenuItem>(), m => m.InputGestureText == "Shift+F12");
+            Assert.True(findUsagesItem.IsEnabled);
+            findUsagesItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            editor.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
+
+            Assert.NotNull(usagesTarget);
+            Assert.Equal("CUSTOMERS", usagesTarget!.Name);
+            Assert.Empty(errors.Messages);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
 }

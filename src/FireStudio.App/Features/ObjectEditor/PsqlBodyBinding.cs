@@ -1,7 +1,9 @@
 using System.ComponentModel;
+using System.Windows;
 using System.Windows.Input;
 using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.SqlEditor;
+using FireStudio.App.Shell;
 using FireStudio.Bridge;
 using ICSharpCode.AvalonEdit.Document;
 
@@ -66,6 +68,10 @@ internal sealed class PsqlBodyBinding<TViewModel> where TViewModel : ObjectEdito
         _editor.BreakpointEditRequested += (_, req) => (_viewModel as ObjectEditorViewModel)?.RequestBreakpointEdit(req.Line, req.Mode);
         _editor.BreakpointLinesChanged += OnEditorBreakpointLinesChanged;
         _editor.DebugValueLookup = name => _debuggable?.ValueLookup?.Invoke(name);
+        _editor.GoToDefinitionRequested += (_, target) =>
+            (Window.GetWindow(_editor)?.DataContext as ShellViewModel)?.OpenSymbolDefinition(_viewModel?.Connection, target);
+        _editor.FindUsagesRequested += (_, target) =>
+            (Window.GetWindow(_editor)?.DataContext as ShellViewModel)?.FindSymbolUsages(_viewModel?.Connection, target);
     }
 
     public void Attach(TViewModel? viewModel)
@@ -81,6 +87,7 @@ internal sealed class PsqlBodyBinding<TViewModel> where TViewModel : ObjectEdito
         _viewModel = viewModel;
         _debuggable = viewModel as IDebuggableDocument;
         _editor.OutlineSource = viewModel is null ? null : async () => await viewModel.Connection.Schema.GetAsync();
+        _editor.CurrentOutline = viewModel is null ? null : () => viewModel.Connection.Schema.Current;
         _editor.TriggerRelation = viewModel is not null && _getTriggerRelation is not null
             ? () => _getTriggerRelation(viewModel)
             : null;
