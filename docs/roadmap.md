@@ -288,8 +288,8 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 - [x] Quick open (Ctrl+P): jump to any table, view, procedure or other object in connected databases, sharing its index with the command palette (`feature/command-palette`)
 - [ ] Recently opened objects (explorer and welcome page)
 - [x] Reveal in Explorer — select the object shown in the active editor, data grid, PSQL source viewer or ER diagram.
-- [ ] Go to definition (Ctrl+click, F12) on a table, view, procedure or function name in the SQL and PSQL editors opens its editor
-- [ ] Find usages: show what references the object under the caret (reusing the Dependencies data)
+- [x] Go to definition (Ctrl+click, F12) on a table, view, procedure or function name in the SQL and PSQL editors opens its editor (`feature/sql-symbol-navigation`)
+- [x] Find usages: show what references the object under the caret (reusing the Dependencies data; `Shift+F12` or editor context menu, `feature/sql-symbol-navigation`)
 - [ ] Hover info in editors: column types, routine signatures, domain definitions
 - [ ] Parameter info popup while typing a routine call
 - [ ] Outline panel for long scripts and PSQL bodies (declarations, blocks, labels); depends on the PSQL parser from the debugger

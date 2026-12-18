@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using FireStudio.App.Features.Debugger;
+using FireStudio.App.Resources;
 using FireStudio.Bridge;
 using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.CodeCompletion;
@@ -30,6 +31,11 @@ public sealed class SqlTextEditor : TextEditor
     private TextAnchor? _pauseEnd;
     private TextAnchor? _continueAnchor;
     private readonly ToolTip _problemTip = new() { Placement = System.Windows.Controls.Primitives.PlacementMode.Mouse };
+    private (int Start, int Length)? _hoveredSymbol;
+    private int? _contextMenuOffset;
+    private readonly Separator _navigationSeparator = new();
+    private readonly MenuItem _goToDefinitionMenuItem = new();
+    private readonly MenuItem _findUsagesMenuItem = new();
 
     public SqlTextEditor()
     {
@@ -86,6 +92,219 @@ public sealed class SqlTextEditor : TextEditor
         MouseHover += OnMouseHover;
         MouseHoverStopped += (_, _) => _problemTip.IsOpen = false;
         TextArea.SelectionForeground = null;
+
+        InitializeSymbolNavigation();
+    }
+
+    // ---- Symbol navigation (F12 / Ctrl+Click / Shift+F12) ----
+
+    public Func<SchemaOutline?>? CurrentOutline { get; set; }
+
+    public event EventHandler<SqlSymbolTarget>? GoToDefinitionRequested;
+
+    public event EventHandler<SqlSymbolTarget>? FindUsagesRequested;
+
+    private void InitializeSymbolNavigation()
+    {
+        PreviewKeyDown += OnNavigationPreviewKeyDown;
+        PreviewKeyUp += OnNavigationPreviewKeyUp;
+        MouseLeave += (_, _) => ClearHoveredSymbol();
+
+        var view = TextArea.TextView;
+        view.MouseMove += OnTextViewMouseMove;
+        view.PreviewMouseLeftButtonDown += OnTextViewPreviewMouseLeftButtonDown;
+        view.PreviewMouseRightButtonDown += OnTextViewPreviewMouseRightButtonDown;
+
+        _goToDefinitionMenuItem.Header = Strings.SqlEditor_GoToDefinition;
+        _goToDefinitionMenuItem.InputGestureText = "F12";
+        _goToDefinitionMenuItem.Click += (_, _) =>
+        {
+            var offset = _contextMenuOffset;
+            _contextMenuOffset = null;
+            _ = TriggerGoToDefinitionAsync(offset);
+        };
+
+        _findUsagesMenuItem.Header = Strings.SqlEditor_FindUsages;
+        _findUsagesMenuItem.InputGestureText = "Shift+F12";
+        _findUsagesMenuItem.Click += (_, _) =>
+        {
+            var offset = _contextMenuOffset;
+            _contextMenuOffset = null;
+            _ = TriggerFindUsagesAsync(offset);
+        };
+
+        var menu = new ContextMenu();
+        menu.Items.Add(new MenuItem { Command = ApplicationCommands.Cut });
+        menu.Items.Add(new MenuItem { Command = ApplicationCommands.Copy });
+        menu.Items.Add(new MenuItem { Command = ApplicationCommands.Paste });
+        menu.Items.Add(_navigationSeparator);
+        menu.Items.Add(_goToDefinitionMenuItem);
+        menu.Items.Add(_findUsagesMenuItem);
+        menu.Opened += OnEditorContextMenuOpened;
+        ContextMenu = menu;
+    }
+
+    public async Task<bool> TriggerGoToDefinitionAsync(int? offset = null)
+    {
+        if (GoToDefinitionRequested is null)
+            return false;
+
+        var target = await ResolveSymbolAtAsync(offset ?? CaretOffset);
+        if (target is null)
+            return false;
+
+        GoToDefinitionRequested.Invoke(this, target);
+        return true;
+    }
+
+    public async Task<bool> TriggerFindUsagesAsync(int? offset = null)
+    {
+        if (FindUsagesRequested is null)
+            return false;
+
+        var target = await ResolveSymbolAtAsync(offset ?? CaretOffset);
+        if (target is null)
+            return false;
+
+        FindUsagesRequested.Invoke(this, target);
+        return true;
+    }
+
+    private async Task<SqlSymbolTarget?> ResolveSymbolAtAsync(int offset)
+    {
+        if (Document is not { } document)
+            return null;
+
+        var outline = CurrentOutline?.Invoke();
+        if (outline is null && OutlineSource is { } source)
+        {
+            try
+            {
+                outline = await source();
+            }
+            catch (CoreException)
+            {
+                return null;
+            }
+        }
+
+        if (outline is null || !ReferenceEquals(Document, document))
+            return null;
+
+        return SqlSymbolResolver.Resolve(document.Text, offset, outline, Tokens);
+    }
+
+    private void OnNavigationPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.F12 && Keyboard.Modifiers == ModifierKeys.None && GoToDefinitionRequested is not null)
+        {
+            _ = TriggerGoToDefinitionAsync();
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.F12 && Keyboard.Modifiers == ModifierKeys.Shift && FindUsagesRequested is not null)
+        {
+            _ = TriggerFindUsagesAsync();
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key is Key.LeftCtrl or Key.RightCtrl)
+            UpdateHoveredSymbol(Mouse.GetPosition(this));
+    }
+
+    private void OnNavigationPreviewKeyUp(object sender, KeyEventArgs e)
+    {
+        if (e.Key is Key.LeftCtrl or Key.RightCtrl)
+            ClearHoveredSymbol();
+    }
+
+    private void OnTextViewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (Keyboard.Modifiers == ModifierKeys.Control)
+            UpdateHoveredSymbol(e.GetPosition(this));
+        else
+            ClearHoveredSymbol();
+    }
+
+    private void OnTextViewPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (GoToDefinitionRequested is null || Keyboard.Modifiers != ModifierKeys.Control)
+            return;
+
+        if (OffsetFromPoint(e.GetPosition(this)) is not { } offset)
+            return;
+
+        ClearHoveredSymbol();
+        e.Handled = true;
+        _ = TriggerGoToDefinitionAsync(offset);
+    }
+
+    private void OnTextViewPreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e) =>
+        _contextMenuOffset = OffsetFromPoint(e.GetPosition(this));
+
+    private void OnEditorContextMenuOpened(object sender, RoutedEventArgs e)
+    {
+        var hasHandlers = GoToDefinitionRequested is not null || FindUsagesRequested is not null;
+        var visibility = hasHandlers ? Visibility.Visible : Visibility.Collapsed;
+        _navigationSeparator.Visibility = visibility;
+        _goToDefinitionMenuItem.Visibility = GoToDefinitionRequested is not null ? Visibility.Visible : Visibility.Collapsed;
+        _findUsagesMenuItem.Visibility = FindUsagesRequested is not null ? Visibility.Visible : Visibility.Collapsed;
+
+        if (!hasHandlers || Document is not { } document)
+            return;
+
+        var offset = _contextMenuOffset ?? CaretOffset;
+        var canResolve = CurrentOutline?.Invoke() is { } outline
+            ? SqlSymbolResolver.Resolve(document.Text, offset, outline, Tokens) is not null
+            : OutlineSource is not null;
+
+        _goToDefinitionMenuItem.IsEnabled = GoToDefinitionRequested is not null && canResolve;
+        _findUsagesMenuItem.IsEnabled = FindUsagesRequested is not null && canResolve;
+    }
+
+    private int? OffsetFromPoint(Point point)
+    {
+        if (Document is null)
+            return null;
+
+        var position = GetPositionFromPoint(point);
+        if (position is not { } textPos)
+            return null;
+
+        return Document.GetOffset(textPos.Line, textPos.Column);
+    }
+
+    private void UpdateHoveredSymbol(Point point)
+    {
+        if (GoToDefinitionRequested is null || Document is not { } document || CurrentOutline?.Invoke() is not { } outline)
+        {
+            ClearHoveredSymbol();
+            return;
+        }
+
+        var next = OffsetFromPoint(point) is { } offset &&
+                   SqlSymbolResolver.Resolve(document.Text, offset, outline, Tokens) is { } target
+            ? (target.TokenStart, target.TokenLength)
+            : ((int Start, int Length)?)null;
+
+        if (_hoveredSymbol == next)
+            return;
+
+        _hoveredSymbol = next;
+        TextArea.TextView.Cursor = next is not null ? Cursors.Hand : null;
+        TextArea.TextView.Redraw();
+    }
+
+    private void ClearHoveredSymbol()
+    {
+        if (_hoveredSymbol is null)
+            return;
+
+        _hoveredSymbol = null;
+        TextArea.TextView.Cursor = null;
+        TextArea.TextView.Redraw();
     }
 
     // ---- Completion ----
@@ -681,15 +900,26 @@ public sealed class SqlTextEditor : TextEditor
         protected override void ColorizeLine(DocumentLine line)
         {
             var tokens = editor.Tokens;
+            var hovered = editor._hoveredSymbol;
             for (var t = FirstTokenAfter(tokens, line.Offset); t < tokens.Count && tokens[t].Start < line.EndOffset; t++)
             {
                 var token = tokens[t];
-                if (editor.BrushFor(token.Kind) is not { } brush)
+                var brush = editor.BrushFor(token.Kind);
+                var isHovered = hovered is { } h && token.Start == h.Start && token.Length == h.Length;
+                if (brush is null && !isHovered)
                     continue;
                 var start = Math.Max(token.Start, line.Offset);
                 var end = Math.Min(token.End, line.EndOffset);
                 if (end > start)
-                    ChangeLinePart(start, end, element => element.TextRunProperties.SetForegroundBrush(brush));
+                {
+                    ChangeLinePart(start, end, element =>
+                    {
+                        if (brush is not null)
+                            element.TextRunProperties.SetForegroundBrush(brush);
+                        if (isHovered)
+                            element.TextRunProperties.SetTextDecorations(TextDecorations.Underline);
+                    });
+                }
             }
         }
     }

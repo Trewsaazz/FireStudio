@@ -53,6 +53,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     private readonly TimeProvider _clock;
     private readonly QueryHistoryViewModel _history;
     private readonly DebuggerViewModel _debugger;
+    private readonly DependenciesViewModel _dependencies;
     private readonly ILogger<ShellViewModel> _logger;
     private int _lastSqlEditorNumber;
     private int _lastQueryBuilderNumber;
@@ -109,6 +110,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         };
         _history = history;
         _debugger = debugger;
+        _dependencies = dependencies;
         debugger.Host = this;
         _logger = logger;
         _coordinator = coordinator;
@@ -1044,6 +1046,45 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         // Shown first, so opening the panel does not load what the explorer selected before.
         _ = dependencies.ShowAsync(subject);
         dependencies.Show();
+    }
+
+    public void OpenSymbolDefinition(ActiveConnection? connection, SqlSymbolTarget target)
+    {
+        if (connection is null || _explorer.Databases.FirstOrDefault(d => d.Active == connection) is not { } database)
+            return;
+
+        if (target.Type == DatabaseObjectType.Package)
+        {
+            if (target.RoutineName is { } routineName && target.RoutineKind is { } kind)
+            {
+                var psqlKind = kind == OutlineRoutineKind.Procedure ? PsqlRoutineKind.Procedure : PsqlRoutineKind.Function;
+                _ = ShowSourceAsync(database, DatabaseObjectType.Package, target.Name, (psqlKind, routineName));
+            }
+            else
+            {
+                _ = ShowSourceAsync(database, DatabaseObjectType.Package, target.Name);
+            }
+            return;
+        }
+
+        if (target.Type == DatabaseObjectType.Function)
+        {
+            _ = ShowSourceAsync(database, DatabaseObjectType.Function, target.Name);
+            return;
+        }
+
+        if (ObjectEditors.Supports(target.Type))
+            OpenEditor(database, target.Type, target.Name);
+    }
+
+    public void FindSymbolUsages(ActiveConnection? connection, SqlSymbolTarget target)
+    {
+        if (connection is null || _explorer.Databases.FirstOrDefault(d => d.Active == connection) is not { } database)
+            return;
+
+        var subject = new DependencySubject(connection, database.Name, target.Type, target.Name, string.Empty);
+        _ = _dependencies.ShowAsync(subject);
+        _dependencies.Show();
     }
 
     private async Task ExtractMetadataAsync(ExplorerNode node)

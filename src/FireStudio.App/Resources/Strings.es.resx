@@ -1631,4 +1631,6 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="CommandPalette_Hint" xml:space="preserve"><value>↑↓ Navegar · Enter Abrir · Esc Cerrar · &gt; Comandos · @ Objetos</value></data>
   <data name="TableData_GoToReferencedRow" xml:space="preserve"><value>Ir a {0} ({1})</value></data>
   <data name="TableData_ReferencingRows" xml:space="preserve"><value>Filas que referencian</value></data>
+  <data name="SqlEditor_GoToDefinition" xml:space="preserve"><value>Ir a la definición</value></data>
+  <data name="SqlEditor_FindUsages" xml:space="preserve"><value>Buscar usos</value></data>
 </root>

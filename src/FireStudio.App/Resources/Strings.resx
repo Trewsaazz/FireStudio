@@ -3245,4 +3245,6 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="CommandPalette_Hint" xml:space="preserve"><value>↑↓ Navigate · Enter Open · Esc Close · &gt; Commands · @ Objects</value></data>
   <data name="TableData_GoToReferencedRow" xml:space="preserve"><value>Go to {0} ({1})</value></data>
   <data name="TableData_ReferencingRows" xml:space="preserve"><value>Referencing rows</value></data>
+  <data name="SqlEditor_GoToDefinition" xml:space="preserve"><value>Go to Definition</value></data>
+  <data name="SqlEditor_FindUsages" xml:space="preserve"><value>Find Usages</value></data>
 </root>
