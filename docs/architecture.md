@@ -375,7 +375,7 @@ Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model an
 | ------- | ---------- |
 | `Connect` | The Connect dialog (server or local file, save, remember password) |
 | `CommandPalette` | Command palette (`Ctrl+K` / `Ctrl+Shift+P`) and Quick Open (`Ctrl+P`): `FuzzyMatcher` scores commands, objects, saved connections and recent databases; `CommandPaletteObjectIndex` caches objects per `ActiveConnection` from `SchemaCache`, loaded Explorer folders and `ListObjectsAsync`, invalidating on `SchemaChanged` and disconnect. |
-| `Explorer` | The lazy database object tree. Count rows queries one selected table on demand and writes the result to Output. Reveal in Explorer selects the object from an active data grid, editor, source viewer or ER diagram. |
+| `Explorer` | The lazy database object tree with live name filtering (`FilterText`), statement template generation (`GenerateSqlRequested`), row counting (`Count rows`), and `Reveal in Explorer`. |
 | `Metadata` | Extract Metadata previews and saves database or object DDL. Search in Metadata finds names, comments and definitions and reveals the matching object in Explorer. |
 | `TableData` | A document showing a table's rows: paging, server-side sort and filter (including "Filter by this value"), inline editing, in-grid find (`Ctrl+F` / `F3`), live selection aggregates (`SelectionAggregates` via `StatusCursorText`), and foreign-key navigation (`ForeignKeyNavigation`: jump to referenced parent rows via `F12`/context menu and open referencing child rows) |
 | `ObjectEditor` | A document per database object: a form (and PSQL `SqlTextEditor` via `PsqlBodyBinding` for procedures and triggers), the DDL it will run, Apply and Revert |

@@ -14,6 +14,9 @@ public abstract partial class ExplorerNode : ObservableObject
     [ObservableProperty]
     public partial bool IsSelected { get; set; }
 
+    [ObservableProperty]
+    public partial bool IsVisible { get; set; } = true;
+
     // The database this node belongs to.
     public abstract DatabaseNodeViewModel Database { get; }
 

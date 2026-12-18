@@ -575,8 +575,9 @@ public sealed class SqlTextEditor : TextEditor
         var problem = _scriptProblems?.FindSegmentsContaining(offset).FirstOrDefault(segment => !segment.IsHidden)
             ?? _problems?.FindSegmentsContaining(offset).FirstOrDefault(segment => !segment.IsHidden);
 
-        // A problem's message comes first; otherwise a paused debug run shows the value of the variable under the mouse.
-        var content = problem?.Problem.Message ?? DebugValueAt(offset);
+        // A problem's message comes first; otherwise a paused debug run shows the variable value,
+        // or the cached schema outline shows hover info for the object under the pointer.
+        var content = problem?.Problem.Message ?? DebugValueAt(offset) ?? HoverInfoAt(offset);
         if (content is null)
             return;
         _problemTip.PlacementTarget = this;
@@ -584,6 +585,11 @@ public sealed class SqlTextEditor : TextEditor
         _problemTip.IsOpen = true;
         e.Handled = true;
     }
+
+    private string? HoverInfoAt(int offset) =>
+        Document is { } document && CurrentOutline?.Invoke() is { } outline
+            ? SqlHoverInfo.Describe(document.Text, offset, outline, Tokens)
+            : null;
 
     // "NAME = value" for a name (or :name) under the offset that the debug run knows; null otherwise.
     private string? DebugValueAt(int offset)
