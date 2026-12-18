@@ -208,7 +208,7 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 - [x] Status bar with connection, transaction and query information (incremental: active connection + open transaction state first; cursor/query telemetry later)
   - [x] Active connection and open transaction state in the status bar
   - [x] Cursor and query telemetry
-- [ ] Command palette (Ctrl+K) over the command registry, with fuzzy search of commands, objects and connections; it brings the search pill in the centre of the title bar
+- [x] Command palette (Ctrl+K, Ctrl+Shift+P) over the command registry, with fuzzy search of commands, objects, saved connections and recent databases; brings the search pill in the centre of the title bar (`feature/command-palette`)
 - [ ] Toast notifications (`IToastService` + bottom-right overlay stack above status bar, max 3 stacked, 5 s auto-dismiss except errors) for background events
 - [ ] Overlay dialogs for short dialogs (scrim + scale/fade in `MainWindow` overlay host)
 
@@ -285,7 +285,7 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 
 - [ ] Explorer filter box: type to narrow the tree by object name, keeping matching parents expanded
 - [ ] Favourites: pin objects and saved queries at the top of the explorer, per database
-- [ ] Quick open (Ctrl+P): jump to any table, view, procedure or other object in connected databases, sharing its index with the command palette
+- [x] Quick open (Ctrl+P): jump to any table, view, procedure or other object in connected databases, sharing its index with the command palette (`feature/command-palette`)
 - [ ] Recently opened objects (explorer and welcome page)
 - [x] Reveal in Explorer — select the object shown in the active editor, data grid, PSQL source viewer or ER diagram.
 - [ ] Go to definition (Ctrl+click, F12) on a table, view, procedure or function name in the SQL and PSQL editors opens its editor

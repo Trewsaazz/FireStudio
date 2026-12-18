@@ -187,10 +187,12 @@ dispose the provider, which flushes the log files.
 - **`PaneViewModel` → `ToolViewModel` / `DocumentViewModel`**: base classes for anything docked.
   `ContentId` is the stable id AvalonDock uses for layouts; documents raise `CloseRequested` and expose `Icon` (`DocumentIcon`), `HasUnsavedChanges` (shown as a dirty dot in `Docking.xaml` instead of the close button), `StatusCursorText`, and `StatusQueryText`.
 - **The title bar** is the app's own (`WindowChrome` in `MainWindow.xaml`): the logo, the menu,
+  a search pill (`CommandPaletteButton`) that opens the command palette (`Ctrl+K` / `Ctrl+Shift+P`),
   a chip with `ShellViewModel.ActiveConnectionName` and the window buttons (`Button.Caption` in
   `Theming/Controls/Window.xaml`). `MainWindow.xaml.cs` keeps what the standard frame did for free:
   padding while maximised, and Windows 11 Snap Layouts, by reporting the maximise button as
   `HTMAXBUTTON` from `WM_NCHITTEST` and handling its hover (`Chrome.IsHot`) and click itself.
+  `CommandPaletteView` (`CommandPaletteOverlay`) sits over the main shell inside `Root` when open.
 - **The activity bar** (left of the docking area in `MainWindow.xaml`) lists `ShellViewModel.Tools`
   as toggle buttons bound to each tool's `IsVisible`; a new tool panel needs only its icon added to
   the `ContentId` triggers there. The Preferences gear (`PreferencesButton`, style `Button.Activity`)
@@ -372,6 +374,7 @@ Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model an
 | Feature | What it is |
 | ------- | ---------- |
 | `Connect` | The Connect dialog (server or local file, save, remember password) |
+| `CommandPalette` | Command palette (`Ctrl+K` / `Ctrl+Shift+P`) and Quick Open (`Ctrl+P`): `FuzzyMatcher` scores commands, objects, saved connections and recent databases; `CommandPaletteObjectIndex` caches objects per `ActiveConnection` from `SchemaCache`, loaded Explorer folders and `ListObjectsAsync`, invalidating on `SchemaChanged` and disconnect. |
 | `Explorer` | The lazy database object tree. Count rows queries one selected table on demand and writes the result to Output. Reveal in Explorer selects the object from an active data grid, editor, source viewer or ER diagram. |
 | `Metadata` | Extract Metadata previews and saves database or object DDL. Search in Metadata finds names, comments and definitions and reveals the matching object in Explorer. |
 | `TableData` | A document showing a table's rows: paging, server-side sort and filter, inline editing |

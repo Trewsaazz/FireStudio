@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Input;
 using FireStudio.App.Commands;
 using FireStudio.App.Connections;
+using FireStudio.App.Features.CommandPalette;
 using FireStudio.App.Features.DatabaseDesigner;
 using FireStudio.App.Features.Security;
 using FireStudio.App.Features.DatabaseDocumentation;
@@ -210,7 +211,22 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
 
         RegisterCommands(explorer, output, dependencies, history, debugger);
         Keymaps.Apply(Commands, settings.Current);
-        Commands.GesturesChanged += (_, _) => OnPropertyChanged(nameof(PreferencesTooltip));
+        Commands.GesturesChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(PreferencesTooltip));
+            OnPropertyChanged(nameof(CommandPaletteTooltip));
+        };
+
+        CommandPalette = new CommandPaletteViewModel(
+            Commands,
+            connections,
+            explorer,
+            saved,
+            recent,
+            OpenObjectFromPalette,
+            FocusDatabaseFromPalette,
+            item => _ = OpenSavedAsync(item),
+            item => _ = OpenRecentAsync(item));
 
         _welcome = new WelcomeViewModel(
             CoreVersion,
@@ -237,6 +253,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     public bool HasNoOpenDocuments => Documents.Count == 0;
 
     public CommandRegistry Commands { get; }
+
+    public CommandPaletteViewModel CommandPalette { get; }
 
     // The Debug panel: the status bar and the Debug menu follow it.
     public DebuggerViewModel Debugger => _debugger;
@@ -304,6 +322,11 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     // command's shortcut: "Preferences (Ctrl+,)".
     public string PreferencesTooltip =>
         string.Format(CultureInfo.CurrentCulture, Strings.ActivityBar_Preferences, Commands["tools.preferences"].GestureText);
+
+    public string CommandPaletteTooltip =>
+        Commands["shell.commandPalette"].GestureText is { Length: > 0 } gesture
+            ? string.Format(CultureInfo.CurrentCulture, Strings.CommandPalette_TitleBarTooltip, gesture)
+            : Strings.Command_CommandPalette;
 
     // The database shown in the title bar: the active document's, or the only open one when the
     // active document has none (the welcome page). Null when it would be ambiguous or none is open.
@@ -945,6 +968,34 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
 
         Commands.Register("view.focusMode", Strings.Command_ViewFocusMode,
             ToggleFocusModeCommand, localGestureText: Strings.Gesture_F11);
+
+        Commands.Register("shell.commandPalette", Strings.Command_CommandPalette,
+            new RelayCommand(() => CommandPalette.Open(CommandPaletteMode.All)),
+            new KeyGesture(Key.K, ModifierKeys.Control));
+
+        Commands.Register("shell.quickOpen", Strings.Command_QuickOpen,
+            new RelayCommand(() => CommandPalette.Open(CommandPaletteMode.Objects)),
+            new KeyGesture(Key.P, ModifierKeys.Control));
+    }
+
+    private void OpenObjectFromPalette(DatabaseNodeViewModel database, DatabaseObjectType type, string name)
+    {
+        if (type is DatabaseObjectType.Table or DatabaseObjectType.View)
+            OpenTableData(new ObjectNode(database, new DatabaseObjectInfo { Type = type, Name = name }));
+        else if (type is DatabaseObjectType.Function or DatabaseObjectType.Package)
+            _ = ShowSourceAsync(database, type, name);
+        else if (ObjectEditors.Supports(type))
+            OpenEditor(database, type, name);
+        else if (database.Active is { } active)
+            _ = _explorer.RevealObjectAsync(database, active, type, name, CancellationToken.None);
+    }
+
+    private void FocusDatabaseFromPalette(DatabaseNodeViewModel database)
+    {
+        _explorer.Show();
+        database.IsExpanded = true;
+        _explorer.SelectedNode = database;
+        _explorer.SelectedDatabase = database;
     }
 
     [RelayCommand]

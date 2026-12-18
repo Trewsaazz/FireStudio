@@ -13,6 +13,7 @@
 
 ## Startup and preferences
 
+- **Command palette and quick open.** Press **Ctrl+K** (or **Ctrl+Shift+P**, or click the title-bar search pill) to fuzzy-search commands, database objects, saved connections, and recent databases. Press **Ctrl+P** to jump straight to tables, views, procedures, functions, packages, triggers, and other objects across connected databases.
 - **English and Spanish.** Select your language in **Preferences → Appearance**. Restart FireStudio to refresh text in windows that are already open.
 - **Choose what opens at startup.** Show the launcher, restore your last session, open the Welcome page, or reconnect to selected saved databases.
 - **Customize shortcuts.** Use the FireStudio, IBExpert-style, or VS Code-style keymap. Assign, clear, or reset individual shortcuts in Preferences, and review conflicts before replacing a shortcut.

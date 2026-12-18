@@ -3227,4 +3227,20 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="CustomTheme_Active" xml:space="preserve"><value>Your custom theme is active.</value></data>
   <data name="CustomTheme_InvalidColor" xml:space="preserve"><value>Enter six hexadecimal digits for each color, for example #A1B2C3.</value></data>
   <data name="CustomTheme_ContrastError" xml:space="preserve"><value>Adjust {0} or {1}. The measured value is {2:0.000} and the minimum is {3:0.000}.</value></data>
+  <data name="Command_CommandPalette" xml:space="preserve"><value>Command Palette</value></data>
+  <data name="Command_QuickOpen" xml:space="preserve"><value>Quick Open</value></data>
+  <data name="CommandPalette_TitleBarHint" xml:space="preserve"><value>Search or run a command</value></data>
+  <data name="CommandPalette_TitleBarTooltip" xml:space="preserve"><value>Command Palette ({0})</value></data>
+  <data name="CommandPalette_PlaceholderAll" xml:space="preserve"><value>Search commands, objects, connections…</value></data>
+  <data name="CommandPalette_PlaceholderObjects" xml:space="preserve"><value>Go to table, view, procedure, or object…</value></data>
+  <data name="CommandPalette_GroupCommands" xml:space="preserve"><value>Commands</value></data>
+  <data name="CommandPalette_GroupObjects" xml:space="preserve"><value>Objects</value></data>
+  <data name="CommandPalette_GroupConnections" xml:space="preserve"><value>Connections</value></data>
+  <data name="CommandPalette_GroupRecent" xml:space="preserve"><value>Recent</value></data>
+  <data name="CommandPalette_Empty" xml:space="preserve"><value>No matching results</value></data>
+  <data name="CommandPalette_EmptyNoConnections" xml:space="preserve"><value>Connect to a database to search objects</value></data>
+  <data name="CommandPalette_LoadingObjects" xml:space="preserve"><value>Loading database objects…</value></data>
+  <data name="CommandPalette_Connected" xml:space="preserve"><value>Connected</value></data>
+  <data name="CommandPalette_Saved" xml:space="preserve"><value>Saved</value></data>
+  <data name="CommandPalette_Hint" xml:space="preserve"><value>↑↓ Navigate · Enter Open · Esc Close · &gt; Commands · @ Objects</value></data>
 </root>
