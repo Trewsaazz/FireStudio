@@ -3210,7 +3210,7 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="CsvImport_InvalidHeader" xml:space="preserve"><value>Column “{0}” is unknown, unsupported, or repeated in the source.</value></data>
   <data name="CsvImport_ColumnCount" xml:space="preserve"><value>Expected {0} fields and found {1}.</value></data>
   <data name="CsvImport_RecordError" xml:space="preserve"><value>Record {0:N0} could not be imported. {1}</value></data>
-  <data name="CustomTheme_Title" xml:space="preserve"><value>Custom theme</value></data>
+  <data name="CustomTheme_Title" xml:space="preserve"><value>Make your own theme</value></data>
   <data name="CustomTheme_StartingColors" xml:space="preserve"><value>Starting colors</value></data>
   <data name="CustomTheme_ResetColors" xml:space="preserve"><value>Reset colors</value></data>
   <data name="CustomTheme_Canvas" xml:space="preserve"><value>Window background</value></data>
