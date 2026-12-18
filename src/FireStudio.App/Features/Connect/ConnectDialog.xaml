@@ -153,6 +153,16 @@
                       IsEnabled="{Binding IsBusy, Converter={x:Static local:InverseBooleanConverter.Instance}}" />
         </Border>
 
+        <Border Margin="{DynamicResource Gap.Top.2}" Style="{StaticResource ProductionRow}">
+            <DockPanel>
+                <Label DockPanel.Dock="Left" Style="{DynamicResource Label.Form}" Target="{Binding ElementName=ColorTagBox}"
+                       Content="{x:Static res:Strings.Connect_Color}" />
+                <ComboBox x:Name="ColorTagBox" ItemsSource="{Binding ColorChoices}" SelectedItem="{Binding SelectedColor}"
+                          DisplayMemberPath="Label" Width="180" HorizontalAlignment="Left"
+                          IsEnabled="{Binding IsBusy, Converter={x:Static local:InverseBooleanConverter.Instance}}" />
+            </DockPanel>
+        </Border>
+
         <!-- Offered when the connection is or will be saved. -->
         <Border Margin="{DynamicResource Gap.Top.2}" Style="{StaticResource RememberPasswordRow}">
             <CheckBox Content="{x:Static res:Strings.Connect_RememberPassword}"

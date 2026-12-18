@@ -206,6 +206,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
                 _ = designer.RefreshCommand.ExecuteAsync(null);
         };
         connections.Removed += (_, _) => NotifyConnectionPropertiesChanged();
+        saved.Updated += (_, _) => NotifyConnectionPropertiesChanged();
         CoreVersion = CoreInfo.Version;
         AppVersion = App.InstalledVersion();
 
@@ -338,6 +339,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     // active document has none (the welcome page). Null when it would be ambiguous or none is open.
     public string? ActiveConnectionName => ActiveDatabaseNode?.Name;
 
+    public string? ActiveConnectionColor => ActiveDatabaseNode?.ColorTag;
+
     public bool HasActiveConnection => ActiveDatabaseNode is not null;
 
     public string StatusText
@@ -379,6 +382,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     private void NotifyConnectionPropertiesChanged()
     {
         OnPropertyChanged(nameof(ActiveConnectionName));
+        OnPropertyChanged(nameof(ActiveConnectionColor));
         OnPropertyChanged(nameof(HasActiveConnection));
         OnPropertyChanged(nameof(StatusText));
     }
@@ -1153,6 +1157,73 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     {
         if (_coordinator.ConnectLocalFile(path) is not null)
             _explorer.Show();
+    }
+
+    internal void OpenDroppedFiles(IEnumerable<string> paths)
+    {
+        foreach (var path in paths)
+        {
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+                continue;
+
+            var ext = Path.GetExtension(path);
+            if (string.Equals(ext, ".fdb", StringComparison.OrdinalIgnoreCase))
+                OpenLocalFilePath(path);
+            else if (string.Equals(ext, ".sql", StringComparison.OrdinalIgnoreCase))
+                OpenSqlFilePath(path);
+        }
+    }
+
+    internal void OpenSqlFilePath(string path)
+    {
+        var existing = Documents.OfType<SqlEditorViewModel>()
+            .FirstOrDefault(editor => string.Equals(editor.FilePath, path, StringComparison.OrdinalIgnoreCase));
+        if (existing is not null)
+        {
+            ActiveDocument = existing;
+            return;
+        }
+
+        var database = ActiveDatabaseNode
+            ?? _explorer.SelectedDatabase
+            ?? _explorer.Databases.FirstOrDefault(d => d.IsConnected);
+        if (database is null || NewSqlEditor(database) is not { } editor)
+            return;
+
+        try
+        {
+            editor.Load(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            editor.ShowError(string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_OpenFailed, Path.GetFileName(path), ex.Message));
+        }
+    }
+
+    [RelayCommand]
+    private async Task CloseOtherDocumentsAsync(DocumentViewModel? keep)
+    {
+        var target = keep ?? ActiveDocument;
+        if (target is null)
+            return;
+
+        foreach (var doc in Documents.Where(d => !ReferenceEquals(d, target)).ToList())
+            await CloseDocumentAsync(doc);
+    }
+
+    [RelayCommand]
+    private async Task CloseDocumentsToRightAsync(DocumentViewModel? anchor)
+    {
+        var target = anchor ?? ActiveDocument;
+        if (target is null)
+            return;
+
+        var index = Documents.IndexOf(target);
+        if (index < 0 || index + 1 >= Documents.Count)
+            return;
+
+        foreach (var doc in Documents.Skip(index + 1).ToList())
+            await CloseDocumentAsync(doc);
     }
 
     [RelayCommand]

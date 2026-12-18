@@ -15,6 +15,7 @@
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance shell:ShellViewModel}"
         Title="{x:Static res:Strings.App_Name}"
+        AllowDrop="True"
         Width="1280" Height="800"
         MinWidth="640" MinHeight="400"
         WindowStartupLocation="CenterScreen"
@@ -184,8 +185,30 @@
                         ToolTip="{x:Static res:Strings.TitleBar_ActiveConnection}"
                         Visibility="{Binding ActiveConnectionName, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Ellipse Width="7" Height="7" Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Center"
-                                 Fill="{DynamicResource Brush.Status.Success}" />
+                        <Ellipse Width="7" Height="7" Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Center">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Setter Property="Fill" Value="{DynamicResource Brush.Status.Success}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ActiveConnectionColor}" Value="Red">
+                                            <Setter Property="Fill" Value="{DynamicResource Brush.Status.Error}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding ActiveConnectionColor}" Value="Amber">
+                                            <Setter Property="Fill" Value="{DynamicResource Brush.Status.Warning}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding ActiveConnectionColor}" Value="Green">
+                                            <Setter Property="Fill" Value="{DynamicResource Brush.Status.Success}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding ActiveConnectionColor}" Value="Blue">
+                                            <Setter Property="Fill" Value="{DynamicResource Brush.Status.Info}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding ActiveConnectionColor}" Value="Purple">
+                                            <Setter Property="Fill" Value="{DynamicResource Brush.Object.Routine}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
                         <TextBlock Text="{Binding ActiveConnectionName}" FontSize="{DynamicResource FontSize.Grid}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Border>
@@ -313,6 +336,18 @@
             <avalonDock:DockingManager.LayoutUpdateStrategy>
                 <shell:ToolLayoutStrategy />
             </avalonDock:DockingManager.LayoutUpdateStrategy>
+
+            <avalonDock:DockingManager.DocumentContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="{x:Static res:Strings.Tab_Close}" Command="{Binding CloseCommand}" />
+                    <MenuItem Header="{x:Static res:Strings.Tab_CloseOthers}"
+                              Command="{Binding DataContext.CloseOtherDocumentsCommand, Source={x:Reference Root}}"
+                              CommandParameter="{Binding Model}" />
+                    <MenuItem Header="{x:Static res:Strings.Tab_CloseToRight}"
+                              Command="{Binding DataContext.CloseDocumentsToRightCommand, Source={x:Reference Root}}"
+                              CommandParameter="{Binding Model}" />
+                </ContextMenu>
+            </avalonDock:DockingManager.DocumentContextMenu>
 
             <avalonDock:DockingManager.LayoutItemContainerStyleSelector>
                 <shell:PaneStyleSelector>
