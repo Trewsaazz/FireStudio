@@ -30,6 +30,8 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = shell;
+        CloseOtherDocumentsMenuItem.Command = shell.CloseOtherDocumentsCommand;
+        CloseDocumentsToRightMenuItem.Command = shell.CloseDocumentsToRightCommand;
 
         // Start no larger than the screen's work area: centred, a taller window would put the title
         // bar, the only place to drag it from, above the top of the screen.
