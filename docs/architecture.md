@@ -826,7 +826,9 @@ rebuild the package after each .NET patch. We do not sign the package: Partner C
 It is x64, `Windows.Desktop`, with `runFullTrust`. The app icon and the PNGs in
 `logos/MicrosoftStore/Package` share the same source artwork. Packaging copies the scale and
 target-size variants into the MSIX, including light and dark unplated taskbar icons. The 300 px
-listing tile is ready for Partner Center. [Logo files and generator](branding.md)
+listing tile is ready for Partner Center. `makepri.exe` builds `resources.pri` for the manifest
+images, and packaging verifies each unplated target-size candidate in the index before calling
+`makeappx.exe`. [Logo files and generator](branding.md)
 
 `AppPackage.IsPackaged` (`GetCurrentPackageFullName`) tells the two apart. A packaged app skips the startup update
 check and hides that setting (`App.xaml.cs`, Preferences): the Store updates it, and its rules do not allow an app to
