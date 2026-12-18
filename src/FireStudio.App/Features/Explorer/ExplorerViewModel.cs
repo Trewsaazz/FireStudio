@@ -597,6 +597,30 @@ public sealed partial class ExplorerViewModel : ToolViewModel
             SelectedDatabase = Databases.LastOrDefault();
     }
 
+    private void SetColorTag(DatabaseNodeViewModel? node, string? color)
+    {
+        if (Target(node)?.Saved is { } saved)
+            _coordinator.SetColorTag(saved, color);
+    }
+
+    [RelayCommand]
+    private void SetColorDefault(DatabaseNodeViewModel? node) => SetColorTag(node, null);
+
+    [RelayCommand]
+    private void SetColorRed(DatabaseNodeViewModel? node) => SetColorTag(node, "Red");
+
+    [RelayCommand]
+    private void SetColorAmber(DatabaseNodeViewModel? node) => SetColorTag(node, "Amber");
+
+    [RelayCommand]
+    private void SetColorGreen(DatabaseNodeViewModel? node) => SetColorTag(node, "Green");
+
+    [RelayCommand]
+    private void SetColorBlue(DatabaseNodeViewModel? node) => SetColorTag(node, "Blue");
+
+    [RelayCommand]
+    private void SetColorPurple(DatabaseNodeViewModel? node) => SetColorTag(node, "Purple");
+
     private void RefreshCommands()
     {
         ConnectCommand.NotifyCanExecuteChanged();

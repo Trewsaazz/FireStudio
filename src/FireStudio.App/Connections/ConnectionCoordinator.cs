@@ -44,7 +44,7 @@ public sealed class ConnectionCoordinator(
         if (result.SavedAs is { } savedAs)
             saved.Add(savedAs);
 
-        return connections.Add(result.Session, result.SavedAs?.Id, result.SavedAs?.IsProduction == true);
+        return connections.Add(result.Session, result.SavedAs?.Id, result.SavedAs?.IsProduction == true, result.SavedAs?.ColorTag);
     }
 
     // Connects to a saved database. With a remembered password it connects straight away; otherwise,
@@ -67,7 +67,7 @@ public sealed class ConnectionCoordinator(
                 try
                 {
                     var session = await connector.ConnectAsync(connection.ToSettings(password));
-                    return connections.Add(session, connection.Id, connection.IsProduction);
+                    return connections.Add(session, connection.Id, connection.IsProduction, connection.ColorTag);
                 }
                 catch (CoreException ex)
                 {
@@ -82,7 +82,8 @@ public sealed class ConnectionCoordinator(
             if (result.SavedAs is { } updated)
                 saved.Update(updated);
 
-            return connections.Add(result.Session, connection.Id, (result.SavedAs ?? connection).IsProduction);
+            var effective = result.SavedAs ?? connection;
+            return connections.Add(result.Session, connection.Id, effective.IsProduction, effective.ColorTag);
         }
         finally
         {
@@ -108,5 +109,14 @@ public sealed class ConnectionCoordinator(
             saved.Update(connection with { IsProduction = isProduction });
         if (connections.FindBySavedConnection(connection.Id) is { } open)
             open.IsProduction = isProduction;
+    }
+
+    public void SetColorTag(SavedConnection connection, string? colorTag)
+    {
+        var normalized = string.IsNullOrWhiteSpace(colorTag) ? null : colorTag;
+        if (!string.Equals(connection.ColorTag, normalized, StringComparison.Ordinal))
+            saved.Update(connection with { ColorTag = normalized });
+        if (connections.FindBySavedConnection(connection.Id) is { } open)
+            open.ColorTag = normalized;
     }
 }

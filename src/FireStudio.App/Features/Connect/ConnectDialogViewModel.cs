@@ -6,6 +6,8 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace FireStudio.App.Features.Connect;
 
+public sealed record ConnectionColorChoice(string? Tag, string Label);
+
 // The "Connect to Database" form. Connects on submit and stays open, showing the error, if it fails.
 public sealed partial class ConnectDialogViewModel : ObservableObject
 {
@@ -26,6 +28,7 @@ public sealed partial class ConnectDialogViewModel : ObservableObject
         Role = string.Empty;
         Charset = "UTF8";
         ConnectionName = string.Empty;
+        SelectedColor = ColorChoices[0];
     }
 
     // True to open a database file on this computer with the embedded engine, no server needed.
@@ -74,6 +77,19 @@ public sealed partial class ConnectDialogViewModel : ObservableObject
     // Whether to keep the password, encrypted for the current Windows user.
     [ObservableProperty]
     public partial bool RememberPassword { get; set; }
+
+    public IReadOnlyList<ConnectionColorChoice> ColorChoices { get; } =
+    [
+        new(null, Strings.ConnectionColor_Default),
+        new("Red", Strings.ConnectionColor_Red),
+        new("Amber", Strings.ConnectionColor_Amber),
+        new("Green", Strings.ConnectionColor_Green),
+        new("Blue", Strings.ConnectionColor_Blue),
+        new("Purple", Strings.ConnectionColor_Purple),
+    ];
+
+    [ObservableProperty]
+    public partial ConnectionColorChoice SelectedColor { get; set; }
 
     // Whether a new saved connection is a production database (see SavedConnection.IsProduction).
     [ObservableProperty]
@@ -145,6 +161,7 @@ public sealed partial class ConnectDialogViewModel : ObservableObject
             Charset = settings.Charset,
             ProtectedPassword = protectedPassword,
             IsProduction = IsProduction,
+            ColorTag = SelectedColor?.Tag,
         };
     }
 

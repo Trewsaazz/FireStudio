@@ -1660,4 +1660,15 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="Command_GenerateUpdate" xml:space="preserve"><value>UPDATE</value></data>
   <data name="Command_GenerateDelete" xml:space="preserve"><value>DELETE</value></data>
   <data name="Command_GenerateExecute" xml:space="preserve"><value>EXECUTE PROCEDURE</value></data>
+  <data name="Command_ConnectionColor" xml:space="preserve"><value>Color de conexión</value></data>
+  <data name="ConnectionColor_Default" xml:space="preserve"><value>Predeterminado</value></data>
+  <data name="ConnectionColor_Red" xml:space="preserve"><value>Rojo</value></data>
+  <data name="ConnectionColor_Amber" xml:space="preserve"><value>Ámbar</value></data>
+  <data name="ConnectionColor_Green" xml:space="preserve"><value>Verde</value></data>
+  <data name="ConnectionColor_Blue" xml:space="preserve"><value>Azul</value></data>
+  <data name="ConnectionColor_Purple" xml:space="preserve"><value>Púrpura</value></data>
+  <data name="Connect_Color" xml:space="preserve"><value>Color</value></data>
+  <data name="Tab_Close" xml:space="preserve"><value>Cerrar</value></data>
+  <data name="Tab_CloseOthers" xml:space="preserve"><value>Cerrar otras</value></data>
+  <data name="Tab_CloseToRight" xml:space="preserve"><value>Cerrar a la derecha</value></data>
 </root>

@@ -218,7 +218,7 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 - [x] Connect and blob editor dialogs on the new components (placeholder inputs, dialog entrance motion)
   - [x] Dialog entrance (`Window.Dialog`)
   - [x] Placeholder inputs where a field needs a hint
-- [ ] Connection colours and the "Production" flag (warning chip, confirmation before Commit) — the Production flag, its chip in the SQL editor and the confirmation came with SQL editor transaction control; connection colours remain
+- [x] Connection colours and the "Production" flag (warning chip, confirmation before Commit; optional colour tag in Connect dialog and Explorer menu, shown on Explorer and title-bar dots, `feature/shell-polish-colors-drop-tabs`)
 - The license panel and the free trial on the welcome page: see [Licensing](#licensing) under Release
 
 ### Preferences
@@ -299,11 +299,11 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 ### Tabs and windows
 
 - [ ] Reopen closed tab (Ctrl+Shift+T) and most-recently-used tab switcher (Ctrl+Tab)
-- [ ] Pin tabs; Close Others and Close to the Right
+- [ ] Pin tabs; Close Others and Close to the Right (`Close Others` and `Close to the Right` in the document tab context menu, `feature/shell-polish-colors-drop-tabs`; `Pin tabs` remains)
 - [ ] Restore object editors and table data grids after a restart, as SQL and query builder tabs already are
 - [ ] Floating documents on a second monitor, restored with the layout (verify AvalonDock support)
-- [ ] Focus mode: maximize the active document, hiding side/bottom panels (F11), and restore
-- [ ] Open files dropped on the window (`.sql`, `.fdb`) and passed on the command line (`FireStudio.exe file.fdb`); file associations come with the installer
+- [x] Focus mode: maximize the active document, hiding side/bottom panels (F11), and restore (`view.focusMode`)
+- [ ] Open files dropped on the window (`.sql`, `.fdb`) and passed on the command line (`FireStudio.exe file.fdb`); file associations come with the installer (`.sql`/`.fdb` window drop and `.fdb` startup argument done; `.sql` startup argument and installer associations remain)
 - [ ] Single-instance mode: opening a file while FireStudio is already running opens it in the existing window
 
 ### SQL editor

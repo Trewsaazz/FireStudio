@@ -111,6 +111,26 @@
                       ToolTip="{x:Static res:Strings.Connect_ProductionHint}"
                       Command="{Binding PlacementTarget.Tag.ToggleProductionCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                       CommandParameter="{Binding}" />
+            <MenuItem Header="{x:Static res:Strings.Command_ConnectionColor}">
+                <MenuItem Header="{x:Static res:Strings.ConnectionColor_Default}"
+                          Command="{Binding PlacementTarget.Tag.SetColorDefaultCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                          CommandParameter="{Binding}" />
+                <MenuItem Header="{x:Static res:Strings.ConnectionColor_Red}"
+                          Command="{Binding PlacementTarget.Tag.SetColorRedCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                          CommandParameter="{Binding}" />
+                <MenuItem Header="{x:Static res:Strings.ConnectionColor_Amber}"
+                          Command="{Binding PlacementTarget.Tag.SetColorAmberCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                          CommandParameter="{Binding}" />
+                <MenuItem Header="{x:Static res:Strings.ConnectionColor_Green}"
+                          Command="{Binding PlacementTarget.Tag.SetColorGreenCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                          CommandParameter="{Binding}" />
+                <MenuItem Header="{x:Static res:Strings.ConnectionColor_Blue}"
+                          Command="{Binding PlacementTarget.Tag.SetColorBlueCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                          CommandParameter="{Binding}" />
+                <MenuItem Header="{x:Static res:Strings.ConnectionColor_Purple}"
+                          Command="{Binding PlacementTarget.Tag.SetColorPurpleCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                          CommandParameter="{Binding}" />
+            </MenuItem>
             <MenuItem Header="{x:Static res:Strings.Command_ForgetPassword}"
                       Command="{Binding PlacementTarget.Tag.ForgetPasswordCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                       CommandParameter="{Binding}">
@@ -260,6 +280,26 @@
                     <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource Brush.Status.Success}" />
                     <Setter TargetName="Dot" Property="Stroke" Value="{DynamicResource Brush.Status.Success}" />
                     <Setter TargetName="NameText" Property="FontWeight" Value="{DynamicResource FontWeight.Strong}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding ColorTag}" Value="Red">
+                    <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource Brush.Status.Error}" />
+                    <Setter TargetName="Dot" Property="Stroke" Value="{DynamicResource Brush.Status.Error}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding ColorTag}" Value="Amber">
+                    <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource Brush.Status.Warning}" />
+                    <Setter TargetName="Dot" Property="Stroke" Value="{DynamicResource Brush.Status.Warning}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding ColorTag}" Value="Green">
+                    <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource Brush.Status.Success}" />
+                    <Setter TargetName="Dot" Property="Stroke" Value="{DynamicResource Brush.Status.Success}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding ColorTag}" Value="Blue">
+                    <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource Brush.Status.Info}" />
+                    <Setter TargetName="Dot" Property="Stroke" Value="{DynamicResource Brush.Status.Info}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding ColorTag}" Value="Purple">
+                    <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource Brush.Object.Routine}" />
+                    <Setter TargetName="Dot" Property="Stroke" Value="{DynamicResource Brush.Object.Routine}" />
                 </DataTrigger>
             </HierarchicalDataTemplate.Triggers>
         </HierarchicalDataTemplate>
