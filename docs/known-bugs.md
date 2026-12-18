@@ -139,3 +139,8 @@ header foreground in every shipped theme.
 
 - **Root cause:** a legacy UDF stores its registration metadata and references a native library. FireStudio displayed the empty PSQL source field.
 - **Fixed in `codex/fix-legacy-udf-viewer`:** the read-only function viewer shows the library and entry point, plus the actual declaration returned by the existing metadata extractor. Breakpoints are disabled for legacy UDFs. A temporary Firebird 3 database test verifies the declaration and ordinary PSQL functions are covered on both embedded engines.
+
+## 18. [x] Microsoft Store taskbar logo displayed on an accent-color square
+
+- **Root cause:** the installed 1.1.0.0 Store MSIX contained the transparent target-size PNGs with alternate-form qualifiers and a transparent manifest background, but lacked `resources.pri`, so Windows could not resolve the unplated variants.
+- **Fixed in `codex/fix-msix-resource-index`:** `eng/package-msix.ps1` generates the manifest image resource index and verifies its unplated candidates. The owner visually confirmed a transparent taskbar flame on 2026-12-18 after installing a separate Windows 11 test MSIX with the same visual assets and manifest logo references. The unsigned production MSIX was built and its resource index checked.
