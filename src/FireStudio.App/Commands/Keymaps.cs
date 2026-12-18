@@ -261,6 +261,8 @@ public static class Keymaps
             ["debug.runToCursor"] = KeyGestures.Create(Key.F10, ModifierKeys.Control),
             ["view.debug"] = KeyGestures.Create(Key.B, ModifierKeys.Control | ModifierKeys.Alt),
             ["tools.preferences"] = KeyGestures.Create(Key.OemComma, ModifierKeys.Control),
+            ["shell.commandPalette"] = KeyGestures.Create(Key.K, ModifierKeys.Control),
+            ["shell.quickOpen"] = KeyGestures.Create(Key.P, ModifierKeys.Control),
         };
 
     private static readonly IReadOnlyDictionary<string, KeyGesture> IbExpertPreset =
@@ -292,6 +294,8 @@ public static class Keymaps
             ["debug.runToCursor"] = KeyGestures.Create(Key.F4, ModifierKeys.None),
             ["view.debug"] = KeyGestures.Create(Key.B, ModifierKeys.Control | ModifierKeys.Alt),
             ["tools.preferences"] = KeyGestures.Create(Key.OemComma, ModifierKeys.Control),
+            ["shell.commandPalette"] = KeyGestures.Create(Key.K, ModifierKeys.Control),
+            ["shell.quickOpen"] = KeyGestures.Create(Key.P, ModifierKeys.Control),
         };
 
     private static readonly IReadOnlyDictionary<string, KeyGesture> VsCodePreset =
@@ -322,6 +326,8 @@ public static class Keymaps
             ["debug.runToCursor"] = KeyGestures.Create(Key.F10, ModifierKeys.Control),
             ["view.debug"] = KeyGestures.Create(Key.D, ModifierKeys.Control | ModifierKeys.Shift),
             ["tools.preferences"] = KeyGestures.Create(Key.OemComma, ModifierKeys.Control),
+            ["shell.commandPalette"] = KeyGestures.Create(Key.K, ModifierKeys.Control),
+            ["shell.quickOpen"] = KeyGestures.Create(Key.P, ModifierKeys.Control),
         };
 
     public static IReadOnlyDictionary<string, KeyGesture> GetPreset(KeymapPreset preset) => preset switch
@@ -448,5 +454,7 @@ public static class Keymaps
         new("tools.preferences", Strings.Command_Preferences),
         new("view.welcome", Strings.Command_ViewWelcome),
         new("view.focusMode", Strings.Command_ViewFocusMode, Strings.Gesture_F11),
+        new("shell.commandPalette", Strings.Command_CommandPalette),
+        new("shell.quickOpen", Strings.Command_QuickOpen),
     ];
 }

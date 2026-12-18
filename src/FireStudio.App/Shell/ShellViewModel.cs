@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Input;
 using FireStudio.App.Commands;
 using FireStudio.App.Connections;
+using FireStudio.App.Features.CommandPalette;
 using FireStudio.App.Features.DatabaseDesigner;
 using FireStudio.App.Features.Security;
 using FireStudio.App.Features.DatabaseDocumentation;
@@ -52,6 +53,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     private readonly TimeProvider _clock;
     private readonly QueryHistoryViewModel _history;
     private readonly DebuggerViewModel _debugger;
+    private readonly DependenciesViewModel _dependencies;
     private readonly ILogger<ShellViewModel> _logger;
     private int _lastSqlEditorNumber;
     private int _lastQueryBuilderNumber;
@@ -108,6 +110,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         };
         _history = history;
         _debugger = debugger;
+        _dependencies = dependencies;
         debugger.Host = this;
         _logger = logger;
         _coordinator = coordinator;
@@ -172,6 +175,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             if (NewQueryBuilder(node.Database) is { } builder)
                 _ = builder.AddTableAsync(node.Name);
         };
+        explorer.GenerateSqlRequested += (_, request) => _ = GenerateSqlAsync(request.Node, request.Kind);
         explorer.PropertyChanged += (_, e) =>
         {
             // The panel follows the object selected in the explorer.
@@ -202,7 +206,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
                 _ = designer.RefreshCommand.ExecuteAsync(null);
         };
         connections.Removed += (_, _) => NotifyConnectionPropertiesChanged();
+        saved.Updated += (_, _) => NotifyConnectionPropertiesChanged();
         CoreVersion = CoreInfo.Version;
+        AppVersion = App.InstalledVersion();
 
         Tools = [explorer, output, dependencies, history, debugger];
         history.InsertRequested += (_, entry) => InsertFromHistory(entry);
@@ -210,10 +216,25 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
 
         RegisterCommands(explorer, output, dependencies, history, debugger);
         Keymaps.Apply(Commands, settings.Current);
-        Commands.GesturesChanged += (_, _) => OnPropertyChanged(nameof(PreferencesTooltip));
+        Commands.GesturesChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(PreferencesTooltip));
+            OnPropertyChanged(nameof(CommandPaletteTooltip));
+        };
+
+        CommandPalette = new CommandPaletteViewModel(
+            Commands,
+            connections,
+            explorer,
+            saved,
+            recent,
+            OpenObjectFromPalette,
+            FocusDatabaseFromPalette,
+            item => _ = OpenSavedAsync(item),
+            item => _ = OpenRecentAsync(item));
 
         _welcome = new WelcomeViewModel(
-            CoreVersion,
+            AppVersion,
             recent,
             saved,
             OpenRecentCommand,
@@ -229,7 +250,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             OnSessionChanged();
         };
 
-        logger.LogInformation("FireStudio started (core v{CoreVersion})", CoreVersion);
+        logger.LogInformation("FireStudio v{AppVersion} started (core v{CoreVersion})", AppVersion, CoreVersion);
     }
 
     public WelcomeViewModel Welcome => _welcome;
@@ -238,6 +259,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
 
     public CommandRegistry Commands { get; }
 
+    public CommandPaletteViewModel CommandPalette { get; }
+
     // The Debug panel: the status bar and the Debug menu follow it.
     public DebuggerViewModel Debugger => _debugger;
 
@@ -245,6 +268,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     public RecentConnections Recent { get; }
 
     public string CoreVersion { get; }
+
+    public string AppVersion { get; }
 
     public ObservableCollection<ToolViewModel> Tools { get; }
 
@@ -305,9 +330,16 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     public string PreferencesTooltip =>
         string.Format(CultureInfo.CurrentCulture, Strings.ActivityBar_Preferences, Commands["tools.preferences"].GestureText);
 
+    public string CommandPaletteTooltip =>
+        Commands["shell.commandPalette"].GestureText is { Length: > 0 } gesture
+            ? string.Format(CultureInfo.CurrentCulture, Strings.CommandPalette_TitleBarTooltip, gesture)
+            : Strings.Command_CommandPalette;
+
     // The database shown in the title bar: the active document's, or the only open one when the
     // active document has none (the welcome page). Null when it would be ambiguous or none is open.
     public string? ActiveConnectionName => ActiveDatabaseNode?.Name;
+
+    public string? ActiveConnectionColor => ActiveDatabaseNode?.ColorTag;
 
     public bool HasActiveConnection => ActiveDatabaseNode is not null;
 
@@ -350,6 +382,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     private void NotifyConnectionPropertiesChanged()
     {
         OnPropertyChanged(nameof(ActiveConnectionName));
+        OnPropertyChanged(nameof(ActiveConnectionColor));
         OnPropertyChanged(nameof(HasActiveConnection));
         OnPropertyChanged(nameof(StatusText));
     }
@@ -647,6 +680,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         editor.SuggestCompletions = _settings.Current.SuggestCompletions;
         editor.ShowLineNumbers = _settings.Current.EditorShowLineNumbers;
         editor.WordWrap = _settings.Current.EditorWordWrap;
+        editor.WarnUnsafeDml = _settings.Current.WarnUnsafeDml;
         editor.KeywordCase = _settings.Current.KeywordCase;
         editor.BaseFontSize = _settings.Current.EditorFontSize;
         editor.ApplyScriptDefaults(_settings.Current);
@@ -945,6 +979,34 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
 
         Commands.Register("view.focusMode", Strings.Command_ViewFocusMode,
             ToggleFocusModeCommand, localGestureText: Strings.Gesture_F11);
+
+        Commands.Register("shell.commandPalette", Strings.Command_CommandPalette,
+            new RelayCommand(() => CommandPalette.Open(CommandPaletteMode.All)),
+            new KeyGesture(Key.K, ModifierKeys.Control));
+
+        Commands.Register("shell.quickOpen", Strings.Command_QuickOpen,
+            new RelayCommand(() => CommandPalette.Open(CommandPaletteMode.Objects)),
+            new KeyGesture(Key.P, ModifierKeys.Control));
+    }
+
+    private void OpenObjectFromPalette(DatabaseNodeViewModel database, DatabaseObjectType type, string name)
+    {
+        if (type is DatabaseObjectType.Table or DatabaseObjectType.View)
+            OpenTableData(new ObjectNode(database, new DatabaseObjectInfo { Type = type, Name = name }));
+        else if (type is DatabaseObjectType.Function or DatabaseObjectType.Package)
+            _ = ShowSourceAsync(database, type, name);
+        else if (ObjectEditors.Supports(type))
+            OpenEditor(database, type, name);
+        else if (database.Active is { } active)
+            _ = _explorer.RevealObjectAsync(database, active, type, name, CancellationToken.None);
+    }
+
+    private void FocusDatabaseFromPalette(DatabaseNodeViewModel database)
+    {
+        _explorer.Show();
+        database.IsExpanded = true;
+        _explorer.SelectedNode = database;
+        _explorer.SelectedDatabase = database;
     }
 
     [RelayCommand]
@@ -993,6 +1055,45 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         // Shown first, so opening the panel does not load what the explorer selected before.
         _ = dependencies.ShowAsync(subject);
         dependencies.Show();
+    }
+
+    public void OpenSymbolDefinition(ActiveConnection? connection, SqlSymbolTarget target)
+    {
+        if (connection is null || _explorer.Databases.FirstOrDefault(d => d.Active == connection) is not { } database)
+            return;
+
+        if (target.Type == DatabaseObjectType.Package)
+        {
+            if (target.RoutineName is { } routineName && target.RoutineKind is { } kind)
+            {
+                var psqlKind = kind == OutlineRoutineKind.Procedure ? PsqlRoutineKind.Procedure : PsqlRoutineKind.Function;
+                _ = ShowSourceAsync(database, DatabaseObjectType.Package, target.Name, (psqlKind, routineName));
+            }
+            else
+            {
+                _ = ShowSourceAsync(database, DatabaseObjectType.Package, target.Name);
+            }
+            return;
+        }
+
+        if (target.Type == DatabaseObjectType.Function)
+        {
+            _ = ShowSourceAsync(database, DatabaseObjectType.Function, target.Name);
+            return;
+        }
+
+        if (ObjectEditors.Supports(target.Type))
+            OpenEditor(database, target.Type, target.Name);
+    }
+
+    public void FindSymbolUsages(ActiveConnection? connection, SqlSymbolTarget target)
+    {
+        if (connection is null || _explorer.Databases.FirstOrDefault(d => d.Active == connection) is not { } database)
+            return;
+
+        var subject = new DependencySubject(connection, database.Name, target.Type, target.Name, string.Empty);
+        _ = _dependencies.ShowAsync(subject);
+        _dependencies.Show();
     }
 
     private async Task ExtractMetadataAsync(ExplorerNode node)
@@ -1058,6 +1159,73 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             _explorer.Show();
     }
 
+    internal void OpenDroppedFiles(IEnumerable<string> paths)
+    {
+        foreach (var path in paths)
+        {
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+                continue;
+
+            var ext = Path.GetExtension(path);
+            if (string.Equals(ext, ".fdb", StringComparison.OrdinalIgnoreCase))
+                OpenLocalFilePath(path);
+            else if (string.Equals(ext, ".sql", StringComparison.OrdinalIgnoreCase))
+                OpenSqlFilePath(path);
+        }
+    }
+
+    internal void OpenSqlFilePath(string path)
+    {
+        var existing = Documents.OfType<SqlEditorViewModel>()
+            .FirstOrDefault(editor => string.Equals(editor.FilePath, path, StringComparison.OrdinalIgnoreCase));
+        if (existing is not null)
+        {
+            ActiveDocument = existing;
+            return;
+        }
+
+        var database = ActiveDatabaseNode
+            ?? _explorer.SelectedDatabase
+            ?? _explorer.Databases.FirstOrDefault(d => d.IsConnected);
+        if (database is null || NewSqlEditor(database) is not { } editor)
+            return;
+
+        try
+        {
+            editor.Load(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            editor.ShowError(string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_OpenFailed, Path.GetFileName(path), ex.Message));
+        }
+    }
+
+    [RelayCommand]
+    private async Task CloseOtherDocumentsAsync(DocumentViewModel? keep)
+    {
+        var target = keep ?? ActiveDocument;
+        if (target is null)
+            return;
+
+        foreach (var doc in Documents.Where(d => !ReferenceEquals(d, target)).ToList())
+            await CloseDocumentAsync(doc);
+    }
+
+    [RelayCommand]
+    private async Task CloseDocumentsToRightAsync(DocumentViewModel? anchor)
+    {
+        var target = anchor ?? ActiveDocument;
+        if (target is null)
+            return;
+
+        var index = Documents.IndexOf(target);
+        if (index < 0 || index + 1 >= Documents.Count)
+            return;
+
+        foreach (var doc in Documents.Skip(index + 1).ToList())
+            await CloseDocumentAsync(doc);
+    }
+
     [RelayCommand]
     private void OpenLocalFile()
     {
@@ -1089,6 +1257,28 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         var editor = new SqlEditorViewModel(_connections, connection, database.Name, ++_lastSqlEditorNumber, _dialogs, _scriptDatabases);
         OpenDocument(editor);
         return editor;
+    }
+
+    private async Task GenerateSqlAsync(ObjectNode node, SqlTemplateKind kind)
+    {
+        if (node.Database.Active is not { } connection)
+            return;
+
+        SchemaOutline? outline = connection.Schema.Current;
+        if (outline is null)
+        {
+            try
+            {
+                outline = await connection.Schema.GetAsync();
+            }
+            catch (CoreException)
+            {
+                outline = null;
+            }
+        }
+
+        if (NewSqlEditor(node.Database) is { } editor)
+            editor.Text = SqlTemplateGenerator.Generate(node.Type, node.Name, kind, outline);
     }
 
     // Opens a .sql file in a new editor on the selected database, or shows the tab that has it.
@@ -1372,6 +1562,31 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         }
 
         var document = new TableDataViewModel(connection, node.Database.Name, node.Name, _dialogs, node.Type);
+        document.NavigateForeignKeyRequested += (_, target) => OpenForeignKeyTarget(node.Database, target);
+        OpenDocument(document);
+        _ = document.LoadAsync();
+    }
+
+    private void OpenForeignKeyTarget(DatabaseNodeViewModel database, ForeignKeyTarget target)
+    {
+        if (database.Active is not { } connection)
+            return;
+
+        var defaultId = TableDataViewModel.ContentIdFor(connection, target.TargetTable);
+        var existing = Documents.OfType<TableDataViewModel>().FirstOrDefault(d => d.ContentId == defaultId);
+        if (existing is not null && !existing.HasChanges && !existing.IsLoading)
+        {
+            ActiveDocument = existing;
+            _ = existing.ApplyFilterTextAsync(target.Filter);
+            return;
+        }
+
+        var contentId = existing is null
+            ? defaultId
+            : $"table:{connection.Id:N}:{target.TargetTable}:fk:{Guid.NewGuid():N}";
+        var document = new TableDataViewModel(connection, database.Name, target.TargetTable, _dialogs,
+            DatabaseObjectType.Table, target.Filter, contentId);
+        document.NavigateForeignKeyRequested += (_, next) => OpenForeignKeyTarget(database, next);
         OpenDocument(document);
         _ = document.LoadAsync();
     }

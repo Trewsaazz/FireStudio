@@ -53,7 +53,6 @@
             <ListBoxItem Content="{x:Static res:Strings.Preferences_Debugger}" />
             <ListBoxItem Content="{x:Static res:Strings.Preferences_Shortcuts}" />
             <ListBoxItem Content="{x:Static res:Strings.Preferences_License}" />
-            <ListBoxItem Content="{x:Static res:Strings.CustomTheme_Title}" />
         </ListBox>
 
         <!-- A page taller than the window scrolls (known-bugs #8); the hints keep wrapping. -->
@@ -108,6 +107,57 @@
                     </StackPanel>
                     <CheckBox x:Name="UpdatesCheck" IsChecked="{Binding CheckForUpdatesAtStartup}"
                               Content="{x:Static res:Strings.Preferences_CheckForUpdates}" Margin="{DynamicResource Gap.Bottom.3}" />
+                    <Expander x:Name="CustomThemeSection" Header="{x:Static res:Strings.CustomTheme_Title}"
+                              IsExpanded="{Binding CustomTheme.IsActive, Mode=OneTime}"
+                              Margin="{DynamicResource Gap.Bottom.3}">
+                        <StackPanel DataContext="{Binding CustomTheme}" Margin="{DynamicResource Gap.Top.2}">
+                            <Label Target="{Binding ElementName=CustomThemeStarter}" Content="{x:Static res:Strings.CustomTheme_StartingColors}" />
+                            <WrapPanel Margin="{DynamicResource Gap.Bottom.2}">
+                                <ComboBox x:Name="CustomThemeStarter" Width="140" ItemsSource="{Binding Starters}"
+                                          SelectedItem="{Binding Starter}" DisplayMemberPath="Label"
+                                          Margin="{DynamicResource Gap.Right.2}" />
+                                <Button Content="{x:Static res:Strings.CustomTheme_ResetColors}" Command="{Binding ResetColorsCommand}" />
+                            </WrapPanel>
+                            <ItemsControl ItemsSource="{Binding Colors}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="{DynamicResource Gap.Bottom.1}">
+                                            <TextBox x:Name="HexInput" DockPanel.Dock="Right" Width="105"
+                                                     Style="{DynamicResource TextBox.Code}"
+                                                     Text="{Binding Hex, UpdateSourceTrigger=PropertyChanged, Delay=150}"
+                                                     AutomationProperties.Name="{Binding Label}" />
+                                            <Label Target="{Binding ElementName=HexInput}" Content="{Binding Label}" />
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Border Background="{Binding Preview.Canvas}" Style="{DynamicResource Border.Pane}"
+                                    Padding="{DynamicResource Inset.All.2}" Margin="{DynamicResource Inset.Vertical.2}"
+                                    Visibility="{Binding HasPreview, Converter={StaticResource BoolToVisibility}}">
+                                <Border Background="{Binding Preview.Panel}" Padding="{DynamicResource Inset.All.2}">
+                                    <StackPanel>
+                                        <TextBlock Text="{x:Static res:Strings.CustomTheme_Preview}" Foreground="{Binding Preview.Text}" />
+                                        <TextBlock FontFamily="{DynamicResource Font.Code}" Foreground="{Binding Preview.Keyword}"
+                                                   Text="{x:Static res:Strings.CustomTheme_PreviewSql}" />
+                                        <Border Background="{Binding Preview.Accent}" Height="{DynamicResource Height.StatusBar}"
+                                                Margin="{DynamicResource Gap.Top.2}" />
+                                    </StackPanel>
+                                </Border>
+                            </Border>
+                            <TextBlock Text="{Binding Error}" Style="{DynamicResource Text.Error}" TextWrapping="Wrap"
+                                       AutomationProperties.LiveSetting="Polite" Margin="{DynamicResource Gap.Bottom.2}"
+                                       Visibility="{Binding Error, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+                            <WrapPanel>
+                                <Button x:Name="ApplyCustomThemeButton" Content="{x:Static res:Strings.CustomTheme_Apply}"
+                                        Command="{Binding ApplyCommand}" Style="{DynamicResource Button.Primary}" Margin="{DynamicResource Gap.Right.2}" />
+                                <Button x:Name="UseBuiltInThemeButton" Content="{x:Static res:Strings.CustomTheme_UseBuiltIn}"
+                                        Command="{Binding UseBuiltInThemeCommand}" />
+                            </WrapPanel>
+                            <TextBlock Text="{x:Static res:Strings.CustomTheme_Active}" Style="{DynamicResource Text.Muted}"
+                                       AutomationProperties.LiveSetting="Polite" Margin="{DynamicResource Gap.Top.2}"
+                                       Visibility="{Binding IsActive, Converter={StaticResource BoolToVisibility}}" />
+                        </StackPanel>
+                    </Expander>
                     <Label Target="{Binding ElementName=ThemeTiles}" Content="{x:Static res:Strings.Preferences_Theme}" />
                     <!-- Dark and Light groups of swatches; the dialog sets the grouped ItemsSource (PreferencesDialog.xaml.cs). -->
                     <ListBox x:Name="ThemeTiles" Style="{DynamicResource ListBox.ThemeTiles}" SelectedItem="{Binding Theme}"
@@ -164,6 +214,9 @@
                               Margin="{DynamicResource Gap.Bottom.1}" />
                     <CheckBox x:Name="WordWrapBox" Content="{x:Static res:Strings.Preferences_WordWrap}" IsChecked="{Binding EditorWordWrap}" />
                     <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.Preferences_WordWrapHint}" />
+
+                    <CheckBox x:Name="WarnUnsafeDmlBox" Content="{x:Static res:Strings.Preferences_WarnUnsafeDml}" IsChecked="{Binding WarnUnsafeDml}" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.Preferences_WarnUnsafeDmlHint}" />
 
                     <Label Target="{Binding ElementName=KeywordCaseBox}" Margin="{DynamicResource Gap.Top.1}" Content="{x:Static res:Strings.Preferences_KeywordCase}" />
                     <ComboBox x:Name="KeywordCaseBox" ItemsSource="{Binding KeywordCases}" SelectedItem="{Binding KeywordCase}" DisplayMemberPath="Label" />
@@ -350,55 +403,6 @@
                     </DockPanel>
                     <TextBlock Style="{StaticResource Hint}" Margin="{DynamicResource Gap.Top.2}" Text="{Binding Detail}"
                                Visibility="{Binding Detail, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
-                </StackPanel>
-                <StackPanel x:Name="CustomThemePage" Visibility="Collapsed" DataContext="{Binding CustomTheme}">
-                    <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="{DynamicResource Gap.Bottom.3}"
-                               Text="{x:Static res:Strings.CustomTheme_Title}" />
-                    <DockPanel Margin="{DynamicResource Gap.Bottom.2}">
-                        <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.CustomTheme_ResetColors}" Command="{Binding ResetColorsCommand}" />
-                        <Label DockPanel.Dock="Left" Target="{Binding ElementName=CustomThemeStarter}"
-                               Content="{x:Static res:Strings.CustomTheme_StartingColors}" />
-                        <ComboBox x:Name="CustomThemeStarter" Width="140" ItemsSource="{Binding Starters}"
-                                  SelectedItem="{Binding Starter}" DisplayMemberPath="Label" />
-                    </DockPanel>
-                    <ItemsControl ItemsSource="{Binding Colors}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <DockPanel Margin="{DynamicResource Gap.Bottom.1}">
-                                    <TextBox x:Name="HexInput" DockPanel.Dock="Right" Width="105"
-                                             Style="{DynamicResource TextBox.Code}"
-                                             Text="{Binding Hex, UpdateSourceTrigger=PropertyChanged, Delay=150}"
-                                             AutomationProperties.Name="{Binding Label}" />
-                                    <Label Target="{Binding ElementName=HexInput}" Content="{Binding Label}" />
-                                </DockPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <Border Background="{Binding Preview.Canvas}" Style="{DynamicResource Border.Pane}"
-                            Padding="{DynamicResource Inset.All.2}" Margin="{DynamicResource Inset.Vertical.2}"
-                            Visibility="{Binding HasPreview, Converter={StaticResource BoolToVisibility}}">
-                        <Border Background="{Binding Preview.Panel}" Padding="{DynamicResource Inset.All.2}">
-                            <StackPanel>
-                                <TextBlock Text="{x:Static res:Strings.CustomTheme_Preview}" Foreground="{Binding Preview.Text}" />
-                                <TextBlock FontFamily="{DynamicResource Font.Code}" Foreground="{Binding Preview.Keyword}"
-                                           Text="{x:Static res:Strings.CustomTheme_PreviewSql}" />
-                                <Border Background="{Binding Preview.Accent}" Height="{DynamicResource Height.StatusBar}"
-                                        Margin="{DynamicResource Gap.Top.2}" />
-                            </StackPanel>
-                        </Border>
-                    </Border>
-                    <TextBlock Text="{Binding Error}" Style="{DynamicResource Text.Error}" TextWrapping="Wrap"
-                               AutomationProperties.LiveSetting="Polite" Margin="{DynamicResource Gap.Bottom.2}"
-                               Visibility="{Binding Error, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
-                    <WrapPanel>
-                        <Button x:Name="ApplyCustomThemeButton" Content="{x:Static res:Strings.CustomTheme_Apply}"
-                                Command="{Binding ApplyCommand}" Style="{DynamicResource Button.Primary}" Margin="{DynamicResource Gap.Right.2}" />
-                        <Button x:Name="UseBuiltInThemeButton" Content="{x:Static res:Strings.CustomTheme_UseBuiltIn}"
-                                Command="{Binding UseBuiltInThemeCommand}" />
-                    </WrapPanel>
-                    <TextBlock Text="{x:Static res:Strings.CustomTheme_Active}" Style="{DynamicResource Text.Muted}"
-                               AutomationProperties.LiveSetting="Polite" Margin="{DynamicResource Gap.Top.2}"
-                               Visibility="{Binding IsActive, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
             </Grid>
         </ScrollViewer>

@@ -48,6 +48,12 @@ public sealed class DialogService(IDatabaseConnector connector, ICredentialProte
     public void ShowGeneratedSql(string title, string sql) =>
         new GeneratedSqlDialog(title, sql) { Owner = Application.Current?.MainWindow }.ShowDialog();
 
+    public IReadOnlyDictionary<string, SqlParameterValue>? PromptSqlParameters(IReadOnlyList<SqlParameterInput> parameters)
+    {
+        var dialog = new ParameterPromptDialog(parameters) { Owner = Application.Current?.MainWindow };
+        return dialog.ShowDialog() == true ? dialog.Result : null;
+    }
+
     public void ShowExecutionPlan(ExecutionPlanViewModel plan) =>
         new ExecutionPlanDialog(plan) { Owner = Application.Current?.MainWindow }.ShowDialog();
 

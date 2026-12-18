@@ -18,7 +18,7 @@
   </resheader>
 
   <data name="App_Name" xml:space="preserve"><value>FireStudio</value></data>
-  <data name="App_CoreVersion" xml:space="preserve"><value>Núcleo v{0}</value></data>
+  <data name="App_Version" xml:space="preserve"><value>FireStudio v{0}</value></data>
 
   <data name="Menu_File" xml:space="preserve"><value>_Archivo</value></data>
   <data name="Menu_RecentConnections" xml:space="preserve"><value>Conexiones _recientes</value></data>
@@ -904,6 +904,7 @@ Probablemente sea un error en FireStudio. Los detalles se guardaron en los archi
   <data name="Debug_WhyNew" xml:space="preserve"><value>Aplica el procedimiento primero: una ejecución de depuración lo necesita en la base de datos.</value></data>
   <data name="Debug_WhyExternal" xml:space="preserve"><value>Un procedimiento externo no tiene cuerpo PSQL para depurar.</value></data>
   <data name="Debug_WhyNoBody" xml:space="preserve"><value>El procedimiento no tiene cuerpo para depurar.</value></data>
+  <data name="Debug_LegacyNoBody" xml:space="preserve"><value>Una UDF heredada se ejecuta en una biblioteca externa y no tiene código PSQL para depurar.</value></data>
   <data name="Debug_WhyIncompleteParameters" xml:space="preserve"><value>Una fila de parámetros está incompleta: indica un nombre y un tipo para cada uno.</value></data>
   <data name="Debug_UnappliedBanner" xml:space="preserve"><value>Depurando el texto del editor (sin aplicar).</value></data>
   <data name="Debug_LaunchTitle" xml:space="preserve"><value>Iniciar depuración</value></data>
@@ -1595,7 +1596,7 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="CsvImport_InvalidHeader" xml:space="preserve"><value>La columna «{0}» es desconocida, incompatible o está repetida en el origen.</value></data>
   <data name="CsvImport_ColumnCount" xml:space="preserve"><value>Se esperaban {0} campos y se encontraron {1}.</value></data>
   <data name="CsvImport_RecordError" xml:space="preserve"><value>No se pudo importar el registro {0:N0}. {1}</value></data>
-  <data name="CustomTheme_Title" xml:space="preserve"><value>Tema personalizado</value></data>
+  <data name="CustomTheme_Title" xml:space="preserve"><value>Crea tu propio tema</value></data>
   <data name="CustomTheme_StartingColors" xml:space="preserve"><value>Colores iniciales</value></data>
   <data name="CustomTheme_ResetColors" xml:space="preserve"><value>Restablecer colores</value></data>
   <data name="CustomTheme_Canvas" xml:space="preserve"><value>Fondo de la ventana</value></data>
@@ -1612,4 +1613,62 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="CustomTheme_Active" xml:space="preserve"><value>Tu tema personalizado está activo.</value></data>
   <data name="CustomTheme_InvalidColor" xml:space="preserve"><value>Introduce seis dígitos hexadecimales para cada color, por ejemplo #A1B2C3.</value></data>
   <data name="CustomTheme_ContrastError" xml:space="preserve"><value>Ajusta {0} o {1}. El valor medido es {2:0.000} y el mínimo es {3:0.000}.</value></data>
+  <data name="Command_CommandPalette" xml:space="preserve"><value>Paleta de comandos</value></data>
+  <data name="Command_QuickOpen" xml:space="preserve"><value>Apertura rápida</value></data>
+  <data name="CommandPalette_TitleBarHint" xml:space="preserve"><value>Buscar o ejecutar un comando</value></data>
+  <data name="CommandPalette_TitleBarTooltip" xml:space="preserve"><value>Paleta de comandos ({0})</value></data>
+  <data name="CommandPalette_PlaceholderAll" xml:space="preserve"><value>Buscar comandos, objetos, conexiones…</value></data>
+  <data name="CommandPalette_PlaceholderObjects" xml:space="preserve"><value>Ir a tabla, vista, procedimiento u objeto…</value></data>
+  <data name="CommandPalette_GroupCommands" xml:space="preserve"><value>Comandos</value></data>
+  <data name="CommandPalette_GroupObjects" xml:space="preserve"><value>Objetos</value></data>
+  <data name="CommandPalette_GroupConnections" xml:space="preserve"><value>Conexiones</value></data>
+  <data name="CommandPalette_GroupRecent" xml:space="preserve"><value>Recientes</value></data>
+  <data name="CommandPalette_Empty" xml:space="preserve"><value>No hay resultados coincidentes</value></data>
+  <data name="CommandPalette_EmptyNoConnections" xml:space="preserve"><value>Conéctate a una base de datos para buscar objetos</value></data>
+  <data name="CommandPalette_LoadingObjects" xml:space="preserve"><value>Cargando objetos de la base de datos…</value></data>
+  <data name="CommandPalette_Connected" xml:space="preserve"><value>Conectada</value></data>
+  <data name="CommandPalette_Saved" xml:space="preserve"><value>Guardada</value></data>
+  <data name="CommandPalette_Hint" xml:space="preserve"><value>↑↓ Navegar · Enter Abrir · Esc Cerrar · &gt; Comandos · @ Objetos</value></data>
+  <data name="TableData_GoToReferencedRow" xml:space="preserve"><value>Ir a {0} ({1})</value></data>
+  <data name="TableData_ReferencingRows" xml:space="preserve"><value>Filas que referencian</value></data>
+  <data name="SqlEditor_GoToDefinition" xml:space="preserve"><value>Ir a la definición</value></data>
+  <data name="SqlEditor_FindUsages" xml:space="preserve"><value>Buscar usos</value></data>
+  <data name="TableData_FilterByValue" xml:space="preserve"><value>Filtrar por este valor</value></data>
+  <data name="TableData_FindPlaceholder" xml:space="preserve"><value>Buscar en filas cargadas…</value></data>
+  <data name="TableData_FindPrevious" xml:space="preserve"><value>Coincidencia anterior (Mayús+F3)</value></data>
+  <data name="TableData_FindNext" xml:space="preserve"><value>Siguiente coincidencia (F3)</value></data>
+  <data name="TableData_FindClose" xml:space="preserve"><value>Cerrar barra de búsqueda (Esc)</value></data>
+  <data name="TableData_FindNoMatches" xml:space="preserve"><value>Sin coincidencias</value></data>
+  <data name="TableData_FindMatchCount" xml:space="preserve"><value>{0} de {1}</value></data>
+  <data name="TableData_AggregateCount" xml:space="preserve"><value>Recuento: {0:N0}</value></data>
+  <data name="TableData_AggregateNumeric" xml:space="preserve"><value>Recuento: {0:N0} · Suma: {1} · Prom.: {2} · Mín.: {3} · Máx.: {4}</value></data>
+  <data name="Preferences_WarnUnsafeDml" xml:space="preserve"><value>Avisar antes de ejecutar UPDATE o DELETE sin WHERE</value></data>
+  <data name="Preferences_WarnUnsafeDmlHint" xml:space="preserve"><value>Pedir confirmación antes de modificar o borrar todas las filas de una tabla.</value></data>
+  <data name="SqlEditor_UnsafeDmlTitle" xml:space="preserve"><value>Confirmar sentencia sin WHERE</value></data>
+  <data name="SqlEditor_UnsafeDmlPrompt" xml:space="preserve"><value>Esta sentencia {0} no tiene cláusula WHERE y afectará a todas las filas de la tabla. ¿Ejecutarla de todos modos?</value></data>
+  <data name="SqlEditor_ProductionDropPrompt" xml:space="preserve"><value>Esta es una base de datos de producción. ¿Seguro que quieres ejecutar esta sentencia DROP?</value></data>
+  <data name="SqlEditor_ProductionUnsafeDmlPrompt" xml:space="preserve"><value>Esta es una base de datos de producción y la sentencia {0} no tiene cláusula WHERE. ¿Ejecutarla de todos modos?</value></data>
+  <data name="SqlEditor_RunUnsafeChoice" xml:space="preserve"><value>Ejecutar de todos modos</value></data>
+  <data name="SqlParams_Title" xml:space="preserve"><value>Parámetros de la sentencia</value></data>
+  <data name="SqlParams_Hint" xml:space="preserve"><value>Introduce los valores para los parámetros con nombre de esta sentencia.</value></data>
+  <data name="SqlParams_Run" xml:space="preserve"><value>Ejecutar</value></data>
+  <data name="SqlParams_Null" xml:space="preserve"><value>NULL</value></data>
+  <data name="Explorer_FilterPlaceholder" xml:space="preserve"><value>Filtrar objetos…</value></data>
+  <data name="Command_GenerateSql" xml:space="preserve"><value>Generar SQL</value></data>
+  <data name="Command_GenerateSelect" xml:space="preserve"><value>SELECT</value></data>
+  <data name="Command_GenerateInsert" xml:space="preserve"><value>INSERT</value></data>
+  <data name="Command_GenerateUpdate" xml:space="preserve"><value>UPDATE</value></data>
+  <data name="Command_GenerateDelete" xml:space="preserve"><value>DELETE</value></data>
+  <data name="Command_GenerateExecute" xml:space="preserve"><value>EXECUTE PROCEDURE</value></data>
+  <data name="Command_ConnectionColor" xml:space="preserve"><value>Color de conexión</value></data>
+  <data name="ConnectionColor_Default" xml:space="preserve"><value>Predeterminado</value></data>
+  <data name="ConnectionColor_Red" xml:space="preserve"><value>Rojo</value></data>
+  <data name="ConnectionColor_Amber" xml:space="preserve"><value>Ámbar</value></data>
+  <data name="ConnectionColor_Green" xml:space="preserve"><value>Verde</value></data>
+  <data name="ConnectionColor_Blue" xml:space="preserve"><value>Azul</value></data>
+  <data name="ConnectionColor_Purple" xml:space="preserve"><value>Púrpura</value></data>
+  <data name="Connect_Color" xml:space="preserve"><value>Color</value></data>
+  <data name="Tab_Close" xml:space="preserve"><value>Cerrar</value></data>
+  <data name="Tab_CloseOthers" xml:space="preserve"><value>Cerrar otras</value></data>
+  <data name="Tab_CloseToRight" xml:space="preserve"><value>Cerrar a la derecha</value></data>
 </root>

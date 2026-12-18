@@ -208,7 +208,7 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 - [x] Status bar with connection, transaction and query information (incremental: active connection + open transaction state first; cursor/query telemetry later)
   - [x] Active connection and open transaction state in the status bar
   - [x] Cursor and query telemetry
-- [ ] Command palette (Ctrl+K) over the command registry, with fuzzy search of commands, objects and connections; it brings the search pill in the centre of the title bar
+- [x] Command palette (Ctrl+K, Ctrl+Shift+P) over the command registry, with fuzzy search of commands, objects, saved connections and recent databases; brings the search pill in the centre of the title bar (`feature/command-palette`)
 - [ ] Toast notifications (`IToastService` + bottom-right overlay stack above status bar, max 3 stacked, 5 s auto-dismiss except errors) for background events
 - [ ] Overlay dialogs for short dialogs (scrim + scale/fade in `MainWindow` overlay host)
 
@@ -218,7 +218,7 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 - [x] Connect and blob editor dialogs on the new components (placeholder inputs, dialog entrance motion)
   - [x] Dialog entrance (`Window.Dialog`)
   - [x] Placeholder inputs where a field needs a hint
-- [ ] Connection colours and the "Production" flag (warning chip, confirmation before Commit) — the Production flag, its chip in the SQL editor and the confirmation came with SQL editor transaction control; connection colours remain
+- [x] Connection colours and the "Production" flag (warning chip, confirmation before Commit; optional colour tag in Connect dialog and Explorer menu, shown on Explorer and title-bar dots, `feature/shell-polish-colors-drop-tabs`)
 - The license panel and the free trial on the welcome page: see [Licensing](#licensing) under Release
 
 ### Preferences
@@ -283,14 +283,14 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 
 ### Finding and moving around
 
-- [ ] Explorer filter box: type to narrow the tree by object name, keeping matching parents expanded
+- [x] Explorer filter box: type to narrow the tree by object name, keeping matching parents expanded (`feature/explorer-filter-generate-hover`)
 - [ ] Favourites: pin objects and saved queries at the top of the explorer, per database
-- [ ] Quick open (Ctrl+P): jump to any table, view, procedure or other object in connected databases, sharing its index with the command palette
+- [x] Quick open (Ctrl+P): jump to any table, view, procedure or other object in connected databases, sharing its index with the command palette (`feature/command-palette`)
 - [ ] Recently opened objects (explorer and welcome page)
 - [x] Reveal in Explorer — select the object shown in the active editor, data grid, PSQL source viewer or ER diagram.
-- [ ] Go to definition (Ctrl+click, F12) on a table, view, procedure or function name in the SQL and PSQL editors opens its editor
-- [ ] Find usages: show what references the object under the caret (reusing the Dependencies data)
-- [ ] Hover info in editors: column types, routine signatures, domain definitions
+- [x] Go to definition (Ctrl+click, F12) on a table, view, procedure or function name in the SQL and PSQL editors opens its editor (`feature/sql-symbol-navigation`)
+- [x] Find usages: show what references the object under the caret (reusing the Dependencies data; `Shift+F12` or editor context menu, `feature/sql-symbol-navigation`)
+- [x] Hover info in editors: column types, routine signatures, domain definitions (`SqlHoverInfo` for tables, views, procedures, functions and packages, `feature/explorer-filter-generate-hover`)
 - [ ] Parameter info popup while typing a routine call
 - [ ] Outline panel for long scripts and PSQL bodies (declarations, blocks, labels); depends on the PSQL parser from the debugger
 - [ ] Go to line (Ctrl+G) and editor bookmarks (Ctrl+F2, F2)
@@ -299,17 +299,17 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 ### Tabs and windows
 
 - [ ] Reopen closed tab (Ctrl+Shift+T) and most-recently-used tab switcher (Ctrl+Tab)
-- [ ] Pin tabs; Close Others and Close to the Right
+- [ ] Pin tabs; Close Others and Close to the Right (`Close Others` and `Close to the Right` in the document tab context menu, `feature/shell-polish-colors-drop-tabs`; `Pin tabs` remains)
 - [ ] Restore object editors and table data grids after a restart, as SQL and query builder tabs already are
 - [ ] Floating documents on a second monitor, restored with the layout (verify AvalonDock support)
-- [ ] Focus mode: maximize the active document, hiding side/bottom panels (F11), and restore
-- [ ] Open files dropped on the window (`.sql`, `.fdb`) and passed on the command line (`FireStudio.exe file.fdb`); file associations come with the installer
+- [x] Focus mode: maximize the active document, hiding side/bottom panels (F11), and restore (`view.focusMode`)
+- [ ] Open files dropped on the window (`.sql`, `.fdb`) and passed on the command line (`FireStudio.exe file.fdb`); file associations come with the installer (`.sql`/`.fdb` window drop and `.fdb` startup argument done; `.sql` startup argument and installer associations remain)
 - [ ] Single-instance mode: opening a file while FireStudio is already running opens it in the existing window
 
 ### SQL editor
 
-- [ ] Prompt for `:name` parameters when a statement has them, remembering the last values
-- [ ] Safety checks before Run: warn on UPDATE or DELETE without WHERE (with a preference to disable); stricter confirmation on production connections
+- [x] Prompt for `:name` parameters when a statement has them, remembering the last values (`feature/sql-safety-and-params`)
+- [x] Safety checks before Run: warn on UPDATE or DELETE without WHERE (with a preference to disable); stricter confirmation on production connections (`feature/sql-safety-and-params`)
 - [ ] Code folding for `BEGIN … END`, `CASE`, comments and multi-line statements
 - [ ] Auto-close brackets and quotes; optional live keyword casing as you type (today only Format applies it)
 - [ ] Multi-cursor and column/box selection
@@ -317,18 +317,18 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 - [ ] Word wrap, show whitespace, and file encoding / line-ending indicators in the status bar
 - [ ] Pin a Results tab so the next Run does not replace it, and compare two result sets
 - [ ] Drag a table or column from the explorer into the editor to insert its name (the query builder already supports explorer drags)
-- [ ] Generate statements from an object: `SELECT`, `INSERT`, `UPDATE`, `DELETE` and `EXECUTE PROCEDURE` templates from the explorer context menu into a new tab
+- [x] Generate statements from an object: `SELECT`, `INSERT`, `UPDATE`, `DELETE` and `EXECUTE PROCEDURE` templates from the explorer context menu into a new tab (`feature/explorer-filter-generate-hover`)
 - [ ] User-configurable templates for new objects (starter bodies, naming conventions)
 - [ ] Compare / diff two open SQL tabs or object definitions side by side
 
 ### Data grid
 
 - [ ] Show/hide, reorder and freeze columns; column widths remembered per table
-- [ ] Find in grid (Ctrl+F) and "filter by this value" from a cell's context menu
+- [x] Find in grid (Ctrl+F) and "filter by this value" from a cell's context menu (`feature/data-grid-find-filter-aggregates`)
 - [ ] Record (form) view for wide tables
 - [ ] Inline value inspector / quick preview pane (pretty-printed JSON, XML, long text) without opening the modal BLOB dialog
-- [ ] Follow a foreign key: jump to the referenced row, and list rows referencing the current row
-- [ ] Live selection aggregates (sum, average, min, max, count) in the status bar
+- [x] Follow a foreign key: jump to the referenced row (`F12` or cell context menu), and list rows referencing the current row (`Referencing rows` submenu) (`feature/follow-foreign-key`)
+- [x] Live selection aggregates (sum, average, min, max, count) in the status bar (`feature/data-grid-find-filter-aggregates`)
 - [ ] Paste rows copied from a spreadsheet (TSV) as new staged rows
 - [ ] Duplicate a row; undo and redo of staged edits
 - [ ] Display formats in Preferences (dates, decimal and thousands separators)
@@ -338,7 +338,7 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 
 - [ ] Local object version history: snapshot a procedure, trigger or view source on every Apply, with diff and restore
 - [ ] Drop safety: save the object's DDL to local history (or offer copy to clipboard) before dropping
-- [ ] Extra confirmation for `DROP` and bulk `DELETE` on production connections, beyond the existing commit confirmation
+- [x] Extra confirmation for `DROP` and bulk `DELETE` on production connections, beyond the existing commit confirmation (`feature/sql-safety-and-params`)
 - [ ] Notify when a long run finishes while the window is unfocused (taskbar flash exists; pair with a toast once toasts exist)
 - [ ] Safe-mode startup flag (`--safe-mode`) to skip session/layout restore if a corrupted layout or tab prevents startup
 
@@ -371,12 +371,12 @@ What it takes to ship FireStudio to other people; needed for 1.0, and the first 
 
 - [x] Version numbering and a changelog
   - [x] The product version lives in `FireStudio.App.csproj` (`0.9.0-beta`: exe properties, installer, update check); the native core is `1.0.0`
-  - [ ] Show the product version in the app (the status bar and Welcome page show only the core version)
+  - [x] Show the product version in the app (`FireStudio v1.1.1` in the status bar, Welcome page and Launcher; `feature/product-version-display`)
   - [x] Maintain a user-facing changelog for the release branch ([FireStudio 1.1 release notes](release-notes-1.1.md))
 - [x] Windows x64 installer that ships the Firebird runtime, with uninstall and a Start menu entry (Inno Setup `.exe` and Microsoft Store package)
   - [x] Beta installer: Inno Setup `.exe` made by `eng\package-installer.ps1` (unsigned). The C++/CLI bridge cannot be published self-contained (NETSDK1121), so it runs on the .NET 10 Desktop Runtime, which the installer bundles and installs when missing, plus the Visual C++ runtime copied next to the exe. Verified: install, start and the Firebird client loading on this machine; not yet on a clean PC, and the upgrade path and repair are untested
   - [x] Microsoft Store package (MSIX, `feature/msix-store-package`): `eng\package-msix.ps1` builds `FireStudio_<version>_x64.msix` (113 MB, with the .NET runtime inside, unsigned because the Store signs it) and `makeappx` accepts it; a packaged app skips its own update check (`AppPackage.IsPackaged`). Submitted in Partner Center, certified and signed by the Store, and published on 2026-12-17 (reported by the owner; the website links to the listing). The package first submitted was built as 0.9.1.0 (from app version 0.9.1-beta; `Get-AppxPackage` on the dev PC shows `Version 0.9.1.0`, `SignatureKind: Store`). The app version is now 1.0.0 (`fix/version-1-0`, 2026-12-17, owner's decision: the Store release is 1.0), so the next package is 1.0.0.0, which the Store accepts as higher. Not done: building and submitting that package Verified here: build, `makeappx`, the unit tests, and that the staged folder runs with no .NET installed (its runtime modules load from the folder, not from the PC). Not recorded: a run from the installed package on a clean PC, and the Windows App Certification Kit result
-  - [x] Taskbar icon without the accent-colour plate (`fix/msix-taskbar-icon`): the package had only a plated `Square44x44Logo.png`, so Windows drew a teal square behind the flame on the dev PC. `eng\package-msix.ps1` now also writes the unplated 16, 24, 32, 48 and 256 px sizes. Verified: the script runs, `makeappx` accepts the package, the five files are inside it and carry the artwork. Not verified: the taskbar of an installed copy (a test-signed package would clash with the Store copy on the dev PC). It reaches users only with the next Store package (1.0.0.0)
+  - [x] Taskbar icon without the accent-colour plate (`fix/msix-taskbar-icon`, `codex/fix-msix-resource-index`): the package includes transparent target-size assets and `resources.pri` so Windows can select the unplated candidates. The installed 1.1.0.0 Store package lacked the resource index. Verified on 2026-12-18 with a separate locally installed MSIX using the same icon assets and manifest references; the owner confirmed the accent-color square was gone. The production package builds and validates the icon candidates before packing.
 - [x] App icon in the installer, the taskbar and the window
   - [x] The exe and the windows carry the icon: Explorer, the taskbar, Task Manager, Alt+Tab (`fix/app-icon`)
   - [x] The new filled-flame logo (`FireStudioLogo.png`) is the exe, taskbar, installer and Microsoft Store icon ([logo files](branding.md))

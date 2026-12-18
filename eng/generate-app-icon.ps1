@@ -10,7 +10,7 @@
     and resized to the sizes Windows asks for (16 to 256 px).
 
     Sizes below 256 px are stored as 32-bit bitmaps, the 256 px image as PNG, as Windows expects.
-    The logos folder also receives the transparent master, manifest variants and Store listing tile.
+    The logos folder also receives the transparent master, manifest variants and Store listing artwork.
 #>
 [CmdletBinding()]
 param()
@@ -72,6 +72,24 @@ public static class FireStudioAppIcon
             foreach (var suffix in new[] { "", "_altform-unplated", "_altform-lightunplated" })
                 WritePng(square, package, "Square44x44Logo.targetsize-" + size + suffix + ".png", size, 0);
         WritePng(square, store, "StoreListing-300x300.png", 300, 0.08);
+        WritePng(square, store, "StoreListing-150x150.png", 150, 0.08);
+        WriteStoreArt(square, store, "PosterArt-720x1080.png", 720, 1080, 0.8);
+        WriteStoreArt(square, store, "PosterArt-1440x2160.png", 1440, 2160, 0.8);
+        WriteStoreArt(square, store, "BoxArt-1080x1080.png", 1080, 1080, 0.7);
+        WriteStoreArt(square, store, "BoxArt-2160x2160.png", 2160, 2160, 0.7);
+    }
+
+    static void WriteStoreArt(Bitmap square, string directory, string name, int width, int height, double fill)
+    {
+        int side = (int)Math.Round(Math.Min(width, height) * fill);
+        using (var logo = Render(square, side))
+        using (var image = new Bitmap(width, height, PixelFormat.Format24bppRgb))
+        using (var graphics = Graphics.FromImage(image))
+        {
+            graphics.Clear(Color.FromArgb(24, 23, 27));
+            graphics.DrawImageUnscaled(logo, (width - side) / 2, (height - side) / 2);
+            File.WriteAllBytes(Path.Combine(directory, name), Png(image));
+        }
     }
 
     static void WriteScaleVariants(Bitmap square, string directory, string name, int baseSize)

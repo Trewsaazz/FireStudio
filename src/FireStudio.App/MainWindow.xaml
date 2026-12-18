@@ -11,9 +11,11 @@
         xmlns:res="clr-namespace:FireStudio.App.Resources"
         xmlns:theming="clr-namespace:FireStudio.App.Theming"
         xmlns:connect="clr-namespace:FireStudio.App.Features.Connect"
+        xmlns:palette="clr-namespace:FireStudio.App.Features.CommandPalette"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance shell:ShellViewModel}"
         Title="{x:Static res:Strings.App_Name}"
+        AllowDrop="True"
         Width="1280" Height="800"
         MinWidth="640" MinHeight="400"
         WindowStartupLocation="CenterScreen"
@@ -45,7 +47,8 @@
     </Window.Resources>
 
     <!-- MainWindow.xaml.cs pads Root while maximised, because Windows then pushes the frame off screen. -->
-    <DockPanel x:Name="Root">
+    <Grid x:Name="Root">
+        <DockPanel>
         <!-- Title bar: logo and menu, the active connection, the window buttons. -->
         <Grid DockPanel.Dock="Top" Height="{DynamicResource Height.TitleBar}">
             <Grid.ColumnDefinitions>
@@ -55,7 +58,7 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <Image Source="{DynamicResource Image.FireStudioLogo}" Width="18" Height="18"
+                <Rectangle Fill="{DynamicResource Brush.Flame}" OpacityMask="{DynamicResource Brush.FireStudioLogoMask}" Width="18" Height="18"
                        Margin="{DynamicResource Inset.Left.4.Right.2}" />
                 <Menu x:Name="MainMenu" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
                     <MenuItem Header="{x:Static res:Strings.Menu_File}">
@@ -150,16 +153,66 @@
                 </Menu>
             </StackPanel>
 
-            <!-- The database the active document works on. -->
-            <Border x:Name="ActiveConnectionChip" Grid.Column="1" Style="{DynamicResource Border.Chip}"
-                    ToolTip="{x:Static res:Strings.TitleBar_ActiveConnection}"
-                    Visibility="{Binding ActiveConnectionName, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Ellipse Width="7" Height="7" Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Center"
-                             Fill="{DynamicResource Brush.Status.Success}" />
-                    <TextBlock Text="{Binding ActiveConnectionName}" FontSize="{DynamicResource FontSize.Grid}" VerticalAlignment="Center" />
-                </StackPanel>
-            </Border>
+            <!-- The search pill and the database the active document works on. -->
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="CommandPaletteButton"
+                        Style="{DynamicResource Button.TitleBarSearch}"
+                        Command="{Binding Commands[shell.commandPalette]}"
+                        ToolTip="{Binding CommandPaletteTooltip}"
+                        AutomationProperties.Name="{Binding CommandPaletteTooltip}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <theming:Icon Glyph="{DynamicResource Icon.Search}" Size="14"
+                                      Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1"
+                                   Text="{x:Static res:Strings.CommandPalette_TitleBarHint}"
+                                   FontSize="{DynamicResource FontSize.Grid}"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="2"
+                                   Text="{Binding Commands[shell.commandPalette].GestureText}"
+                                   FontSize="{DynamicResource FontSize.Caption}"
+                                   Margin="{DynamicResource Gap.Left.3}"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                </Button>
+                <Border x:Name="ActiveConnectionChip" Style="{DynamicResource Border.Chip}"
+                        Margin="{DynamicResource Gap.Left.2}"
+                        ToolTip="{x:Static res:Strings.TitleBar_ActiveConnection}"
+                        Visibility="{Binding ActiveConnectionName, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse Width="7" Height="7" Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Center">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Setter Property="Fill" Value="{DynamicResource Brush.Status.Success}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding ActiveConnectionColor}" Value="Red">
+                                            <Setter Property="Fill" Value="{DynamicResource Brush.Status.Error}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding ActiveConnectionColor}" Value="Amber">
+                                            <Setter Property="Fill" Value="{DynamicResource Brush.Status.Warning}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding ActiveConnectionColor}" Value="Green">
+                                            <Setter Property="Fill" Value="{DynamicResource Brush.Status.Success}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding ActiveConnectionColor}" Value="Blue">
+                                            <Setter Property="Fill" Value="{DynamicResource Brush.Status.Info}" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding ActiveConnectionColor}" Value="Purple">
+                                            <Setter Property="Fill" Value="{DynamicResource Brush.Object.Routine}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                        <TextBlock Text="{Binding ActiveConnectionName}" FontSize="{DynamicResource FontSize.Grid}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
 
             <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
                 <Button Style="{DynamicResource Button.Caption}" Content="&#xE921;"
@@ -222,7 +275,7 @@
                                Typography.NumeralAlignment="Tabular"
                                Margin="{DynamicResource Gap.Right.4}"
                                Visibility="{Binding StatusCursorText, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
-                    <TextBlock Text="{Binding CoreVersion, StringFormat={x:Static res:Strings.App_CoreVersion}}" />
+                    <TextBlock Text="{Binding AppVersion, StringFormat={x:Static res:Strings.App_Version}}" />
                 </StackPanel>
             </StatusBarItem>
         </StatusBar>
@@ -284,6 +337,18 @@
                 <shell:ToolLayoutStrategy />
             </avalonDock:DockingManager.LayoutUpdateStrategy>
 
+            <avalonDock:DockingManager.DocumentContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="{x:Static res:Strings.Tab_Close}" Command="{Binding CloseCommand}" />
+                    <MenuItem Header="{x:Static res:Strings.Tab_CloseOthers}"
+                              Command="{Binding DataContext.CloseOtherDocumentsCommand, Source={x:Reference Root}}"
+                              CommandParameter="{Binding Model}" />
+                    <MenuItem Header="{x:Static res:Strings.Tab_CloseToRight}"
+                              Command="{Binding DataContext.CloseDocumentsToRightCommand, Source={x:Reference Root}}"
+                              CommandParameter="{Binding Model}" />
+                </ContextMenu>
+            </avalonDock:DockingManager.DocumentContextMenu>
+
             <avalonDock:DockingManager.LayoutItemContainerStyleSelector>
                 <shell:PaneStyleSelector>
                     <shell:PaneStyleSelector.ToolStyle>
@@ -317,5 +382,10 @@
                 </avalonDock:LayoutPanel>
             </avalonDock:LayoutRoot>
         </avalonDock:DockingManager>
-    </DockPanel>
+        </DockPanel>
+        <palette:CommandPaletteView x:Name="CommandPaletteOverlay"
+                                    DataContext="{Binding CommandPalette}"
+                                    Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}"
+                                    Panel.ZIndex="100" />
+    </Grid>
 </Window>

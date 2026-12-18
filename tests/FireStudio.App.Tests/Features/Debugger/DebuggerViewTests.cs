@@ -221,6 +221,51 @@ public class DebuggerViewTests
         Assert.Empty(errors.Messages);
     });
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task LegacyUdfViewer_ShowsDeclarationOrLibraryDetails(bool extractionFails)
+    {
+        const string declaration = "DECLARE EXTERNAL FUNCTION BIN_XOR\nINTEGER, INTEGER\nRETURNS INTEGER BY VALUE\nENTRY_POINT 'IB_UDF_bin_xor' MODULE_NAME 'ib_udf';";
+        using var session = new FakeSession
+        {
+            ExtractMetadata = _ => extractionFails ? Task.FromException<string>(new IOException("Extraction failed"))
+                : Task.FromResult("CREATE TABLE OTHER_TABLE (ID INTEGER);\n" + declaration),
+        };
+        session.Definitions["BIN_XOR"] = new FunctionDefinition
+        {
+            Name = "BIN_XOR", Inputs = [new ProcedureParameter { Name = "", DataType = "INTEGER" },
+                new ProcedureParameter { Name = "", DataType = "INTEGER" }],
+            ReturnType = "INTEGER", Source = "", Legacy = true, Entrypoint = "IB_UDF_bin_xor", ModuleName = "ib_udf",
+        };
+        var viewer = new PsqlSourceDocumentViewModel(new ActiveConnection(session, null), "example.fdb", DatabaseObjectType.Function, "BIN_XOR");
+        await viewer.LoadAsync();
+
+        Assert.Equal("BIN_XOR(INTEGER, INTEGER) -> INTEGER", viewer.SignatureSummary);
+        Assert.Contains("IB_UDF_bin_xor", viewer.Body);
+        Assert.Contains("ib_udf", viewer.Body);
+        Assert.Null(viewer.DebugTarget);
+        Assert.Empty(viewer.DebugBody);
+        Assert.False(viewer.CanSetBreakpoints);
+        if (extractionFails)
+            Assert.Equal("Extraction failed", viewer.ErrorMessage);
+        else
+        {
+            Assert.Null(viewer.ErrorMessage);
+            Assert.Contains(declaration, viewer.Body);
+            Assert.DoesNotContain("OTHER_TABLE", viewer.Body);
+        }
+
+        Sta.Run(() =>
+        {
+            var view = new PsqlSourceView { DataContext = viewer };
+            var editor = Assert.IsType<SqlTextEditor>(view.FindName("SourceEditor"));
+            Assert.Equal(viewer.Body, editor.Text);
+            Assert.True(editor.IsReadOnly);
+            Assert.False(editor.ShowBreakpoints);
+        });
+    }
+
     private static T Find<T>(DependencyObject root) where T : DependencyObject
     {
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)

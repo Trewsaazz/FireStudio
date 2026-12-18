@@ -82,6 +82,36 @@ public sealed class SqlEditorGutterAndNavigationTests
     });
 
     [Fact]
+    public void DeletingStatements_HidesProblemsWithDeletedAnchors_AndKeepsUneditedProblems() => Sta.Run(() =>
+    {
+        const string text = "select 1;\nselect * from customers;\nselect * from orders;";
+        var editor = CreateEditor(text);
+        var customersStart = text.IndexOf("select * from customers", StringComparison.Ordinal);
+        var customersEnd = text.IndexOf(";", customersStart, StringComparison.Ordinal);
+        var ordersStart = text.IndexOf("select * from orders", StringComparison.Ordinal);
+        var ordersEnd = text.LastIndexOf(';');
+        var missingCustomers = new SqlCheckProblem(text.IndexOf("customers", StringComparison.Ordinal), 9,
+            customersStart, customersEnd, SqlProblemKind.UnknownObject, "Unknown customers");
+        var missingOrders = new SqlCheckProblem(text.IndexOf("orders", StringComparison.Ordinal), 6,
+            ordersStart, ordersEnd, SqlProblemKind.UnknownObject, "Unknown orders");
+        editor.ShowProblems([missingCustomers, missingOrders]);
+        editor.ShowScriptProblems([missingCustomers with { Message = "Script failed" }]);
+
+        // Delete both anchors of the customers statement while leaving the orders statement alone.
+        var deleteStart = customersStart - 1;
+        var deleteLength = customersEnd + 1 - deleteStart;
+        editor.Document.Remove(deleteStart, deleteLength);
+
+        var remaining = Assert.Single(editor.VisibleProblems);
+        Assert.Equal(missingOrders.Start - deleteLength, remaining.Offset);
+        Assert.Equal("Unknown orders", remaining.Message);
+
+        // A whole-document replacement can also delete the remaining anchor.
+        editor.Document.Replace(0, editor.Document.TextLength, "select 2;");
+        Assert.Empty(editor.VisibleProblems);
+    });
+
+    [Fact]
     public void PauseAndContinueAnchors_TrackLiveEditsAccurately() => Sta.Run(() =>
     {
         const string text = "select 1;\ninsert into t values (1);\nselect 2;";

@@ -31,22 +31,9 @@
     <!-- The logo's shape (its alpha) filled with the theme's flame gradient, so the mark follows the theme. -->
     <BitmapImage x:Key="Image.FireStudioMask"
                  UriSource="pack://application:,,,/FireStudio;component/Assets/FireStudioMark.png" DecodePixelWidth="256" />
-    <DrawingImage x:Key="Image.FireStudioLogo">
-        <DrawingImage.Drawing>
-            <DrawingGroup>
-                <DrawingGroup.OpacityMask>
-                    <ImageBrush ImageSource="{StaticResource Image.FireStudioMask}" />
-                </DrawingGroup.OpacityMask>
-                <GeometryDrawing Brush="{DynamicResource Brush.Flame}">
-                    <GeometryDrawing.Geometry>
-                        <RectangleGeometry Rect="0,0,1,1" />
-                    </GeometryDrawing.Geometry>
-                </GeometryDrawing>
-            </DrawingGroup>
-        </DrawingImage.Drawing>
-    </DrawingImage>
+    <ImageBrush x:Key="Brush.FireStudioLogoMask" ImageSource="{StaticResource Image.FireStudioMask}" />
 
-    <!-- Flame gradient for the launcher wordmark and trial banner. -->
+    <!-- Flame gradient for the logo, launcher wordmark and trial banner. -->
     <LinearGradientBrush x:Key="Brush.Flame" StartPoint="0,0" EndPoint="1,0">
         <GradientStop Color="{DynamicResource Color.Flame.Start}" Offset="0" />
         <GradientStop Color="{DynamicResource Color.Flame.Mid}" Offset="0.5" />

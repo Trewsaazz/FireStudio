@@ -92,6 +92,18 @@ public partial class MainWindow : Window
         SourceInitialized += (_, _) => HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)?.AddHook(WndProc);
         PreviewKeyDown += (_, e) =>
         {
+            if (e.Key == Key.Escape && Keyboard.Modifiers == ModifierKeys.None && shell.CommandPalette.IsOpen)
+            {
+                shell.CommandPalette.CloseCommand.Execute(null);
+                e.Handled = true;
+                return;
+            }
+            if (e.Key == Key.P && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift))
+            {
+                shell.Commands["shell.commandPalette"].Execute(null);
+                e.Handled = true;
+                return;
+            }
             if (e.Key == Key.F11 && Keyboard.Modifiers == ModifierKeys.None && !shell.Debugger.StepIntoCommand.CanExecute(null))
             {
                 shell.ToggleFocusModeCommand.Execute(null);
@@ -107,6 +119,34 @@ public partial class MainWindow : Window
             }
         };
         UpdateFrame();
+
+        PreviewDragOver += (_, e) =>
+        {
+            if (DroppedFiles(e.Data).Any())
+            {
+                e.Effects = DragDropEffects.Copy;
+                e.Handled = true;
+            }
+        };
+        Drop += (_, e) =>
+        {
+            var files = DroppedFiles(e.Data).ToList();
+            if (files.Count > 0)
+            {
+                shell.OpenDroppedFiles(files);
+                e.Handled = true;
+            }
+        };
+    }
+
+    private static IEnumerable<string> DroppedFiles(IDataObject data)
+    {
+        if (!data.GetDataPresent(DataFormats.FileDrop) || data.GetData(DataFormats.FileDrop) is not string[] paths)
+            return [];
+
+        return paths.Where(path =>
+            System.IO.Path.GetExtension(path).Equals(".fdb", StringComparison.OrdinalIgnoreCase)
+            || System.IO.Path.GetExtension(path).Equals(".sql", StringComparison.OrdinalIgnoreCase));
     }
 
     // Rebuilds the window's shortcuts from the command registry.

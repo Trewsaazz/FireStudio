@@ -29,6 +29,9 @@ public sealed record SavedConnection
     // A production database: the SQL editor asks before committing changes to it.
     public bool IsProduction { get; init; }
 
+    // Optional colour tag ("Red", "Amber", "Green", "Blue", "Purple").
+    public string? ColorTag { get; init; }
+
     // The remembered password, encrypted with ICredentialProtector. Null when not remembered.
     public string? ProtectedPassword { get; init; }
 

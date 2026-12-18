@@ -187,10 +187,12 @@ dispose the provider, which flushes the log files.
 - **`PaneViewModel` → `ToolViewModel` / `DocumentViewModel`**: base classes for anything docked.
   `ContentId` is the stable id AvalonDock uses for layouts; documents raise `CloseRequested` and expose `Icon` (`DocumentIcon`), `HasUnsavedChanges` (shown as a dirty dot in `Docking.xaml` instead of the close button), `StatusCursorText`, and `StatusQueryText`.
 - **The title bar** is the app's own (`WindowChrome` in `MainWindow.xaml`): the logo, the menu,
+  a search pill (`CommandPaletteButton`) that opens the command palette (`Ctrl+K` / `Ctrl+Shift+P`),
   a chip with `ShellViewModel.ActiveConnectionName` and the window buttons (`Button.Caption` in
   `Theming/Controls/Window.xaml`). `MainWindow.xaml.cs` keeps what the standard frame did for free:
   padding while maximised, and Windows 11 Snap Layouts, by reporting the maximise button as
   `HTMAXBUTTON` from `WM_NCHITTEST` and handling its hover (`Chrome.IsHot`) and click itself.
+  `CommandPaletteView` (`CommandPaletteOverlay`) sits over the main shell inside `Root` when open.
 - **The activity bar** (left of the docking area in `MainWindow.xaml`) lists `ShellViewModel.Tools`
   as toggle buttons bound to each tool's `IsVisible`; a new tool panel needs only its icon added to
   the `ContentId` triggers there. The Preferences gear (`PreferencesButton`, style `Button.Activity`)
@@ -202,7 +204,7 @@ dispose the provider, which flushes the log files.
   while connected) and `ShellViewModel.StatusText` (name, server version, ODS and character set, or
   Ready), a warning-coloured "Transaction open" while the active SQL editor holds an open
   transaction (`IsActiveTransactionOpen`, kept up to date by watching that editor's `IsInTransaction`),
-  and right-aligned cursor/query telemetry (`StatusQueryText`, `StatusCursorText`) from the active document alongside `CoreVersion`.
+  and right-aligned cursor/query telemetry (`StatusQueryText`, `StatusCursorText`) from the active document alongside `AppVersion`.
 - **`PaneTemplates.xaml`** maps each view model type to its view with implicit `DataTemplate`s,
   so view models never reference views.
 - **`IDialogService`** is how view models open dialogs (Connect, confirmations) without touching
@@ -372,12 +374,13 @@ Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model an
 | Feature | What it is |
 | ------- | ---------- |
 | `Connect` | The Connect dialog (server or local file, save, remember password) |
-| `Explorer` | The lazy database object tree. Count rows queries one selected table on demand and writes the result to Output. Reveal in Explorer selects the object from an active data grid, editor, source viewer or ER diagram. |
+| `CommandPalette` | Command palette (`Ctrl+K` / `Ctrl+Shift+P`) and Quick Open (`Ctrl+P`): `FuzzyMatcher` scores commands, objects, saved connections and recent databases; `CommandPaletteObjectIndex` caches objects per `ActiveConnection` from `SchemaCache`, loaded Explorer folders and `ListObjectsAsync`, invalidating on `SchemaChanged` and disconnect. |
+| `Explorer` | The lazy database object tree with live name filtering (`FilterText`), statement template generation (`GenerateSqlRequested`), row counting (`Count rows`), and `Reveal in Explorer`. |
 | `Metadata` | Extract Metadata previews and saves database or object DDL. Search in Metadata finds names, comments and definitions and reveals the matching object in Explorer. |
-| `TableData` | A document showing a table's rows: paging, server-side sort and filter, inline editing |
+| `TableData` | A document showing a table's rows: paging, server-side sort and filter (including "Filter by this value"), inline editing, in-grid find (`Ctrl+F` / `F3`), live selection aggregates (`SelectionAggregates` via `StatusCursorText`), and foreign-key navigation (`ForeignKeyNavigation`: jump to referenced parent rows via `F12`/context menu and open referencing child rows) |
 | `ObjectEditor` | A document per database object: a form (and PSQL `SqlTextEditor` via `PsqlBodyBinding` for procedures and triggers), the DDL it will run, Apply and Revert |
 | `BlobEditor` | The value viewer/editor dialog: text, image preview, hex dump, load/save files |
-| `SqlEditor` | SQL editor tabs: `SqlLexer` (Firebird SQL tokens), `SqlScript` (statements, as isql splits them, SET TERM included, plus `FindStartFromCaret`), `SqlTextEditor` (AvalonEdit with highlighting, bracket matching, indent guides, Ctrl+/, anchored `ScriptGutterMargin` marks and runtime failure `F8`/`Shift+F8` navigation), `SqlFormatter` (Format, Ctrl+Shift+F: lays out a statement from its tokens, keeps the text between statements, and refuses if the result would not lex to the same tokens), zoom per tab from the Preferences font size (Ctrl+wheel, Ctrl+Plus / Minus / 0), Run (`Ctrl+Enter`/`F9`), Run Script (`F5`), Run from Caret (`Shift+F5`), Continue (`Ctrl+F5`), Stop (`Ctrl+Break`), per-tab script options flyout (`ScriptOptionChoices`), `Results 1…N` tabs (`ScriptResultTab`) & virtualized `Log` tab (`ScriptLogRow`), Pause/Edit/Retry banner, and completion (`SqlCompletion` from `SchemaCache`) |
+| `SqlEditor` | SQL editor tabs: `SqlLexer` (Firebird SQL tokens), `SqlScript` (statements, as isql splits them, SET TERM included, plus `FindStartFromCaret`), `SqlSymbolResolver` (`F12`/`Ctrl+Click` Go to Definition and `Shift+F12` Find Usages across SQL and PSQL editors), `SqlTextEditor` (AvalonEdit with highlighting, bracket matching, indent guides, Ctrl+/, anchored `ScriptGutterMargin` marks and runtime failure `F8`/`Shift+F8` navigation), `SqlFormatter` (Format, Ctrl+Shift+F: lays out a statement from its tokens, keeps the text between statements, and refuses if the result would not lex to the same tokens), zoom per tab from the Preferences font size (Ctrl+wheel, Ctrl+Plus / Minus / 0), Run (`Ctrl+Enter`/`F9`), Run Script (`F5`), Run from Caret (`Shift+F5`), Continue (`Ctrl+F5`), Stop (`Ctrl+Break`), per-tab script options flyout (`ScriptOptionChoices`), `Results 1…N` tabs (`ScriptResultTab`) & virtualized `Log` tab (`ScriptLogRow`), Pause/Edit/Retry banner, and completion (`SqlCompletion` from `SchemaCache`) |
 | `Scripts` | UI-free `ScriptReader`, `ScriptAnalyzer`, `ScriptRunner`, `ScriptSummaryFormatter`, `ScriptLogExport`, isql command parsing and database location handling; adapters `IScriptConnection` / `IScriptHost`; session-backed runs for files and editor-backed runs for the SQL editor |
 | `QueryBuilder` | Query builder tabs (New Query Builder, Ctrl+Shift+N; Open in Query Builder on a table or view): `QueryModel` (tables on the canvas with unique aliases, joins added along foreign keys when a table comes in, output rows with aggregates, sort and criteria), `QuerySql` (the SELECT it makes: FROM follows the joins from the first table, CROSS JOIN for a table joined to none, GROUP BY and HAVING from the aggregates, laid out by `SqlFormatter`), `QueryCanvas` (fixed card geometry, so join ends and hit tests follow from positions alone), `JoinLayer` (draws the joins), and the view: cards moved by their header, a column dragged onto another joins them, tables dropped from the builder's list or the explorer (`DatabaseObjectDrag`, in-process). Run and Open in SQL Editor hand the SQL to a new SQL tab (`SqlRequested`), which runs it with its own grid |
 | `SchemaCompare` | Database schema comparer document (File > Compare Schemas, Explorer database menu): `DatabaseSchemaLoader` loads user metadata snapshots from two open databases; `SchemaObjectDdl` renders canonical Firebird DDL; `SchemaComparer` diffs all 11 object types with `INTEG_*` matching, options, and engine compatibility warnings; `SyncScriptGenerator` emits a 10-phase dependency-ordered sync script (`SET TERM`, stubs, `RECREATE PACKAGE BODY`, blocking FK drop/re-add) for copy, save, or opening in a SQL editor |
@@ -526,6 +529,9 @@ Every object editor derives from `ObjectEditorViewModel`, which does the shared 
   splitter and lexer to keep the selected definition and its associated statements. Objects it
   refers to are prerequisites. Firebird's constraint-owned indexes are exported with their table.
   Run the script against a destination database created for the schema.
+- The read-only function viewer also uses this object extraction path for legacy UDF declarations.
+  It shows the entry point and module from the catalog even if metadata extraction fails, and
+  disables breakpoints because the implementation runs in the native library.
 - The read-only preview can save the script as UTF-8. **Copy Object DDL** puts the complete object
   script on the clipboard, using the same text as Save As. Saving writes a temporary file beside
   the destination before replacing it. Closing the preview or disconnecting its database cancels
@@ -688,7 +694,8 @@ template is a border around the items): the page scrolls, and a ScrollViewer ins
 swallows the mouse wheel over it (known-bugs #11). Keep that in mind for any list or editor placed inside
 a page that scrolls.
 
-Preferences > Custom theme uses the same palette library to preview and validate seven editable
+Preferences > Appearance includes an expandable Make your own theme section before the built-in
+theme tiles. It uses the same palette library to preview and validate seven editable
 colours. It saves one custom palette and an activation flag in `settings.json`. `ThemeService`
 materializes the palette as WPF resources, restyles AvalonDock from those resources and falls back
 to the chosen built-in palette if saved custom colours fail validation.
@@ -823,7 +830,9 @@ rebuild the package after each .NET patch. We do not sign the package: Partner C
 It is x64, `Windows.Desktop`, with `runFullTrust`. The app icon and the PNGs in
 `logos/MicrosoftStore/Package` share the same source artwork. Packaging copies the scale and
 target-size variants into the MSIX, including light and dark unplated taskbar icons. The 300 px
-listing tile is ready for Partner Center. [Logo files and generator](branding.md)
+listing tile is ready for Partner Center. `makepri.exe` builds `resources.pri` for the manifest
+images, and packaging verifies each unplated target-size candidate in the index before calling
+`makeappx.exe`. [Logo files and generator](branding.md)
 
 `AppPackage.IsPackaged` (`GetCurrentPackageFullName`) tells the two apart. A packaged app skips the startup update
 check and hides that setting (`App.xaml.cs`, Preferences): the Store updates it, and its rules do not allow an app to

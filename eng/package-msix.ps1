@@ -9,7 +9,8 @@
        bridge cannot be published self-contained (NETSDK1121), so the installed runtime's host and shared
        frameworks are copied next to FireStudio.exe (the app then runs without any .NET on the PC).
     3. Copies the manifest-ready logos from logos\MicrosoftStore\Package.
-    4. Writes AppxManifest.xml from eng\msix\AppxManifest.template.xml and packs it with makeappx.
+    4. Writes AppxManifest.xml, builds the package resource index for visual assets with makepri,
+       and packs it with makeappx.
 
     The package is NOT signed: the Store signs what it publishes. To install it on a PC to try it, sign it
     with -TestSign (a self-signed certificate whose subject is the Partner Center publisher) and trust the
@@ -47,10 +48,11 @@ $packageVersion = '{0}.{1}.{2}.0' -f $parsed.Major, $parsed.Minor, [math]::Max($
 Write-Host "FireStudio $version -> package version $packageVersion"
 
 $sdk = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Directory |
-    Where-Object { $_.Name -match '^10\.' -and (Test-Path (Join-Path $_.FullName 'x64\makeappx.exe')) } |
+    Where-Object { $_.Name -match '^10\.' -and (Test-Path (Join-Path $_.FullName 'x64\makeappx.exe')) -and (Test-Path (Join-Path $_.FullName 'x64\makepri.exe')) } |
     Sort-Object Name -Descending | Select-Object -First 1
-if (-not $sdk) { throw 'makeappx.exe was not found: install the Windows 10/11 SDK.' }
+if (-not $sdk) { throw 'makeappx.exe and makepri.exe were not found: install the Windows 10/11 SDK.' }
 $makeappx = Join-Path $sdk.FullName 'x64\makeappx.exe'
+$makepri = Join-Path $sdk.FullName 'x64\makepri.exe'
 $signtool = Join-Path $sdk.FullName 'x64\signtool.exe'
 
 if (-not $SkipBuild) {
@@ -110,7 +112,34 @@ $manifest = $manifest.Replace('{{IdentityName}}', (Escape $IdentityName)).Replac
     Replace('{{PublisherDisplayName}}', (Escape $PublisherDisplayName)).Replace('{{Version}}', $packageVersion)
 [IO.File]::WriteAllText((Join-Path $stage 'AppxManifest.xml'), $manifest, (New-Object Text.UTF8Encoding($false)))
 
-# 6. Pack.
+# 6. Index the qualified images so Windows can select the unplated taskbar icon.
+$pri = Join-Path $stage 'resources.pri'
+$resourceList = Join-Path $stage 'visual-assets.resfiles'
+try {
+    $logos | ForEach-Object { 'Assets\' + $_.Name } | Set-Content -LiteralPath $resourceList -Encoding UTF8
+    & $makepri new /pr $stage /cf (Join-Path $PSScriptRoot 'msix\priconfig.xml') /mn (Join-Path $stage 'AppxManifest.xml') /of $pri /o
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $pri)) { throw "makepri failed ($LASTEXITCODE)" }
+}
+finally {
+    if (Test-Path -LiteralPath $resourceList) { Remove-Item -LiteralPath $resourceList }
+}
+
+# Verify the manifest resource key and its actual target-size/alternate-form candidates.
+$priDump = Join-Path $work 'resources.xml'
+& $makepri dump /if $pri /of $priDump /dt detailed /o
+if ($LASTEXITCODE -ne 0) { throw "makepri dump failed ($LASTEXITCODE)" }
+[xml]$resourceIndex = Get-Content -LiteralPath $priDump -Raw
+$logoResource = $resourceIndex.SelectSingleNode("//NamedResource[@uri='ms-resource://$IdentityName/Files/Assets/Square44x44Logo.png']")
+if (-not $logoResource) { throw 'The resource index does not contain the manifest taskbar logo.' }
+foreach ($size in 16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256) {
+    foreach ($form in 'unplated', 'lightunplated') {
+        $path = "Assets\Square44x44Logo.targetsize-${size}_altform-$form.png"
+        $candidate = $logoResource.SelectSingleNode("Candidate[Value='$path' and QualifierSet/Qualifier[@name='TargetSize' and @value='$size'] and QualifierSet/Qualifier[@name='AlternateForm' and @value='$($form.ToUpperInvariant())']]")
+        if (-not $candidate) { throw "The resource index is missing the $size px $form taskbar icon." }
+    }
+}
+
+# 7. Pack.
 $package = Join-Path $work "FireStudio_${packageVersion}_x64.msix"
 if (Test-Path $package) { Remove-Item -LiteralPath $package -Force }
 & $makeappx pack /d $stage /p $package /o

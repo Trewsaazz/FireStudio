@@ -69,26 +69,64 @@ public sealed class PreferencesDialogTests : IDisposable
     private static readonly string[] EditorSettings = ["CodeFontBox", "FontSizeBox", "CheckBox", "SuggestBox", "KeywordCaseBox"];
 
     [Fact]
-    public void CustomThemePageCanApplyAndRestoreTheBuiltInPalette()
+    public void Appearance_CustomThemeSectionCanApplyAndRestoreTheBuiltInPalette()
     {
         var store = NewStore();
         Sta.Run(() => Show(store, dialog =>
         {
             using var errors = new BindingErrors();
-            dialog.ShowPage(6);
+            dialog.ShowPage(0);
             dialog.UpdateLayout();
-            var page = Assert.IsType<StackPanel>(dialog.FindName("CustomThemePage"));
-            Assert.True(page.IsVisible);
+            var pages = Assert.IsType<ListBox>(dialog.FindName("Pages"));
+            Assert.Equal(6, pages.Items.Count);
+            var section = Assert.IsType<Expander>(dialog.FindName("CustomThemeSection"));
+            Assert.True(section.IsVisible);
+            Assert.False(section.IsExpanded);
+            section.BringIntoView();
+            section.IsExpanded = true;
+            dialog.UpdateLayout();
 
             var apply = Assert.IsType<Button>(dialog.FindName("ApplyCustomThemeButton"));
             Assert.True(apply.IsEnabled);
+            apply.BringIntoView();
+            dialog.UpdateLayout();
             apply.Command.Execute(null);
             Assert.True(store.Current.UseCustomTheme);
+            dialog.ShowPage(1);
+            Assert.False(section.IsVisible);
+            dialog.ShowPage(0);
+            Assert.True(section.IsVisible);
+            Assert.True(section.IsExpanded);
             var builtIn = Assert.IsType<Button>(dialog.FindName("UseBuiltInThemeButton"));
             Assert.True(builtIn.IsEnabled);
             builtIn.Command.Execute(null);
             Assert.False(store.Current.UseCustomTheme);
             Assert.Empty(errors.Messages);
+        }));
+    }
+
+    [Fact]
+    public void Appearance_ActiveCustomThemeReopensExpanded_AndControlsFitTheSmallWindow()
+    {
+        var store = NewStore();
+        store.Update(settings => settings with { UseCustomTheme = true, CustomTheme = CustomThemeColors.Starter(isDark: true) });
+        Sta.Run(() => Show(store, dialog =>
+        {
+            dialog.Width = dialog.MinWidth;
+            dialog.Height = dialog.MinHeight;
+            dialog.UpdateLayout();
+            var section = Assert.IsType<Expander>(dialog.FindName("CustomThemeSection"));
+            Assert.True(section.IsExpanded);
+            var scroller = Assert.IsType<ScrollViewer>(dialog.FindName("PageScroller"));
+            foreach (var name in new[] { "CustomThemeStarter", "ApplyCustomThemeButton", "UseBuiltInThemeButton" })
+            {
+                var control = Assert.IsAssignableFrom<FrameworkElement>(dialog.FindName(name));
+                control.BringIntoView();
+                dialog.UpdateLayout();
+                var bounds = control.TransformToAncestor(scroller).TransformBounds(new Rect(control.RenderSize));
+                Assert.True(control.IsVisible && bounds.Top >= -0.5 && bounds.Bottom <= scroller.ActualHeight + 0.5
+                    && bounds.Left >= -0.5 && bounds.Right <= scroller.ActualWidth + 0.5, $"{name} is clipped: {bounds}");
+            }
         }));
     }
 

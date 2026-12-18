@@ -248,7 +248,7 @@ public partial class App : Application
         services.AddSingleton<ShellViewModel>();
         services.AddSingleton<MainWindow>();
         services.AddTransient(provider => new LauncherViewModel(
-            provider.GetRequiredService<ShellViewModel>().CoreVersion,
+            provider.GetRequiredService<ShellViewModel>().AppVersion,
             provider.GetRequiredService<RecentConnections>(),
             provider.GetRequiredService<SavedConnections>(),
             provider.GetRequiredService<ILicenseService>(),
@@ -372,7 +372,7 @@ public partial class App : Application
     }
 
     // Without the "+<commit>" build metadata the SDK appends: the licensing server rejects a version over 40 characters.
-    private static string InstalledVersion() =>
+    internal static string InstalledVersion() =>
         typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0]
         ?? typeof(App).Assembly.GetName().Version?.ToString(3)
         ?? "0.0.0";

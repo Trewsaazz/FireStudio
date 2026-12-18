@@ -129,3 +129,18 @@ header foreground in every shipped theme.
 
 - **Root cause:** `SettingsStore.Load` reads `settings.json` field by field, and five settings that Preferences saves were never in that list: `density`, `showLauncherAtStartup`, `reopenLastSession`, `debugT2BufferCap` and `debugAutoStopIdleMinutes`. They were written but not read back, so each went back to its default the next time FireStudio started.
 - **Fixed in `feature/beta-0-9-settings`:** all five are read (with the new settings). `SettingsStoreTests.EverySetting_IsSaved_AndReadBackAsItWas` walks every property of `AppSettings` and fails for any that does not come back, so a setting forgotten in `Load` is caught.
+
+## 16. [x] Formatting or deleting SQL with an existing error marker throws an InvalidOperationException
+
+- **Root cause:** `SqlTextEditor.HideIn` read the offsets of statement anchors deleted by AvalonEdit during a document replacement or removal.
+- **Fixed in `codex/fix-sql-format-deleted-anchors`:** hide problems whose statement anchors were deleted before reading their offsets. Regression tests cover the Format command and undo, deleting statements with syntax and script problems, and retaining errors in untouched statements.
+
+## 17. [x] Legacy UDFs open with an empty source editor
+
+- **Root cause:** a legacy UDF stores its registration metadata and references a native library. FireStudio displayed the empty PSQL source field.
+- **Fixed in `codex/fix-legacy-udf-viewer`:** the read-only function viewer shows the library and entry point, plus the actual declaration returned by the existing metadata extractor. Breakpoints are disabled for legacy UDFs. A temporary Firebird 3 database test verifies the declaration and ordinary PSQL functions are covered on both embedded engines.
+
+## 18. [x] Microsoft Store taskbar logo displayed on an accent-color square
+
+- **Root cause:** the installed 1.1.0.0 Store MSIX contained the transparent target-size PNGs with alternate-form qualifiers and a transparent manifest background, but lacked `resources.pri`, so Windows could not resolve the unplated variants.
+- **Fixed in `codex/fix-msix-resource-index`:** `eng/package-msix.ps1` generates the manifest image resource index and verifies its unplated candidates. The owner visually confirmed a transparent taskbar flame on 2026-12-18 after installing a separate Windows 11 test MSIX with the same visual assets and manifest logo references. The unsigned production MSIX was built and its resource index checked.

@@ -11,6 +11,7 @@ FireStudio/
 ├── README.md                       What FireStudio is, building, running the tests
 ├── AGENTS.md                       Rules for AI coding agents (start there, then docs/README.md)
 ├── LICENSE                         PolyForm Noncommercial 1.0.0
+├── logos/                          Transparent brand master and MicrosoftStore/ listing artwork and package assets
 ├── .graphifyignore                 What the local code graph skips (graphify-out/, not checked in)
 ├── docs/                           Every project document; the index is docs/README.md
 │   ├── README.md                   Index: which doc answers what, and how to use the code graph
@@ -37,6 +38,7 @@ FireStudio/
 │   ├── installer/FireStudio.iss    The Inno Setup script it compiles
 │   ├── package-msix.ps1            Builds the Microsoft Store package FireStudio_<version>_x64.msix (-TestSign makes a self-signed one for local tries)
 │   ├── msix/AppxManifest.template.xml  Its manifest: identity from Partner Center, x64, runFullTrust
+│   ├── msix/priconfig.xml           MakePri configuration for the manifest's scaled and unplated icon assets
 │   ├── make-test-databases.ps1     Rebuilds tests/fixtures with Firebird 3.0 and 4.0 (by hand only)
 │   ├── run-tests.ps1               Runs both test suites against an existing build
 │   ├── snapshots.ps1               Renders screens to artifacts/snapshots/<Theme>/<screen>.png (docs/snapshots.md)
@@ -144,6 +146,7 @@ FireStudio.App/
 │   ├── TableDataCompare/           Read-only table comparison: TableComparison (metadata, snapshots, row diff), TableDataCompareViewModel/View
 │   ├── Debugger/                   Stored procedure, function, package & trigger debugger: Psql/ (PsqlParser, PsqlAst, PsqlExpressions, PsqlScopes), Instrumentation/ (PsqlInstrumenter, RoutineSource, TypeResolver, SideEffectScanner, SourceMap, InstrumentedBlock), Trace/ (DebugTrace, DebugValue, TraceEvent, TraceComparison), Triggers/ (TriggerFiringPlanner), DebugSession, DebuggerService, DebuggerViewModel/View, DebugTarget, DebugErrorExplainer, ExpressionEvaluator, DebugLaunchViewModel/Dialog, BreakpointDialog, SetValueDialog, GeneratedSqlDialog, BreakpointStore/Resolver/Margin, PsqlSourceDocumentViewModel/PsqlSourceView, IDebuggableDocument
 │   ├── Dependencies/               Bottom panel: what the selected object uses and what uses it
+│   ├── CommandPalette/             Command palette (`Ctrl+K`) and Quick Open (`Ctrl+P`): FuzzyMatcher, CommandPaletteObjectIndex, overlay view
 │   ├── Explorer/                   Database tree: DatabaseNode, ObjectFolderNode, ObjectNode
 │   ├── Metadata/                   DDL extraction, clipboard and file export, metadata search and result navigation
 │   ├── ObjectEditor/               Object editors: ObjectEditorViewModel (base), one view model + form per type (including ProcedureEditorViewModel/ProcedureForm, TriggerEditorViewModel/TriggerForm, PsqlBodyBinding), Ddl

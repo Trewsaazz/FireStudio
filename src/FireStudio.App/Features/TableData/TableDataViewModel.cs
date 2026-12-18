@@ -27,17 +27,20 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
     private readonly IDialogService _dialogs;
     private bool _keysLoaded;
     private TimeSpan? _lastElapsed;
+    private IReadOnlyList<OutlineForeignKey> _outgoingForeignKeys = [];
+    private IReadOnlyList<OutlineForeignKey> _incomingForeignKeys = [];
 
     public TableDataViewModel(ActiveConnection connection, string databaseName, string table, IDialogService dialogs,
-        DatabaseObjectType objectType = DatabaseObjectType.Table)
-        : base(ContentIdFor(connection, table), $"{table} ({databaseName})")
+        DatabaseObjectType objectType = DatabaseObjectType.Table, string? initialFilter = null, string? contentId = null)
+        : base(contentId ?? ContentIdFor(connection, table), $"{table} ({databaseName})")
     {
         _dialogs = dialogs;
         Connection = connection;
         Table = table;
         ObjectType = objectType;
-        Filter = string.Empty;
-        AppliedFilter = string.Empty;
+        Filter = initialFilter?.Trim() ?? string.Empty;
+        AppliedFilter = Filter;
+        Connection.SchemaChanged += OnSchemaChanged;
     }
 
     public ActiveConnection Connection { get; }
@@ -111,6 +114,27 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
     [ObservableProperty]
     public partial string? ImportStatus { get; private set; }
 
+    [ObservableProperty]
+    public partial bool IsFindOpen { get; private set; }
+
+    [ObservableProperty]
+    public partial string FindQuery { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string FindStatusText { get; private set; } = string.Empty;
+
+    public IReadOnlyList<GridCellPosition> FindMatches { get; private set; } = [];
+
+    public int CurrentFindIndex { get; private set; } = -1;
+
+    public event EventHandler<GridCellPosition>? RevealCellRequested;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StatusCursorText))]
+    public partial string? SelectionAggregatesText { get; private set; }
+
+    public override string? StatusCursorText => SelectionAggregatesText;
+
     // "200 rows (more available)" or "57 rows", plus "3 unsaved changes" while edits are staged.
     public string StatusText
     {
@@ -137,6 +161,121 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
             return string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_SummaryWithTime,
                 rows, SqlEditorViewModel.FormatElapsed(elapsed));
         }
+    }
+
+    public event EventHandler<ForeignKeyTarget>? NavigateForeignKeyRequested;
+
+    public IReadOnlyList<ForeignKeyTarget> GetOutgoingForeignKeys(TableRow row, int columnIndex) =>
+        ForeignKeyNavigation.GetOutgoingTargets(row, columnIndex, Columns, _outgoingForeignKeys);
+
+    public IReadOnlyList<ForeignKeyTarget> GetIncomingForeignKeys(TableRow row) =>
+        ForeignKeyNavigation.GetIncomingTargets(row, Columns, _incomingForeignKeys);
+
+    public void NavigateForeignKey(ForeignKeyTarget target) =>
+        NavigateForeignKeyRequested?.Invoke(this, target);
+
+    public Task ApplyFilterTextAsync(string filter)
+    {
+        if (!CanReload())
+            return Task.CompletedTask;
+
+        Filter = filter.Trim();
+        AppliedFilter = Filter;
+        return LoadPageAsync(reset: true);
+    }
+
+    public string? BuildValueFilter(TableRow row, int columnIndex)
+    {
+        if (columnIndex < 0 || columnIndex >= Columns.Count)
+            return null;
+
+        var column = Columns[columnIndex];
+        if (column.Kind == ResultColumnKind.Unknown)
+            return null;
+
+        if (row[columnIndex] is null)
+            return $"{TableQuery.Quote(column.Name)} is null";
+
+        if (column.Kind == ResultColumnKind.Binary)
+            return null;
+
+        return $"{TableQuery.Quote(column.Name)} = {ResultExport.Literal(row[columnIndex], column.Kind)}";
+    }
+
+    public bool CanFilterByValue(TableRow row, int columnIndex) =>
+        CanReload() && BuildValueFilter(row, columnIndex) is not null;
+
+    public Task FilterByValueAsync(TableRow row, int columnIndex) =>
+        CanFilterByValue(row, columnIndex) && BuildValueFilter(row, columnIndex) is { } clause
+            ? ApplyFilterTextAsync(clause)
+            : Task.CompletedTask;
+
+    public void UpdateSelectionAggregates(IEnumerable<(object? Value, ResultColumnKind Kind)> cells) =>
+        SelectionAggregatesText = SelectionAggregates.Summarize(cells);
+
+    [RelayCommand]
+    private void OpenFind()
+    {
+        IsFindOpen = true;
+        RefreshFindMatches(revealFirst: true);
+    }
+
+    [RelayCommand]
+    private void CloseFind()
+    {
+        IsFindOpen = false;
+        FindMatches = [];
+        CurrentFindIndex = -1;
+        FindStatusText = string.Empty;
+        FindNextCommand.NotifyCanExecuteChanged();
+        FindPreviousCommand.NotifyCanExecuteChanged();
+    }
+
+    private bool HasFindMatches() => FindMatches.Count > 0;
+
+    [RelayCommand(CanExecute = nameof(HasFindMatches))]
+    private void FindNext() => MoveFindMatch(1);
+
+    [RelayCommand(CanExecute = nameof(HasFindMatches))]
+    private void FindPrevious() => MoveFindMatch(-1);
+
+    partial void OnFindQueryChanged(string value)
+    {
+        if (IsFindOpen)
+            RefreshFindMatches(revealFirst: true);
+    }
+
+    private void MoveFindMatch(int delta)
+    {
+        if (FindMatches.Count == 0)
+            return;
+
+        CurrentFindIndex = CurrentFindIndex < 0
+            ? (delta >= 0 ? 0 : FindMatches.Count - 1)
+            : (CurrentFindIndex + delta + FindMatches.Count) % FindMatches.Count;
+        UpdateFindStatus();
+        RevealCellRequested?.Invoke(this, FindMatches[CurrentFindIndex]);
+    }
+
+    private void RefreshFindMatches(bool revealFirst)
+    {
+        FindMatches = SelectionAggregates.FindMatches(Rows, Columns.Count, FindQuery);
+        CurrentFindIndex = FindMatches.Count > 0 ? 0 : -1;
+        UpdateFindStatus();
+        FindNextCommand.NotifyCanExecuteChanged();
+        FindPreviousCommand.NotifyCanExecuteChanged();
+        if (revealFirst && CurrentFindIndex >= 0)
+            RevealCellRequested?.Invoke(this, FindMatches[CurrentFindIndex]);
+    }
+
+    private void UpdateFindStatus()
+    {
+        if (string.IsNullOrWhiteSpace(FindQuery))
+            FindStatusText = string.Empty;
+        else if (FindMatches.Count == 0)
+            FindStatusText = Strings.TableData_FindNoMatches;
+        else
+            FindStatusText = string.Format(CultureInfo.CurrentCulture, Strings.TableData_FindMatchCount, CurrentFindIndex + 1, FindMatches.Count);
     }
 
     public static string ContentIdFor(ActiveConnection connection, string table) =>
@@ -277,8 +416,15 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
 
     public void Dispose()
     {
+        Connection.SchemaChanged -= OnSchemaChanged;
         ExportCsvCommand.Cancel();
         ImportCsvCommand.Cancel();
+    }
+
+    private void OnSchemaChanged(object? sender, DatabaseObjectType? type)
+    {
+        if (type is null or DatabaseObjectType.Table)
+            _keysLoaded = false;
     }
 
     // Sorts by a column: ascending first, descending when clicked again.
@@ -384,6 +530,21 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
             {
                 ForeignKeyColumns = await Connection.Session.GetForeignKeyColumnsAsync(Table);
                 PrimaryKey = await Connection.Session.GetPrimaryKeyColumnsAsync(Table);
+                try
+                {
+                    var outline = await Connection.Schema.GetAsync();
+                    _outgoingForeignKeys = outline.ForeignKeys
+                        .Where(fk => string.Equals(fk.Table, Table, StringComparison.Ordinal))
+                        .ToList();
+                    _incomingForeignKeys = outline.ForeignKeys
+                        .Where(fk => string.Equals(fk.ReferencedTable, Table, StringComparison.Ordinal))
+                        .ToList();
+                }
+                catch (CoreException)
+                {
+                    _outgoingForeignKeys = [];
+                    _incomingForeignKeys = [];
+                }
                 _keysLoaded = true;
             }
 
@@ -396,6 +557,7 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
             if (reset)
             {
                 Rows.Clear();
+                SelectionAggregatesText = null;
                 // Keep the grid's columns (and their widths) unless the table itself changed.
                 if (!Columns.Select(c => c.Name).SequenceEqual(result.Columns.Select(c => c.Name)))
                     Columns = result.Columns;
@@ -413,6 +575,8 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
 
             HasMoreRows = result.Truncated;
             UpdatePendingChanges();
+            if (IsFindOpen)
+                RefreshFindMatches(revealFirst: false);
         }
         catch (CoreException ex)
         {

@@ -424,10 +424,11 @@ public sealed class MainWindowTests
         var sqlTab = TabFor(sql);
         var tableTab = TabFor(table);
 
-        var welcomeLogo = Assert.IsType<Image>(welcomeTab.Template.FindName("WelcomeLogo", welcomeTab));
+        var welcomeLogo = Assert.IsType<Rectangle>(welcomeTab.Template.FindName("WelcomeLogo", welcomeTab));
         var sqlIcon = Assert.IsType<Icon>(sqlTab.Template.FindName("DocumentIcon", sqlTab));
         var tableIcon = Assert.IsType<Icon>(tableTab.Template.FindName("DocumentIcon", tableTab));
-        Assert.Same(harness.Window.FindResource("Image.FireStudioLogo"), welcomeLogo.Source);
+        Assert.Same(harness.Window.FindResource("Brush.FireStudioLogoMask"), welcomeLogo.OpacityMask);
+        Assert.Same(harness.Window.FindResource("Brush.Flame"), welcomeLogo.Fill);
         Assert.Equal(Visibility.Visible, welcomeLogo.Visibility);
         Assert.Same(harness.Window.FindResource("Icon.FileCode"), sqlIcon.Glyph);
         Assert.Same(harness.Window.FindResource("Icon.Table"), tableIcon.Glyph);
@@ -545,6 +546,55 @@ public sealed class MainWindowTests
         Assert.Equal(Visibility.Visible, activityBar.Visibility);
         Assert.True(shell.Tools[0].IsVisible);
         Assert.False(shell.Tools[1].IsVisible);
+        Assert.Empty(errors.Messages);
+    });
+
+    [Theory]
+    [InlineData(AppTheme.Forge)]
+    [InlineData(AppTheme.Merlot)]
+    [InlineData(AppTheme.Linen)]
+    public void CommandPalette_ShowsTitleBarButton_OpensOverlay_AndClosesWithEscapeWithoutExitingFocusMode(AppTheme theme) => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        using var harness = new Harness(theme);
+        var window = harness.Window;
+        var shell = harness.Shell;
+        harness.Connections.Add(new FakeSession("C:/data/one.fdb"));
+        harness.Render();
+        window.UpdateLayout();
+
+        var searchButton = Assert.IsType<Button>(window.FindName("CommandPaletteButton"));
+        var overlay = Assert.IsType<FireStudio.App.Features.CommandPalette.CommandPaletteView>(window.FindName("CommandPaletteOverlay"));
+        Assert.True(searchButton.IsVisible && searchButton.ActualWidth > 0);
+        Assert.Equal(Visibility.Collapsed, overlay.Visibility);
+
+        shell.Commands["view.focusMode"].Execute(null);
+        Assert.True(shell.IsFocusMode);
+
+        searchButton.Command.Execute(null);
+        harness.Render();
+        window.UpdateLayout();
+
+        Assert.True(shell.CommandPalette.IsOpen);
+        Assert.Equal(Visibility.Visible, overlay.Visibility);
+        Assert.NotEmpty(shell.CommandPalette.Results);
+
+        var source = PresentationSource.FromVisual(window)!;
+        window.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Escape)
+        {
+            RoutedEvent = UIElement.PreviewKeyDownEvent,
+        });
+        harness.Render();
+
+        Assert.False(shell.CommandPalette.IsOpen);
+        Assert.Equal(Visibility.Collapsed, overlay.Visibility);
+        Assert.True(shell.IsFocusMode);
+
+        shell.Commands["shell.quickOpen"].Execute(null);
+        harness.Render();
+        Assert.True(shell.CommandPalette.IsOpen);
+        Assert.Equal(FireStudio.App.Features.CommandPalette.CommandPaletteMode.Objects, shell.CommandPalette.Mode);
+
         Assert.Empty(errors.Messages);
     });
 

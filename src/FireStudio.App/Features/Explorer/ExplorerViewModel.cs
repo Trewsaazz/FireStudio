@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using FireStudio.App.Connections;
+using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Resources;
 using FireStudio.App.Shell;
 using FireStudio.Bridge;
@@ -32,7 +33,74 @@ public sealed partial class ExplorerViewModel : ToolViewModel
         _saved.Updated += (_, connection) => OnSavedUpdated(connection);
         _connections.Added += (_, active) => OnConnected(active);
         _connections.Removed += (_, active) => OnDisconnected(active);
-        Databases.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasDatabases));
+        Databases.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(HasDatabases));
+            if (!string.IsNullOrWhiteSpace(FilterText))
+                ApplyFilter();
+        };
+    }
+
+    [ObservableProperty]
+    public partial string FilterText { get; set; } = string.Empty;
+
+    partial void OnFilterTextChanged(string value) => ApplyFilter();
+
+    public void ApplyFilter()
+    {
+        var needle = FilterText.Trim();
+        var hasFilter = needle.Length > 0;
+
+        foreach (var db in Databases)
+        {
+            var dbMatches = !hasFilter || db.Name.Contains(needle, StringComparison.OrdinalIgnoreCase);
+            if (!db.IsConnected)
+            {
+                db.IsVisible = dbMatches;
+                continue;
+            }
+
+            var anyFolderVisible = false;
+            foreach (var folder in db.Children.OfType<ObjectFolderNode>())
+            {
+                if (!hasFilter)
+                {
+                    folder.IsVisible = true;
+                    foreach (var child in folder.Children)
+                        child.IsVisible = true;
+                    anyFolderVisible = true;
+                    continue;
+                }
+
+                var folderMatches = folder.Title.Contains(needle, StringComparison.OrdinalIgnoreCase);
+                var anyChildMatches = false;
+                foreach (var child in folder.Children)
+                {
+                    if (child is ObjectNode obj)
+                    {
+                        var match = dbMatches || folderMatches || obj.Name.Contains(needle, StringComparison.OrdinalIgnoreCase)
+                            || obj.Parent?.Contains(needle, StringComparison.OrdinalIgnoreCase) == true;
+                        obj.IsVisible = match;
+                        if (match)
+                            anyChildMatches = true;
+                    }
+                    else
+                    {
+                        child.IsVisible = folderMatches || dbMatches;
+                    }
+                }
+
+                folder.IsVisible = dbMatches || folderMatches || anyChildMatches;
+                if (anyChildMatches)
+                    folder.IsExpanded = true;
+                if (folder.IsVisible)
+                    anyFolderVisible = true;
+            }
+
+            db.IsVisible = dbMatches || anyFolderVisible;
+            if (hasFilter && anyFolderVisible)
+                db.IsExpanded = true;
+        }
     }
 
     public ObservableCollection<DatabaseNodeViewModel> Databases { get; } = [];
@@ -65,6 +133,43 @@ public sealed partial class ExplorerViewModel : ToolViewModel
 
     // Raised when the user asks to see a table's or view's data; the shell opens a document.
     public event EventHandler<ObjectNode>? OpenDataRequested;
+
+    public event EventHandler<(ObjectNode Node, SqlTemplateKind Kind)>? GenerateSqlRequested;
+
+    [RelayCommand]
+    private void GenerateSelect(ObjectNode? node)
+    {
+        if ((node ?? SelectedNode as ObjectNode) is { CanGenerateSelect: true, Database.IsConnected: true } target)
+            GenerateSqlRequested?.Invoke(this, (target, SqlTemplateKind.Select));
+    }
+
+    [RelayCommand]
+    private void GenerateInsert(ObjectNode? node)
+    {
+        if ((node ?? SelectedNode as ObjectNode) is { CanGenerateDml: true, Database.IsConnected: true } target)
+            GenerateSqlRequested?.Invoke(this, (target, SqlTemplateKind.Insert));
+    }
+
+    [RelayCommand]
+    private void GenerateUpdate(ObjectNode? node)
+    {
+        if ((node ?? SelectedNode as ObjectNode) is { CanGenerateDml: true, Database.IsConnected: true } target)
+            GenerateSqlRequested?.Invoke(this, (target, SqlTemplateKind.Update));
+    }
+
+    [RelayCommand]
+    private void GenerateDelete(ObjectNode? node)
+    {
+        if ((node ?? SelectedNode as ObjectNode) is { CanGenerateDml: true, Database.IsConnected: true } target)
+            GenerateSqlRequested?.Invoke(this, (target, SqlTemplateKind.Delete));
+    }
+
+    [RelayCommand]
+    private void GenerateExecute(ObjectNode? node)
+    {
+        if ((node ?? SelectedNode as ObjectNode) is { CanGenerateExecute: true, Database.IsConnected: true } target)
+            GenerateSqlRequested?.Invoke(this, (target, SqlTemplateKind.ExecuteProcedure));
+    }
 
     // Raised when the user asks to edit an object, or to create one in a folder; the shell opens
     // an editor.
@@ -491,6 +596,30 @@ public sealed partial class ExplorerViewModel : ToolViewModel
         if (SelectedDatabase == node)
             SelectedDatabase = Databases.LastOrDefault();
     }
+
+    private void SetColorTag(DatabaseNodeViewModel? node, string? color)
+    {
+        if (Target(node)?.Saved is { } saved)
+            _coordinator.SetColorTag(saved, color);
+    }
+
+    [RelayCommand]
+    private void SetColorDefault(DatabaseNodeViewModel? node) => SetColorTag(node, null);
+
+    [RelayCommand]
+    private void SetColorRed(DatabaseNodeViewModel? node) => SetColorTag(node, "Red");
+
+    [RelayCommand]
+    private void SetColorAmber(DatabaseNodeViewModel? node) => SetColorTag(node, "Amber");
+
+    [RelayCommand]
+    private void SetColorGreen(DatabaseNodeViewModel? node) => SetColorTag(node, "Green");
+
+    [RelayCommand]
+    private void SetColorBlue(DatabaseNodeViewModel? node) => SetColorTag(node, "Blue");
+
+    [RelayCommand]
+    private void SetColorPurple(DatabaseNodeViewModel? node) => SetColorTag(node, "Purple");
 
     private void RefreshCommands()
     {

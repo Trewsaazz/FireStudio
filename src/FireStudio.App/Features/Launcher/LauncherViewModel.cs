@@ -28,13 +28,13 @@ public sealed partial class LauncherViewModel : ObservableObject
     public const int MaxRecentItems = 8;
 
     public LauncherViewModel(
-        string coreVersion,
+        string appVersion,
         RecentConnections recent,
         SavedConnections saved,
         ILicenseService license,
         TimeProvider clock)
     {
-        CoreVersion = coreVersion;
+        AppVersion = appVersion;
 
         var productionIds = saved.Items
             .Where(item => item.IsProduction)
@@ -67,7 +67,7 @@ public sealed partial class LauncherViewModel : ObservableObject
         };
     }
 
-    public string CoreVersion { get; }
+    public string AppVersion { get; }
 
     public IReadOnlyList<LauncherRecentItem> RecentItems { get; }
 

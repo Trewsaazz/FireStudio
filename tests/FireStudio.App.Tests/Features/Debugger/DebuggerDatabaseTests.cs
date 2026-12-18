@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using FireStudio.App.Connections;
+using FireStudio.App.Features.Debugger;
 using FireStudio.App.Tests.Diagnostics;
 using FireStudio.Bridge;
 
@@ -319,6 +320,11 @@ public sealed class DebuggerDatabaseTests : IDisposable
         Assert.Equal("INTEGER", fn.ReturnType);
         Assert.Single(fn.Inputs);
         Assert.Equal("N", fn.Inputs[0].Name);
+        var viewer = new PsqlSourceDocumentViewModel(new ActiveConnection(session, null), "example.fdb", DatabaseObjectType.Function, "DOUBLE_IT");
+        await viewer.LoadAsync();
+        Assert.Equal(fn.Source, viewer.Body);
+        Assert.Contains("return n * 2", viewer.Body, StringComparison.OrdinalIgnoreCase);
+        Assert.NotNull(viewer.DebugTarget);
 
         var pkg = await session.DescribePackageAsync("PKG_DBG", Token);
         Assert.True(pkg.ValidBody);
@@ -328,5 +334,25 @@ public sealed class DebuggerDatabaseTests : IDisposable
         var pkgFn = await session.DescribeFunctionAsync("INC", "PKG_DBG", Token);
         Assert.Equal("PKG_DBG", pkgFn.Package);
         Assert.Equal("INTEGER", pkgFn.ReturnType);
+    }
+
+    [Fact]
+    public async Task LegacyUdfViewer_ShowsTheStoredDeclarationOnFirebird3()
+    {
+        var session = await Open("Engine12");
+        await session.ExecuteAsync("declare external function example_xor integer, integer returns integer by value " +
+            "entry_point 'IB_UDF_bin_xor' module_name 'ib_udf'", cancellationToken: Token);
+
+        var viewer = new PsqlSourceDocumentViewModel(new ActiveConnection(session, null), "example.fdb", DatabaseObjectType.Function, "EXAMPLE_XOR");
+        await viewer.LoadAsync();
+
+        Assert.Null(viewer.ErrorMessage);
+        Assert.Contains("DECLARE EXTERNAL FUNCTION", viewer.Body, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("EXAMPLE_XOR", viewer.Body);
+        Assert.Contains("RETURNS INTEGER BY VALUE", viewer.Body, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("ENTRY_POINT 'IB_UDF_bin_xor'", viewer.Body, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("MODULE_NAME 'ib_udf'", viewer.Body, StringComparison.OrdinalIgnoreCase);
+        Assert.Null(viewer.DebugTarget);
+        Assert.False(viewer.CanSetBreakpoints);
     }
 }

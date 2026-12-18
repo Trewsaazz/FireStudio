@@ -1,0 +1,65 @@
+<Window x:Class="FireStudio.App.Features.SqlEditor.ParameterPromptDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:res="clr-namespace:FireStudio.App.Resources"
+        xmlns:local="clr-namespace:FireStudio.App.Features.SqlEditor"
+        mc:Ignorable="d"
+        Title="{x:Static res:Strings.SqlParams_Title}"
+        Width="480"
+        SizeToContent="Height"
+        MaxHeight="520"
+        ResizeMode="CanResize"
+        WindowStartupLocation="CenterOwner"
+        Style="{DynamicResource Window.Dialog}">
+    <DockPanel Margin="{DynamicResource Inset.Dialog}">
+        <TextBlock DockPanel.Dock="Top"
+                   Margin="{DynamicResource Gap.Bottom.3}"
+                   Style="{DynamicResource Text.Muted}"
+                   TextWrapping="Wrap"
+                   Text="{x:Static res:Strings.SqlParams_Hint}" />
+
+        <DockPanel DockPanel.Dock="Bottom" Margin="{DynamicResource Gap.Top.4}" LastChildFill="False">
+            <Button DockPanel.Dock="Right" MinWidth="88" Margin="{DynamicResource Gap.Left.2}" IsCancel="True"
+                    Content="{x:Static res:Strings.Common_Cancel}" />
+            <Button DockPanel.Dock="Right" MinWidth="88" IsDefault="True"
+                    Style="{DynamicResource Button.Primary}"
+                    Content="{x:Static res:Strings.SqlParams_Run}"
+                    Click="OnRunClick" />
+        </DockPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="RowsList">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="{DynamicResource Gap.Bottom.2}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="140" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock VerticalAlignment="Center"
+                                       Text="{Binding DisplayName}"
+                                       FontFamily="{DynamicResource Font.Code}"
+                                       TextTrimming="CharacterEllipsis"
+                                       Margin="{DynamicResource Gap.Right.2}" />
+                            <TextBox Grid.Column="1"
+                                     Style="{DynamicResource TextBox.Code}"
+                                     Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}">
+                                <TextBox.IsEnabled>
+                                    <Binding Path="IsNull" Converter="{x:Static local:InverseNullBoolConverter.Instance}" />
+                                </TextBox.IsEnabled>
+                            </TextBox>
+                            <CheckBox Grid.Column="2"
+                                      VerticalAlignment="Center"
+                                      Margin="{DynamicResource Gap.Left.2}"
+                                      Content="{x:Static res:Strings.SqlParams_Null}"
+                                      IsChecked="{Binding IsNull}" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

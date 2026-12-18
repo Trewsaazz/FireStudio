@@ -35,9 +35,8 @@ have shipped in the app.
 - **Brand colour:** burgundy `#8A1D48` (wine leaning to mulberry, hue 336°). It links to
   Firebird's fire without being the red of errors (coral, hue 7–9°). Rules: an error is never
   colour alone (always icon + text); the accent is never used for destructive actions.
-- **Logo (provisional):** a geometric flame made of three stacked arcs that recall the discs of
-  a database cylinder (two arcs at 16 px). One ink: burgundy on light, or off-white `#F2EDF0` on
-  a burgundy plate for the app icon (rounded square, 22 % radius, like Windows 11 icons).
+- **Logo:** the filled flame from `logos/FireStudio.png`. Within the app its alpha mask is filled with
+  the active theme's flame gradient. Windows, Store and website artwork use the brand's original gradient.
 - **Wordmark:** "FireStudio" in Google Sans Flex Display Medium.
 
 ## 3. Themes
@@ -96,7 +95,7 @@ have shipped in the app.
 committed and carries a "GENERATED" header; a test fails if it differs from what the JSON generates.
 `Typography.xaml` stays hand-written, because its font families are pack URIs.
 
-Preferences > Custom theme starts from Graphite or Champagne and lets the user edit those same
+Preferences > Appearance > Make your own theme starts from Graphite or Champagne and lets the user edit those same
 seven colours. Both the preview and applied palette use the shared `FireStudio.Palettes` library.
 The app validates the result against the same rules as the built-in palettes and keeps the selected
 custom colours in the user's settings.
