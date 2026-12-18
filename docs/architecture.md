@@ -691,7 +691,8 @@ template is a border around the items): the page scrolls, and a ScrollViewer ins
 swallows the mouse wheel over it (known-bugs #11). Keep that in mind for any list or editor placed inside
 a page that scrolls.
 
-Preferences > Custom theme uses the same palette library to preview and validate seven editable
+Preferences > Appearance includes an expandable Make your own theme section before the built-in
+theme tiles. It uses the same palette library to preview and validate seven editable
 colours. It saves one custom palette and an activation flag in `settings.json`. `ThemeService`
 materializes the palette as WPF resources, restyles AvalonDock from those resources and falls back
 to the chosen built-in palette if saved custom colours fail validation.

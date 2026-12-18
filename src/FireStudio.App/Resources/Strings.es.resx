@@ -1596,7 +1596,7 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="CsvImport_InvalidHeader" xml:space="preserve"><value>La columna «{0}» es desconocida, incompatible o está repetida en el origen.</value></data>
   <data name="CsvImport_ColumnCount" xml:space="preserve"><value>Se esperaban {0} campos y se encontraron {1}.</value></data>
   <data name="CsvImport_RecordError" xml:space="preserve"><value>No se pudo importar el registro {0:N0}. {1}</value></data>
-  <data name="CustomTheme_Title" xml:space="preserve"><value>Tema personalizado</value></data>
+  <data name="CustomTheme_Title" xml:space="preserve"><value>Crea tu propio tema</value></data>
   <data name="CustomTheme_StartingColors" xml:space="preserve"><value>Colores iniciales</value></data>
   <data name="CustomTheme_ResetColors" xml:space="preserve"><value>Restablecer colores</value></data>
   <data name="CustomTheme_Canvas" xml:space="preserve"><value>Fondo de la ventana</value></data>

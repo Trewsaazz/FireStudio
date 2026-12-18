@@ -95,7 +95,7 @@ have shipped in the app.
 committed and carries a "GENERATED" header; a test fails if it differs from what the JSON generates.
 `Typography.xaml` stays hand-written, because its font families are pack URIs.
 
-Preferences > Custom theme starts from Graphite or Champagne and lets the user edit those same
+Preferences > Appearance > Make your own theme starts from Graphite or Champagne and lets the user edit those same
 seven colours. Both the preview and applied palette use the shared `FireStudio.Palettes` library.
 The app validates the result against the same rules as the built-in palettes and keeps the selected
 custom colours in the user's settings.
