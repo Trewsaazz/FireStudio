@@ -64,6 +64,27 @@ public class AppIconTests
             foreach (var suffix in new[] { "", "_altform-unplated", "_altform-lightunplated" })
                 CheckPng(Path.Combine(package, $"Square44x44Logo.targetsize-{size}{suffix}.png"), size);
         CheckPng(Path.Combine(folder, "StoreListing-300x300.png"), 300);
+        CheckPng(Path.Combine(folder, "StoreListing-150x150.png"), 150);
+    });
+
+    [Theory]
+    [InlineData("PosterArt-720x1080.png", 720, 1080)]
+    [InlineData("PosterArt-1440x2160.png", 1440, 2160)]
+    [InlineData("BoxArt-1080x1080.png", 1080, 1080)]
+    [InlineData("BoxArt-2160x2160.png", 2160, 2160)]
+    public void StoreListingArtHasExactDimensionsAndOpaqueBackground(string name, int width, int height) => Sta.Run(() =>
+    {
+        var path = Path.Combine(Root, "logos", "MicrosoftStore", name);
+        var frame = Assert.Single(BitmapDecoder.Create(new Uri(path), BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames);
+        Assert.Equal(width, frame.PixelWidth);
+        Assert.Equal(height, frame.PixelHeight);
+        var converted = new FormatConvertedBitmap(frame, PixelFormats.Bgra32, null, 0);
+        var background = new byte[4];
+        converted.CopyPixels(new Int32Rect(0, 0, 1, 1), background, 4, 0);
+        Assert.Equal(new byte[] { 27, 23, 24, 255 }, background);
+        var center = new byte[4];
+        converted.CopyPixels(new Int32Rect(width / 2, height / 2, 1, 1), center, 4, 0);
+        Assert.True(center[2] > 170, $"{name} is missing the filled flame.");
     });
 
     private static void CheckPng(string path, int size)

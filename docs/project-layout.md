@@ -11,6 +11,7 @@ FireStudio/
 ├── README.md                       What FireStudio is, building, running the tests
 ├── AGENTS.md                       Rules for AI coding agents (start there, then docs/README.md)
 ├── LICENSE                         PolyForm Noncommercial 1.0.0
+├── logos/                          Transparent brand master and MicrosoftStore/ listing artwork and package assets
 ├── .graphifyignore                 What the local code graph skips (graphify-out/, not checked in)
 ├── docs/                           Every project document; the index is docs/README.md
 │   ├── README.md                   Index: which doc answers what, and how to use the code graph
