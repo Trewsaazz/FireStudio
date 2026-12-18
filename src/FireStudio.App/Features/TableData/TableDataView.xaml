@@ -76,9 +76,41 @@
                    Text="{Binding ImportStatus}" AutomationProperties.LiveSetting="Polite"
                    Visibility="{Binding ImportStatus, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
 
+        <!-- Find bar (Ctrl+F) -->
+        <DockPanel x:Name="FindBar" DockPanel.Dock="Top" Margin="{DynamicResource Inset.Horizontal.2.Bottom.2}"
+                   Visibility="{Binding IsFindOpen, Converter={StaticResource BoolToVisibility}}">
+            <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}" Style="{DynamicResource Button.Icon}"
+                    theming:ButtonIcon.Glyph="{DynamicResource Icon.X}"
+                    ToolTip="{x:Static res:Strings.TableData_FindClose}"
+                    AutomationProperties.Name="{x:Static res:Strings.TableData_FindClose}"
+                    Command="{Binding CloseFindCommand}" />
+            <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.1}" Style="{DynamicResource Button.Icon}"
+                    theming:ButtonIcon.Glyph="{DynamicResource Icon.ChevronDown}"
+                    ToolTip="{x:Static res:Strings.TableData_FindNext}"
+                    AutomationProperties.Name="{x:Static res:Strings.TableData_FindNext}"
+                    Command="{Binding FindNextCommand}" />
+            <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}" Style="{DynamicResource Button.Icon}"
+                    theming:ButtonIcon.Glyph="{DynamicResource Icon.ChevronUp}"
+                    ToolTip="{x:Static res:Strings.TableData_FindPrevious}"
+                    AutomationProperties.Name="{x:Static res:Strings.TableData_FindPrevious}"
+                    Command="{Binding FindPreviousCommand}" />
+            <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="{DynamicResource Gap.Left.2}"
+                       Style="{DynamicResource Text.Muted}" Typography.NumeralAlignment="Tabular"
+                       Text="{Binding FindStatusText}" />
+            <TextBox x:Name="FindBox"
+                     Text="{Binding FindQuery, UpdateSourceTrigger=PropertyChanged}"
+                     theming:Placeholder.Text="{x:Static res:Strings.TableData_FindPlaceholder}"
+                     AutomationProperties.Name="{x:Static res:Strings.TableData_FindPlaceholder}"
+                     PreviewKeyDown="OnFindBoxPreviewKeyDown" />
+        </DockPanel>
+
         <!-- Status bar -->
         <DockPanel DockPanel.Dock="Bottom" Margin="{DynamicResource Inset.Horizontal.2.Vertical.1}" LastChildFill="False">
             <TextBlock DockPanel.Dock="Left" VerticalAlignment="Center" Style="{DynamicResource Text.Muted}" Text="{Binding StatusText}" />
+            <TextBlock x:Name="SelectionAggregatesTextBlock" DockPanel.Dock="Left" Margin="{DynamicResource Gap.Left.3}"
+                       VerticalAlignment="Center" Style="{DynamicResource Text.Muted}" Typography.NumeralAlignment="Tabular"
+                       Text="{Binding SelectionAggregatesText}"
+                       Visibility="{Binding SelectionAggregatesText, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
             <Button DockPanel.Dock="Right"
                     theming:ButtonIcon.Glyph="{DynamicResource Icon.ChevronDown}" Content="{x:Static res:Strings.TableData_LoadMore}" Command="{Binding LoadMoreCommand}"
                     Visibility="{Binding HasMoreRows, Converter={StaticResource BoolToVisibility}}" />
@@ -100,6 +132,7 @@
                   SelectionUnit="CellOrRowHeader"
                   ClipboardCopyMode="IncludeHeader"
                   Sorting="OnSorting"
+                  SelectedCellsChanged="OnGridSelectedCellsChanged"
                   PreviewKeyDown="OnGridPreviewKeyDown"
                   MouseDoubleClick="OnGridDoubleClick"
                   PreviewMouseRightButtonDown="OnGridRightButtonDown">
@@ -107,6 +140,7 @@
                 <ContextMenu Opened="OnContextMenuOpened">
                     <MenuItem Header="{x:Static res:Strings.TableData_EditValue}" InputGestureText="Ctrl+Enter" Click="OnEditValueClick" />
                     <MenuItem x:Name="SetNullMenuItem" Header="{x:Static res:Strings.TableData_SetNull}" InputGestureText="Ctrl+0" Click="OnSetNullClick" />
+                    <MenuItem x:Name="FilterByValueMenuItem" Header="{x:Static res:Strings.TableData_FilterByValue}" Click="OnFilterByValueClick" />
                     <Separator x:Name="ForeignKeySeparator" Visibility="Collapsed" />
                     <MenuItem x:Name="ReferencingRowsMenuItem" Header="{x:Static res:Strings.TableData_ReferencingRows}" Visibility="Collapsed" />
                 </ContextMenu>

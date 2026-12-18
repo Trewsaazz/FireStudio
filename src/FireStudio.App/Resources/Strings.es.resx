@@ -1633,4 +1633,13 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="TableData_ReferencingRows" xml:space="preserve"><value>Filas que referencian</value></data>
   <data name="SqlEditor_GoToDefinition" xml:space="preserve"><value>Ir a la definición</value></data>
   <data name="SqlEditor_FindUsages" xml:space="preserve"><value>Buscar usos</value></data>
+  <data name="TableData_FilterByValue" xml:space="preserve"><value>Filtrar por este valor</value></data>
+  <data name="TableData_FindPlaceholder" xml:space="preserve"><value>Buscar en filas cargadas…</value></data>
+  <data name="TableData_FindPrevious" xml:space="preserve"><value>Coincidencia anterior (Mayús+F3)</value></data>
+  <data name="TableData_FindNext" xml:space="preserve"><value>Siguiente coincidencia (F3)</value></data>
+  <data name="TableData_FindClose" xml:space="preserve"><value>Cerrar barra de búsqueda (Esc)</value></data>
+  <data name="TableData_FindNoMatches" xml:space="preserve"><value>Sin coincidencias</value></data>
+  <data name="TableData_FindMatchCount" xml:space="preserve"><value>{0} de {1}</value></data>
+  <data name="TableData_AggregateCount" xml:space="preserve"><value>Recuento: {0:N0}</value></data>
+  <data name="TableData_AggregateNumeric" xml:space="preserve"><value>Recuento: {0:N0} · Suma: {1} · Prom.: {2} · Mín.: {3} · Máx.: {4}</value></data>
 </root>
