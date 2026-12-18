@@ -52,7 +52,7 @@
                         </Grid.RenderTransform>
 
                         <StackPanel VerticalAlignment="Center">
-                            <Image Source="{DynamicResource Image.FireStudioLogo}" Width="48" Height="48"
+                            <Rectangle Fill="{DynamicResource Brush.Flame}" OpacityMask="{DynamicResource Brush.FireStudioLogoMask}" Width="48" Height="48"
                                    HorizontalAlignment="Left" Margin="{DynamicResource Gap.Bottom.4}" />
                             <TextBlock Text="{x:Static res:Strings.Launcher_WelcomeTo}"
                                        FontSize="{DynamicResource FontSize.Lead}"

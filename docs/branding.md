@@ -2,7 +2,8 @@
 
 The reusable files are in the [logos folder](../logos/). The transparent master is
 [`FireStudio.png`](../logos/FireStudio.png), a 1024 × 1024 PNG. The app uses that mark in its
-title bar, launcher, welcome screens and welcome tab. The Windows icon lives in
+title bar, launcher, welcome screens and welcome tab as a mask filled by the active theme's
+`Brush.Flame` gradient. The Windows icon lives in
 [`src/FireStudio.App/Assets/FireStudio.ico`](../src/FireStudio.App/Assets/FireStudio.ico) and is
 used by the executable and Inno Setup.
 

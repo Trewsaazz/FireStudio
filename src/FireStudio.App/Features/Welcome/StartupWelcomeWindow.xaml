@@ -14,7 +14,7 @@
         Loaded="OnLoaded">
     <StackPanel Margin="{DynamicResource Inset.Dialog}">
         <StackPanel Orientation="Horizontal" Margin="{DynamicResource Gap.Bottom.4}">
-            <Image Source="{DynamicResource Image.FireStudioLogo}" Width="28" Height="28"
+            <Rectangle Fill="{DynamicResource Brush.Flame}" OpacityMask="{DynamicResource Brush.FireStudioLogoMask}" Width="28" Height="28"
                    Margin="{DynamicResource Gap.Right.3}" VerticalAlignment="Center" />
             <TextBlock Text="{x:Static res:Strings.StartupWelcome_Title}"
                        Style="{DynamicResource Text.Title}" VerticalAlignment="Center" />

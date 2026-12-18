@@ -424,10 +424,11 @@ public sealed class MainWindowTests
         var sqlTab = TabFor(sql);
         var tableTab = TabFor(table);
 
-        var welcomeLogo = Assert.IsType<Image>(welcomeTab.Template.FindName("WelcomeLogo", welcomeTab));
+        var welcomeLogo = Assert.IsType<Rectangle>(welcomeTab.Template.FindName("WelcomeLogo", welcomeTab));
         var sqlIcon = Assert.IsType<Icon>(sqlTab.Template.FindName("DocumentIcon", sqlTab));
         var tableIcon = Assert.IsType<Icon>(tableTab.Template.FindName("DocumentIcon", tableTab));
-        Assert.Same(harness.Window.FindResource("Image.FireStudioLogo"), welcomeLogo.Source);
+        Assert.Same(harness.Window.FindResource("Brush.FireStudioLogoMask"), welcomeLogo.OpacityMask);
+        Assert.Same(harness.Window.FindResource("Brush.Flame"), welcomeLogo.Fill);
         Assert.Equal(Visibility.Visible, welcomeLogo.Visibility);
         Assert.Same(harness.Window.FindResource("Icon.FileCode"), sqlIcon.Glyph);
         Assert.Same(harness.Window.FindResource("Icon.Table"), tableIcon.Glyph);

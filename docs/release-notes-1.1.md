@@ -23,6 +23,7 @@
 
 - **Microsoft Store packaging.** The Store package includes the .NET desktop runtime and receives its updates through the Store. Its taskbar assets support the FireStudio flame without the Windows accent-color background.
 - **Updated FireStudio logo.** The new filled flame appears in the desktop app, Windows icon, installer, Store artwork and EASystems software catalog. Microsoft Store listing art includes both poster and box art sizes and the two square display icons.
+- **Theme-aware flame.** The logo inside FireStudio uses the active theme's flame gradient, matching the launcher wordmark and trial banner.
 - **License requests and purchases.** Visit [easystems.pro](https://easystems.pro) to request a free non-commercial license or buy a commercial license.
 
 [Full history of changes on the Release 1.1 branch](https://github.com/Trewsaazz/FireStudio/compare/46c060a23253eb850d7ae8683f7e76a7df0046b7...release/firestudio1.1)

@@ -55,7 +55,7 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <Image Source="{DynamicResource Image.FireStudioLogo}" Width="18" Height="18"
+                <Rectangle Fill="{DynamicResource Brush.Flame}" OpacityMask="{DynamicResource Brush.FireStudioLogoMask}" Width="18" Height="18"
                        Margin="{DynamicResource Inset.Left.4.Right.2}" />
                 <Menu x:Name="MainMenu" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
                     <MenuItem Header="{x:Static res:Strings.Menu_File}">

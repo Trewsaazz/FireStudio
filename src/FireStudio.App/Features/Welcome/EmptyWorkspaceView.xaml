@@ -16,7 +16,7 @@
 
     <Grid>
         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="560">
-            <Image Source="{DynamicResource Image.FireStudioLogo}" Width="56" Height="56"
+            <Rectangle Fill="{DynamicResource Brush.Flame}" OpacityMask="{DynamicResource Brush.FireStudioLogoMask}" Width="56" Height="56"
                    HorizontalAlignment="Center" Margin="{DynamicResource Gap.Bottom.4}" />
 
             <TextBlock Text="{x:Static res:Strings.EmptyWorkspace_Heading}"
