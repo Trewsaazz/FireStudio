@@ -904,6 +904,7 @@ Probablemente sea un error en FireStudio. Los detalles se guardaron en los archi
   <data name="Debug_WhyNew" xml:space="preserve"><value>Aplica el procedimiento primero: una ejecución de depuración lo necesita en la base de datos.</value></data>
   <data name="Debug_WhyExternal" xml:space="preserve"><value>Un procedimiento externo no tiene cuerpo PSQL para depurar.</value></data>
   <data name="Debug_WhyNoBody" xml:space="preserve"><value>El procedimiento no tiene cuerpo para depurar.</value></data>
+  <data name="Debug_LegacyNoBody" xml:space="preserve"><value>Una UDF heredada se ejecuta en una biblioteca externa y no tiene código PSQL para depurar.</value></data>
   <data name="Debug_WhyIncompleteParameters" xml:space="preserve"><value>Una fila de parámetros está incompleta: indica un nombre y un tipo para cada uno.</value></data>
   <data name="Debug_UnappliedBanner" xml:space="preserve"><value>Depurando el texto del editor (sin aplicar).</value></data>
   <data name="Debug_LaunchTitle" xml:space="preserve"><value>Iniciar depuración</value></data>

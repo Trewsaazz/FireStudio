@@ -1,9 +1,11 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.Debugger.Instrumentation;
 using FireStudio.App.Features.Debugger.Psql;
+using FireStudio.App.Features.Metadata;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Resources;
 using FireStudio.App.Shell;
@@ -112,7 +114,9 @@ public sealed partial class PsqlSourceDocumentViewModel : DocumentViewModel, IDa
         }
     }
 
-    public string DebugBody => Body;
+    public bool CanSetBreakpoints => _function?.Legacy != true;
+
+    public string DebugBody => CanSetBreakpoints ? Body : string.Empty;
 
     public DebugTarget? DebugTarget { get; private set; }
 
@@ -225,10 +229,24 @@ public sealed partial class PsqlSourceDocumentViewModel : DocumentViewModel, IDa
                 _function = await Connection.Session.DescribeFunctionAsync(ObjectName);
                 Body = _function.Source;
                 SignatureSummary = FormatFunctionSignature(_function);
+                OnPropertyChanged(nameof(CanSetBreakpoints));
                 if (_function.Legacy)
                 {
                     DebugTarget = null;
-                    WhyNotDebuggable = "A legacy UDF has no PSQL body to debug.";
+                    WhyNotDebuggable = Strings.Debug_LegacyNoBody;
+                    // Legacy UDFs live in a native library. Display their real registration declaration
+                    // using the same metadata extractor as the Explorer's Extract metadata command.
+                    Body = "-- " + string.Format(CultureInfo.CurrentCulture, Strings.DatabaseDocs_LegacyFunction,
+                        _function.Entrypoint, _function.ModuleName) + Environment.NewLine;
+                    try
+                    {
+                        var metadata = await Connection.Session.ExtractMetadataAsync();
+                        Body += Environment.NewLine + await Task.Run(() => MetadataScript.ForObject(metadata, DatabaseObjectType.Function, ObjectName));
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CoreException)
+                    {
+                        ErrorMessage = ex.Message;
+                    }
                 }
                 else if (!string.IsNullOrEmpty(_function.EngineName))
                 {
@@ -286,7 +304,7 @@ public sealed partial class PsqlSourceDocumentViewModel : DocumentViewModel, IDa
                 if (kind == PsqlRoutineKind.Function)
                 {
                     var fn = await Connection.Session.DescribeFunctionAsync(name, ObjectName);
-                    string? why = fn.Legacy ? "A legacy UDF has no PSQL body to debug."
+                    string? why = fn.Legacy ? Strings.Debug_LegacyNoBody
                         : !string.IsNullOrEmpty(fn.EngineName) ? "An external function has no PSQL body to debug."
                         : string.IsNullOrWhiteSpace(body) ? Strings.Debug_WhyNoBody
                         : null;
@@ -320,7 +338,7 @@ public sealed partial class PsqlSourceDocumentViewModel : DocumentViewModel, IDa
 
     private static string FormatFunctionSignature(FunctionDefinition fn)
     {
-        var inputs = string.Join(", ", fn.Inputs.Select(p => $"{p.Name} {p.DataType}"));
+        var inputs = string.Join(", ", fn.Inputs.Select(p => string.IsNullOrEmpty(p.Name) ? p.DataType : $"{p.Name} {p.DataType}"));
         return $"{(string.IsNullOrEmpty(fn.Package) ? fn.Name : $"{fn.Package}.{fn.Name}")}({inputs}) -> {fn.ReturnType}";
     }
 

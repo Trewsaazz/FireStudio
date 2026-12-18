@@ -134,3 +134,8 @@ header foreground in every shipped theme.
 
 - **Root cause:** `SqlTextEditor.HideIn` read the offsets of statement anchors deleted by AvalonEdit during a document replacement or removal.
 - **Fixed in `codex/fix-sql-format-deleted-anchors`:** hide problems whose statement anchors were deleted before reading their offsets. Regression tests cover the Format command and undo, deleting statements with syntax and script problems, and retaining errors in untouched statements.
+
+## 17. [x] Legacy UDFs open with an empty source editor
+
+- **Root cause:** a legacy UDF stores its registration metadata and references a native library. FireStudio displayed the empty PSQL source field.
+- **Fixed in `codex/fix-legacy-udf-viewer`:** the read-only function viewer shows the library and entry point, plus the actual declaration returned by the existing metadata extractor. Breakpoints are disabled for legacy UDFs. A temporary Firebird 3 database test verifies the declaration and ordinary PSQL functions are covered on both embedded engines.

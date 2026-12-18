@@ -9,6 +9,7 @@
 - **Trace databases with hyphens in their filenames.** Trace no longer rejects the database filter for these names. Remote traces and their permission checks were verified on Firebird 3 and 5.
 - **Use trace evidence in Code Analyzer.** On refresh, successful trace events remove the “no known callers” finding for the standalone procedures and functions they identify. Inactive and invalid code still appears in the analyzer.
 - **SQL editor formatting fix.** Format and delete SQL even when the editor has marked errors. Error markers on affected statements are safely hidden until the next check.
+- **Legacy UDF declarations.** Opening a legacy external function shows its database declaration, entry point and library in the read-only function viewer.
 
 ## Startup and preferences
 

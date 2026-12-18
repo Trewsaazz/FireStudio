@@ -29,7 +29,7 @@
         </StackPanel>
 
         <Border Style="{DynamicResource Border.Pane}">
-            <sql:SqlTextEditor x:Name="SourceEditor" IsReadOnly="True" ShowBreakpoints="True" />
+            <sql:SqlTextEditor x:Name="SourceEditor" IsReadOnly="True" />
         </Border>
     </DockPanel>
 </UserControl>
