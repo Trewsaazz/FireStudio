@@ -204,7 +204,7 @@ dispose the provider, which flushes the log files.
   while connected) and `ShellViewModel.StatusText` (name, server version, ODS and character set, or
   Ready), a warning-coloured "Transaction open" while the active SQL editor holds an open
   transaction (`IsActiveTransactionOpen`, kept up to date by watching that editor's `IsInTransaction`),
-  and right-aligned cursor/query telemetry (`StatusQueryText`, `StatusCursorText`) from the active document alongside `CoreVersion`.
+  and right-aligned cursor/query telemetry (`StatusQueryText`, `StatusCursorText`) from the active document alongside `AppVersion`.
 - **`PaneTemplates.xaml`** maps each view model type to its view with implicit `DataTemplate`s,
   so view models never reference views.
 - **`IDialogService`** is how view models open dialogs (Connect, confirmations) without touching

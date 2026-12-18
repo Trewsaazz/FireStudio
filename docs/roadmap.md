@@ -371,7 +371,7 @@ What it takes to ship FireStudio to other people; needed for 1.0, and the first 
 
 - [x] Version numbering and a changelog
   - [x] The product version lives in `FireStudio.App.csproj` (`0.9.0-beta`: exe properties, installer, update check); the native core is `1.0.0`
-  - [ ] Show the product version in the app (the status bar and Welcome page show only the core version)
+  - [x] Show the product version in the app (`FireStudio v1.1.0` in the status bar, Welcome page and Launcher; `feature/product-version-display`)
   - [x] Maintain a user-facing changelog for the release branch ([FireStudio 1.1 release notes](release-notes-1.1.md))
 - [x] Windows x64 installer that ships the Firebird runtime, with uninstall and a Start menu entry (Inno Setup `.exe` and Microsoft Store package)
   - [x] Beta installer: Inno Setup `.exe` made by `eng\package-installer.ps1` (unsigned). The C++/CLI bridge cannot be published self-contained (NETSDK1121), so it runs on the .NET 10 Desktop Runtime, which the installer bundles and installs when missing, plus the Visual C++ runtime copied next to the exe. Verified: install, start and the Firebird client loading on this machine; not yet on a clean PC, and the upgrade path and repair are untested

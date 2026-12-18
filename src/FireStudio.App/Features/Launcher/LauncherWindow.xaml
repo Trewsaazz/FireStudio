@@ -62,7 +62,7 @@
                                        FontSize="{DynamicResource FontSize.Display}"
                                        FontWeight="{DynamicResource FontWeight.Medium}"
                                        Foreground="{DynamicResource Brush.Flame}" />
-                            <TextBlock Text="{Binding CoreVersion, StringFormat={x:Static res:Strings.App_CoreVersion}}"
+                            <TextBlock Text="{Binding AppVersion, StringFormat={x:Static res:Strings.App_Version}}"
                                        Style="{DynamicResource Text.Caption}"
                                        Margin="{DynamicResource Gap.Top.2}" />
                         </StackPanel>

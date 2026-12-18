@@ -206,6 +206,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         };
         connections.Removed += (_, _) => NotifyConnectionPropertiesChanged();
         CoreVersion = CoreInfo.Version;
+        AppVersion = App.InstalledVersion();
 
         Tools = [explorer, output, dependencies, history, debugger];
         history.InsertRequested += (_, entry) => InsertFromHistory(entry);
@@ -231,7 +232,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             item => _ = OpenRecentAsync(item));
 
         _welcome = new WelcomeViewModel(
-            CoreVersion,
+            AppVersion,
             recent,
             saved,
             OpenRecentCommand,
@@ -247,7 +248,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             OnSessionChanged();
         };
 
-        logger.LogInformation("FireStudio started (core v{CoreVersion})", CoreVersion);
+        logger.LogInformation("FireStudio v{AppVersion} started (core v{CoreVersion})", AppVersion, CoreVersion);
     }
 
     public WelcomeViewModel Welcome => _welcome;
@@ -265,6 +266,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     public RecentConnections Recent { get; }
 
     public string CoreVersion { get; }
+
+    public string AppVersion { get; }
 
     public ObservableCollection<ToolViewModel> Tools { get; }
 

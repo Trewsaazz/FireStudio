@@ -307,7 +307,7 @@
                         </Border>
 
                         <TextBlock Margin="{DynamicResource Gap.Top.4}" Style="{DynamicResource Text.Caption}"
-                                   Text="{Binding CoreVersion, StringFormat={x:Static res:Strings.App_CoreVersion}}" />
+                                   Text="{Binding AppVersion, StringFormat={x:Static res:Strings.App_Version}}" />
                     </StackPanel>
                 </Border>
             </StackPanel>

@@ -20,7 +20,7 @@ public sealed partial class WelcomeViewModel : Shell.DocumentViewModel
     private readonly TimeProvider _clock;
 
     public WelcomeViewModel(
-        string coreVersion,
+        string appVersion,
         RecentConnections recent,
         SavedConnections saved,
         ICommand openRecent,
@@ -32,7 +32,7 @@ public sealed partial class WelcomeViewModel : Shell.DocumentViewModel
         TimeProvider clock)
         : base("welcome", Strings.Welcome_Title)
     {
-        CoreVersion = coreVersion;
+        AppVersion = appVersion;
         Recent = recent;
         Saved = saved;
         OpenRecentCommand = openRecent;
@@ -60,7 +60,7 @@ public sealed partial class WelcomeViewModel : Shell.DocumentViewModel
         new(Strings.Welcome_ShortcutPreferences, commands["tools.preferences"].GestureText),
     ];
 
-    public string CoreVersion { get; }
+    public string AppVersion { get; }
 
     public override Shell.DocumentIcon Icon => Shell.DocumentIcon.Welcome;
 
