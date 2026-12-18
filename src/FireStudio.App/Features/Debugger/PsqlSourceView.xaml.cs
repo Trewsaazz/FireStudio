@@ -49,6 +49,7 @@ public partial class PsqlSourceView : UserControl
             return;
 
         SyncText();
+        SourceEditor.ShowBreakpoints = viewModel.CanSetBreakpoints;
         SourceEditor.FontSize = Math.Clamp(viewModel.EditorFontSize, 8, 32);
         SourceEditor.Breakpoints = viewModel.Breakpoints;
         SourceEditor.Presentation = viewModel.Presentation;
@@ -87,6 +88,10 @@ public partial class PsqlSourceView : UserControl
         if (e.PropertyName == nameof(PsqlSourceDocumentViewModel.Body))
         {
             SyncText();
+        }
+        else if (e.PropertyName == nameof(PsqlSourceDocumentViewModel.CanSetBreakpoints))
+        {
+            SourceEditor.ShowBreakpoints = _viewModel.CanSetBreakpoints;
         }
         else if (e.PropertyName == nameof(PsqlSourceDocumentViewModel.EditorFontSize))
         {

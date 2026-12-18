@@ -2506,6 +2506,7 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="Debug_WhyNew" xml:space="preserve"><value>Apply the procedure first: a debug run needs it in the database.</value></data>
   <data name="Debug_WhyExternal" xml:space="preserve"><value>An external procedure has no PSQL body to debug.</value></data>
   <data name="Debug_WhyNoBody" xml:space="preserve"><value>The procedure has no body to debug.</value></data>
+  <data name="Debug_LegacyNoBody" xml:space="preserve"><value>A legacy UDF runs in an external library and has no PSQL body to debug.</value></data>
   <data name="Debug_WhyIncompleteParameters" xml:space="preserve"><value>A parameter row is incomplete: give each one a name and a type.</value></data>
   <data name="Debug_UnappliedBanner" xml:space="preserve"><value>Debugging the text in the editor (not applied).</value></data>
   <data name="Debug_LaunchTitle" xml:space="preserve"><value>Start debugging</value></data>
