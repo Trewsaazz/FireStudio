@@ -92,6 +92,18 @@ public partial class MainWindow : Window
         SourceInitialized += (_, _) => HwndSource.FromHwnd(new WindowInteropHelper(this).Handle)?.AddHook(WndProc);
         PreviewKeyDown += (_, e) =>
         {
+            if (e.Key == Key.Escape && Keyboard.Modifiers == ModifierKeys.None && shell.CommandPalette.IsOpen)
+            {
+                shell.CommandPalette.CloseCommand.Execute(null);
+                e.Handled = true;
+                return;
+            }
+            if (e.Key == Key.P && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift))
+            {
+                shell.Commands["shell.commandPalette"].Execute(null);
+                e.Handled = true;
+                return;
+            }
             if (e.Key == Key.F11 && Keyboard.Modifiers == ModifierKeys.None && !shell.Debugger.StepIntoCommand.CanExecute(null))
             {
                 shell.ToggleFocusModeCommand.Execute(null);

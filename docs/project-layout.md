@@ -146,6 +146,7 @@ FireStudio.App/
 │   ├── TableDataCompare/           Read-only table comparison: TableComparison (metadata, snapshots, row diff), TableDataCompareViewModel/View
 │   ├── Debugger/                   Stored procedure, function, package & trigger debugger: Psql/ (PsqlParser, PsqlAst, PsqlExpressions, PsqlScopes), Instrumentation/ (PsqlInstrumenter, RoutineSource, TypeResolver, SideEffectScanner, SourceMap, InstrumentedBlock), Trace/ (DebugTrace, DebugValue, TraceEvent, TraceComparison), Triggers/ (TriggerFiringPlanner), DebugSession, DebuggerService, DebuggerViewModel/View, DebugTarget, DebugErrorExplainer, ExpressionEvaluator, DebugLaunchViewModel/Dialog, BreakpointDialog, SetValueDialog, GeneratedSqlDialog, BreakpointStore/Resolver/Margin, PsqlSourceDocumentViewModel/PsqlSourceView, IDebuggableDocument
 │   ├── Dependencies/               Bottom panel: what the selected object uses and what uses it
+│   ├── CommandPalette/             Command palette (`Ctrl+K`) and Quick Open (`Ctrl+P`): FuzzyMatcher, CommandPaletteObjectIndex, overlay view
 │   ├── Explorer/                   Database tree: DatabaseNode, ObjectFolderNode, ObjectNode
 │   ├── Metadata/                   DDL extraction, clipboard and file export, metadata search and result navigation
 │   ├── ObjectEditor/               Object editors: ObjectEditorViewModel (base), one view model + form per type (including ProcedureEditorViewModel/ProcedureForm, TriggerEditorViewModel/TriggerForm, PsqlBodyBinding), Ddl
