@@ -15,6 +15,7 @@ public sealed class SqlExecutionGuardTests
         var updateWithWhere = SqlScript.Split("update CUSTOMERS set NAME = 'A' where ID = 1");
         var updateSubqueryWhere = SqlScript.Split("update CUSTOMERS set NAME = (select NAME from OTHER where ID = 1)");
         var dropTable = SqlScript.Split("drop table CUSTOMERS");
+        var dropDatabase = SqlScript.Split("drop database;");
 
         Assert.Equal(SqlSafetyWarningKind.UnguardedDml,
             SqlExecutionGuard.CheckSafety(deleteAll, isProduction: false, warnUnsafeDml: true).Kind);
@@ -32,6 +33,8 @@ public sealed class SqlExecutionGuardTests
             SqlExecutionGuard.CheckSafety(dropTable, isProduction: false, warnUnsafeDml: true).Kind);
         Assert.Equal(SqlSafetyWarningKind.ProductionDrop,
             SqlExecutionGuard.CheckSafety(dropTable, isProduction: true, warnUnsafeDml: true).Kind);
+        Assert.Equal(SqlSafetyWarningKind.None,
+            SqlExecutionGuard.CheckSafety(dropDatabase, isProduction: true, warnUnsafeDml: true).Kind);
     }
 
     [Fact]

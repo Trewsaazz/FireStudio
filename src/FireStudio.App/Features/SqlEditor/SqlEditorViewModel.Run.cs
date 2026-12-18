@@ -52,7 +52,7 @@ public sealed partial class SqlEditorViewModel
             return;
         }
 
-        if (!ConfirmSafetyCheck(statements))
+        if (!ConfirmSafetyCheck(statements, out var confirmedProductionRun))
         {
             Summary = Strings.SqlEditor_NotRun;
             return;
@@ -86,7 +86,7 @@ public sealed partial class SqlEditorViewModel
         };
         var changedSchemas = new HashSet<ActiveConnection>();
         var scriptConnection = new EditorScriptConnection(this, changedSchemas, isScriptMode: false);
-        var host = new EditorScriptHost(this, _scriptDatabases, changedSchemas, options, isScriptMode: false);
+        var host = new EditorScriptHost(this, _scriptDatabases, changedSchemas, options, isScriptMode: false, productionAlreadyConfirmed: confirmedProductionRun);
         var runner = new ScriptRunner(host, options, _time);
         ScriptRunOutcome outcome;
 
@@ -171,11 +171,14 @@ public sealed partial class SqlEditorViewModel
         Summary = string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_SummaryWithTime, summary, FormatElapsed(outcome.Elapsed));
     }
 
-    private bool ConfirmSafetyCheck(IReadOnlyList<SqlStatement> statements)
+    private bool ConfirmSafetyCheck(IReadOnlyList<SqlStatement> statements, out bool confirmedProductionRun)
     {
         var check = SqlExecutionGuard.CheckSafety(statements, IsProduction, WarnUnsafeDml);
         if (check.Kind == SqlSafetyWarningKind.None)
+        {
+            confirmedProductionRun = false;
             return true;
+        }
 
         var (title, message) = check.Kind switch
         {
@@ -190,7 +193,13 @@ public sealed partial class SqlEditorViewModel
                 string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_UnsafeDmlPrompt, check.StatementKind)),
         };
 
-        return _dialogs.Choose(title, message, new DialogChoice(Strings.SqlEditor_RunUnsafeChoice, DialogChoiceKind.Danger)) == 0;
+        var isProductionWarning = check.Kind is SqlSafetyWarningKind.ProductionDrop or SqlSafetyWarningKind.ProductionUnguardedDml;
+        var choiceLabel = isProductionWarning && AutoCommit
+            ? Strings.SqlEditor_RunAndCommitChoice
+            : Strings.SqlEditor_RunUnsafeChoice;
+        var approved = _dialogs.Choose(title, message, new DialogChoice(choiceLabel, DialogChoiceKind.Danger)) == 0;
+        confirmedProductionRun = approved && isProductionWarning;
+        return approved;
     }
 
     private bool TryResolveParameters(IReadOnlyList<SqlStatement> statements, out IReadOnlyList<SqlStatement> resolved)
@@ -739,7 +748,8 @@ public sealed partial class SqlEditorViewModel
         IScriptDatabases? databases,
         HashSet<ActiveConnection> changedSchemas,
         ScriptOptions options,
-        bool isScriptMode) : IScriptHost
+        bool isScriptMode,
+        bool productionAlreadyConfirmed = false) : IScriptHost
     {
         private readonly List<ResultOutputTab> _resultTabs = [];
         private int _queryCounter;
@@ -761,7 +771,7 @@ public sealed partial class SqlEditorViewModel
 
             if (!isScriptMode)
             {
-                var confirm = !owner.AutoCommit || analysis.Counts.ChangingData == 0
+                var confirm = productionAlreadyConfirmed || !owner.AutoCommit || analysis.Counts.ChangingData == 0
                     || owner.ConfirmProduction(Strings.SqlEditor_ProductionRunPrompt, Strings.SqlEditor_RunAndCommitChoice);
                 if (confirm)
                     owner.CloseQuery();

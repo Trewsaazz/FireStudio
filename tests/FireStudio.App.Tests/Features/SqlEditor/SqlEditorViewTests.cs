@@ -73,7 +73,14 @@ public sealed class SqlEditorViewTests
         };
         // Statements run on the editor's own connection.
         var main = new FakeSession { Another = session };
-        var editor = new SqlEditorViewModel(connections, connections.Add(main), "employee.fdb", 1, new FakeDialogService());
+        var dialogs = new FakeDialogService
+        {
+            PromptSqlParametersHandler = _ => new Dictionary<string, SqlParameterValue>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["since"] = new("'2026-01-01'", false),
+            },
+        };
+        var editor = new SqlEditorViewModel(connections, connections.Add(main), "employee.fdb", 1, dialogs);
 
         var view = new SqlEditorView { Width = 1000, Height = 760 };
         var border = new Border { Child = view };

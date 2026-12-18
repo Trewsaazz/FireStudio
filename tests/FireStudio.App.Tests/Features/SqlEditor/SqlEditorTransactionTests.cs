@@ -21,6 +21,7 @@ public sealed class SqlEditorTransactionTests : IDisposable
         _session.Another = _editorSession;
         _connection = _connections.Add(_session);
         _editor = new SqlEditorViewModel(_connections, _connection, "employee.fdb", 1, _dialogs);
+        _editor.WarnUnsafeDml = false;
     }
 
     public void Dispose() => _editor.Dispose();
