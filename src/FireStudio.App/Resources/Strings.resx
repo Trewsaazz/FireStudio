@@ -22,9 +22,9 @@
   <data name="App_Name" xml:space="preserve">
     <value>FireStudio</value>
   </data>
-  <data name="App_CoreVersion" xml:space="preserve">
-    <value>Core v{0}</value>
-    <comment>{0} = version of the native core, e.g. 1.0.0</comment>
+  <data name="App_Version" xml:space="preserve">
+    <value>FireStudio v{0}</value>
+    <comment>{0} = FireStudio product version, e.g. 1.1.0</comment>
   </data>
 
   <!-- Menus -->

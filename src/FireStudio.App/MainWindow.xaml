@@ -252,7 +252,7 @@
                                Typography.NumeralAlignment="Tabular"
                                Margin="{DynamicResource Gap.Right.4}"
                                Visibility="{Binding StatusCursorText, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
-                    <TextBlock Text="{Binding CoreVersion, StringFormat={x:Static res:Strings.App_CoreVersion}}" />
+                    <TextBlock Text="{Binding AppVersion, StringFormat={x:Static res:Strings.App_Version}}" />
                 </StackPanel>
             </StatusBarItem>
         </StatusBar>

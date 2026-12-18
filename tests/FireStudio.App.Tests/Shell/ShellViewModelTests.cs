@@ -82,6 +82,13 @@ public sealed class ShellViewModelTests : IDisposable
     }
 
     [Fact]
+    public void Startup_ExposesProductVersionForShellAndWelcome()
+    {
+        Assert.Equal("1.1.0", _shell.AppVersion);
+        Assert.Equal("1.1.0", _shell.Welcome.AppVersion);
+    }
+
+    [Fact]
     public void Startup_HostsExplorerOutputDependenciesHistoryAndDebugPanels()
     {
         Assert.Equal(new ToolViewModel[] { _explorer, _output, _dependencies, _temp.History, _shell.Debugger }, _shell.Tools);
