@@ -19,6 +19,7 @@ public partial class TableDataView : UserControl
     {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
+        PreviewKeyDown += OnViewPreviewKeyDown;
 
         // Row numbers. Rows are only ever appended (new rows, more pages) or all reloaded, so a
         // row keeps its number while shown; recycled rows get theirs again here.
@@ -28,13 +29,17 @@ public partial class TableDataView : UserControl
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         if (_viewModel is not null)
+        {
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            _viewModel.RevealCellRequested -= OnRevealCellRequested;
+        }
 
         _viewModel = e.NewValue as TableDataViewModel;
         if (_viewModel is null)
             return;
 
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+        _viewModel.RevealCellRequested += OnRevealCellRequested;
         BuildColumns();
     }
 
@@ -193,9 +198,104 @@ public partial class TableDataView : UserControl
 
     private void OnEditValueClick(object sender, RoutedEventArgs e) => EditCurrentValue();
 
+    private void OnViewPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (_viewModel is null)
+            return;
+
+        if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            e.Handled = true;
+            _viewModel.OpenFindCommand.Execute(null);
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+            {
+                FindBox.Focus();
+                FindBox.SelectAll();
+            });
+            return;
+        }
+
+        if (e.Key == Key.F3 && _viewModel.IsFindOpen)
+        {
+            var command = Keyboard.Modifiers == ModifierKeys.Shift
+                ? _viewModel.FindPreviousCommand
+                : _viewModel.FindNextCommand;
+            if (command.CanExecute(null))
+                command.Execute(null);
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.Escape && Keyboard.Modifiers == ModifierKeys.None && _viewModel.IsFindOpen)
+        {
+            _viewModel.CloseFindCommand.Execute(null);
+            Grid.Focus();
+            e.Handled = true;
+        }
+    }
+
+    private void OnFindBoxPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (_viewModel is null || e.Key != Key.Enter)
+            return;
+
+        var command = Keyboard.Modifiers == ModifierKeys.Shift
+            ? _viewModel.FindPreviousCommand
+            : _viewModel.FindNextCommand;
+        if (command.CanExecute(null))
+            command.Execute(null);
+        e.Handled = true;
+    }
+
+    private void OnRevealCellRequested(object? sender, GridCellPosition position)
+    {
+        if (position.RowIndex < 0 || position.RowIndex >= Grid.Items.Count ||
+            position.ColumnIndex < 0 || position.ColumnIndex >= Grid.Columns.Count)
+            return;
+
+        var item = Grid.Items[position.RowIndex];
+        var column = Grid.Columns[position.ColumnIndex];
+        Grid.ScrollIntoView(item, column);
+        var cell = new DataGridCellInfo(item, column);
+        Grid.CurrentCell = cell;
+        Grid.SelectedCells.Clear();
+        Grid.SelectedCells.Add(cell);
+    }
+
+    private void OnGridSelectedCellsChanged(object sender, SelectedCellsChangedEventArgs e)
+    {
+        if (_viewModel is null)
+            return;
+
+        var seen = new HashSet<(TableRow, int)>();
+        var cells = new List<(object? Value, ResultColumnKind Kind)>();
+        foreach (var cell in Grid.SelectedCells)
+        {
+            if (cell.Item is not TableRow row || cell.Column is null)
+                continue;
+            var index = Grid.Columns.IndexOf(cell.Column);
+            if (index >= 0 && index < _viewModel.Columns.Count && seen.Add((row, index)))
+                cells.Add((row[index], _viewModel.Columns[index].Kind));
+        }
+
+        _viewModel.UpdateSelectionAggregates(cells);
+    }
+
+    private void OnFilterByValueClick(object sender, RoutedEventArgs e)
+    {
+        if (_viewModel is null || Grid.CurrentCell.Item is not TableRow row || Grid.CurrentCell.Column is not { } column)
+            return;
+
+        _ = _viewModel.FilterByValueAsync(row, Grid.Columns.IndexOf(column));
+    }
+
     private void OnContextMenuOpened(object sender, RoutedEventArgs e)
     {
         SetNullMenuItem.IsEnabled = SelectedEditableCells().Any();
+        FilterByValueMenuItem.IsEnabled = _viewModel is not null
+            && Grid.CurrentCell.Item is TableRow currentRow
+            && Grid.CurrentCell.Column is { } currentCol
+            && _viewModel.CanFilterByValue(currentRow, Grid.Columns.IndexOf(currentCol));
 
         if (Grid.ContextMenu is { } menu)
         {

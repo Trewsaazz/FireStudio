@@ -324,11 +324,11 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 ### Data grid
 
 - [ ] Show/hide, reorder and freeze columns; column widths remembered per table
-- [ ] Find in grid (Ctrl+F) and "filter by this value" from a cell's context menu
+- [x] Find in grid (Ctrl+F) and "filter by this value" from a cell's context menu (`feature/data-grid-find-filter-aggregates`)
 - [ ] Record (form) view for wide tables
 - [ ] Inline value inspector / quick preview pane (pretty-printed JSON, XML, long text) without opening the modal BLOB dialog
 - [x] Follow a foreign key: jump to the referenced row (`F12` or cell context menu), and list rows referencing the current row (`Referencing rows` submenu) (`feature/follow-foreign-key`)
-- [ ] Live selection aggregates (sum, average, min, max, count) in the status bar
+- [x] Live selection aggregates (sum, average, min, max, count) in the status bar (`feature/data-grid-find-filter-aggregates`)
 - [ ] Paste rows copied from a spreadsheet (TSV) as new staged rows
 - [ ] Duplicate a row; undo and redo of staged edits
 - [ ] Display formats in Preferences (dates, decimal and thousands separators)
