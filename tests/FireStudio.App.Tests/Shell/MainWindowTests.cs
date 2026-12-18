@@ -598,6 +598,16 @@ public sealed class MainWindowTests
         Assert.Empty(errors.Messages);
     });
 
+    [Fact]
+    public void DocumentContextMenu_WiresCloseOthersAndCloseToRightCommands() => Sta.Run(() =>
+    {
+        using var harness = new Harness();
+        var items = harness.Window.Dock.DocumentContextMenu!.Items.OfType<MenuItem>().ToList();
+
+        Assert.Contains(items, item => ReferenceEquals(item.Command, harness.Shell.CloseOtherDocumentsCommand));
+        Assert.Contains(items, item => ReferenceEquals(item.Command, harness.Shell.CloseDocumentsToRightCommand));
+    });
+
     private static IEnumerable<T> FindVisualChildren<T>(DependencyObject root) where T : DependencyObject
     {
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
