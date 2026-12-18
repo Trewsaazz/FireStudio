@@ -308,8 +308,8 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 
 ### SQL editor
 
-- [ ] Prompt for `:name` parameters when a statement has them, remembering the last values
-- [ ] Safety checks before Run: warn on UPDATE or DELETE without WHERE (with a preference to disable); stricter confirmation on production connections
+- [x] Prompt for `:name` parameters when a statement has them, remembering the last values (`feature/sql-safety-and-params`)
+- [x] Safety checks before Run: warn on UPDATE or DELETE without WHERE (with a preference to disable); stricter confirmation on production connections (`feature/sql-safety-and-params`)
 - [ ] Code folding for `BEGIN … END`, `CASE`, comments and multi-line statements
 - [ ] Auto-close brackets and quotes; optional live keyword casing as you type (today only Format applies it)
 - [ ] Multi-cursor and column/box selection
@@ -338,7 +338,7 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 
 - [ ] Local object version history: snapshot a procedure, trigger or view source on every Apply, with diff and restore
 - [ ] Drop safety: save the object's DDL to local history (or offer copy to clipboard) before dropping
-- [ ] Extra confirmation for `DROP` and bulk `DELETE` on production connections, beyond the existing commit confirmation
+- [x] Extra confirmation for `DROP` and bulk `DELETE` on production connections, beyond the existing commit confirmation (`feature/sql-safety-and-params`)
 - [ ] Notify when a long run finishes while the window is unfocused (taskbar flash exists; pair with a toast once toasts exist)
 - [ ] Safe-mode startup flag (`--safe-mode`) to skip session/layout restore if a corrupted layout or tab prevents startup
 

@@ -57,6 +57,8 @@ public interface IDialogService
     // Shows the generated instrumented EXECUTE BLOCK SQL in a read-only copyable dialog.
     void ShowGeneratedSql(string title, string sql) { }
 
+    IReadOnlyDictionary<string, SqlParameterValue>? PromptSqlParameters(IReadOnlyList<SqlParameterInput> parameters) => null;
+
     void ShowExecutionPlan(ExecutionPlanViewModel plan);
 
     void ShowMetadata(MetadataViewModel preview);

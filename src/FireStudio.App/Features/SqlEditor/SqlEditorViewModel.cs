@@ -1323,6 +1323,8 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     [ObservableProperty]
     public partial bool WordWrap { get; set; }
 
+    public bool WarnUnsafeDml { get; set; } = true;
+
     // The schema outline completion offers names from: the tab's database's, read once and kept
     // until the schema changes (ActiveConnection.Schema). Null while the tab is disconnected or
     // when the outline cannot be read; completion then offers keywords only.
