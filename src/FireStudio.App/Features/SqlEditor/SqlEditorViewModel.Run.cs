@@ -14,6 +14,7 @@ namespace FireStudio.App.Features.SqlEditor;
 public sealed partial class SqlEditorViewModel
 {
     internal IReadOnlyDictionary<string, ScriptRunFiles.Revision>? ExecutedInputs { get; private set; }
+    private readonly Dictionary<string, SqlParameterValue> _lastParameters = new(StringComparer.OrdinalIgnoreCase);
     private IReadOnlyDictionary<string, ScriptRunFiles.Revision>? _fileResumeInputs;
     private object? _fileResumeTransaction;
     private ScriptOptions? _fileResumeOptions;
@@ -48,6 +49,18 @@ public sealed partial class SqlEditorViewModel
         if (statements.Count == 0)
         {
             Summary = Strings.SqlEditor_NothingToRun;
+            return;
+        }
+
+        if (!ConfirmSafetyCheck(statements))
+        {
+            Summary = Strings.SqlEditor_NotRun;
+            return;
+        }
+
+        if (!TryResolveParameters(statements, out statements))
+        {
+            Summary = Strings.SqlEditor_NotRun;
             return;
         }
 
@@ -156,6 +169,53 @@ public sealed partial class SqlEditorViewModel
                 ? Strings.SqlEditor_Failed
                 : DescribeEditorOutcome(outcome, shown);
         Summary = string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_SummaryWithTime, summary, FormatElapsed(outcome.Elapsed));
+    }
+
+    private bool ConfirmSafetyCheck(IReadOnlyList<SqlStatement> statements)
+    {
+        var check = SqlExecutionGuard.CheckSafety(statements, IsProduction, WarnUnsafeDml);
+        if (check.Kind == SqlSafetyWarningKind.None)
+            return true;
+
+        var (title, message) = check.Kind switch
+        {
+            SqlSafetyWarningKind.ProductionDrop => (
+                Strings.SqlEditor_ProductionTitle,
+                Strings.SqlEditor_ProductionDropPrompt),
+            SqlSafetyWarningKind.ProductionUnguardedDml => (
+                Strings.SqlEditor_ProductionTitle,
+                string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_ProductionUnsafeDmlPrompt, check.StatementKind)),
+            _ => (
+                Strings.SqlEditor_UnsafeDmlTitle,
+                string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_UnsafeDmlPrompt, check.StatementKind)),
+        };
+
+        return _dialogs.Choose(title, message, new DialogChoice(Strings.SqlEditor_RunUnsafeChoice, DialogChoiceKind.Danger)) == 0;
+    }
+
+    private bool TryResolveParameters(IReadOnlyList<SqlStatement> statements, out IReadOnlyList<SqlStatement> resolved)
+    {
+        resolved = statements;
+        var names = SqlExecutionGuard.ExtractNamedParameters(statements);
+        if (names.Count == 0)
+            return true;
+
+        var inputs = names
+            .Select(name => _lastParameters.TryGetValue(name, out var prev)
+                ? new SqlParameterInput(name, prev.Value, prev.IsNull)
+                : new SqlParameterInput(name, string.Empty, false))
+            .ToList();
+
+        if (_dialogs.PromptSqlParameters(inputs) is not { } entered)
+            return false;
+
+        foreach (var (name, value) in entered)
+            _lastParameters[name] = value;
+
+        resolved = statements
+            .Select(s => s with { Text = SqlExecutionGuard.ApplyParameters(s.Text, entered) })
+            .ToList();
+        return true;
     }
 
     // ---- Script execution (F5, Shift+F5, Continue) ----

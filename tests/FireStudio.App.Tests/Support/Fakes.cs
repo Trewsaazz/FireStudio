@@ -612,6 +612,11 @@ public sealed class FakeDialogService : IDialogService
     public (string Value, bool IsNull)? PromptSetValue(string variableName, string typeName, string currentValue, int hitNumber, int line) =>
         PromptSetValueHandler?.Invoke(variableName, typeName, currentValue, hitNumber, line);
 
+    public Func<IReadOnlyList<SqlParameterInput>, IReadOnlyDictionary<string, SqlParameterValue>?>? PromptSqlParametersHandler { get; set; }
+
+    public IReadOnlyDictionary<string, SqlParameterValue>? PromptSqlParameters(IReadOnlyList<SqlParameterInput> parameters) =>
+        PromptSqlParametersHandler?.Invoke(parameters);
+
     public List<ExecutionPlanViewModel> ExecutionPlans { get; } = [];
     public Action<ExecutionPlanViewModel>? ExecutionPlanHandler { get; set; }
     public void ShowExecutionPlan(ExecutionPlanViewModel plan)

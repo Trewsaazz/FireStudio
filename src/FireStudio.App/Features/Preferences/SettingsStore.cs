@@ -98,6 +98,7 @@ public sealed class SettingsStore
             SuggestCompletions = Read(root, "suggestCompletions", defaults.SuggestCompletions),
             EditorShowLineNumbers = Read(root, "editorShowLineNumbers", defaults.EditorShowLineNumbers),
             EditorWordWrap = Read(root, "editorWordWrap", defaults.EditorWordWrap),
+            WarnUnsafeDml = Read(root, "warnUnsafeDml", defaults.WarnUnsafeDml),
             KeywordCase = Read(root, "keywordCase", defaults.KeywordCase),
             KeymapPreset = Read(root, "keymapPreset", defaults.KeymapPreset),
             KeymapOverrides = Read(root, "keymapOverrides", defaults.KeymapOverrides),

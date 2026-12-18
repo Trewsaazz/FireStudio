@@ -215,6 +215,9 @@
                     <CheckBox x:Name="WordWrapBox" Content="{x:Static res:Strings.Preferences_WordWrap}" IsChecked="{Binding EditorWordWrap}" />
                     <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.Preferences_WordWrapHint}" />
 
+                    <CheckBox x:Name="WarnUnsafeDmlBox" Content="{x:Static res:Strings.Preferences_WarnUnsafeDml}" IsChecked="{Binding WarnUnsafeDml}" />
+                    <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.Preferences_WarnUnsafeDmlHint}" />
+
                     <Label Target="{Binding ElementName=KeywordCaseBox}" Margin="{DynamicResource Gap.Top.1}" Content="{x:Static res:Strings.Preferences_KeywordCase}" />
                     <ComboBox x:Name="KeywordCaseBox" ItemsSource="{Binding KeywordCases}" SelectedItem="{Binding KeywordCase}" DisplayMemberPath="Label" />
                 </StackPanel>

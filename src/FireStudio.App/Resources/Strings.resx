@@ -3256,4 +3256,15 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="TableData_FindMatchCount" xml:space="preserve"><value>{0} of {1}</value></data>
   <data name="TableData_AggregateCount" xml:space="preserve"><value>Count: {0:N0}</value></data>
   <data name="TableData_AggregateNumeric" xml:space="preserve"><value>Count: {0:N0} · Sum: {1} · Avg: {2} · Min: {3} · Max: {4}</value></data>
+  <data name="Preferences_WarnUnsafeDml" xml:space="preserve"><value>Warn before running UPDATE or DELETE without WHERE</value></data>
+  <data name="Preferences_WarnUnsafeDmlHint" xml:space="preserve"><value>Ask for confirmation before modifying or deleting every row in a table.</value></data>
+  <data name="SqlEditor_UnsafeDmlTitle" xml:space="preserve"><value>Confirm statement without WHERE</value></data>
+  <data name="SqlEditor_UnsafeDmlPrompt" xml:space="preserve"><value>This {0} statement has no WHERE clause and will affect every row in the table. Run it anyway?</value></data>
+  <data name="SqlEditor_ProductionDropPrompt" xml:space="preserve"><value>This is a production database. Are you sure you want to run this DROP statement?</value></data>
+  <data name="SqlEditor_ProductionUnsafeDmlPrompt" xml:space="preserve"><value>This is a production database and the {0} statement has no WHERE clause. Run it anyway?</value></data>
+  <data name="SqlEditor_RunUnsafeChoice" xml:space="preserve"><value>Run anyway</value></data>
+  <data name="SqlParams_Title" xml:space="preserve"><value>Statement parameters</value></data>
+  <data name="SqlParams_Hint" xml:space="preserve"><value>Enter values for the named parameters in this statement.</value></data>
+  <data name="SqlParams_Run" xml:space="preserve"><value>Run</value></data>
+  <data name="SqlParams_Null" xml:space="preserve"><value>NULL</value></data>
 </root>

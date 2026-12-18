@@ -170,6 +170,8 @@ public sealed record AppSettings
     // Long lines wrap at the edge of the SQL editor instead of scrolling sideways.
     public bool EditorWordWrap { get; init; }
 
+    public bool WarnUnsafeDml { get; init; } = true;
+
     public KeywordCase KeywordCase { get; init; } = KeywordCase.Upper;
 
     public KeymapPreset KeymapPreset { get; init; } = KeymapPreset.FireStudio;
