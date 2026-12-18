@@ -59,7 +59,7 @@ public static class ResultExport
             ? "\"" + text.Replace("\"", "\"\"", StringComparison.Ordinal) + "\""
             : text;
 
-    private static string Literal(object? value, ResultColumnKind kind) => value switch
+    internal static string Literal(object? value, ResultColumnKind kind) => value switch
     {
         null => "null",
         bool b => b ? "true" : "false",

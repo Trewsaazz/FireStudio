@@ -13,6 +13,7 @@ namespace FireStudio.App.Features.TableData;
 public partial class TableDataView : UserControl
 {
     private TableDataViewModel? _viewModel;
+    private readonly List<MenuItem> _dynamicFkMenuItems = [];
 
     public TableDataView()
     {
@@ -151,6 +152,18 @@ public partial class TableDataView : UserControl
             e.Handled = true;
             EditCurrentValue();
         }
+        else if (e.Key == Key.F12 && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            if (_viewModel is not null && Grid.CurrentCell.Item is TableRow row && Grid.CurrentCell.Column is { } col)
+            {
+                var outgoing = _viewModel.GetOutgoingForeignKeys(row, Grid.Columns.IndexOf(col));
+                if (outgoing.Count > 0)
+                {
+                    e.Handled = true;
+                    _viewModel.NavigateForeignKey(outgoing[0]);
+                }
+            }
+        }
     }
 
     // Cells that can't be typed into (binary values, read-only tables) open in the value editor.
@@ -180,8 +193,56 @@ public partial class TableDataView : UserControl
 
     private void OnEditValueClick(object sender, RoutedEventArgs e) => EditCurrentValue();
 
-    private void OnContextMenuOpened(object sender, RoutedEventArgs e) =>
+    private void OnContextMenuOpened(object sender, RoutedEventArgs e)
+    {
         SetNullMenuItem.IsEnabled = SelectedEditableCells().Any();
+
+        if (Grid.ContextMenu is { } menu)
+        {
+            foreach (var item in _dynamicFkMenuItems)
+                menu.Items.Remove(item);
+        }
+        _dynamicFkMenuItems.Clear();
+        ReferencingRowsMenuItem.Items.Clear();
+
+        if (_viewModel is null || Grid.CurrentCell.Item is not TableRow row || Grid.CurrentCell.Column is not { } col)
+        {
+            ForeignKeySeparator.Visibility = Visibility.Collapsed;
+            ReferencingRowsMenuItem.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var outgoing = _viewModel.GetOutgoingForeignKeys(row, Grid.Columns.IndexOf(col));
+        if (Grid.ContextMenu is { } contextMenu)
+        {
+            var insertIndex = contextMenu.Items.IndexOf(ForeignKeySeparator) + 1;
+            for (var i = 0; i < outgoing.Count; i++)
+            {
+                var target = outgoing[i];
+                var item = new MenuItem
+                {
+                    Header = target.Label,
+                    InputGestureText = i == 0 ? "F12" : string.Empty,
+                };
+                item.Click += (_, _) => _viewModel.NavigateForeignKey(target);
+                _dynamicFkMenuItems.Add(item);
+                contextMenu.Items.Insert(insertIndex++, item);
+            }
+        }
+
+        var incoming = _viewModel.GetIncomingForeignKeys(row);
+        foreach (var target in incoming)
+        {
+            var item = new MenuItem { Header = target.Label };
+            item.Click += (_, _) => _viewModel.NavigateForeignKey(target);
+            ReferencingRowsMenuItem.Items.Add(item);
+        }
+
+        ReferencingRowsMenuItem.Visibility = incoming.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ForeignKeySeparator.Visibility = outgoing.Count > 0 || incoming.Count > 0
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
 
     private void OnSetNullClick(object sender, RoutedEventArgs e)
     {

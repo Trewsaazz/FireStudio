@@ -1,10 +1,13 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.TableData;
 using FireStudio.App.Tests.Support;
+using FireStudio.App.Tests.Theming;
+using FireStudio.App.Theming;
 using FireStudio.Bridge;
 
 namespace FireStudio.App.Tests.Features.TableData;
@@ -153,6 +156,103 @@ public class TableDataViewTests
             setNull.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             Assert.Null(table.Rows[0][1]);
             Assert.True(table.Rows[0].IsDirty);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    [Fact]
+    public void ForeignKeyContextMenuAndF12_ShowAndNavigateTargets() => Sta.Run(() =>
+    {
+        var session = new FakeSession
+        {
+            Outline = new SchemaOutline
+            {
+                Relations = [],
+                Routines = [],
+                Packages = [],
+                ForeignKeys =
+                [
+                    new()
+                    {
+                        Name = "FK_ORDER_CUST",
+                        Table = "ORDERS",
+                        Columns = ["CUST_ID"],
+                        ReferencedTable = "CUSTOMERS",
+                        ReferencedColumns = ["ID"],
+                    },
+                    new()
+                    {
+                        Name = "FK_ITEM_ORDER",
+                        Table = "ORDER_ITEMS",
+                        Columns = ["ORDER_ID"],
+                        ReferencedTable = "ORDERS",
+                        ReferencedColumns = ["ID"],
+                    },
+                ],
+            },
+            Query = (_, _) => new QueryResultData
+            {
+                Columns =
+                [
+                    new() { Name = "ID", Kind = ResultColumnKind.Integer, TypeName = "INTEGER" },
+                    new() { Name = "CUST_ID", Kind = ResultColumnKind.Integer, TypeName = "INTEGER" },
+                ],
+                Rows = [[100L, 5L]],
+            },
+        };
+
+        var active = new ActiveConnection(session, null);
+        var table = new TableDataViewModel(active, "employee.fdb", "ORDERS", new FakeDialogService());
+        table.LoadAsync().GetAwaiter().GetResult();
+
+        ForeignKeyTarget? navigated = null;
+        table.NavigateForeignKeyRequested += (_, target) => navigated = target;
+
+        var view = new TableDataView { DataContext = table };
+        var window = new Window { Content = view, Width = 600, Height = 300, ShowActivated = false, Left = -10000, Top = -10000 };
+        ControlGalleryTests.ApplyTheme(window.Resources, AppTheme.Merlot);
+        window.Show();
+        try
+        {
+            var grid = (DataGrid)view.FindName("Grid");
+            grid.UpdateLayout();
+
+            // Select CUST_ID cell (index 1) -> outgoing + incoming FK items appear.
+            grid.CurrentCell = new DataGridCellInfo(table.Rows[0], grid.Columns[1]);
+            grid.ContextMenu!.RaiseEvent(new RoutedEventArgs(ContextMenu.OpenedEvent));
+
+            var separator = (Separator)view.FindName("ForeignKeySeparator");
+            var referencing = (MenuItem)view.FindName("ReferencingRowsMenuItem");
+            Assert.Equal(Visibility.Visible, separator.Visibility);
+            Assert.Equal(Visibility.Visible, referencing.Visibility);
+
+            var goToItem = Assert.Single(grid.ContextMenu.Items.OfType<MenuItem>(), m => m.Header is string s && s.Contains("CUSTOMERS"));
+            Assert.Equal("F12", goToItem.InputGestureText);
+            Assert.Single(referencing.Items.OfType<MenuItem>(), m => m.Header is string s && s.Contains("ORDER_ITEMS"));
+
+            goToItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            Assert.NotNull(navigated);
+            Assert.Equal("CUSTOMERS", navigated!.TargetTable);
+            Assert.Equal("\"ID\" = 5", navigated.Filter);
+
+            // Pressing F12 on the FK cell also navigates.
+            navigated = null;
+            var source = PresentationSource.FromVisual(grid)!;
+            grid.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.F12)
+            {
+                RoutedEvent = UIElement.PreviewKeyDownEvent,
+            });
+            Assert.NotNull(navigated);
+            Assert.Equal("CUSTOMERS", navigated!.TargetTable);
+
+            // Selecting non-FK ID cell (index 0) shows incoming referencing rows, no outgoing Go to item.
+            grid.CurrentCell = new DataGridCellInfo(table.Rows[0], grid.Columns[0]);
+            grid.ContextMenu.RaiseEvent(new RoutedEventArgs(ContextMenu.OpenedEvent));
+            Assert.DoesNotContain(grid.ContextMenu.Items.OfType<MenuItem>(), m => m.Header is string s && s.Contains("CUSTOMERS"));
+            Assert.Equal(Visibility.Visible, referencing.Visibility);
         }
         finally
         {
