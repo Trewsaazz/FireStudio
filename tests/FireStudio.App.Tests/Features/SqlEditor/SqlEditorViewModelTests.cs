@@ -26,6 +26,7 @@ public sealed class SqlEditorViewModelTests : IDisposable
         _session.Another = _editorSession;
         var connection = _connections.Add(_session);
         _editor = new SqlEditorViewModel(_connections, connection, "employee.fdb", 1, _dialogs);
+        _editor.WarnUnsafeDml = false;
         Directory.CreateDirectory(_folder);
     }
 

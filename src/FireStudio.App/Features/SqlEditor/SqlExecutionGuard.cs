@@ -38,6 +38,9 @@ public static class SqlExecutionGuard
             var keyword = SqlLexer.Word(statement.Text, tokens[first]);
             if (keyword == "DROP")
             {
+                var next = NextSignificantTokenIndex(tokens, first + 1);
+                if (next >= 0 && tokens[next].Kind == SqlTokenKind.Keyword && SqlLexer.Word(statement.Text, tokens[next]) == "DATABASE")
+                    continue;
                 if (isProduction)
                     return new SqlSafetyCheckResult(SqlSafetyWarningKind.ProductionDrop, "DROP");
                 continue;
