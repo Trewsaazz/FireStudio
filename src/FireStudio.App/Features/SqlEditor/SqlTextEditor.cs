@@ -392,7 +392,9 @@ public sealed class SqlTextEditor : TextEditor
             return;
         foreach (var segment in segments)
         {
-            if (!segment.IsHidden && segment.StatementStart.Offset <= changeOffset && changeOffset <= segment.StatementEnd.Offset)
+            // Replacing or deleting text can remove a statement boundary; a deleted anchor has no offset.
+            if (!segment.IsHidden && (segment.StatementStart.IsDeleted || segment.StatementEnd.IsDeleted
+                || segment.StatementStart.Offset <= changeOffset && changeOffset <= segment.StatementEnd.Offset))
                 segment.IsHidden = true;
         }
     }

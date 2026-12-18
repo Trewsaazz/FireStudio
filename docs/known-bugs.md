@@ -129,3 +129,8 @@ header foreground in every shipped theme.
 
 - **Root cause:** `SettingsStore.Load` reads `settings.json` field by field, and five settings that Preferences saves were never in that list: `density`, `showLauncherAtStartup`, `reopenLastSession`, `debugT2BufferCap` and `debugAutoStopIdleMinutes`. They were written but not read back, so each went back to its default the next time FireStudio started.
 - **Fixed in `feature/beta-0-9-settings`:** all five are read (with the new settings). `SettingsStoreTests.EverySetting_IsSaved_AndReadBackAsItWas` walks every property of `AppSettings` and fails for any that does not come back, so a setting forgotten in `Load` is caught.
+
+## 16. [x] Formatting or deleting SQL with an existing error marker throws an InvalidOperationException
+
+- **Root cause:** `SqlTextEditor.HideIn` read the offsets of statement anchors deleted by AvalonEdit during a document replacement or removal.
+- **Fixed in `codex/fix-sql-format-deleted-anchors`:** hide problems whose statement anchors were deleted before reading their offsets. Regression tests cover the Format command and undo, deleting statements with syntax and script problems, and retaining errors in untouched statements.
