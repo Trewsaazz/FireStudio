@@ -283,14 +283,14 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 
 ### Finding and moving around
 
-- [ ] Explorer filter box: type to narrow the tree by object name, keeping matching parents expanded
+- [x] Explorer filter box: type to narrow the tree by object name, keeping matching parents expanded (`feature/explorer-filter-generate-hover`)
 - [ ] Favourites: pin objects and saved queries at the top of the explorer, per database
 - [x] Quick open (Ctrl+P): jump to any table, view, procedure or other object in connected databases, sharing its index with the command palette (`feature/command-palette`)
 - [ ] Recently opened objects (explorer and welcome page)
 - [x] Reveal in Explorer — select the object shown in the active editor, data grid, PSQL source viewer or ER diagram.
 - [x] Go to definition (Ctrl+click, F12) on a table, view, procedure or function name in the SQL and PSQL editors opens its editor (`feature/sql-symbol-navigation`)
 - [x] Find usages: show what references the object under the caret (reusing the Dependencies data; `Shift+F12` or editor context menu, `feature/sql-symbol-navigation`)
-- [ ] Hover info in editors: column types, routine signatures, domain definitions
+- [x] Hover info in editors: column types, routine signatures, domain definitions (`SqlHoverInfo` for tables, views, procedures, functions and packages, `feature/explorer-filter-generate-hover`)
 - [ ] Parameter info popup while typing a routine call
 - [ ] Outline panel for long scripts and PSQL bodies (declarations, blocks, labels); depends on the PSQL parser from the debugger
 - [ ] Go to line (Ctrl+G) and editor bookmarks (Ctrl+F2, F2)
@@ -317,7 +317,7 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 - [ ] Word wrap, show whitespace, and file encoding / line-ending indicators in the status bar
 - [ ] Pin a Results tab so the next Run does not replace it, and compare two result sets
 - [ ] Drag a table or column from the explorer into the editor to insert its name (the query builder already supports explorer drags)
-- [ ] Generate statements from an object: `SELECT`, `INSERT`, `UPDATE`, `DELETE` and `EXECUTE PROCEDURE` templates from the explorer context menu into a new tab
+- [x] Generate statements from an object: `SELECT`, `INSERT`, `UPDATE`, `DELETE` and `EXECUTE PROCEDURE` templates from the explorer context menu into a new tab (`feature/explorer-filter-generate-hover`)
 - [ ] User-configurable templates for new objects (starter bodies, naming conventions)
 - [ ] Compare / diff two open SQL tabs or object definitions side by side
 

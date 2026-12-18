@@ -37,6 +37,11 @@ public sealed class ObjectNode(DatabaseNodeViewModel database, DatabaseObjectInf
     public bool HasData => Info.Type is DatabaseObjectType.Table or DatabaseObjectType.View;
     public bool CanCompareData => TableComparison.SupportsTable(Info);
 
+    public bool CanGenerateSelect => HasData;
+    public bool CanGenerateDml => Info.Type == DatabaseObjectType.Table;
+    public bool CanGenerateExecute => Info.Type == DatabaseObjectType.Procedure;
+    public bool CanGenerateSql => CanGenerateSelect || CanGenerateExecute;
+
     // Tooltip: the description, if the object has one.
     public string? Description => string.IsNullOrEmpty(Info.Description) ? null : Info.Description;
 }

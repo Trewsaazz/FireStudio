@@ -175,6 +175,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             if (NewQueryBuilder(node.Database) is { } builder)
                 _ = builder.AddTableAsync(node.Name);
         };
+        explorer.GenerateSqlRequested += (_, request) => _ = GenerateSqlAsync(request.Node, request.Kind);
         explorer.PropertyChanged += (_, e) =>
         {
             // The panel follows the object selected in the explorer.
@@ -1185,6 +1186,28 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         var editor = new SqlEditorViewModel(_connections, connection, database.Name, ++_lastSqlEditorNumber, _dialogs, _scriptDatabases);
         OpenDocument(editor);
         return editor;
+    }
+
+    private async Task GenerateSqlAsync(ObjectNode node, SqlTemplateKind kind)
+    {
+        if (node.Database.Active is not { } connection)
+            return;
+
+        SchemaOutline? outline = connection.Schema.Current;
+        if (outline is null)
+        {
+            try
+            {
+                outline = await connection.Schema.GetAsync();
+            }
+            catch (CoreException)
+            {
+                outline = null;
+            }
+        }
+
+        if (NewSqlEditor(node.Database) is { } editor)
+            editor.Text = SqlTemplateGenerator.Generate(node.Type, node.Name, kind, outline);
     }
 
     // Opens a .sql file in a new editor on the selected database, or shows the tab that has it.

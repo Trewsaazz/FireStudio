@@ -3267,4 +3267,11 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="SqlParams_Hint" xml:space="preserve"><value>Enter values for the named parameters in this statement.</value></data>
   <data name="SqlParams_Run" xml:space="preserve"><value>Run</value></data>
   <data name="SqlParams_Null" xml:space="preserve"><value>NULL</value></data>
+  <data name="Explorer_FilterPlaceholder" xml:space="preserve"><value>Filter objects…</value></data>
+  <data name="Command_GenerateSql" xml:space="preserve"><value>Generate SQL</value></data>
+  <data name="Command_GenerateSelect" xml:space="preserve"><value>SELECT</value></data>
+  <data name="Command_GenerateInsert" xml:space="preserve"><value>INSERT</value></data>
+  <data name="Command_GenerateUpdate" xml:space="preserve"><value>UPDATE</value></data>
+  <data name="Command_GenerateDelete" xml:space="preserve"><value>DELETE</value></data>
+  <data name="Command_GenerateExecute" xml:space="preserve"><value>EXECUTE PROCEDURE</value></data>
 </root>
