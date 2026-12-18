@@ -27,17 +27,20 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
     private readonly IDialogService _dialogs;
     private bool _keysLoaded;
     private TimeSpan? _lastElapsed;
+    private IReadOnlyList<OutlineForeignKey> _outgoingForeignKeys = [];
+    private IReadOnlyList<OutlineForeignKey> _incomingForeignKeys = [];
 
     public TableDataViewModel(ActiveConnection connection, string databaseName, string table, IDialogService dialogs,
-        DatabaseObjectType objectType = DatabaseObjectType.Table)
-        : base(ContentIdFor(connection, table), $"{table} ({databaseName})")
+        DatabaseObjectType objectType = DatabaseObjectType.Table, string? initialFilter = null, string? contentId = null)
+        : base(contentId ?? ContentIdFor(connection, table), $"{table} ({databaseName})")
     {
         _dialogs = dialogs;
         Connection = connection;
         Table = table;
         ObjectType = objectType;
-        Filter = string.Empty;
-        AppliedFilter = string.Empty;
+        Filter = initialFilter?.Trim() ?? string.Empty;
+        AppliedFilter = Filter;
+        Connection.SchemaChanged += OnSchemaChanged;
     }
 
     public ActiveConnection Connection { get; }
@@ -137,6 +140,27 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
             return string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_SummaryWithTime,
                 rows, SqlEditorViewModel.FormatElapsed(elapsed));
         }
+    }
+
+    public event EventHandler<ForeignKeyTarget>? NavigateForeignKeyRequested;
+
+    public IReadOnlyList<ForeignKeyTarget> GetOutgoingForeignKeys(TableRow row, int columnIndex) =>
+        ForeignKeyNavigation.GetOutgoingTargets(row, columnIndex, Columns, _outgoingForeignKeys);
+
+    public IReadOnlyList<ForeignKeyTarget> GetIncomingForeignKeys(TableRow row) =>
+        ForeignKeyNavigation.GetIncomingTargets(row, Columns, _incomingForeignKeys);
+
+    public void NavigateForeignKey(ForeignKeyTarget target) =>
+        NavigateForeignKeyRequested?.Invoke(this, target);
+
+    public Task ApplyFilterTextAsync(string filter)
+    {
+        if (!CanReload())
+            return Task.CompletedTask;
+
+        Filter = filter.Trim();
+        AppliedFilter = Filter;
+        return LoadPageAsync(reset: true);
     }
 
     public static string ContentIdFor(ActiveConnection connection, string table) =>
@@ -277,8 +301,15 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
 
     public void Dispose()
     {
+        Connection.SchemaChanged -= OnSchemaChanged;
         ExportCsvCommand.Cancel();
         ImportCsvCommand.Cancel();
+    }
+
+    private void OnSchemaChanged(object? sender, DatabaseObjectType? type)
+    {
+        if (type is null or DatabaseObjectType.Table)
+            _keysLoaded = false;
     }
 
     // Sorts by a column: ascending first, descending when clicked again.
@@ -384,6 +415,21 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
             {
                 ForeignKeyColumns = await Connection.Session.GetForeignKeyColumnsAsync(Table);
                 PrimaryKey = await Connection.Session.GetPrimaryKeyColumnsAsync(Table);
+                try
+                {
+                    var outline = await Connection.Schema.GetAsync();
+                    _outgoingForeignKeys = outline.ForeignKeys
+                        .Where(fk => string.Equals(fk.Table, Table, StringComparison.Ordinal))
+                        .ToList();
+                    _incomingForeignKeys = outline.ForeignKeys
+                        .Where(fk => string.Equals(fk.ReferencedTable, Table, StringComparison.Ordinal))
+                        .ToList();
+                }
+                catch (CoreException)
+                {
+                    _outgoingForeignKeys = [];
+                    _incomingForeignKeys = [];
+                }
                 _keysLoaded = true;
             }
 

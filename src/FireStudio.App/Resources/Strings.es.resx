@@ -1629,4 +1629,6 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="CommandPalette_Connected" xml:space="preserve"><value>Conectada</value></data>
   <data name="CommandPalette_Saved" xml:space="preserve"><value>Guardada</value></data>
   <data name="CommandPalette_Hint" xml:space="preserve"><value>↑↓ Navegar · Enter Abrir · Esc Cerrar · &gt; Comandos · @ Objetos</value></data>
+  <data name="TableData_GoToReferencedRow" xml:space="preserve"><value>Ir a {0} ({1})</value></data>
+  <data name="TableData_ReferencingRows" xml:space="preserve"><value>Filas que referencian</value></data>
 </root>

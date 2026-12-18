@@ -327,7 +327,7 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 - [ ] Find in grid (Ctrl+F) and "filter by this value" from a cell's context menu
 - [ ] Record (form) view for wide tables
 - [ ] Inline value inspector / quick preview pane (pretty-printed JSON, XML, long text) without opening the modal BLOB dialog
-- [ ] Follow a foreign key: jump to the referenced row, and list rows referencing the current row
+- [x] Follow a foreign key: jump to the referenced row (`F12` or cell context menu), and list rows referencing the current row (`Referencing rows` submenu) (`feature/follow-foreign-key`)
 - [ ] Live selection aggregates (sum, average, min, max, count) in the status bar
 - [ ] Paste rows copied from a spreadsheet (TSV) as new staged rows
 - [ ] Duplicate a row; undo and redo of staged edits

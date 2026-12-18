@@ -1423,6 +1423,31 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         }
 
         var document = new TableDataViewModel(connection, node.Database.Name, node.Name, _dialogs, node.Type);
+        document.NavigateForeignKeyRequested += (_, target) => OpenForeignKeyTarget(node.Database, target);
+        OpenDocument(document);
+        _ = document.LoadAsync();
+    }
+
+    private void OpenForeignKeyTarget(DatabaseNodeViewModel database, ForeignKeyTarget target)
+    {
+        if (database.Active is not { } connection)
+            return;
+
+        var defaultId = TableDataViewModel.ContentIdFor(connection, target.TargetTable);
+        var existing = Documents.OfType<TableDataViewModel>().FirstOrDefault(d => d.ContentId == defaultId);
+        if (existing is not null && !existing.HasChanges && !existing.IsLoading)
+        {
+            ActiveDocument = existing;
+            _ = existing.ApplyFilterTextAsync(target.Filter);
+            return;
+        }
+
+        var contentId = existing is null
+            ? defaultId
+            : $"table:{connection.Id:N}:{target.TargetTable}:fk:{Guid.NewGuid():N}";
+        var document = new TableDataViewModel(connection, database.Name, target.TargetTable, _dialogs,
+            DatabaseObjectType.Table, target.Filter, contentId);
+        document.NavigateForeignKeyRequested += (_, next) => OpenForeignKeyTarget(database, next);
         OpenDocument(document);
         _ = document.LoadAsync();
     }
