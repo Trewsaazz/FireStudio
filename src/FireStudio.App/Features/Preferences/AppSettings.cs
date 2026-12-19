@@ -159,6 +159,9 @@ public sealed record AppSettings
     public AppLanguage Language { get; init; } = AppLanguage.English;
 
     public AppDensity Density { get; init; } = AppDensity.Comfortable;
+
+    // How animated the interface is. Windows' own animation setting still caps it.
+    public MotionLevel MotionLevel { get; init; } = MotionLevel.High;
     public bool ZebraRows { get; init; }
     public bool ShowValueInspector { get; init; }
     public bool FoldMenu { get; init; }
@@ -261,6 +264,7 @@ public sealed record AppSettings
         Language = Enum.IsDefined(Language) ? Language : AppLanguage.English,
         AutoReconnectConnectionIds = AutoReconnectConnectionIds ?? StartupConnectionIds.Empty,
         Density = Enum.IsDefined(Density) ? Density : AppDensity.Comfortable,
+        MotionLevel = Enum.IsDefined(MotionLevel) ? MotionLevel : MotionLevel.High,
         InterfaceFont = Enum.IsDefined(InterfaceFont) ? InterfaceFont : AppInterfaceFont.GoogleSansFlex,
         CodeFont = Enum.IsDefined(CodeFont) ? CodeFont : AppCodeFont.GoogleSansCode,
         KeymapPreset = Enum.IsDefined(KeymapPreset) ? KeymapPreset : KeymapPreset.FireStudio,

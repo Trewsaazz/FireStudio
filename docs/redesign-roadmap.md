@@ -132,15 +132,16 @@ moved, started or finished). It never decorates and never delays reading data.
 - Data: cells, rows, values, sorting, filtering, loading more rows, grid selection, staged-edit marks.
   They change instantly.
 - Text input, the caret, the SQL editor's content, completion list filtering.
-- Scrolling (native WPF scrolling only, no smooth-scroll animations added).
+- Scrolling: native WPF scrolling, except the Explorer tree's mouse wheel glides at the High level (`Motion.SmoothScroll`).
 - Theme, font and density changes: applied instantly.
 - Window move, resize, maximise.
-- Tree expansion: the chevron rotates, the children appear instantly.
+- Tree expansion: the chevron rotates; at High the children also ease down and fade in over 150 ms. Below High they appear instantly.
 - Errors and validation messages: shown instantly.
 - Brush colours: never animated (it would fight the live palette swap). Every hover or press effect is
   an opacity animation on a state layer.
-- With reduced motion (`MotionSettings.Current.IsEnabled == false`): every transition snaps to its end
-  state, the activity line becomes a static 2 px bar, entrances are skipped.
+- With the motion level at None, or Windows animations off (`MotionSettings.Current.IsEnabled == false`):
+  every transition snaps to its end state, the activity line becomes a static 2 px bar, entrances are skipped.
+  Lower levels play fewer tiers (see docs/theme.md, motion levels).
 
 ## 3. Design system brief
 

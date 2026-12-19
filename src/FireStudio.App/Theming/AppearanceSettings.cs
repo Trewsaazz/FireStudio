@@ -55,6 +55,7 @@ public static class AppearanceSettings
             ApplyPalette(settings, themes, WindowsThemeMonitor.ReadLightMode);
         if (previous is null || previous.Density != settings.Density)
             ApplyDensity(resources, settings.Density);
+        MotionSettings.Current.Level = settings.MotionLevel;
         resources[CodeFontSizeKey] = (double)settings.EditorFontSize;
         resources["Editor.ShowWhitespace"] = settings.EditorShowWhitespace;
         resources["Editor.CodeLigatures"] = settings.CodeLigatures;

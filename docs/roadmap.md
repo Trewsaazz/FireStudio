@@ -230,6 +230,8 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 
 ### Shell
 
+- [x] Motion levels: an Animations slider (None, Low, Medium, High) with press scale, toggle overshoot, toast, tab and page entrances, staggered list and tree reveals, card hover lift and smooth Explorer scrolling, all tiered and tested (`feat/motion-levels`)
+  - [ ] Not done yet: a sliding list-selection highlight, skeleton loaders while the Explorer loads, toast exit and re-stack animation, and a hands-on check of the motion in the running app
 - [x] Island docking and the custom title bar (`feature/islands-titlebar`)
   - [x] Theme preview for development: `FIRESTUDIO_THEME=Merlot` (or `Linen`) picks the palette at startup; since Preferences exist it shows a theme for that session only, without saving it
   - [x] Custom title bar (`WindowChrome`, 40 px): logo, integrated menu, active connection chip, window buttons with Windows 11 Snap Layouts; resizing, maximising and DPI as with the standard frame

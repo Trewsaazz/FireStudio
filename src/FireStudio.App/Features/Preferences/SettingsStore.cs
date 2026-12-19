@@ -108,6 +108,7 @@ public sealed class SettingsStore
             FollowWindowsTheme = Read(root, "followWindowsTheme", defaults.FollowWindowsTheme),
             Language = Read(root, "language", defaults.Language),
             Density = Read(root, "density", defaults.Density),
+            MotionLevel = Read(root, "motionLevel", defaults.MotionLevel),
             ZebraRows = Read(root, "zebraRows", defaults.ZebraRows),
             ShowValueInspector = Read(root, "showValueInspector", defaults.ShowValueInspector),
             FoldMenu = Read(root, "foldMenu", defaults.FoldMenu),

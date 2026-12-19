@@ -36,6 +36,7 @@
 
     <Style TargetType="ListBoxItem">
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+        <Setter Property="theming:Motion.ItemReveal" Value="True" />
         <Setter Property="Padding" Value="8,3" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="FocusVisualStyle" Value="{DynamicResource Focus.Ring}" />
@@ -239,7 +240,7 @@
                                                   HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
                             </Grid>
                         </Border>
-                        <ItemsPresenter x:Name="ItemsHost" Margin="16,0,0,0" Visibility="Collapsed" />
+                        <ItemsPresenter x:Name="ItemsHost" Margin="16,0,0,0" Visibility="Collapsed" theming:Motion.ExpandReveal="True" />
                     </StackPanel>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsExpanded" Value="True">
