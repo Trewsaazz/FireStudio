@@ -179,6 +179,7 @@ public sealed record AppSettings
     public GridDateFormat GridDateFormat { get; init; } = GridDateFormat.Iso;
     public bool GridUseThousandsSeparator { get; init; }
     public int TablePageSize { get; init; } = DefaultTablePageSize;
+    public bool RememberColumnLayout { get; init; } = true;
 
     public AppInterfaceFont InterfaceFont { get; init; } = AppInterfaceFont.GoogleSansFlex;
 

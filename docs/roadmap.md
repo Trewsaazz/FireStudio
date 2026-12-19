@@ -364,7 +364,7 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 
 ### Data grid
 
-- [ ] Show/hide, reorder and freeze columns; column widths remembered per table
+- [x] Show/hide, reorder and freeze columns; column widths remembered per table
 - [x] Find in grid (Ctrl+F) and "filter by this value" from a cell's context menu (`feature/data-grid-find-filter-aggregates`)
 - [x] Record (form) view for wide tables (`feature/editor-shell-grid-polish`)
 - [x] Inline value inspector / quick preview pane (pretty-printed JSON, XML, long text) without opening the modal BLOB dialog

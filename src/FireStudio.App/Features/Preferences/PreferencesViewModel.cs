@@ -111,6 +111,7 @@ public sealed partial class PreferencesViewModel : ObservableObject
         GridDateFormat = GridDateFormats.First(choice => choice.Value == settings.GridDateFormat);
         GridUseThousandsSeparator = settings.GridUseThousandsSeparator;
         TablePageSize = settings.TablePageSize;
+        RememberColumnLayout = settings.RememberColumnLayout;
         InterfaceFont = settings.InterfaceFont;
         CodeFont = AppearanceSettings.IsCodeFontAvailable(settings.CodeFont) ? settings.CodeFont : AppCodeFont.GoogleSansCode;
         CodeLigatures = settings.CodeLigatures;
@@ -344,6 +345,9 @@ public sealed partial class PreferencesViewModel : ObservableObject
     public partial int TablePageSize { get; set; }
 
     [ObservableProperty]
+    public partial bool RememberColumnLayout { get; set; }
+
+    [ObservableProperty]
     public partial AppInterfaceFont InterfaceFont { get; set; }
 
     [ObservableProperty]
@@ -557,6 +561,7 @@ public sealed partial class PreferencesViewModel : ObservableObject
     }
     partial void OnGridUseThousandsSeparatorChanged(bool value) => _store.Update(settings => settings with { GridUseThousandsSeparator = value });
     partial void OnTablePageSizeChanged(int value) => _store.Update(settings => settings with { TablePageSize = value });
+    partial void OnRememberColumnLayoutChanged(bool value) => _store.Update(settings => settings with { RememberColumnLayout = value });
     partial void OnStartupBehaviorChanged(Choice<StartupBehavior> value)
     {
         if (value is null)

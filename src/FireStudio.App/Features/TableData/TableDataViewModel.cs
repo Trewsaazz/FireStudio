@@ -499,7 +499,9 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
 
     private void RefreshFindMatches(bool revealFirst)
     {
-        FindMatches = SelectionAggregates.FindMatches(Rows, Columns.Count, FindQuery);
+        FindMatches = SelectionAggregates.FindMatches(Rows, Columns.Count, FindQuery)
+            .Where(match => !_layout.TryGetValue(Columns[match.ColumnIndex].Name, out var state) || !state.IsHidden)
+            .ToList();
         CurrentFindIndex = FindMatches.Count > 0 ? 0 : -1;
         UpdateFindStatus();
         FindNextCommand.NotifyCanExecuteChanged();
@@ -520,6 +522,156 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
 
     public static string ContentIdFor(ActiveConnection connection, string table) =>
         $"table:{connection.Id:N}:{table}";
+
+    // ---- Column layout: which columns show, how wide and in what order, and how many are frozen ----
+
+    public TableViewStateStore? ViewStateStore { get; set; }
+
+    public bool RememberColumnLayout { get; set; } = true;
+
+    public ObservableCollection<ColumnChoice> ColumnChoices { get; } = [];
+
+    public IReadOnlyList<int> FrozenColumnChoices { get; private set; } = [0];
+
+    [ObservableProperty]
+    public partial int FrozenColumnCount { get; set; }
+
+    // Per column name: the width, position and visibility the grid should start with.
+    public IReadOnlyDictionary<string, TableColumnState> SavedColumnStates => _layout;
+
+    // Visibility or the frozen count changed (the grid applies them); LayoutReset: rebuild the columns from scratch.
+    public event EventHandler? LayoutChanged;
+
+    public event EventHandler? LayoutReset;
+
+    private readonly Dictionary<string, TableColumnState> _layout = new(StringComparer.Ordinal);
+    private bool _applyingLayout;
+    private bool _layoutDirty;
+
+    private bool UsesLayoutStore => RememberColumnLayout && ViewStateStore is not null;
+
+    private ConnectionSettings StateDatabase => Connection.Session.Settings;
+
+    private void LoadLayout(IReadOnlyList<ResultColumn> columns, bool useSaved = true)
+    {
+        _applyingLayout = true;
+        try
+        {
+            var saved = useSaved && _layout.Count > 0
+                ? new TableViewState { Columns = [.. _layout.Values], FrozenColumnCount = FrozenColumnCount }
+                : useSaved && UsesLayoutStore ? ViewStateStore!.Get(StateDatabase, Table) : null;
+
+            foreach (var old in ColumnChoices)
+                old.PropertyChanged -= OnColumnChoiceChanged;
+            ColumnChoices.Clear();
+            _layout.Clear();
+
+            var savedByName = (saved?.Columns ?? []).GroupBy(c => c.Name, StringComparer.Ordinal)
+                .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+            for (var i = 0; i < columns.Count; i++)
+            {
+                var name = columns[i].Name;
+                var state = savedByName.TryGetValue(name, out var known)
+                    ? known
+                    : new TableColumnState { Name = name, DisplayIndex = int.MaxValue };
+                if (state.Width is { } width && (!double.IsFinite(width) || width <= 0))
+                    state.Width = null;
+                _layout[name] = state;
+                var choice = new ColumnChoice(name, !state.IsHidden);
+                choice.PropertyChanged += OnColumnChoiceChanged;
+                ColumnChoices.Add(choice);
+            }
+
+            var displayIndex = 0;
+            foreach (var state in _layout.Values.OrderBy(c => c.DisplayIndex))
+                state.DisplayIndex = displayIndex++;
+
+            UpdateFrozenColumnChoices(saved?.FrozenColumnCount ?? 0);
+        }
+        finally
+        {
+            _applyingLayout = false;
+        }
+    }
+
+    private void OnColumnChoiceChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (_applyingLayout || sender is not ColumnChoice choice || e.PropertyName != nameof(ColumnChoice.IsVisible))
+            return;
+        if (_layout.TryGetValue(choice.Name, out var state))
+            state.IsHidden = !choice.IsVisible;
+        _applyingLayout = true;
+        try
+        {
+            UpdateFrozenColumnChoices(FrozenColumnCount);
+        }
+        finally
+        {
+            _applyingLayout = false;
+        }
+        _layoutDirty = true;
+        PersistLayout();
+        LayoutChanged?.Invoke(this, EventArgs.Empty);
+        if (IsFindOpen)
+            RefreshFindMatches(revealFirst: true);
+    }
+
+    private void UpdateFrozenColumnChoices(int count)
+    {
+        FrozenColumnChoices = [.. Enumerable.Range(0, ColumnChoices.Count(c => c.IsVisible) + 1)];
+        OnPropertyChanged(nameof(FrozenColumnChoices));
+        FrozenColumnCount = Math.Clamp(count, 0, FrozenColumnChoices[^1]);
+    }
+
+    partial void OnFrozenColumnCountChanged(int value)
+    {
+        if (_applyingLayout)
+            return;
+        _layoutDirty = true;
+        PersistLayout();
+        LayoutChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    // The grid reports the widths and positions the user dragged the columns to.
+    public bool RecordColumnLayout(IEnumerable<(string Name, double? Width, int DisplayIndex)> columns)
+    {
+        var changed = false;
+        foreach (var (name, width, displayIndex) in columns)
+        {
+            if (!_layout.TryGetValue(name, out var state))
+                continue;
+            changed |= state.Width != width || state.DisplayIndex != displayIndex;
+            state.Width = width;
+            state.DisplayIndex = displayIndex;
+        }
+        _layoutDirty |= changed;
+        return changed;
+    }
+
+    public void PersistLayout()
+    {
+        if (!_layoutDirty)
+            return;
+        _layoutDirty = false;
+        if (!UsesLayoutStore || _layout.Count == 0)
+            return;
+        ViewStateStore!.Save(StateDatabase, Table, new TableViewState
+        {
+            FrozenColumnCount = FrozenColumnCount,
+            Columns = [.. _layout.Values.OrderBy(c => c.DisplayIndex)],
+        });
+    }
+
+    [RelayCommand]
+    private void ResetColumnLayout()
+    {
+        _layoutDirty = false;
+        ViewStateStore?.Reset(StateDatabase, Table);
+        LoadLayout(Columns, useSaved: false);
+        LayoutReset?.Invoke(this, EventArgs.Empty);
+        if (IsFindOpen)
+            RefreshFindMatches(revealFirst: true);
+    }
 
     // Whether cells of a column can be typed into. Binary values use the blob editor (EditValue) instead.
     public bool IsColumnEditable(int index) =>
@@ -819,6 +971,7 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
 
     public void Dispose()
     {
+        PersistLayout();
         Connection.SchemaChanged -= OnSchemaChanged;
         ExportCsvCommand.Cancel();
         ImportCsvCommand.Cancel();
@@ -968,7 +1121,10 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
                 SelectionAggregatesText = null;
                 // Keep the grid's columns (and their widths) unless the table itself changed.
                 if (!Columns.Select(c => c.Name).SequenceEqual(result.Columns.Select(c => c.Name)))
+                {
+                    LoadLayout(result.Columns);
                     Columns = result.Columns;
+                }
                 IsEditable = CanTargetRows();
             }
 
@@ -1021,6 +1177,20 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
         PreviousRecordCommand.NotifyCanExecuteChanged();
         NextRecordCommand.NotifyCanExecuteChanged();
     }
+}
+
+public sealed partial class ColumnChoice : ObservableObject
+{
+    public ColumnChoice(string name, bool isVisible)
+    {
+        Name = name;
+        IsVisible = isVisible;
+    }
+
+    public string Name { get; }
+
+    [ObservableProperty]
+    public partial bool IsVisible { get; set; }
 }
 
 public sealed partial class RecordFormField : ObservableObject

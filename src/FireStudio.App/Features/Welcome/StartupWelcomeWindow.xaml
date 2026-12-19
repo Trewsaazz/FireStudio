@@ -277,6 +277,9 @@
                                       Margin="{DynamicResource Gap.Bottom.2}" />
                             <CheckBox Content="{x:Static res:Strings.Preferences_GridUseThousands}"
                                       IsChecked="{Binding GridUseThousandsSeparator}"
+                                      Margin="{DynamicResource Gap.Bottom.2}" />
+                            <CheckBox Content="{x:Static res:Strings.Preferences_RememberColumnLayout}"
+                                      IsChecked="{Binding RememberColumnLayout}"
                                       Margin="{DynamicResource Gap.Bottom.3}" />
                             <StackPanel Orientation="Horizontal">
                                 <StackPanel Margin="{DynamicResource Gap.Right.4}">

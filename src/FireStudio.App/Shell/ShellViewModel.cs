@@ -54,6 +54,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     private readonly SavedQueryStore _savedQueries;
     private readonly SavedQueryLocalStateStore _savedQueryLocalState;
     private readonly ObjectVersionHistoryStore _objectHistory;
+    private readonly TableViewStateStore _tableViewState;
     private readonly ILicenseService _license;
     private readonly TimeProvider _clock;
     private readonly QueryHistoryViewModel _history;
@@ -103,7 +104,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         SavedQueryStore? savedQueries = null,
         SavedQueryLocalStateStore? savedQueryLocalState = null,
         ObjectVersionHistoryStore? objectHistory = null,
-        IToastService? toasts = null)
+        IToastService? toasts = null,
+        TableViewStateStore? tableViewState = null)
     {
         Commands = commands;
         _session = session;
@@ -113,6 +115,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         _savedQueries = savedQueries ?? new SavedQueryStore(null, Microsoft.Extensions.Logging.Abstractions.NullLogger<SavedQueryStore>.Instance);
         _savedQueryLocalState = savedQueryLocalState ?? new SavedQueryLocalStateStore(null, Microsoft.Extensions.Logging.Abstractions.NullLogger<SavedQueryLocalStateStore>.Instance);
         _objectHistory = objectHistory ?? new ObjectVersionHistoryStore();
+        _tableViewState = tableViewState ?? new TableViewStateStore(
+            Path.Combine(Path.GetDirectoryName(Path.GetFullPath(settings.FilePath))!, "table-view-state.json"));
         _objectHistory.MaxVersionsPerObject = settings.Current.ObjectHistoryMaxVersions;
         Toasts = toasts ?? new ToastService(settings, clock, enableAutoDismissTimer: false);
         _license = license;
@@ -125,7 +129,10 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
                 OnPropertyChanged(nameof(FoldMenu));
             _objectHistory.MaxVersionsPerObject = e.Current.ObjectHistoryMaxVersions;
             foreach (var table in Documents.OfType<TableDataViewModel>())
+            {
                 table.RowsPerPage = e.Current.TablePageSize;
+                table.RememberColumnLayout = e.Current.RememberColumnLayout;
+            }
             foreach (var editor in Documents.OfType<SqlEditorViewModel>())
                 ApplySettings(editor);
             foreach (var builder in Documents.OfType<QueryBuilderViewModel>())
@@ -1202,7 +1209,12 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
                 case ClosedTableDataTab table:
                     if (_explorer.Databases.FirstOrDefault(d => d.Active?.Id == table.ConnectionId) is { Active: { } conn } dbNode)
                     {
-                        var doc = new TableDataViewModel(conn, dbNode.Name, table.TableName, _dialogs, table.ObjectType);
+                        var doc = new TableDataViewModel(conn, dbNode.Name, table.TableName, _dialogs, table.ObjectType)
+                        {
+                            RowsPerPage = _settings.Current.TablePageSize,
+                            ViewStateStore = _tableViewState,
+                            RememberColumnLayout = _settings.Current.RememberColumnLayout,
+                        };
                         doc.NavigateForeignKeyRequested += (_, target) => OpenForeignKeyTarget(dbNode, target);
                         OpenDocument(doc);
                         _ = doc.LoadAsync();
@@ -2123,6 +2135,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         var document = new TableDataViewModel(connection, node.Database.Name, node.Name, _dialogs, node.Type)
         {
             RowsPerPage = _settings.Current.TablePageSize,
+            ViewStateStore = _tableViewState,
+            RememberColumnLayout = _settings.Current.RememberColumnLayout,
         };
         document.NavigateForeignKeyRequested += (_, target) => OpenForeignKeyTarget(node.Database, target);
         OpenDocument(document);
@@ -2150,6 +2164,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             DatabaseObjectType.Table, target.Filter, contentId)
         {
             RowsPerPage = _settings.Current.TablePageSize,
+            ViewStateStore = _tableViewState,
+            RememberColumnLayout = _settings.Current.RememberColumnLayout,
         };
         document.NavigateForeignKeyRequested += (_, next) => OpenForeignKeyTarget(database, next);
         OpenDocument(document);

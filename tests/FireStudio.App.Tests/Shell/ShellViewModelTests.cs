@@ -709,6 +709,36 @@ public sealed class ShellViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task TableData_RemembersLayoutOnReopenAndRespectsPreferences()
+    {
+        var session = new FakeSession
+        {
+            Query = (_, _) => new QueryResultData
+            {
+                Columns = [new() { Name = "ID", Kind = ResultColumnKind.Integer }],
+                Rows = [[1L]],
+            },
+        };
+        var node = ConnectWithTable(session, "CUSTOMERS");
+        _explorer.OpenDataCommand.Execute(node);
+        var table = Assert.IsType<TableDataViewModel>(_shell.ActiveDocument);
+        Assert.NotNull(table.ViewStateStore);
+        table.ColumnChoices[0].IsVisible = false;
+        await _shell.CloseDocumentAsync(table);
+
+        _shell.ReopenClosedTabCommand.Execute(null);
+        var reopened = Assert.IsType<TableDataViewModel>(_shell.ActiveDocument);
+        Assert.False(reopened.ColumnChoices[0].IsVisible);
+
+        _temp.Settings.Update(s => s with { RememberColumnLayout = false });
+        Assert.False(reopened.RememberColumnLayout);
+        await _shell.CloseDocumentAsync(reopened);
+        _explorer.OpenDataCommand.Execute(node);
+        var fresh = Assert.IsType<TableDataViewModel>(_shell.ActiveDocument);
+        Assert.True(fresh.ColumnChoices[0].IsVisible);
+    }
+
+    [Fact]
     public async Task RevealActiveObjectSelectsTheTableInTheExplorer()
     {
         var session = new FakeSession().WithObjects(DatabaseObjectType.Table, "CUSTOMERS");

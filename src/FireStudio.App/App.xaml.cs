@@ -16,6 +16,7 @@ using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.QueryBuilder;
 using FireStudio.App.Features.SavedQueries;
 using FireStudio.App.Features.SqlEditor;
+using FireStudio.App.Features.TableData;
 using FireStudio.App.Features.Welcome;
 using FireStudio.App.Licensing;
 using FireStudio.App.Resources;
@@ -305,6 +306,7 @@ public partial class App : Application
         services.AddSingleton(provider =>
             new SavedQueryLocalStateStore(SavedQueryLocalStateStore.DefaultPath, provider.GetRequiredService<ILogger<SavedQueryLocalStateStore>>()));
         services.AddSingleton(provider => new SettingsStore(SettingsStore.DefaultPath, provider.GetRequiredService<ILogger<SettingsStore>>()));
+        services.AddSingleton(_ => new TableViewStateStore());
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<ConnectionCoordinator>();
         services.AddSingleton<IScriptDatabases, ScriptDatabases>();

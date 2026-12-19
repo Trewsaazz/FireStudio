@@ -100,6 +100,7 @@ public sealed class DbaSettingsPackTests : IDisposable
         wizard.GridDateFormat = wizard.GridDateFormats.First(c => c.Value == GridDateFormat.Local);
         wizard.GridUseThousandsSeparator = true;
         wizard.TablePageSize = 500;
+        wizard.RememberColumnLayout = false;
         wizard.SingleInstanceMode = false;
         wizard.LongRunNotifySeconds = 10;
 
@@ -108,6 +109,7 @@ public sealed class DbaSettingsPackTests : IDisposable
         Assert.Equal(GridDateFormat.Local, _temp.Settings.Current.GridDateFormat);
         Assert.True(_temp.Settings.Current.GridUseThousandsSeparator);
         Assert.Equal(500, _temp.Settings.Current.TablePageSize);
+        Assert.False(_temp.Settings.Current.RememberColumnLayout);
         Assert.False(_temp.Settings.Current.SingleInstanceMode);
         Assert.Equal(10, _temp.Settings.Current.LongRunNotifySeconds);
 
@@ -118,6 +120,7 @@ public sealed class DbaSettingsPackTests : IDisposable
         Assert.Equal(GridDateFormat.Iso, wizard.GridDateFormat.Value);
         Assert.False(wizard.GridUseThousandsSeparator);
         Assert.Equal(AppSettings.DefaultTablePageSize, wizard.TablePageSize);
+        Assert.True(wizard.RememberColumnLayout);
 
         wizard.CurrentStep = 4;
         wizard.UseDefaultCommand.Execute(null);

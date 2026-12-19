@@ -2022,6 +2022,9 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="Preferences_CodeFolding" xml:space="preserve"><value>Habilitar plegado de código para BEGIN…END, CASE, comentarios y sentencias multilínea</value></data>
   <data name="SetupWizard_CodeFoldingLabel" xml:space="preserve"><value>Habilitar plegado de código SQL / PSQL</value></data>
   <data name="TableData_FormToggle" xml:space="preserve"><value>Vista formulario</value></data>
+  <data name="TableData_ColumnsButton" xml:space="preserve"><value>Columnas</value></data>
+  <data name="TableData_ColumnsReset" xml:space="preserve"><value>Restablecer diseño</value></data>
+  <data name="TableData_ColumnsFreeze" xml:space="preserve"><value>Fijar columnas visibles a la izquierda</value></data>
   <data name="TableData_FormPrevious" xml:space="preserve"><value>Anterior</value></data>
   <data name="TableData_FormNext" xml:space="preserve"><value>Siguiente</value></data>
   <data name="TableData_FormPosition" xml:space="preserve"><value>Registro {0} de {1}</value></data>
@@ -2032,6 +2035,7 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="Preferences_GridDateFormat" xml:space="preserve"><value>Formato de fecha y hora en cuadrículas</value></data>
   <data name="Preferences_GridUseThousands" xml:space="preserve"><value>Mostrar separadores de miles en celdas numéricas</value></data>
   <data name="Preferences_TablePageSize" xml:space="preserve"><value>Filas por página en tablas</value></data>
+  <data name="Preferences_RememberColumnLayout" xml:space="preserve"><value>Recordar el diseño de columnas de las tablas</value></data>
   <data name="Preferences_LongRunNotifySeconds" xml:space="preserve"><value>Notificar ejecuciones largas sin foco tras (segundos)</value></data>
   <data name="Preferences_SingleInstanceMode" xml:space="preserve"><value>Modo instancia única (reutilizar ventana para archivos)</value></data>
   <data name="Preferences_EditorTabSize" xml:space="preserve"><value>Tamaño de sangría / tabulación</value></data>

@@ -121,6 +121,7 @@ public sealed class SettingsStore
             GridDateFormat = Read(root, "gridDateFormat", defaults.GridDateFormat),
             GridUseThousandsSeparator = Read(root, "gridUseThousandsSeparator", defaults.GridUseThousandsSeparator),
             TablePageSize = Read(root, "tablePageSize", defaults.TablePageSize),
+            RememberColumnLayout = Read(root, "rememberColumnLayout", defaults.RememberColumnLayout),
             InterfaceFont = Read(root, "interfaceFont", defaults.InterfaceFont),
             CodeFont = Read(root, "codeFont", defaults.CodeFont),
             CodeLigatures = Read(root, "codeLigatures", defaults.CodeLigatures),
