@@ -50,6 +50,7 @@ public sealed partial class SetupWizardViewModel : ObservableObject
             EditorFontSize = settings.EditorFontSize;
             CodeLigatures = settings.CodeLigatures;
             ZebraRows = settings.ZebraRows;
+            ShowValueInspector = settings.ShowValueInspector;
             KeymapPreset = KeymapPresets.First(c => c.Value == settings.KeymapPreset);
             StartupBehavior = StartupBehaviors.First(c => c.Value == settings.StartupBehavior);
         }
@@ -198,6 +199,9 @@ public sealed partial class SetupWizardViewModel : ObservableObject
     public partial bool ZebraRows { get; set; }
 
     [ObservableProperty]
+    public partial bool ShowValueInspector { get; set; }
+
+    [ObservableProperty]
     public partial Choice<KeymapPreset> KeymapPreset { get; set; }
 
     [ObservableProperty]
@@ -254,6 +258,12 @@ public sealed partial class SetupWizardViewModel : ObservableObject
         _store.Update(s => s with { ZebraRows = value });
     }
 
+    partial void OnShowValueInspectorChanged(bool value)
+    {
+        if (_isInitializing) return;
+        _store.Update(s => s with { ShowValueInspector = value });
+    }
+
     partial void OnKeymapPresetChanged(Choice<KeymapPreset> value)
     {
         if (!_isInitializing)
@@ -305,6 +315,7 @@ public sealed partial class SetupWizardViewModel : ObservableObject
                 EditorFontSize = defaults.EditorFontSize;
                 CodeLigatures = defaults.CodeLigatures;
                 ZebraRows = defaults.ZebraRows;
+                ShowValueInspector = defaults.ShowValueInspector;
                 break;
             case 3:
                 KeymapPreset = KeymapPresets.First(c => c.Value == defaults.KeymapPreset);

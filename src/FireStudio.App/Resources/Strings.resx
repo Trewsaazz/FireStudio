@@ -3593,4 +3593,13 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="ImportJson_Title" xml:space="preserve"><value>Import JSON Rows</value></data>
   <data name="ImportJson_Button" xml:space="preserve"><value>Import JSON…</value></data>
   <data name="ImportJson_Filter" xml:space="preserve"><value>JSON (*.json)|*.json|All files (*.*)|*.*</value></data>
+  <data name="Preferences_ShowValueInspector" xml:space="preserve"><value>Show inline value inspector in data grids</value></data>
+  <data name="SetupWizard_ValueInspectorLabel" xml:space="preserve"><value>Show inline JSON / XML / BLOB value inspector in data grids</value></data>
+  <data name="TableData_InspectorToggle" xml:space="preserve"><value>Inspector</value></data>
+  <data name="TableData_InspectorTitle" xml:space="preserve"><value>Value Inspector</value></data>
+  <data name="TableData_InspectorEmpty" xml:space="preserve"><value>Select a cell to inspect its formatted value.</value></data>
+  <data name="TableData_DuplicateRow" xml:space="preserve"><value>Duplicate Row</value></data>
+  <data name="TableData_PasteTsv" xml:space="preserve"><value>Paste TSV</value></data>
+  <data name="TableData_Undo" xml:space="preserve"><value>Undo</value></data>
+  <data name="TableData_Redo" xml:space="preserve"><value>Redo</value></data>
 </root>

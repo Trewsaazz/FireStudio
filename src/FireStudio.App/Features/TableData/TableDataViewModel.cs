@@ -135,6 +135,115 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
     [NotifyPropertyChangedFor(nameof(StatusCursorText))]
     public partial string? SelectionAggregatesText { get; private set; }
 
+    [ObservableProperty]
+    public partial bool ShowValueInspector { get; set; }
+
+    [ObservableProperty]
+    public partial InspectedValue? InspectedCell { get; private set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(DuplicateRowCommand))]
+    public partial TableRow? SelectedRow { get; set; }
+
+    private sealed record StagedSnapshot(
+        List<(TableRow Row, object?[] Values, bool IsDeleted, int[] Dirty)> Existing,
+        List<(TableRow Row, int Index, object?[] Values)> Added);
+
+    private readonly Stack<StagedSnapshot> _undoStack = new();
+    private readonly Stack<StagedSnapshot> _redoStack = new();
+
+    public bool CanUndoEdit => !IsLoading && _undoStack.Count > 0;
+
+    public bool CanRedoEdit => !IsLoading && _redoStack.Count > 0;
+
+    public void InspectCell(TableRow? row, int columnIndex)
+    {
+        if (row is null || columnIndex < 0 || columnIndex >= Columns.Count)
+        {
+            InspectedCell = null;
+            return;
+        }
+        InspectedCell = ValueInspector.Inspect(Columns[columnIndex].Name, row[columnIndex]);
+    }
+
+    [RelayCommand]
+    private void ToggleValueInspector() => ShowValueInspector = !ShowValueInspector;
+
+    public void RecordUndoSnapshot()
+    {
+        var existing = new List<(TableRow, object?[], bool, int[])>();
+        var added = new List<(TableRow, int, object?[])>();
+        for (var i = 0; i < Rows.Count; i++)
+        {
+            var r = Rows[i];
+            if (r.IsNew)
+                added.Add((r, i, r.CloneValues()));
+            else
+                existing.Add((r, r.CloneValues(), r.IsDeleted, r.DirtyColumns()));
+        }
+        _undoStack.Push(new StagedSnapshot(existing, added));
+        _redoStack.Clear();
+        NotifyUndoRedoChanged();
+    }
+
+    private StagedSnapshot CaptureSnapshot()
+    {
+        var existing = new List<(TableRow, object?[], bool, int[])>();
+        var added = new List<(TableRow, int, object?[])>();
+        for (var i = 0; i < Rows.Count; i++)
+        {
+            var r = Rows[i];
+            if (r.IsNew)
+                added.Add((r, i, r.CloneValues()));
+            else
+                existing.Add((r, r.CloneValues(), r.IsDeleted, r.DirtyColumns()));
+        }
+        return new StagedSnapshot(existing, added);
+    }
+
+    private void RestoreSnapshot(StagedSnapshot snap)
+    {
+        foreach (var r in Rows.Where(x => x.IsNew).ToList())
+            Rows.Remove(r);
+        foreach (var (row, values, isDeleted, dirty) in snap.Existing)
+            row.RestoreState(values, isDeleted, dirty);
+        foreach (var (row, idx, values) in snap.Added.OrderBy(a => a.Index))
+        {
+            row.RestoreState(values, false, Enumerable.Range(0, values.Length));
+            Track(row);
+            Rows.Insert(Math.Clamp(idx, 0, Rows.Count), row);
+        }
+        UpdatePendingChanges();
+    }
+
+    private void NotifyUndoRedoChanged()
+    {
+        OnPropertyChanged(nameof(CanUndoEdit));
+        OnPropertyChanged(nameof(CanRedoEdit));
+        UndoEditCommand.NotifyCanExecuteChanged();
+        RedoEditCommand.NotifyCanExecuteChanged();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanUndoEdit))]
+    private void UndoEdit()
+    {
+        if (_undoStack.Count == 0)
+            return;
+        _redoStack.Push(CaptureSnapshot());
+        RestoreSnapshot(_undoStack.Pop());
+        NotifyUndoRedoChanged();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRedoEdit))]
+    private void RedoEdit()
+    {
+        if (_redoStack.Count == 0)
+            return;
+        _undoStack.Push(CaptureSnapshot());
+        RestoreSnapshot(_redoStack.Pop());
+        NotifyUndoRedoChanged();
+    }
+
     public override string? StatusCursorText => SelectionAggregatesText;
 
     // "200 rows (more available)" or "57 rows", plus "3 unsaved changes" while edits are staged.
@@ -297,7 +406,10 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
         var canEdit = IsEditable && !row.IsDeleted && Columns[column].Kind != ResultColumnKind.Unknown;
         var editor = new BlobEditorViewModel(_dialogs, Columns[column], row[column], canEdit);
         if (_dialogs.ShowBlobEditor(editor) && canEdit && editor.IsChanged)
+        {
+            RecordUndoSnapshot();
             row[column] = editor.Value;
+        }
     }
 
     public bool CanSetNull(TableRow row, int column) =>
@@ -306,17 +418,81 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
     public void SetNull(TableRow row, int column)
     {
         if (CanSetNull(row, column))
+        {
+            RecordUndoSnapshot();
             row[column] = null;
+        }
     }
 
     // Stages a new, blank row at the end of the grid and returns it.
     public TableRow AddRow()
     {
+        RecordUndoSnapshot();
         var row = new TableRow(new object?[Columns.Count], isNew: true);
         Track(row);
         Rows.Add(row);
         UpdatePendingChanges();
         return row;
+    }
+
+    private bool CanDuplicateRow() => CanEdit() && SelectedRow is not null;
+
+    [RelayCommand(CanExecute = nameof(CanDuplicateRow))]
+    private void DuplicateRow()
+    {
+        if (!CanDuplicateRow() || SelectedRow is not { } source)
+            return;
+        RecordUndoSnapshot();
+        var copy = new TableRow(source.CloneValues(), isNew: true);
+        Track(copy);
+        Rows.Add(copy);
+        UpdatePendingChanges();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanEdit))]
+    private void PasteTsv()
+    {
+        if (!System.Windows.Clipboard.ContainsText())
+            return;
+        PasteTsvRows(System.Windows.Clipboard.GetText());
+    }
+
+    public int PasteTsvRows(string tsv)
+    {
+        if (!CanEdit() || string.IsNullOrWhiteSpace(tsv) || Columns.Count == 0)
+            return 0;
+
+        var lines = tsv.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
+        var staged = new List<object?[]>();
+        foreach (var rawLine in lines)
+        {
+            if (rawLine.Length == 0)
+                continue;
+            var fields = rawLine.Split('\t');
+            var values = new object?[Columns.Count];
+            for (var i = 0; i < Math.Min(fields.Length, Columns.Count); i++)
+            {
+                var cell = fields[i];
+                if (string.Equals(cell, "NULL", StringComparison.OrdinalIgnoreCase) || cell.Length == 0)
+                    values[i] = null;
+                else
+                    values[i] = cell;
+            }
+            staged.Add(values);
+        }
+
+        if (staged.Count == 0)
+            return 0;
+
+        RecordUndoSnapshot();
+        foreach (var values in staged)
+        {
+            var row = new TableRow(values, isNew: true);
+            Track(row);
+            Rows.Add(row);
+        }
+        UpdatePendingChanges();
+        return staged.Count;
     }
 
     [RelayCommand(CanExecute = nameof(CanReload))]
@@ -542,7 +718,11 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
     [RelayCommand(CanExecute = nameof(CanDeleteRows))]
     private void DeleteRows(IList? rows)
     {
-        foreach (var row in rows?.OfType<TableRow>().ToList() ?? [])
+        var list = rows?.OfType<TableRow>().ToList() ?? [];
+        if (list.Count == 0)
+            return;
+        RecordUndoSnapshot();
+        foreach (var row in list)
         {
             if (row.IsNew)
                 Rows.Remove(row);

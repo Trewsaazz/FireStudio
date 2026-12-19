@@ -267,6 +267,11 @@ public partial class TableDataView : UserControl
         if (_viewModel is null)
             return;
 
+        if (Grid.CurrentCell is { Item: TableRow currentRow, Column: { } currentColumn })
+            _viewModel.InspectCell(currentRow, Grid.Columns.IndexOf(currentColumn));
+        else if (Grid.SelectedCells.Count > 0 && Grid.SelectedCells[0] is { Item: TableRow firstRow, Column: { } firstColumn })
+            _viewModel.InspectCell(firstRow, Grid.Columns.IndexOf(firstColumn));
+
         var seen = new HashSet<(TableRow, int)>();
         var cells = new List<(object? Value, ResultColumnKind Kind)>();
         foreach (var cell in Grid.SelectedCells)

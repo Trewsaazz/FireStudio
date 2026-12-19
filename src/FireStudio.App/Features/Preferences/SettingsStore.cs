@@ -89,6 +89,7 @@ public sealed class SettingsStore
             Language = Read(root, "language", defaults.Language),
             Density = Read(root, "density", defaults.Density),
             ZebraRows = Read(root, "zebraRows", defaults.ZebraRows),
+            ShowValueInspector = Read(root, "showValueInspector", defaults.ShowValueInspector),
             StartupBehavior = ReadStartupBehavior(root, defaults.StartupBehavior),
             AutoReconnectConnectionIds = Read(root, "autoReconnectConnectionIds", defaults.AutoReconnectConnectionIds),
             HasSeenWelcomeWindow = Read(root, "hasSeenWelcomeWindow", defaults.HasSeenWelcomeWindow),

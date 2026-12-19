@@ -45,6 +45,22 @@ public sealed class TableRow : INotifyPropertyChanged
 
     public bool IsColumnDirty(int index) => _dirty.Contains(index);
 
+    public object?[] CloneValues() => (object?[])_values.Clone();
+
+    public int[] DirtyColumns() => [.. _dirty];
+
+    public void RestoreState(object?[] values, bool isDeleted, IEnumerable<int> dirtyColumns)
+    {
+        Array.Copy(values, _values, Math.Min(values.Length, _values.Length));
+        IsDeleted = isDeleted;
+        _dirty.Clear();
+        foreach (var c in dirtyColumns)
+            _dirty.Add(c);
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(Binding.IndexerName));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsDeleted)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsDirty)));
+    }
+
     // The value as loaded, before any edit - what a WHERE clause targets, even if the column
     // itself was since edited. Null for a row that was never loaded (IsNew).
     public object? Original(int index) => _original?[index];

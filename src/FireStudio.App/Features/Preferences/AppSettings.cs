@@ -143,6 +143,7 @@ public sealed record AppSettings
 
     public AppDensity Density { get; init; } = AppDensity.Comfortable;
     public bool ZebraRows { get; init; }
+    public bool ShowValueInspector { get; init; }
 
     public StartupBehavior StartupBehavior { get; init; } = StartupBehavior.ShowLauncher;
 

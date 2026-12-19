@@ -1979,4 +1979,13 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="ImportJson_Title" xml:space="preserve"><value>Importar filas JSON</value></data>
   <data name="ImportJson_Button" xml:space="preserve"><value>Importar JSON…</value></data>
   <data name="ImportJson_Filter" xml:space="preserve"><value>JSON (*.json)|*.json|Todos los archivos (*.*)|*.*</value></data>
+  <data name="Preferences_ShowValueInspector" xml:space="preserve"><value>Mostrar inspector de valores en línea en cuadrículas de datos</value></data>
+  <data name="SetupWizard_ValueInspectorLabel" xml:space="preserve"><value>Mostrar inspector de valores JSON / XML / BLOB en cuadrículas</value></data>
+  <data name="TableData_InspectorToggle" xml:space="preserve"><value>Inspector</value></data>
+  <data name="TableData_InspectorTitle" xml:space="preserve"><value>Inspector de valores</value></data>
+  <data name="TableData_InspectorEmpty" xml:space="preserve"><value>Selecciona una celda para inspeccionar su valor formateado.</value></data>
+  <data name="TableData_DuplicateRow" xml:space="preserve"><value>Duplicar fila</value></data>
+  <data name="TableData_PasteTsv" xml:space="preserve"><value>Pegar TSV</value></data>
+  <data name="TableData_Undo" xml:space="preserve"><value>Deshacer</value></data>
+  <data name="TableData_Redo" xml:space="preserve"><value>Rehacer</value></data>
 </root>

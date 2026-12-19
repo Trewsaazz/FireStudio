@@ -91,6 +91,7 @@ public sealed partial class PreferencesViewModel : ObservableObject
         Language = Languages.First(choice => choice.Value == settings.Language);
         Density = settings.Density;
         ZebraRows = settings.ZebraRows;
+        ShowValueInspector = settings.ShowValueInspector;
         StartupBehavior = StartupBehaviors.First(choice => choice.Value == settings.StartupBehavior);
         StartupConnections = (saved?.Items ?? [])
             .Select(connection => new StartupConnectionItemViewModel(
@@ -266,6 +267,9 @@ public sealed partial class PreferencesViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool ZebraRows { get; set; }
+
+    [ObservableProperty]
+    public partial bool ShowValueInspector { get; set; }
 
     public IReadOnlyList<Choice<StartupBehavior>> StartupBehaviors { get; } =
     [
@@ -460,6 +464,7 @@ public sealed partial class PreferencesViewModel : ObservableObject
     }
     partial void OnDensityChanged(AppDensity value) => _store.Update(settings => settings with { Density = value });
     partial void OnZebraRowsChanged(bool value) => _store.Update(settings => settings with { ZebraRows = value });
+    partial void OnShowValueInspectorChanged(bool value) => _store.Update(settings => settings with { ShowValueInspector = value });
     partial void OnStartupBehaviorChanged(Choice<StartupBehavior> value)
     {
         if (value is null)
