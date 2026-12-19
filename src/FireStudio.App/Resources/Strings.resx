@@ -3636,6 +3636,9 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="Preferences_CodeFolding" xml:space="preserve"><value>Enable code folding for BEGIN…END, CASE, comments, and multi-line statements</value></data>
   <data name="SetupWizard_CodeFoldingLabel" xml:space="preserve"><value>Enable SQL / PSQL code folding</value></data>
   <data name="TableData_FormToggle" xml:space="preserve"><value>Form View</value></data>
+  <data name="TableData_ColumnsButton" xml:space="preserve"><value>Columns</value></data>
+  <data name="TableData_ColumnsReset" xml:space="preserve"><value>Reset layout</value></data>
+  <data name="TableData_ColumnsFreeze" xml:space="preserve"><value>Freeze leftmost visible columns</value></data>
   <data name="TableData_FormPrevious" xml:space="preserve"><value>Previous</value></data>
   <data name="TableData_FormNext" xml:space="preserve"><value>Next</value></data>
   <data name="TableData_FormPosition" xml:space="preserve"><value>Record {0} of {1}</value></data>
@@ -3646,6 +3649,7 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="Preferences_GridDateFormat" xml:space="preserve"><value>Grid date and time format</value></data>
   <data name="Preferences_GridUseThousands" xml:space="preserve"><value>Show thousands separators in numeric grid cells</value></data>
   <data name="Preferences_TablePageSize" xml:space="preserve"><value>Table rows per page</value></data>
+  <data name="Preferences_RememberColumnLayout" xml:space="preserve"><value>Remember table column layouts</value></data>
   <data name="Preferences_LongRunNotifySeconds" xml:space="preserve"><value>Notify unfocused long runs after (seconds)</value></data>
   <data name="Preferences_SingleInstanceMode" xml:space="preserve"><value>Single-instance mode (reuse open window for files)</value></data>
   <data name="Preferences_EditorTabSize" xml:space="preserve"><value>Tab / indent size</value></data>

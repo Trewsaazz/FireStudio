@@ -61,6 +61,7 @@ public sealed partial class SetupWizardViewModel : ObservableObject
             GridDateFormat = GridDateFormats.First(c => c.Value == settings.GridDateFormat);
             GridUseThousandsSeparator = settings.GridUseThousandsSeparator;
             TablePageSize = settings.TablePageSize;
+            RememberColumnLayout = settings.RememberColumnLayout;
             KeymapPreset = KeymapPresets.First(c => c.Value == settings.KeymapPreset);
             StartupBehavior = StartupBehaviors.First(c => c.Value == settings.StartupBehavior);
             ShowToastNotifications = settings.ShowToastNotifications;
@@ -257,6 +258,9 @@ public sealed partial class SetupWizardViewModel : ObservableObject
     public partial int TablePageSize { get; set; }
 
     [ObservableProperty]
+    public partial bool RememberColumnLayout { get; set; }
+
+    [ObservableProperty]
     public partial Choice<KeymapPreset> KeymapPreset { get; set; }
 
     [ObservableProperty]
@@ -388,6 +392,12 @@ public sealed partial class SetupWizardViewModel : ObservableObject
         _store.Update(s => s with { TablePageSize = value });
     }
 
+    partial void OnRememberColumnLayoutChanged(bool value)
+    {
+        if (_isInitializing) return;
+        _store.Update(s => s with { RememberColumnLayout = value });
+    }
+
     partial void OnKeymapPresetChanged(Choice<KeymapPreset> value)
     {
         if (!_isInitializing)
@@ -468,6 +478,7 @@ public sealed partial class SetupWizardViewModel : ObservableObject
                 GridDateFormat = GridDateFormats.First(c => c.Value == defaults.GridDateFormat);
                 GridUseThousandsSeparator = defaults.GridUseThousandsSeparator;
                 TablePageSize = defaults.TablePageSize;
+                RememberColumnLayout = defaults.RememberColumnLayout;
                 break;
             case 3:
                 KeymapPreset = KeymapPresets.First(c => c.Value == defaults.KeymapPreset);

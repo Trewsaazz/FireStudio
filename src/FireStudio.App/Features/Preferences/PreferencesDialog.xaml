@@ -87,6 +87,8 @@
                     <Label Target="{Binding ElementName=TablePageSizeBox}" Content="{x:Static res:Strings.Preferences_TablePageSize}" />
                     <ComboBox x:Name="TablePageSizeBox" Width="120" ItemsSource="{Binding TablePageSizeChoices}"
                               SelectedItem="{Binding TablePageSize}" Margin="{DynamicResource Gap.Bottom.2}" />
+                    <CheckBox x:Name="RememberColumnLayoutBox" Content="{x:Static res:Strings.Preferences_RememberColumnLayout}"
+                              IsChecked="{Binding RememberColumnLayout}" Margin="{DynamicResource Gap.Bottom.2}" />
                     <TextBlock Style="{DynamicResource Text.Lead}" Margin="{DynamicResource Inset.Top.3.Bottom.1}" Text="{x:Static res:Strings.Preferences_Startup}" />
                     <Label Target="{Binding ElementName=StartupBehaviorBox}" Content="{x:Static res:Strings.Preferences_StartupBehavior}" />
                     <ComboBox x:Name="StartupBehaviorBox" Width="280" ItemsSource="{Binding StartupBehaviors}"

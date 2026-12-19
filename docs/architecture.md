@@ -493,6 +493,13 @@ A good tour of how the pieces fit:
   whether another page exists). Sorting and filtering happen on the server, so they apply to all
   rows, not just the loaded ones.
 - Rows are `TableRow` objects: the loaded values plus staged edits and new/deleted flags.
+- `TableDataViewModel` keeps column layout by exact column name, and `TableDataView` applies it to
+  WPF's column visibility, display order, widths and frozen prefix. The grid retains source column
+  indices for editing, sorting and foreign-key navigation. In-grid find searches visible columns.
+  `TableViewStateStore` persists layouts in `table-view-state.json` under the profile or portable
+  data folder, keyed by server, port, database and table. The shell shares the store across normal,
+  reopened and foreign-key table tabs. Remembering layouts is optional in Preferences and the
+  Setup Wizard. Reset clears the saved layout and restores the schema's column order and auto sizing.
 - `ValueFormatter` shows values in invariant, unambiguous text (`2026-09-23`, `1234.5`), and
   `ValueParser` turns typed text back into the column's type (empty text stays `''` for text
   columns and becomes `NULL` for non-text columns; `Ctrl+0` / "Set NULL" sets any editable cell

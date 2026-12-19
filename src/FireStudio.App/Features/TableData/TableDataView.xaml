@@ -33,6 +33,35 @@
             <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
                     Content="{x:Static res:Strings.TableData_InspectorToggle}"
                     Command="{Binding ToggleValueInspectorCommand}" />
+            <Button x:Name="ColumnsButton" DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
+                    Content="{x:Static res:Strings.TableData_ColumnsButton}" Click="OnColumnsClick" />
+            <Popup x:Name="ColumnsPopup" StaysOpen="False" AllowsTransparency="True"
+                   PlacementTarget="{Binding ElementName=ColumnsButton}" Placement="Bottom"
+                   DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                <Border Style="{DynamicResource Overlay.Panel}" Padding="{DynamicResource Inset.All.4}" Width="280">
+                    <StackPanel>
+                        <DockPanel Margin="{DynamicResource Gap.Bottom.3}">
+                            <Button DockPanel.Dock="Right" Style="{DynamicResource Button.Link}"
+                                    Content="{x:Static res:Strings.TableData_ColumnsReset}" Command="{Binding ResetColumnLayoutCommand}" />
+                            <TextBlock Style="{DynamicResource Text.Lead}" Text="{x:Static res:Strings.TableData_ColumnsButton}" />
+                        </DockPanel>
+                        <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto" Margin="{DynamicResource Gap.Bottom.3}">
+                            <ItemsControl ItemsSource="{Binding ColumnChoices}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type local:ColumnChoice}">
+                                        <CheckBox Content="{Binding Name}" IsChecked="{Binding IsVisible}" Margin="{DynamicResource Gap.Bottom.1}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                        <TextBlock Style="{DynamicResource Text.Caption}" Text="{x:Static res:Strings.TableData_ColumnsFreeze}"
+                                   Margin="{DynamicResource Gap.Bottom.1}" />
+                        <ComboBox x:Name="FrozenColumnsBox" Width="100" HorizontalAlignment="Left" ItemsSource="{Binding FrozenColumnChoices}"
+                                  SelectedItem="{Binding FrozenColumnCount}"
+                                  AutomationProperties.Name="{x:Static res:Strings.TableData_ColumnsFreeze}" />
+                    </StackPanel>
+                </Border>
+            </Popup>
             <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
                     Content="{x:Static res:Strings.TableData_FormToggle}"
                     Command="{Binding ToggleFormViewCommand}" />
