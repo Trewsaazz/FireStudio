@@ -5,10 +5,13 @@
 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime"
                     xmlns:sql="clr-namespace:FireStudio.App.Features.SqlEditor"
                     xmlns:search="clr-namespace:ICSharpCode.AvalonEdit.Search;assembly=ICSharpCode.AvalonEdit"
                     xmlns:completion="clr-namespace:ICSharpCode.AvalonEdit.CodeCompletion;assembly=ICSharpCode.AvalonEdit"
                     xmlns:theming="clr-namespace:FireStudio.App.Theming">
+
+    <sys:Boolean x:Key="Editor.ShowWhitespace">False</sys:Boolean>
 
     <Style TargetType="sql:SqlTextEditor">
         <Setter Property="Background" Value="{DynamicResource Brush.Surface.Panel}" />
@@ -16,6 +19,7 @@
         <Setter Property="LineNumbersForeground" Value="{DynamicResource Brush.Text.Muted}" />
         <Setter Property="FontFamily" Value="{DynamicResource Font.Code}" />
         <Setter Property="FontSize" Value="{DynamicResource FontSize.Code}" />
+        <Setter Property="ShowWhitespace" Value="{DynamicResource Editor.ShowWhitespace}" />
         <Setter Property="Padding" Value="4,6,0,0" />
         <Setter Property="KeywordBrush" Value="{DynamicResource Brush.Syntax.Keyword}" />
         <Setter Property="TypeBrush" Value="{DynamicResource Brush.Syntax.Type}" />

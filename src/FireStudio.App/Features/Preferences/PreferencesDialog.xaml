@@ -210,8 +210,11 @@
                     <CheckBox x:Name="SuggestBox" Content="{x:Static res:Strings.Preferences_SuggestCompletions}" IsChecked="{Binding SuggestCompletions}" />
                     <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.Preferences_SuggestCompletionsHint}" />
 
-                    <CheckBox x:Name="LineNumbersBox" Content="{x:Static res:Strings.Preferences_ShowLineNumbers}" IsChecked="{Binding EditorShowLineNumbers}"
-                              Margin="{DynamicResource Gap.Bottom.1}" />
+                    <UniformGrid Columns="2" Margin="{DynamicResource Gap.Bottom.1}">
+                        <CheckBox x:Name="LineNumbersBox" Content="{x:Static res:Strings.Preferences_ShowLineNumbers}" IsChecked="{Binding EditorShowLineNumbers}" />
+                        <CheckBox x:Name="ShowWhitespaceBox" Content="{x:Static res:Strings.Preferences_ShowWhitespace}"
+                                  IsChecked="{Binding EditorShowWhitespace}" ToolTip="{x:Static res:Strings.Preferences_ShowWhitespaceHint}" />
+                    </UniformGrid>
                     <CheckBox x:Name="WordWrapBox" Content="{x:Static res:Strings.Preferences_WordWrap}" IsChecked="{Binding EditorWordWrap}" />
                     <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.Preferences_WordWrapHint}" />
 

@@ -45,6 +45,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     private string _savedText = string.Empty;
     private CancellationTokenSource? _stop;
     private Encoding _fileEncoding = new UTF8Encoding(false, true);
+    private string? _lineEnding;
     private EditorConnection? _fileConnection;
     // Disposing a script-file session can wait behind a cursor or transaction release.
     internal Task WhenFileConnectionClosed { get; private set; } = Task.CompletedTask;
@@ -67,6 +68,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         ScriptOnError = FireStudio.App.Features.Scripts.ScriptOnError.Stop;
         OnPropertyChanged(nameof(Icon));
         OnPropertyChanged(nameof(StatusCursorText));
+        OnPropertyChanged(nameof(StatusFileFormatText));
         UpdateTitle();
     }
     private bool _isDisposed;
@@ -403,6 +405,11 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     public override string? StatusCursorText => IsFileRun ? null : FormatCursorStatus(CaretLine, CaretColumn, SelectionLength, _cursorCount);
 
+    public override string? StatusFileFormatText => IsFileRun ? null : string.Format(CultureInfo.CurrentCulture,
+        Strings.Status_FileFormat,
+        _fileEncoding.WebName.ToUpperInvariant() + (_fileEncoding.Preamble.IsEmpty ? "" : " BOM"),
+        _lineEnding switch { null => Strings.Status_NoLineEndings, "mixed" => Strings.Status_MixedLineEndings, _ => _lineEnding });
+
     public override string? StatusQueryText => IsRunning ? (ProgressText ?? Strings.SqlEditor_Running) : Summary;
 
     // The file this tab was opened from or saved to; null for a new one.
@@ -726,7 +733,28 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     partial void OnTextChanged(string value)
     {
         UpdateTitle();
+        var ending = DetectLineEnding(value.AsSpan());
+        if (_lineEnding != ending)
+        {
+            _lineEnding = ending;
+            OnPropertyChanged(nameof(StatusFileFormatText));
+        }
         ScheduleCheck();
+    }
+
+    private static string? DetectLineEnding(ReadOnlySpan<char> text)
+    {
+        string? ending = null;
+        for (var index = text.IndexOfAny('\r', '\n'); index >= 0; index = text.IndexOfAny('\r', '\n'))
+        {
+            var pair = text[index] == '\r' && index + 1 < text.Length && text[index + 1] == '\n';
+            var next = pair ? "CRLF" : text[index] == '\r' ? "CR" : "LF";
+            if (ending is not null && next != ending)
+                return "mixed";
+            ending = next;
+            text = text[(index + (pair ? 2 : 1))..];
+        }
+        return ending;
     }
 
     partial void OnFilePathChanged(string? value) => UpdateTitle();
@@ -942,6 +970,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
                 reader.CurrentEncoding.WebName));
         }
         _fileEncoding = reader.CurrentEncoding;
+        OnPropertyChanged(nameof(StatusFileFormatText));
         _savedText = content;
         Text = _savedText;
         FilePath = path;
@@ -989,6 +1018,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
                 File.Delete(temporary);
             }
             _fileEncoding = encoding;
+            OnPropertyChanged(nameof(StatusFileFormatText));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

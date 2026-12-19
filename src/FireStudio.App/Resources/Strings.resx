@@ -84,6 +84,12 @@
     <comment>{0} = 1-based line number, {1} = 1-based column number, {2} = selected character count</comment>
   </data>
   <data name="Status_MultipleCursors" xml:space="preserve"><value>Ln {0:N0}, Col {1:N0} ({2:N0} cursors)</value></data>
+  <data name="Status_FileFormat" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Status_NoLineEndings" xml:space="preserve"><value>No EOL</value></data>
+  <data name="Status_MixedLineEndings" xml:space="preserve"><value>Mixed EOL</value></data>
+  <data name="Status_FileFormatTooltip" xml:space="preserve"><value>File encoding and line endings</value></data>
+  <data name="Preferences_ShowWhitespace" xml:space="preserve"><value>Show whitespace</value></data>
+  <data name="Preferences_ShowWhitespaceHint" xml:space="preserve"><value>Make spaces, tabs and line endings visible in code editors.</value></data>
   <data name="Startup_SafeMode" xml:space="preserve"><value>Safe mode</value></data>
   <data name="Startup_SafeModeTooltip" xml:space="preserve"><value>The saved workspace is protected. Save new work to a file before exiting.</value></data>
   <data name="Startup_SafeModeDiscardPrompt" xml:space="preserve"><value>Safe mode does not save open SQL tabs or query builders automatically. Exit and discard unsaved work?</value></data>

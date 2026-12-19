@@ -39,6 +39,7 @@ public abstract partial class DocumentViewModel : PaneViewModel
     public virtual bool HasUnsavedChanges => false;
 
     public virtual string? StatusCursorText => null;
+    public virtual string? StatusFileFormatText => null;
 
     public virtual string? StatusQueryText => null;
 

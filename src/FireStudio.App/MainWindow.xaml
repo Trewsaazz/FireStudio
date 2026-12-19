@@ -280,6 +280,10 @@
                                Typography.NumeralAlignment="Tabular"
                                Margin="{DynamicResource Gap.Right.4}"
                                Visibility="{Binding StatusCursorText, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+                    <TextBlock x:Name="StatusFileFormatText" Text="{Binding StatusFileFormatText}"
+                               ToolTip="{x:Static res:Strings.Status_FileFormatTooltip}"
+                               Margin="{DynamicResource Gap.Right.4}"
+                               Visibility="{Binding StatusFileFormatText, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
                     <TextBlock Text="{Binding AppVersion, StringFormat={x:Static res:Strings.App_Version}}" />
                 </StackPanel>
             </StatusBarItem>

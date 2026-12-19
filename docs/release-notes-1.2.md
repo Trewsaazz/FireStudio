@@ -3,6 +3,7 @@
 ## SQL and PSQL editing
 
 - **Multi-cursor editing.** Edit several places at once in SQL, procedures and triggers. Use **Ctrl+Alt+click** to add or remove a cursor, **Ctrl+Alt+Up/Down** to add one on a neighboring line, **Ctrl+Shift+M** to select the next matching occurrence, or **Ctrl+Shift+L** to select all matches. Type, paste, delete, indent or comment at all the cursors, and undo each edit in one step. Press **Esc** to return to a single cursor. **Alt+drag** selects a rectangular block of text.
+- **Visible whitespace and file format.** Enable **Preferences → Editor → Show whitespace** to see spaces, tabs and line endings in code editors. The SQL tab status bar identifies the file encoding, whether it has a byte order mark, and its line endings, including mixed formats.
 
 ## Startup and recovery
 

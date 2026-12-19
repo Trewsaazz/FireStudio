@@ -108,6 +108,7 @@ public sealed partial class PreferencesViewModel : ObservableObject
         SuggestCompletions = settings.SuggestCompletions;
         EditorShowLineNumbers = settings.EditorShowLineNumbers;
         EditorWordWrap = settings.EditorWordWrap;
+        EditorShowWhitespace = settings.EditorShowWhitespace;
         WarnUnsafeDml = settings.WarnUnsafeDml;
         KeywordCase = KeywordCases.First(choice => choice.Value == settings.KeywordCase);
         ScriptMode = ScriptModes.First(choice => choice.Value == settings.ScriptMode);
@@ -297,6 +298,9 @@ public sealed partial class PreferencesViewModel : ObservableObject
     public partial bool EditorWordWrap { get; set; }
 
     [ObservableProperty]
+    public partial bool EditorShowWhitespace { get; set; }
+
+    [ObservableProperty]
     public partial bool WarnUnsafeDml { get; set; }
 
     [ObservableProperty]
@@ -460,6 +464,7 @@ public sealed partial class PreferencesViewModel : ObservableObject
     partial void OnEditorShowLineNumbersChanged(bool value) => _store.Update(settings => settings with { EditorShowLineNumbers = value });
 
     partial void OnEditorWordWrapChanged(bool value) => _store.Update(settings => settings with { EditorWordWrap = value });
+    partial void OnEditorShowWhitespaceChanged(bool value) => _store.Update(settings => settings with { EditorShowWhitespace = value });
 
     partial void OnWarnUnsafeDmlChanged(bool value) => _store.Update(settings => settings with { WarnUnsafeDml = value });
 

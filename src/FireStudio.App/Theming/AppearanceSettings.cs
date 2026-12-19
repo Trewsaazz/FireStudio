@@ -54,6 +54,7 @@ public static class AppearanceSettings
         if (previous is null || previous.Density != settings.Density)
             ApplyDensity(resources, settings.Density);
         resources[CodeFontSizeKey] = (double)settings.EditorFontSize;
+        resources["Editor.ShowWhitespace"] = settings.EditorShowWhitespace;
 
         if (previous is null || previous.InterfaceFont != settings.InterfaceFont)
         {

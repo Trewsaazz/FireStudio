@@ -155,11 +155,13 @@ public sealed class PreferencesDialogTests : IDisposable
             ((ComboBox)dialog.FindName("KeywordCaseBox")).SelectedIndex = 1;
             ((ComboBox)dialog.FindName("FontSizeBox")).SelectedItem = 18;
             ((CheckBox)dialog.FindName("SuggestBox")).IsChecked = false;
+            ((CheckBox)dialog.FindName("ShowWhitespaceBox")).IsChecked = true;
         }));
 
         Assert.Equal(KeywordCase.Lower, store.Current.KeywordCase);
         Assert.Equal(18, store.Current.EditorFontSize);
         Assert.False(store.Current.SuggestCompletions);
+        Assert.True(store.Current.EditorShowWhitespace);
     }
 
     // The Editor page fits the default window. The Appearance page grows with the number of themes, so it may

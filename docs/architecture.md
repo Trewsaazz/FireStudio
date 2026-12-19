@@ -411,6 +411,12 @@ selection. Each multi-cursor edit uses one document undo group; an external docu
 the additional carets. The primary caret stays native, and SQL execution uses its statement while
 the status bar reports the cursor count. Completion resumes when the editor returns to one caret.
 
+Preferences applies the Show whitespace setting to all `SqlTextEditor` controls through the
+`Editor.ShowWhitespace` appearance resource and AvalonEdit's space, tab and end-of-line options.
+SQL tabs expose `StatusFileFormatText` to the shell, reporting the save encoding including a BOM
+when present, plus the current document's detected line endings. The status changes on load, save
+and text edits without changing the existing file format.
+
 ### Licensing
 
 Every installation gets a 14-day free trial (`LicensePolicy.TrialDays`) from the first time

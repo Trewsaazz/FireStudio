@@ -710,6 +710,18 @@ public sealed class SqlEditorViewModelTests : IDisposable
         Assert.Equal([0xEF, 0xBB, 0xBF], File.ReadAllBytes(path)[..3]);
     }
 
+    [Theory]
+    [InlineData("select 1", "No EOL")]
+    [InlineData("select 1\r\nselect 2\r\n", "CRLF")]
+    [InlineData("select 1\nselect 2", "LF")]
+    [InlineData("select 1\rselect 2", "CR")]
+    [InlineData("select 1\r\nselect 2\n", "Mixed EOL")]
+    public void FormatStatusReportsActualLineEndings(string text, string expected)
+    {
+        _editor.Text = text;
+        Assert.Equal($"UTF-8 · {expected}", _editor.StatusFileFormatText);
+    }
+
     [Fact]
     public void Load_InvalidBytesForTheDetectedEncoding_IsAnIoError_NotAnUncaughtDecoderError()
     {
@@ -728,6 +740,7 @@ public sealed class SqlEditorViewModelTests : IDisposable
         var path = Path.Combine(_folder, "wide.sql");
         File.WriteAllText(path, "select 1 from rdb$database;", Encoding.Unicode);
         _editor.Load(path);
+        Assert.Equal("UTF-16 BOM · No EOL", _editor.StatusFileFormatText);
 
         _editor.Text = "select 'é' from rdb$database;";
         Assert.True(_editor.Save());
@@ -764,12 +777,14 @@ public sealed class SqlEditorViewModelTests : IDisposable
     {
         var path = WriteWindows1252("ansi.sql");
         _editor.Load(path);
+        Assert.Equal("WINDOWS-1252 · LF", _editor.StatusFileFormatText);
         _editor.Text += "\nselect '日本';";
         _dialogs.ConfirmAnswer = true;
 
         Assert.True(_editor.Save());
 
         Assert.Equal([Strings.Script_SaveAsUtf8], _dialogs.ConfirmMessages);
+        Assert.Equal("UTF-8 · LF", _editor.StatusFileFormatText);
         Assert.Equal((byte)'s', File.ReadAllBytes(path)[0]); // UTF-8 without a byte order mark.
         Assert.Equal(_editor.Text, File.ReadAllText(path, new UTF8Encoding(false, true)));
     }
