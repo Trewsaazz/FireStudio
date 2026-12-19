@@ -92,6 +92,7 @@ public sealed partial class PreferencesViewModel : ObservableObject
         Density = settings.Density;
         ZebraRows = settings.ZebraRows;
         ShowValueInspector = settings.ShowValueInspector;
+        FoldMenu = settings.FoldMenu;
         StartupBehavior = StartupBehaviors.First(choice => choice.Value == settings.StartupBehavior);
         StartupConnections = (saved?.Items ?? [])
             .Select(connection => new StartupConnectionItemViewModel(
@@ -114,6 +115,7 @@ public sealed partial class PreferencesViewModel : ObservableObject
         EditorShowLineNumbers = settings.EditorShowLineNumbers;
         EditorWordWrap = settings.EditorWordWrap;
         EditorShowWhitespace = settings.EditorShowWhitespace;
+        EditorAutoCloseBrackets = settings.EditorAutoCloseBrackets;
         AutoSnapshotObjectHistory = settings.AutoSnapshotObjectHistory;
         WarnUnsafeDml = settings.WarnUnsafeDml;
         KeywordCase = KeywordCases.First(choice => choice.Value == settings.KeywordCase);
@@ -273,6 +275,9 @@ public sealed partial class PreferencesViewModel : ObservableObject
     [ObservableProperty]
     public partial bool ShowValueInspector { get; set; }
 
+    [ObservableProperty]
+    public partial bool FoldMenu { get; set; }
+
     public IReadOnlyList<Choice<StartupBehavior>> StartupBehaviors { get; } =
     [
         new(Preferences.StartupBehavior.ShowLauncher, Strings.Preferences_StartupShowLauncher),
@@ -323,6 +328,9 @@ public sealed partial class PreferencesViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool EditorShowWhitespace { get; set; }
+
+    [ObservableProperty]
+    public partial bool EditorAutoCloseBrackets { get; set; }
 
     [ObservableProperty]
     public partial bool AutoSnapshotObjectHistory { get; set; }
@@ -473,6 +481,7 @@ public sealed partial class PreferencesViewModel : ObservableObject
     partial void OnDensityChanged(AppDensity value) => _store.Update(settings => settings with { Density = value });
     partial void OnZebraRowsChanged(bool value) => _store.Update(settings => settings with { ZebraRows = value });
     partial void OnShowValueInspectorChanged(bool value) => _store.Update(settings => settings with { ShowValueInspector = value });
+    partial void OnFoldMenuChanged(bool value) => _store.Update(settings => settings with { FoldMenu = value });
     partial void OnShowToastNotificationsChanged(bool value) => _store.Update(settings => settings with { ShowToastNotifications = value });
     partial void OnStartupBehaviorChanged(Choice<StartupBehavior> value)
     {
@@ -502,6 +511,7 @@ public sealed partial class PreferencesViewModel : ObservableObject
 
     partial void OnEditorWordWrapChanged(bool value) => _store.Update(settings => settings with { EditorWordWrap = value });
     partial void OnEditorShowWhitespaceChanged(bool value) => _store.Update(settings => settings with { EditorShowWhitespace = value });
+    partial void OnEditorAutoCloseBracketsChanged(bool value) => _store.Update(settings => settings with { EditorAutoCloseBrackets = value });
 
     partial void OnAutoSnapshotObjectHistoryChanged(bool value) => _store.Update(settings => settings with { AutoSnapshotObjectHistory = value });
 

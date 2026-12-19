@@ -144,6 +144,7 @@ public sealed record AppSettings
     public AppDensity Density { get; init; } = AppDensity.Comfortable;
     public bool ZebraRows { get; init; }
     public bool ShowValueInspector { get; init; }
+    public bool FoldMenu { get; init; }
 
     public StartupBehavior StartupBehavior { get; init; } = StartupBehavior.ShowLauncher;
 
@@ -176,6 +177,7 @@ public sealed record AppSettings
     // Long lines wrap at the edge of the SQL editor instead of scrolling sideways.
     public bool EditorWordWrap { get; init; }
     public bool EditorShowWhitespace { get; init; }
+    public bool EditorAutoCloseBrackets { get; init; } = true;
 
     public bool AutoSnapshotObjectHistory { get; init; } = true;
 

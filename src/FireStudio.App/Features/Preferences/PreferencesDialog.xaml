@@ -76,7 +76,9 @@
                     <CheckBox x:Name="ZebraRowsBox" Content="{x:Static res:Strings.Preferences_ZebraRows}"
                               IsChecked="{Binding ZebraRows}" Margin="{DynamicResource Gap.Bottom.2}" />
                     <CheckBox x:Name="ValueInspectorBox" Content="{x:Static res:Strings.Preferences_ShowValueInspector}"
-                              IsChecked="{Binding ShowValueInspector}" />
+                              IsChecked="{Binding ShowValueInspector}" Margin="{DynamicResource Gap.Bottom.2}" />
+                    <CheckBox x:Name="FoldMenuBox" Content="{x:Static res:Strings.Preferences_FoldMenu}"
+                              IsChecked="{Binding FoldMenu}" />
                     <TextBlock Style="{DynamicResource Text.Lead}" Margin="{DynamicResource Inset.Top.3.Bottom.1}" Text="{x:Static res:Strings.Preferences_Startup}" />
                     <Label Target="{Binding ElementName=StartupBehaviorBox}" Content="{x:Static res:Strings.Preferences_StartupBehavior}" />
                     <ComboBox x:Name="StartupBehaviorBox" Width="280" ItemsSource="{Binding StartupBehaviors}"
@@ -244,6 +246,10 @@
                               Content="{x:Static res:Strings.Preferences_AutoSnapshotObjectHistory}"
                               IsChecked="{Binding AutoSnapshotObjectHistory}"
                               Margin="{DynamicResource Gap.Top.3}" />
+                    <CheckBox x:Name="AutoCloseBracketsBox"
+                              Content="{x:Static res:Strings.Preferences_AutoCloseBrackets}"
+                              IsChecked="{Binding EditorAutoCloseBrackets}"
+                              Margin="{DynamicResource Gap.Top.2}" />
                 </StackPanel>
 
                 <StackPanel x:Name="ScriptsPage" Visibility="Collapsed">

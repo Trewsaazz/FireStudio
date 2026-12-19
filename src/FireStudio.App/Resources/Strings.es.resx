@@ -2011,4 +2011,10 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="Toast_SqlRunFinishedMessage" xml:space="preserve"><value>{0} terminó de ejecutarse.</value></data>
   <data name="Command_ReopenClosedTab" xml:space="preserve"><value>Reabrir pestaña cerrada</value></data>
   <data name="Command_MruTabSwitcher" xml:space="preserve"><value>Cambiar a la pestaña más reciente</value></data>
+  <data name="Preferences_AutoCloseBrackets" xml:space="preserve"><value>Cerrar automáticamente paréntesis y comillas en editores SQL</value></data>
+  <data name="SetupWizard_AutoCloseBracketsLabel" xml:space="preserve"><value>Cerrar automáticamente paréntesis y comillas al escribir SQL</value></data>
+  <data name="Preferences_FoldMenu" xml:space="preserve"><value>Plegar la barra de menú en un solo botón Menú</value></data>
+  <data name="SetupWizard_FoldMenuLabel" xml:space="preserve"><value>Plegar la barra de menú superior en un botón compacto</value></data>
+  <data name="MainWindow_MenuLabel" xml:space="preserve"><value>Menú</value></data>
+  <data name="MainWindow_MenuTooltip" xml:space="preserve"><value>Menú de la aplicación</value></data>
 </root>

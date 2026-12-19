@@ -46,12 +46,14 @@ public sealed partial class SetupWizardViewModel : ObservableObject
             FollowWindowsTheme = settings.FollowWindowsTheme;
             Theme = Themes.First(c => c.Value == settings.Theme);
             Density = Densities.First(c => c.Value == settings.Density);
+            FoldMenu = settings.FoldMenu;
             CodeFont = CodeFonts.FirstOrDefault(c => c.Value == settings.CodeFont) ?? CodeFonts[0];
             EditorFontSize = settings.EditorFontSize;
             CodeLigatures = settings.CodeLigatures;
             ZebraRows = settings.ZebraRows;
             ShowValueInspector = settings.ShowValueInspector;
             AutoSnapshotObjectHistory = settings.AutoSnapshotObjectHistory;
+            EditorAutoCloseBrackets = settings.EditorAutoCloseBrackets;
             KeymapPreset = KeymapPresets.First(c => c.Value == settings.KeymapPreset);
             StartupBehavior = StartupBehaviors.First(c => c.Value == settings.StartupBehavior);
             ShowToastNotifications = settings.ShowToastNotifications;
@@ -189,6 +191,9 @@ public sealed partial class SetupWizardViewModel : ObservableObject
     public partial Choice<AppDensity> Density { get; set; }
 
     [ObservableProperty]
+    public partial bool FoldMenu { get; set; }
+
+    [ObservableProperty]
     public partial Choice<AppCodeFont> CodeFont { get; set; }
 
     [ObservableProperty]
@@ -205,6 +210,9 @@ public sealed partial class SetupWizardViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool AutoSnapshotObjectHistory { get; set; }
+
+    [ObservableProperty]
+    public partial bool EditorAutoCloseBrackets { get; set; }
 
     [ObservableProperty]
     public partial Choice<KeymapPreset> KeymapPreset { get; set; }
@@ -242,6 +250,12 @@ public sealed partial class SetupWizardViewModel : ObservableObject
         _store.Update(s => s with { Density = value.Value });
     }
 
+    partial void OnFoldMenuChanged(bool value)
+    {
+        if (_isInitializing) return;
+        _store.Update(s => s with { FoldMenu = value });
+    }
+
     partial void OnCodeFontChanged(Choice<AppCodeFont> value)
     {
         if (_isInitializing) return;
@@ -276,6 +290,12 @@ public sealed partial class SetupWizardViewModel : ObservableObject
     {
         if (_isInitializing) return;
         _store.Update(s => s with { AutoSnapshotObjectHistory = value });
+    }
+
+    partial void OnEditorAutoCloseBracketsChanged(bool value)
+    {
+        if (_isInitializing) return;
+        _store.Update(s => s with { EditorAutoCloseBrackets = value });
     }
 
     partial void OnKeymapPresetChanged(Choice<KeymapPreset> value)
@@ -329,6 +349,7 @@ public sealed partial class SetupWizardViewModel : ObservableObject
                 FollowWindowsTheme = defaults.FollowWindowsTheme;
                 Theme = Themes.First(c => c.Value == defaults.Theme);
                 Density = Densities.First(c => c.Value == defaults.Density);
+                FoldMenu = defaults.FoldMenu;
                 break;
             case 2:
                 CodeFont = CodeFonts.FirstOrDefault(c => c.Value == defaults.CodeFont) ?? CodeFonts[0];
@@ -337,6 +358,7 @@ public sealed partial class SetupWizardViewModel : ObservableObject
                 ZebraRows = defaults.ZebraRows;
                 ShowValueInspector = defaults.ShowValueInspector;
                 AutoSnapshotObjectHistory = defaults.AutoSnapshotObjectHistory;
+                EditorAutoCloseBrackets = defaults.EditorAutoCloseBrackets;
                 break;
             case 3:
                 KeymapPreset = KeymapPresets.First(c => c.Value == defaults.KeymapPreset);

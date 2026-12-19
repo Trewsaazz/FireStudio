@@ -175,7 +175,7 @@ public partial class App : Application
 
         if (startupFile is not null)
         {
-            shell.OpenLocalFilePath(startupFile);
+            OpenStartupFile(shell, startupFile);
         }
         else
         {
@@ -206,6 +206,14 @@ public partial class App : Application
                     break;
             }
         }
+    }
+
+    internal static void OpenStartupFile(ShellViewModel shell, string path)
+    {
+        if (Path.GetExtension(path).Equals(".sql", StringComparison.OrdinalIgnoreCase))
+            shell.OpenSqlFilePath(path);
+        else
+            shell.OpenLocalFilePath(path);
     }
 
     internal static bool IsSafeModeRequested(IEnumerable<string> args) =>
