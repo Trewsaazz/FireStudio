@@ -28,7 +28,7 @@
                 Margin="{DynamicResource Gap.Bottom.3}">
             <TextBlock x:Name="EnglishMessage"
                        Text="{x:Static res:Strings.StartupWelcome_MessageEn}"
-                       TextWrapping="Wrap" />
+                       Style="{DynamicResource Text.Paragraph}" />
         </Border>
 
         <Border Background="{DynamicResource Brush.Surface.Panel}"
@@ -39,7 +39,7 @@
                 Margin="{DynamicResource Gap.Bottom.4}">
             <TextBlock x:Name="SpanishMessage"
                        Text="{x:Static res:Strings.StartupWelcome_MessageEs}"
-                       TextWrapping="Wrap" />
+                       Style="{DynamicResource Text.Paragraph}" />
         </Border>
 
         <DockPanel>

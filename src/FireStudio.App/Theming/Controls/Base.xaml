@@ -220,6 +220,14 @@
         <Setter Property="FontWeight" Value="{DynamicResource FontWeight.Medium}" />
     </Style>
 
+    <!-- Multi-line body copy. Single-line controls retain their natural line height. -->
+    <Style x:Key="Text.Paragraph" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="{DynamicResource FontSize.Body}" />
+        <Setter Property="LineHeight" Value="{DynamicResource LineHeight.Body}" />
+        <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
     <!-- Secondary information next to the main text. -->
     <Style x:Key="Text.Muted" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Muted}" />

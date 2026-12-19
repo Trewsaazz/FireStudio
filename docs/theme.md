@@ -320,7 +320,8 @@ and grids and logs use 12 px. Interface and code font changes apply to open view
 | `FontSize.Display` | 40 | 500 | Launcher title |
 
 Use Primary text for values and section titles, Secondary text for labels and grid headers, and
-Muted text for captions. Multi-line paragraphs use a line height near 1.4 with block line stacking.
+Muted text for captions. Multi-line paragraphs use `Text.Paragraph`, which sets `LineHeight.Body`
+to 18.2 px (1.4 times the 13 px body font) with block line stacking.
 Single-line controls use the face's normal height. Numbers, dates, counts and durations use
 `Typography.NumeralAlignment="Tabular"`. Numeric columns align right.
 
