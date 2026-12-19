@@ -443,7 +443,7 @@ Single-line controls use the face's normal height. Numbers, dates, counts and du
 
 ## 10. Data grid
 
-- Rows 28 px (24 compact). Horizontal lines only, very subtle (`Grid.Line`), no zebra (optional
+- Rows 28 px (24 compact). Horizontal lines only, very subtle (`Grid.Line`), no zebra by default (optional
   in Preferences). Vertical lines only in the header, for resizing.
 - **Header:** type icon + name on `Surface.Panel`, 12 px Medium 500, `Text.Secondary`; full type in
   the tooltip; key icon on the primary key, link icon on foreign keys. Option: type as a second

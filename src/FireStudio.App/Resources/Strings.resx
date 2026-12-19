@@ -89,6 +89,7 @@
   <data name="Status_MixedLineEndings" xml:space="preserve"><value>Mixed EOL</value></data>
   <data name="Status_FileFormatTooltip" xml:space="preserve"><value>File encoding and line endings</value></data>
   <data name="Preferences_ShowWhitespace" xml:space="preserve"><value>Show whitespace</value></data>
+  <data name="Preferences_ZebraRows" xml:space="preserve"><value>Alternating row colors</value></data>
   <data name="Preferences_ShowWhitespaceHint" xml:space="preserve"><value>Make spaces, tabs and line endings visible in code editors.</value></data>
   <data name="Startup_SafeMode" xml:space="preserve"><value>Safe mode</value></data>
   <data name="Startup_SafeModeTooltip" xml:space="preserve"><value>The saved workspace is protected. Save new work to a file before exiting.</value></data>

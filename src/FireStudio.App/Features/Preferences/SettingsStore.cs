@@ -87,6 +87,7 @@ public sealed class SettingsStore
             UseCustomTheme = Read(root, "useCustomTheme", defaults.UseCustomTheme),
             Language = Read(root, "language", defaults.Language),
             Density = Read(root, "density", defaults.Density),
+            ZebraRows = Read(root, "zebraRows", defaults.ZebraRows),
             StartupBehavior = ReadStartupBehavior(root, defaults.StartupBehavior),
             AutoReconnectConnectionIds = Read(root, "autoReconnectConnectionIds", defaults.AutoReconnectConnectionIds),
             HasSeenWelcomeWindow = Read(root, "hasSeenWelcomeWindow", defaults.HasSeenWelcomeWindow),

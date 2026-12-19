@@ -175,6 +175,53 @@ public sealed class PreferencesViewModelTests : IDisposable
     });
 
     [Fact]
+    public void ZebraRowsUpdateLiveAndPreserveSelectionAndStagedEditColors() => Sta.Run(() =>
+    {
+        var grid = new DataGrid
+        {
+            ItemsSource = new[] { "one", "two", "three" },
+            AutoGenerateColumns = false,
+            SelectionUnit = DataGridSelectionUnit.FullRow,
+        };
+        grid.Columns.Add(new DataGridTextColumn { Binding = new System.Windows.Data.Binding() });
+        var host = new Border { Child = grid };
+        ControlGalleryTests.ApplyTheme(host.Resources, AppTheme.Forge);
+        var defaults = new AppSettings();
+        var changed = defaults with { ZebraRows = true };
+        var themes = new RecordingThemes();
+        host.Measure(new Size(400, 200));
+        host.Arrange(new Rect(0, 0, 400, 200));
+        host.UpdateLayout();
+        var first = Assert.IsType<DataGridRow>(grid.ItemContainerGenerator.ContainerFromIndex(0));
+        var second = Assert.IsType<DataGridRow>(grid.ItemContainerGenerator.ContainerFromIndex(1));
+        Assert.Equal(0, grid.AlternationCount);
+        AppearanceSettings.Apply(changed, defaults, themes, host.Resources);
+        host.UpdateLayout();
+        Assert.Equal(2, grid.AlternationCount);
+        Assert.NotSame(host.FindResource("Brush.Grid.RowAlternate"), first.Background);
+        Assert.Same(host.FindResource("Brush.Grid.RowAlternate"), second.Background);
+        grid.SelectedIndex = 1;
+        Assert.Same(host.FindResource("Brush.Surface.Selection"), second.Background);
+        GridRow.SetState(second, RowEditState.Modified);
+        Assert.Same(host.FindResource("Brush.Row.Modified"), second.Background);
+        grid.SelectedIndex = -1;
+        GridRow.SetState(second, RowEditState.None);
+        AppearanceSettings.Apply(defaults, changed, themes, host.Resources);
+        Assert.Equal(0, grid.AlternationCount);
+        Assert.NotSame(host.FindResource("Brush.Grid.RowAlternate"), second.Background);
+    });
+
+    [Fact]
+    public void ZebraRowsPreferencePersists()
+    {
+        var preferences = FireStudio.App.Tests.Licensing.PreferencesFactory.Create(_store);
+        Assert.False(preferences.ZebraRows);
+        preferences.ZebraRows = true;
+        Assert.True(_store.Current.ZebraRows);
+        Assert.True(FireStudio.App.Tests.Licensing.PreferencesFactory.Create(_store).ZebraRows);
+    }
+
+    [Fact]
     public void Appearance_AppliesTheThemeAndTheCodeFontSize()
     {
         var resources = new ResourceDictionary();

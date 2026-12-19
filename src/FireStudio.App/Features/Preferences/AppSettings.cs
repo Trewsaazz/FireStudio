@@ -141,6 +141,7 @@ public sealed record AppSettings
     public AppLanguage Language { get; init; } = AppLanguage.English;
 
     public AppDensity Density { get; init; } = AppDensity.Comfortable;
+    public bool ZebraRows { get; init; }
 
     public StartupBehavior StartupBehavior { get; init; } = StartupBehavior.ShowLauncher;
 

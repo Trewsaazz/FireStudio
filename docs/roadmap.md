@@ -225,7 +225,10 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 
 - [ ] Settings store and Preferences — theme (Merlot / Linen / Follow Windows), ligatures, zebra rows, folded menu
   - [x] `settings.json` (`SettingsStore`) and the Preferences dialog (opened from the activity bar's gear, or Ctrl+,): theme (Merlot / Linen), SQL editor font size, check SQL as you type, keyword case for Format; every change applies at once (`feature/preferences`)
-  - [ ] Follow Windows, ligatures, zebra rows, folded menu
+  - [x] Zebra rows (`codex/zebra-rows`): optional alternating row colors in Preferences, applied live to themed grids while preserving selection and staged-edit colors.
+  - [ ] Ligatures
+  - [ ] Follow Windows theme
+  - [ ] Folded menu
 
 ## Phase 3 — Schema & Metadata Tools
 
