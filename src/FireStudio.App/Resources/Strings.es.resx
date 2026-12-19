@@ -24,7 +24,7 @@
   <data name="Menu_RecentConnections" xml:space="preserve"><value>Conexiones _recientes</value></data>
   <data name="Menu_View" xml:space="preserve"><value>_Ver</value></data>
 
-  <data name="Command_FileConnect" xml:space="preserve"><value>_Conectar a base de datos…</value></data>
+  <data name="Command_FileConnect" xml:space="preserve"><value>_Gestor de conexiones…</value></data>
   <data name="Command_Connect" xml:space="preserve"><value>_Conectar</value></data>
   <data name="Command_RemoveSaved" xml:space="preserve"><value>_Quitar de la lista</value></data>
   <data name="Command_ForgetPassword" xml:space="preserve"><value>_Olvidar contraseña</value></data>
@@ -1951,6 +1951,105 @@ SELECT MISSING FROM ORDERS;</value></data>
   <data name="Connect_ReadOnlyHint" xml:space="preserve"><value>Impide ediciones en la cuadrícula, editores de objetos, eliminaciones y transacciones de escritura.</value></data>
   <data name="Connect_Folder" xml:space="preserve"><value>Carpeta</value></data>
   <data name="Connect_FolderPlaceholder" xml:space="preserve"><value>Grupo opcional (p. ej. Prod, Staging, Dev)</value></data>
+  <data name="Connect_Manager" xml:space="preserve"><value>Gestor de conexiones</value></data>
+  <data name="Connect_ManagerHint" xml:space="preserve"><value>Gestiona perfiles, prueba el acceso y conéctate.</value></data>
+  <data name="Connect_NewProfile" xml:space="preserve"><value>Nuevo perfil</value></data>
+  <data name="Connect_SaveProfile" xml:space="preserve"><value>Guardar perfil</value></data>
+  <data name="Connect_DuplicateProfile" xml:space="preserve"><value>Duplicar</value></data>
+  <data name="Connect_RemoveProfile" xml:space="preserve"><value>Eliminar perfil</value></data>
+  <data name="Connect_RemoveProfilePrompt" xml:space="preserve"><value>¿Eliminar el perfil guardado «{0}»? La base de datos no se modifica.</value></data>
+  <data name="Connect_Profiles" xml:space="preserve"><value>Perfiles</value></data>
+  <data name="Connect_SearchProfiles" xml:space="preserve"><value>Buscar nombre, carpeta, servidor…</value></data>
+  <data name="Connect_AllProfiles" xml:space="preserve"><value>Todos</value></data>
+  <data name="Connect_Favorites" xml:space="preserve"><value>Favoritos</value></data>
+  <data name="Connect_Ungrouped" xml:space="preserve"><value>Sin grupo</value></data>
+  <data name="Connect_Unfavorite" xml:space="preserve"><value>Quitar favorito</value></data>
+  <data name="Connect_ConnectedProfiles" xml:space="preserve"><value>Conectados</value></data>
+  <data name="Connect_Favorite" xml:space="preserve"><value>Favorito</value></data>
+  <data name="Connect_NoProfiles" xml:space="preserve"><value>No hay perfiles guardados que coincidan.</value></data>
+  <data name="Connect_ProfileName" xml:space="preserve"><value>Nombre del perfil</value></data>
+  <data name="Connect_General" xml:space="preserve"><value>General</value></data>
+  <data name="Connect_Security" xml:space="preserve"><value>Seguridad y transporte</value></data>
+  <data name="Connect_Environment" xml:space="preserve"><value>Entorno</value></data>
+  <data name="Connect_EnvironmentUnspecified" xml:space="preserve"><value>Sin especificar</value></data>
+  <data name="Connect_EnvironmentDevelopment" xml:space="preserve"><value>Desarrollo</value></data>
+  <data name="Connect_EnvironmentTesting" xml:space="preserve"><value>Pruebas</value></data>
+  <data name="Connect_EnvironmentStaging" xml:space="preserve"><value>Preproducción</value></data>
+  <data name="Connect_EnvironmentProduction" xml:space="preserve"><value>Producción</value></data>
+  <data name="Connect_ConnectionPath" xml:space="preserve"><value>Ruta de conexión</value></data>
+  <data name="Connect_DirectRoute" xml:space="preserve"><value>Conexión TCP directa</value></data>
+  <data name="Connect_LocalRoute" xml:space="preserve"><value>Motor integrado</value></data>
+  <data name="Connect_SshRoute" xml:space="preserve"><value>Túnel SSH</value></data>
+  <data name="Connect_SshEnabled" xml:space="preserve"><value>Usar túnel SSH</value></data>
+  <data name="Connect_SshHost" xml:space="preserve"><value>Servidor SSH intermedio</value></data>
+  <data name="Connect_SshPort" xml:space="preserve"><value>Puerto SSH</value></data>
+  <data name="Connect_SshUser" xml:space="preserve"><value>Usuario SSH</value></data>
+  <data name="Connect_SshKeyFile" xml:space="preserve"><value>Archivo de clave privada (opcional)</value></data>
+  <data name="Connect_SshSecret" xml:space="preserve"><value>Contraseña SSH / frase de clave</value></data>
+  <data name="Connect_RememberSshSecret" xml:space="preserve"><value>Recordar credencial SSH</value></data>
+  <data name="Connect_SshFingerprint" xml:space="preserve"><value>Huella SSH verificada</value></data>
+  <data name="Connect_SshFingerprintHint" xml:space="preserve"><value>Huella SHA256 de una fuente de confianza. La prueba puede detectar la clave; verifícala antes de confiar.</value></data>
+  <data name="Connect_TrustFingerprint" xml:space="preserve"><value>Usar huella verificada</value></data>
+  <data name="Connect_SshHostKeyRejected" xml:space="preserve"><value>Clave SSH rechazada. Huella presentada: {0}. Verifícala antes de introducirla o aceptarla.</value></data>
+  <data name="Connect_SshFailed" xml:space="preserve"><value>Error del túnel SSH: {0}</value></data>
+  <data name="Connect_InvalidSsh" xml:space="preserve"><value>Introduce un servidor, puerto y usuario SSH válidos.</value></data>
+  <data name="Connect_WireEncryption" xml:space="preserve"><value>Cifrado de conexión Firebird</value></data>
+  <data name="Connect_WireDefault" xml:space="preserve"><value>Valor predeterminado</value></data>
+  <data name="Connect_WireEnabled" xml:space="preserve"><value>Activado</value></data>
+  <data name="Connect_WireRequired" xml:space="preserve"><value>Obligatorio</value></data>
+  <data name="Connect_WireDisabled" xml:space="preserve"><value>Desactivado</value></data>
+  <data name="Connect_AuthClient" xml:space="preserve"><value>Plugins de autenticación</value></data>
+  <data name="Connect_AuthClientHint" xml:space="preserve"><value>Nombres de plugins separados por comas (opcional).</value></data>
+  <data name="Connect_Timeout" xml:space="preserve"><value>Tiempo de conexión (segundos)</value></data>
+  <data name="Connect_TimeoutHint" xml:space="preserve"><value>0 usa el valor predeterminado de Firebird.</value></data>
+  <data name="Connect_InvalidSettings" xml:space="preserve"><value>Introduce una base de datos, servidor, puerto, tiempo de espera y lista de plugins válidos.</value></data>
+  <data name="Connect_InvalidSshFingerprint" xml:space="preserve"><value>Introduce una huella SHA256 o déjala vacía para detectarla mediante una prueba.</value></data>
+  <data name="Connect_UtilitySecurityPolicy" xml:space="preserve"><value>Esta utilidad externa de Firebird no admite la política de seguridad de esta conexión. Usa las funciones nativas de FireStudio con este perfil.</value></data>
+  <data name="Connect_TestConnection" xml:space="preserve"><value>Probar conexión</value></data>
+  <data name="Connect_Testing" xml:space="preserve"><value>Probando conexión…</value></data>
+  <data name="Connect_TestSuccess" xml:space="preserve"><value>Prueba de conexión correcta</value></data>
+  <data name="Connect_TestFailed" xml:space="preserve"><value>Prueba de conexión fallida</value></data>
+  <data name="Connect_TestCancelled" xml:space="preserve"><value>Prueba cancelada</value></data>
+  <data name="Connect_TestInput" xml:space="preserve"><value>Validación del perfil</value></data>
+  <data name="Connect_TestLocalFile" xml:space="preserve"><value>Archivo local</value></data>
+  <data name="Connect_TestFileMissing" xml:space="preserve"><value>No se encontró el archivo de base de datos local.</value></data>
+  <data name="Connect_TestDns" xml:space="preserve"><value>Resolver servidor</value></data>
+  <data name="Connect_TestTcp" xml:space="preserve"><value>Conectar al puerto del servidor</value></data>
+  <data name="Connect_TestSsh" xml:space="preserve"><value>Abrir túnel SSH</value></data>
+  <data name="Connect_TestAttach" xml:space="preserve"><value>Conexión Firebird</value></data>
+  <data name="Connect_TestInfo" xml:space="preserve"><value>Leer detalles de la base de datos</value></data>
+  <data name="Connect_TestPassed" xml:space="preserve"><value>Correcto</value></data>
+  <data name="Connect_TestFailedStep" xml:space="preserve"><value>Error</value></data>
+  <data name="Connect_TestStatus" xml:space="preserve"><value>{0} · ODS {1}.{2} · dialecto {3} · {4:0} ms</value></data>
+  <data name="Connect_AuthResult" xml:space="preserve"><value>Autenticación: {0}</value></data>
+  <data name="Connect_WireResult" xml:space="preserve"><value>Cifrado de conexión: {0}</value></data>
+  <data name="Connect_NotReported" xml:space="preserve"><value>No informado</value></data>
+  <data name="Connect_Encrypted" xml:space="preserve"><value>Cifrado</value></data>
+  <data name="Connect_Unencrypted" xml:space="preserve"><value>Sin cifrar</value></data>
+  <data name="Connect_LastUsed" xml:space="preserve"><value>Último uso</value></data>
+  <data name="Connect_NeverUsed" xml:space="preserve"><value>Nunca conectado</value></data>
+  <data name="Connect_ProfileSaved" xml:space="preserve"><value>Perfil guardado</value></data>
+  <data name="Connect_ProfileConnected" xml:space="preserve"><value>Conectado al perfil</value></data>
+  <data name="Connect_DisconnectProfile" xml:space="preserve"><value>Desconectar</value></data>
+  <data name="Connect_ProfileActiveHint" xml:space="preserve"><value>Desconecta este perfil antes de cambiar sus ajustes.</value></data>
+  <data name="Connect_DiscardProfileChanges" xml:space="preserve"><value>¿Descartar los cambios del perfil sin guardar?</value></data>
+  <data name="Connect_DuplicateName" xml:space="preserve"><value>Copia de {0}</value></data>
+  <data name="Connect_ImportProfiles" xml:space="preserve"><value>Importar…</value></data>
+  <data name="Connect_ExportProfiles" xml:space="preserve"><value>Exportar…</value></data>
+  <data name="Connect_ProfileCount" xml:space="preserve"><value>{0} perfiles</value></data>
+  <data name="Connect_ActiveCount" xml:space="preserve"><value>{0} conectados</value></data>
+  <data name="Connect_ActiveDetails" xml:space="preserve"><value>{0} · ODS {1}.{2} · dialecto {3}</value></data>
+  <data name="Connect_PasswordSaved" xml:space="preserve"><value>Credencial almacenada de forma segura</value></data>
+  <data name="Connect_Diagnostics" xml:space="preserve"><value>Diagnóstico de conexión</value></data>
+  <data name="Connect_NoDiagnostics" xml:space="preserve"><value>Prueba el perfil para ver la conectividad y la información del servidor.</value></data>
+  <data name="Connect_RouteClient" xml:space="preserve"><value>Cliente FireStudio</value></data>
+  <data name="Connect_RouteTarget" xml:space="preserve"><value>Base de datos Firebird</value></data>
+  <data name="Connect_NewConnection" xml:space="preserve"><value>Conexión sin guardar</value></data>
+  <data name="Connect_PrivateKeyBrowse" xml:space="preserve"><value>Elegir clave privada</value></data>
+  <data name="Connect_ProfileCredentials" xml:space="preserve"><value>Credenciales</value></data>
+  <data name="Connect_ProfileInfo" xml:space="preserve"><value>Información del perfil</value></data>
+  <data name="Connect_ProfileSaveHint" xml:space="preserve"><value>Guarda cambios sin abrir una base de datos.</value></data>
+  <data name="Connect_ProbeTimeout" xml:space="preserve"><value>La prueba de red agotó el tiempo de espera.</value></data>
   <data name="Explorer_ToggleReadOnly" xml:space="preserve"><value>Modo de solo lectura</value></data>
   <data name="Explorer_ReadOnlyBadge" xml:space="preserve"><value>[Solo lectura]</value></data>
   <data name="SqlEditor_ReadOnlyChip" xml:space="preserve"><value>Solo lectura</value></data>

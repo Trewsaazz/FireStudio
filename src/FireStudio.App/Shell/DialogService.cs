@@ -35,6 +35,9 @@ public sealed class DialogService(IDatabaseConnector connector, ICredentialProte
     public void ShowPreferences(PreferencesViewModel preferences) =>
         new PreferencesDialog(preferences, themes) { Owner = Application.Current.MainWindow }.ShowDialog();
 
+    public void ShowConnectionManager(ConnectionManagerViewModel manager) =>
+        new ConnectionManagerDialog(manager) { Owner = Application.Current.MainWindow }.ShowDialog();
+
     public bool ShowDebugLaunch(DebugLaunchViewModel launch) =>
         new DebugLaunchDialog(launch) { Owner = Application.Current.MainWindow }.ShowDialog() == true;
 

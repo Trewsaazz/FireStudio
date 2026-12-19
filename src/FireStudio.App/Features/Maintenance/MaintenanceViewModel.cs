@@ -329,7 +329,8 @@ public sealed partial class MaintenanceViewModel(string contentId, string name, 
         try
         {
             var target = current()?.Session.Settings ?? settings;
-            await action(new FirebirdMaintenance(target, AppContext.BaseDirectory), progress, operation.Token);
+            using var transport = await ConnectionTransport.OpenAsync(target, operation.Token);
+            await action(new FirebirdMaintenance(transport.Effective, AppContext.BaseDirectory), progress, operation.Token);
             Status = Strings.Maintenance_Finished;
         }
         catch (OperationCanceledException) { Status = Strings.Maintenance_Cancelled; }

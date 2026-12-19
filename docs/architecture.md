@@ -304,6 +304,15 @@ ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDat
   document content ids.
 - **`ConnectionCoordinator`** holds the connect workflows shared by the menu, the explorer and
   the welcome page: ask for details, connect, remember the connection and (encrypted) password.
+- **Connection manager** (`ConnectionManagerDialog`/`ConnectionManagerViewModel`) is what the Connect menu,
+  welcome page and launcher open: searchable saved profiles with favorites, folders, environment tags,
+  connected/recent status, edit/duplicate/delete and connect/disconnect. Its profile editor is shared with
+  the credential prompt (`ConnectDialogViewModel`). **Test connection** attaches without adding a tab and
+  reports each stage, server version, elapsed time, and authentication and wire status when reported.
+  Profiles carry wire encryption, authentication plugins, connect timeout and an optional SSH jump host.
+  `ConnectionTransport` opens the forward and owns it for the session's lifetime. The logical connection
+  identity stays the configured host, not the forwarded local endpoint. A host key is pinned only after
+  the user verifies its fingerprint. Passwords stay DPAPI-protected, and export omits credentials.
 - **`IScriptDatabases`** backs the script engine's CONNECT, CREATE DATABASE and DROP DATABASE
   commands. It reuses open or saved connections, asks before creating or moving, and for a drop
   requires the database name to be typed, disconnects matching sessions, and restores the connection

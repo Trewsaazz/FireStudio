@@ -6,30 +6,41 @@ namespace FireStudio.App.Connections;
 public sealed class FirebirdConnector : IDatabaseConnector
 {
     public Task<IDatabaseSession> ConnectAsync(ConnectionSettings settings, CancellationToken cancellationToken = default) =>
-        // Attaching is a blocking network call, so it runs off the UI thread.
-        Task.Run(() => Wrap(DatabaseConnection.Open(settings), settings), cancellationToken);
+        OpenAsync(settings, DatabaseConnection.Open, cancellationToken);
 
     public Task<IDatabaseSession> CreateDatabaseAsync(
         ConnectionSettings settings, int pageSize, string? defaultCharset, CancellationToken cancellationToken = default) =>
-        Task.Run(() => Wrap(DatabaseConnection.Create(settings, pageSize, defaultCharset), settings), cancellationToken);
+        OpenAsync(settings, effective => DatabaseConnection.Create(effective, pageSize, defaultCharset), cancellationToken);
 
-    private static IDatabaseSession Wrap(DatabaseConnection connection, ConnectionSettings settings)
+    private static async Task<IDatabaseSession> OpenAsync(ConnectionSettings settings,
+        Func<ConnectionSettings, DatabaseConnection> attach, CancellationToken token)
     {
+        var transport = await Task.Run(() => ConnectionTransport.OpenAsync(settings, token), token).ConfigureAwait(false);
         try
         {
-            return new Session(connection, settings, connection.GetDetails());
+            return await Task.Run<IDatabaseSession>(() =>
+            {
+                var connection = attach(transport.Effective);
+                try
+                {
+                    token.ThrowIfCancellationRequested();
+                    return new Session(connection, settings, connection.GetDetails(), transport);
+                }
+                catch { connection.Dispose(); throw; }
+            }, token).ConfigureAwait(false);
         }
         catch
         {
-            connection.Dispose();
+            transport.Dispose();
             throw;
         }
     }
 
-    private sealed class Session(DatabaseConnection connection, ConnectionSettings settings, DatabaseDetails details)
+    private sealed class Session(DatabaseConnection connection, ConnectionSettings settings, DatabaseDetails details, ConnectionTransport transport)
         : IDatabaseSession
     {
         public ConnectionSettings Settings { get; } = settings;
+        public ConnectionSettings TransportSettings => transport.Effective;
 
         public DatabaseDetails Details { get; } = details;
 
@@ -40,7 +51,7 @@ public sealed class FirebirdConnector : IDatabaseConnector
             Task.Run(() => connection.ListObjects(type, includeSystem), cancellationToken);
 
         public Task<string> ExtractMetadataAsync(CancellationToken cancellationToken = default) =>
-            FirebirdMetadata.ExtractAsync(Settings, AppContext.BaseDirectory, cancellationToken);
+            FirebirdMetadata.ExtractAsync(TransportSettings, AppContext.BaseDirectory, cancellationToken);
 
         public Task<MetadataSearchData> SearchMetadataAsync(string text, int limit, CancellationToken cancellationToken = default) =>
             Task.Run(() => Cancellable(() => connection.SearchMetadata(text, limit, cancellationToken), cancellationToken), cancellationToken);
@@ -128,7 +139,7 @@ public sealed class FirebirdConnector : IDatabaseConnector
             {
                 // A connection of its own: no editor, grid or explorer shares it, and nothing that commits (the
                 // session's own execute and query paths) can reach the debug transaction.
-                var debugConnection = DatabaseConnection.Open(Settings);
+                var debugConnection = DatabaseConnection.Open(TransportSettings);
                 DatabaseTransaction? transaction = null;
                 try
                 {
@@ -157,7 +168,10 @@ public sealed class FirebirdConnector : IDatabaseConnector
         public Task DropDatabaseAsync(CancellationToken cancellationToken = default) =>
             Task.Run(connection.Drop, cancellationToken);
 
-        public void Dispose() => connection.Dispose();
+        public void Dispose()
+        {
+            try { connection.Dispose(); } finally { transport.Dispose(); }
+        }
     }
 
     // Wraps a native DatabaseTransaction, moving every call off the UI thread.

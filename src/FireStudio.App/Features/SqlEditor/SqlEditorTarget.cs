@@ -8,11 +8,16 @@ namespace FireStudio.App.Features.SqlEditor;
 // saved connection, or else the server, file and user (never the password).
 public sealed record SqlEditorTarget(Guid? SavedConnectionId, string Host, int Port, string Database, string User, string DatabaseName)
 {
+    public string? SshHost { get; init; }
+    public int SshPort { get; init; }
+    public string? SshUser { get; init; }
+
     public static SqlEditorTarget Of(ActiveConnection connection, string databaseName)
     {
         var settings = connection.Session.Settings;
         return new(connection.SavedConnectionId, settings.Host ?? string.Empty, settings.Port, settings.Database ?? string.Empty,
-            settings.User ?? string.Empty, databaseName);
+            settings.User ?? string.Empty, databaseName)
+        { SshHost = settings.Ssh?.Host, SshPort = settings.Ssh?.Port ?? 0, SshUser = settings.Ssh?.User };
     }
 
     // The same database, whatever name it is shown under.
@@ -21,7 +26,9 @@ public sealed record SqlEditorTarget(Guid? SavedConnectionId, string Host, int P
         || string.Equals(Host, other.Host, StringComparison.OrdinalIgnoreCase)
             && Port == other.Port
             && string.Equals(Database, other.Database, StringComparison.OrdinalIgnoreCase)
-            && string.Equals(User, other.User, StringComparison.OrdinalIgnoreCase);
+            && string.Equals(User, other.User, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(SshHost, other.SshHost, StringComparison.OrdinalIgnoreCase)
+            && SshPort == other.SshPort && string.Equals(SshUser, other.SshUser, StringComparison.Ordinal);
 
     // The open connection is this database: the same saved connection, or the same server, file and user.
     public bool Matches(ActiveConnection connection)
@@ -32,7 +39,9 @@ public sealed record SqlEditorTarget(Guid? SavedConnectionId, string Host, int P
         return string.Equals(settings.Host ?? string.Empty, Host, StringComparison.OrdinalIgnoreCase)
             && settings.Port == Port
             && string.Equals(settings.Database, Database, StringComparison.OrdinalIgnoreCase)
-            && string.Equals(settings.User, User, StringComparison.OrdinalIgnoreCase);
+            && string.Equals(settings.User, User, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(settings.Ssh?.Host, SshHost, StringComparison.OrdinalIgnoreCase)
+            && (settings.Ssh?.Port ?? 0) == SshPort && string.Equals(settings.Ssh?.User, SshUser, StringComparison.Ordinal);
     }
 }
 

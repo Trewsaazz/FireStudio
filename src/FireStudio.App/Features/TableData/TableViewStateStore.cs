@@ -87,7 +87,7 @@ public sealed class TableViewStateStore
         database.Port,
         Database = string.IsNullOrEmpty(database.Host) ? (database.Database ?? string.Empty).ToLowerInvariant() : database.Database,
         Table = table,
-    });
+    }) + (database.Ssh is { } ssh ? JsonSerializer.Serialize(new { ssh.Host, ssh.Port, ssh.User }) : string.Empty);
 
     private static TableViewState Clone(TableViewState state) => new()
     {

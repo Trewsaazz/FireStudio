@@ -20,9 +20,41 @@ namespace {
 using firebird::Client;
 using firebird::Status;
 
+std::string client_config(const ConnectionParameters& parameters)
+{
+    if (parameters.host.empty())
+        return "Providers=Engine13,Engine12";
+
+    std::string config;
+    switch (parameters.wire_encryption)
+    {
+    case WireEncryption::Default: break;
+    case WireEncryption::Enabled: config += "WireCrypt=Enabled\n"; break;
+    case WireEncryption::Required: config += "WireCrypt=Required\n"; break;
+    case WireEncryption::Disabled: config += "WireCrypt=Disabled\n"; break;
+    default: throw Error(ErrorKind::InvalidArgument, "Invalid wire encryption mode.");
+    }
+    if (!parameters.auth_client.empty())
+    {
+        // Only plugin names and Firebird's list separators are allowed in this configuration value.
+        if (!std::all_of(parameters.auth_client.begin(), parameters.auth_client.end(), [](unsigned char ch) {
+            return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9')
+                || ch == '_' || ch == '-' || ch == '.' || ch == ',' || ch == ';' || ch == ' ';
+        }))
+            throw Error(ErrorKind::InvalidArgument, "Invalid client authentication plugin list.");
+        config += "AuthClient=" + parameters.auth_client + "\n";
+    }
+    if (parameters.connection_timeout_seconds < 0)
+        throw Error(ErrorKind::InvalidArgument, "Connection timeout must be non-negative.");
+    if (parameters.connection_timeout_seconds > 0)
+        config += "ConnectionTimeout=" + std::to_string(parameters.connection_timeout_seconds) + "\n";
+    return config;
+}
+
 // Builds the database parameter block shared by attach and create.
 Firebird::IXpbBuilder* build_dpb(Status& status, const ConnectionParameters& parameters)
 {
+    const auto config = client_config(parameters);
     auto* dpb = Client::get().util()->getXpbBuilder(status.get(), Firebird::IXpbBuilder::DPB, nullptr, 0);
 
     // Paths and names are UTF-8 throughout FireStudio.
@@ -41,8 +73,8 @@ Firebird::IXpbBuilder* build_dpb(Status& status, const ConnectionParameters& par
     // Engine13 (Firebird 5) comes first: it opens ODS 13.x and creates every new database. Only when it
     // rejects a file's on-disk structure does Firebird try Engine12 (Firebird 3.0), which opens ODS 12.0
     // as it is. When neither engine can open a file, Firebird's error reaches the caller unchanged.
-    if (parameters.host.empty())
-        dpb->insertString(status.get(), isc_dpb_config, "Providers=Engine13,Engine12");
+    if (!config.empty())
+        dpb->insertString(status.get(), isc_dpb_config, config.c_str());
 
     return dpb;
 }

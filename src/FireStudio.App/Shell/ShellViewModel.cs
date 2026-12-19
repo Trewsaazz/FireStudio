@@ -1425,7 +1425,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
 
     private void Connect(ExplorerViewModel explorer)
     {
-        if (_coordinator.ConnectNew() is not null)
+        if (_coordinator.ShowManager(Recent) is not null)
             explorer.Show();
     }
 
@@ -1783,11 +1783,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         }
 
         var settings = active?.Session.Settings is { } current
-            ? new ConnectionSettings
-            {
-                Host = current.Host, Port = current.Port, Database = current.Database,
-                User = current.User, Password = current.Password, Role = current.Role, Charset = current.Charset
-            }
+            ? ConnectionTransport.Copy(current)
             : registration is { } saved ? _coordinator.MaintenanceSettings(saved)
             : new ConnectionSettings { Database = "", User = "SYSDBA" };
         var maintenance = new MaintenanceViewModel(contentId, id is null ? Strings.Explorer_Local : database!.Name, settings,

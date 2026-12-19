@@ -10,7 +10,7 @@
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance local:ConnectDialogViewModel}"
         Title="{x:Static res:Strings.Connect_Title}"
-        Width="480" SizeToContent="Height"
+        Width="560" Height="650" MinWidth="460" MinHeight="390"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner"
@@ -63,7 +63,20 @@
         </Style>
     </Window.Resources>
 
-    <StackPanel Margin="{DynamicResource Inset.All.5}">
+    <DockPanel Margin="{DynamicResource Inset.All.4}">
+        <DockPanel DockPanel.Dock="Bottom" Margin="{DynamicResource Gap.Top.3}" LastChildFill="False">
+            <Button DockPanel.Dock="Right" MinWidth="88" Margin="{DynamicResource Gap.Left.2}" IsCancel="True"
+                    IsEnabled="{Binding IsBusy, Converter={x:Static local:InverseBooleanConverter.Instance}}" Content="{x:Static res:Strings.Common_Cancel}" />
+            <Button DockPanel.Dock="Right" MinWidth="88" IsDefault="True" Style="{DynamicResource Button.Primary}"
+                    Command="{Binding ConnectCommand}" Content="{x:Static res:Strings.Connect_Connect}" />
+            <Button DockPanel.Dock="Left" Content="{x:Static res:Strings.Connect_TestConnection}" Command="{Binding TestConnectionCommand}" />
+            <Button DockPanel.Dock="Left" Content="{x:Static res:Strings.Common_Cancel}" Command="{Binding TestConnectionCancelCommand}"
+                    Visibility="{Binding TestConnectionCommand.IsRunning, Converter={StaticResource BoolToVisibility}}" Margin="{DynamicResource Gap.Left.2}" />
+            <Button DockPanel.Dock="Left" Content="{x:Static res:Strings.Common_Cancel}" Command="{Binding ConnectCancelCommand}"
+                    Visibility="{Binding ConnectCommand.IsRunning, Converter={StaticResource BoolToVisibility}}" Margin="{DynamicResource Gap.Left.2}" />
+        </DockPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
         <StackPanel Orientation="Horizontal" Margin="{DynamicResource Gap.Bottom.3}"
                     IsEnabled="{Binding IsBusy, Converter={x:Static local:InverseBooleanConverter.Instance}}"
                     Visibility="{Binding IsForSavedConnection, Converter={x:Static local:TrueToCollapsedConverter.Instance}}">
@@ -188,18 +201,24 @@
                       IsEnabled="{Binding IsBusy, Converter={x:Static local:InverseBooleanConverter.Instance}}" />
         </Border>
 
+        <Expander Header="{x:Static res:Strings.Connect_Security}" Margin="{DynamicResource Gap.Top.2}"
+                  IsExpanded="{Binding SshEnabled, Mode=OneTime}"
+                  IsEnabled="{Binding IsBusy, Converter={x:Static local:InverseBooleanConverter.Instance}}">
+            <local:ConnectionSecurityEditor Margin="{DynamicResource Gap.Top.2}" />
+        </Expander>
+
         <TextBlock Margin="{DynamicResource Gap.Top.3}"
                    Style="{DynamicResource Text.Error}"
                    Text="{Binding ErrorMessage}"
                    Visibility="{Binding ErrorMessage, Converter={x:Static local:NotEmptyToVisibilityConverter.Instance}}" />
 
-        <DockPanel Margin="{DynamicResource Gap.Top.4}" LastChildFill="False">
-            <Button DockPanel.Dock="Right" MinWidth="88" Margin="{DynamicResource Gap.Left.2}" IsCancel="True"
-                    IsEnabled="{Binding IsBusy, Converter={x:Static local:InverseBooleanConverter.Instance}}"
-                    Content="{x:Static res:Strings.Common_Cancel}" />
-            <Button DockPanel.Dock="Right" MinWidth="88" IsDefault="True"
-                    Command="{Binding ConnectCommand}"
-                    Content="{x:Static res:Strings.Connect_Connect}" />
-        </DockPanel>
-    </StackPanel>
+        <TextBlock Text="{Binding TestSummary}" Style="{DynamicResource Text.Muted}" TextWrapping="Wrap" />
+        <ItemsControl ItemsSource="{Binding Diagnostics}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate><TextBlock Text="{Binding Detail}" TextWrapping="Wrap" Style="{DynamicResource Text.Caption}" /></DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
 </Window>

@@ -125,6 +125,19 @@ TEST_CASE("info on a closed connection is rejected")
     CHECK_THROWS_AS((void)connection->info(), Error);
 }
 
+TEST_CASE("remote connection options reject injected client configuration")
+{
+    test_support::initialize_core();
+    ConnectionParameters parameters;
+    parameters.host = "127.0.0.1";
+    parameters.database = "unused.fdb";
+    parameters.auth_client = "Srp256\nWireCrypt=Disabled";
+    CHECK_THROWS_AS((void)Connection::open(parameters), Error);
+    parameters.auth_client = "Srp256, Srp";
+    parameters.connection_timeout_seconds = -1;
+    CHECK_THROWS_AS((void)Connection::open(parameters), Error);
+}
+
 TEST_CASE("connect to a Firebird server over the network")
 {
     // Needs a running server: CI starts one with eng/start-test-server.ps1. Locally this is skipped

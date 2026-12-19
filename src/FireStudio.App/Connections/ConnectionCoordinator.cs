@@ -1,4 +1,5 @@
 using FireStudio.App.Shell;
+using FireStudio.App.Features.Connect;
 using FireStudio.Bridge;
 
 namespace FireStudio.App.Connections;
@@ -13,6 +14,30 @@ public sealed class ConnectionCoordinator(
     SavedConnections saved)
 {
     private readonly HashSet<Guid> _connecting = [];
+
+    public ActiveConnection? ShowManager(RecentConnections recent)
+    {
+        using var manager = new ConnectionManagerViewModel(saved, connections, recent, this, connector, protector, dialogs);
+        dialogs.ShowConnectionManager(manager);
+        return manager.LastConnection;
+    }
+
+    internal ActiveConnection Adopt(IDatabaseSession session, SavedConnection? profile)
+    {
+        try
+        {
+            if (profile is not null)
+            {
+                if (saved.Find(profile.Id) is not { } previous)
+                    saved.Add(profile);
+                else if (previous != profile)
+                    saved.Update(profile);
+            }
+        }
+        catch { session.Dispose(); throw; }
+        var stored = profile is { } registered ? saved.Find(registered.Id) ?? registered : null;
+        return connections.Add(session, stored?.Id, stored?.IsProduction == true, stored?.EffectiveColorTag, stored?.IsReadOnly ?? session.Settings.ReadOnly);
+    }
 
     // Connects to a database the user enters in the Connect dialog. Returns null if cancelled.
     public ActiveConnection? ConnectNew() => ConnectThroughDialog(template: null);
@@ -41,10 +66,7 @@ public sealed class ConnectionCoordinator(
         if (dialogs.ShowConnectDialog(template, prefillIsSaved: false) is not { } result)
             return null;
 
-        if (result.SavedAs is { } savedAs)
-            saved.Add(savedAs);
-
-        return connections.Add(result.Session, result.SavedAs?.Id, result.SavedAs?.IsProduction == true, result.SavedAs?.ColorTag, result.SavedAs?.IsReadOnly ?? result.Session.Settings.ReadOnly);
+        return Adopt(result.Session, result.SavedAs);
     }
 
     // Connects to a saved database. With a remembered password it connects straight away; otherwise,
@@ -66,8 +88,8 @@ public sealed class ConnectionCoordinator(
             {
                 try
                 {
-                    var session = await connector.ConnectAsync(connection.ToSettings(password));
-                    return connections.Add(session, connection.Id, connection.IsProduction, connection.ColorTag, connection.IsReadOnly);
+                    var session = await connector.ConnectAsync(connection.ToSettings(password, protector));
+                    return connections.Add(session, connection.Id, connection.IsProduction, connection.EffectiveColorTag, connection.IsReadOnly);
                 }
                 catch (CoreException ex)
                 {
@@ -83,7 +105,8 @@ public sealed class ConnectionCoordinator(
                 saved.Update(updated);
 
             var effective = result.SavedAs ?? connection;
-            return connections.Add(result.Session, connection.Id, effective.IsProduction, effective.ColorTag, effective.IsReadOnly);
+            effective = saved.Find(effective.Id) ?? effective;
+            return connections.Add(result.Session, connection.Id, effective.IsProduction, effective.EffectiveColorTag, effective.IsReadOnly);
         }
         finally
         {
@@ -93,22 +116,26 @@ public sealed class ConnectionCoordinator(
 
     // Services and offline maintenance can use the registration without opening the database.
     internal ConnectionSettings MaintenanceSettings(SavedConnection connection) =>
-        connection.ToSettings(connection.ProtectedPassword is { } encrypted ? protector.Unprotect(encrypted) ?? "" : "");
+        connection.ToSettings(connection.ProtectedPassword is { } encrypted ? protector.Unprotect(encrypted) ?? "" : "", protector);
 
     // Removes the remembered password of a saved connection.
     public void ForgetPassword(SavedConnection connection)
     {
-        if (connection.HasSavedPassword)
-            saved.Update(connection with { ProtectedPassword = null });
+        if (connection.HasSavedPassword || connection.Ssh?.ProtectedSecret is not null)
+            saved.Update(connection with { ProtectedPassword = null, Ssh = connection.Ssh is { } ssh ? ssh with { ProtectedSecret = null } : null });
     }
 
     // Marks a saved database as production (or not), and its open connection with it.
     public void SetProduction(SavedConnection connection, bool isProduction)
     {
         if (connection.IsProduction != isProduction)
-            saved.Update(connection with { IsProduction = isProduction });
+            saved.Update(connection with { IsProduction = isProduction, Environment = isProduction ? ConnectionEnvironment.Production
+                : connection.Environment == ConnectionEnvironment.Production ? ConnectionEnvironment.Unspecified : connection.Environment });
         if (connections.FindBySavedConnection(connection.Id) is { } open)
+        {
             open.IsProduction = isProduction;
+            open.ColorTag = saved.Find(connection.Id)?.EffectiveColorTag;
+        }
     }
 
     public void SetColorTag(SavedConnection connection, string? colorTag)
@@ -117,7 +144,7 @@ public sealed class ConnectionCoordinator(
         if (!string.Equals(connection.ColorTag, normalized, StringComparison.Ordinal))
             saved.Update(connection with { ColorTag = normalized });
         if (connections.FindBySavedConnection(connection.Id) is { } open)
-            open.ColorTag = normalized;
+            open.ColorTag = saved.Find(connection.Id)?.EffectiveColorTag;
     }
 
     public void SetReadOnly(SavedConnection connection, bool isReadOnly)

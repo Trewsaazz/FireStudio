@@ -1,5 +1,6 @@
 using FireStudio.App.Connections;
 using FireStudio.App.Features.BlobEditor;
+using FireStudio.App.Features.Connect;
 using FireStudio.App.Features.DataTransfer;
 using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.Metadata;
@@ -32,6 +33,8 @@ public interface IDialogService
     // form starts with its details: as that saved connection (prefillIsSaved), or as a template for a
     // new one. Returns null if the user cancelled.
     ConnectResult? ShowConnectDialog(SavedConnection? prefill, string? error = null, bool prefillIsSaved = true);
+
+    void ShowConnectionManager(ConnectionManagerViewModel manager);
 
     // Asks a yes/no question, e.g. before discarding unsaved changes. True means yes.
     bool Confirm(string title, string message);

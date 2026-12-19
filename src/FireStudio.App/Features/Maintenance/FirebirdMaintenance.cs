@@ -162,6 +162,7 @@ internal sealed class FirebirdMaintenance(ConnectionSettings settings, string ru
     private async Task RunAsync(string utility, IReadOnlyList<string> args, IProgress<string> output, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
+        ConnectionTransport.EnsureUtilitySettings(settings);
         var toolRuntime = utility == "gfix" && IsLocal(settings) && IsLegacyFile()
             ? Path.Combine(runtime, "firebird3-tools") : runtime;
         var executable = Path.Combine(toolRuntime, utility + ".exe");

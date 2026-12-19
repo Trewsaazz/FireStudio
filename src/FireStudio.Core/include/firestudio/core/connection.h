@@ -11,6 +11,8 @@
 
 namespace firestudio::core {
 
+enum class WireEncryption { Default, Enabled, Required, Disabled };
+
 // Everything needed to attach to a Firebird database. Strings are UTF-8.
 struct ConnectionParameters
 {
@@ -31,6 +33,11 @@ struct ConnectionParameters
 
     // Client-enforced read-only mode: every transaction started on this connection uses isc_tpb_read.
     bool read_only = false;
+
+    // Per-attachment remote client configuration. Defaults use the installed fbclient policy.
+    WireEncryption wire_encryption = WireEncryption::Default;
+    std::string auth_client;
+    int connection_timeout_seconds = 0;
 };
 
 // Facts about an open database.
