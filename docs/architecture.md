@@ -423,6 +423,11 @@ tracks their line numbers as text changes. SQL editors save the resulting line n
 `SqlTabState` and restore them with the tab. The editor context menu exposes line navigation,
 bookmark toggling, forward/backward navigation and clearing bookmarks.
 
+`SqlLineTools` handles duplication, movement, joining, sorting and case conversion as single
+document edits and reports the resulting selection and bookmark locations to `SqlTextEditor`.
+The commands work in editable SQL and PSQL, preserving the existing line delimiters during line
+reordering and offering the most common operations as keyboard shortcuts.
+
 ### Licensing
 
 Every installation gets a 14-day free trial (`LicensePolicy.TrialDays`) from the first time

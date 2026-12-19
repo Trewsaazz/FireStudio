@@ -3263,6 +3263,14 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="SqlEditor_NextBookmark" xml:space="preserve"><value>Next Bookmark</value></data>
   <data name="SqlEditor_PreviousBookmark" xml:space="preserve"><value>Previous Bookmark</value></data>
   <data name="SqlEditor_ClearBookmarks" xml:space="preserve"><value>Clear All Bookmarks</value></data>
+  <data name="SqlEditor_LineTools" xml:space="preserve"><value>Line Tools</value></data>
+  <data name="SqlEditor_DuplicateLines" xml:space="preserve"><value>Duplicate Lines</value></data>
+  <data name="SqlEditor_MoveLinesUp" xml:space="preserve"><value>Move Lines Up</value></data>
+  <data name="SqlEditor_MoveLinesDown" xml:space="preserve"><value>Move Lines Down</value></data>
+  <data name="SqlEditor_JoinLines" xml:space="preserve"><value>Join Lines</value></data>
+  <data name="SqlEditor_SortLines" xml:space="preserve"><value>Sort Lines</value></data>
+  <data name="SqlEditor_UpperCase" xml:space="preserve"><value>Uppercase</value></data>
+  <data name="SqlEditor_LowerCase" xml:space="preserve"><value>Lowercase</value></data>
   <data name="SqlEditor_SelectNextOccurrence" xml:space="preserve"><value>Select Next Occurrence</value></data>
   <data name="SqlEditor_SelectAllOccurrences" xml:space="preserve"><value>Select All Occurrences</value></data>
   <data name="SqlEditor_AddCursorAbove" xml:space="preserve"><value>Add Cursor Above</value></data>
