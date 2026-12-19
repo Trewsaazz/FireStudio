@@ -420,6 +420,7 @@ public static class Keymaps
         new("sql.runFromCaret", Strings.Command_RunFromCaret),
         new("sql.continueScript", Strings.Command_ContinueScript),
         new("sql.explainPlan", Strings.SqlPlan_Explain),
+        new("sql.profile", Strings.Command_SqlProfile),
         new("sql.format", Strings.Command_Format),
         new("sql.saveToLibrary", Strings.Command_SqlSaveToLibrary),
         new("database.disconnect", Strings.Command_Disconnect),

@@ -67,6 +67,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     private IRelayCommand? _watchedRunScript;
     private IRelayCommand? _watchedRunFromCaret;
     private IRelayCommand? _watchedExplainPlan;
+    private IRelayCommand? _watchedProfileSql;
     private IRelayCommand? _watchedContinueScript;
     private DocumentViewModel? _watchedDocument;
     private readonly HashSet<(ActiveConnection Connection, DatabaseObjectType Type, string Name)> _pendingDrops = [];
@@ -150,6 +151,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         ExplainPlanCommand = new RelayCommand(
             () => ActiveSqlEditor?.ExplainPlanCommand.Execute(null),
             () => ActiveSqlEditor?.ExplainPlanCommand.CanExecute(null) == true);
+        ProfileSqlCommand = new RelayCommand(
+            () => ActiveSqlEditor?.ProfileCommand.Execute(null),
+            () => ActiveSqlEditor?.ProfileCommand.CanExecute(null) == true);
         ContinueScriptCommand = new RelayCommand(
             () => ActiveSqlEditor?.ContinueCommand.Execute(null),
             () => ActiveSqlEditor?.ContinueCommand.CanExecute(null) == true);
@@ -324,6 +328,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     public RelayCommand RunFromCaretCommand { get; }
 
     public RelayCommand ExplainPlanCommand { get; }
+    public RelayCommand ProfileSqlCommand { get; }
 
     public RelayCommand ContinueScriptCommand { get; }
 
@@ -446,6 +451,11 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         _watchedExplainPlan = ActiveSqlEditor?.ExplainPlanCommand;
         if (_watchedExplainPlan is not null)
             _watchedExplainPlan.CanExecuteChanged += OnEditorExplainPlanChanged;
+        if (_watchedProfileSql is not null)
+            _watchedProfileSql.CanExecuteChanged -= OnEditorProfileSqlChanged;
+        _watchedProfileSql = ActiveSqlEditor?.ProfileCommand;
+        if (_watchedProfileSql is not null)
+            _watchedProfileSql.CanExecuteChanged += OnEditorProfileSqlChanged;
 
         if (_watchedContinueScript is not null)
             _watchedContinueScript.CanExecuteChanged -= OnEditorContinueScriptChanged;
@@ -459,6 +469,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         RunScriptCommand.NotifyCanExecuteChanged();
         RunFromCaretCommand.NotifyCanExecuteChanged();
         ExplainPlanCommand.NotifyCanExecuteChanged();
+        ProfileSqlCommand.NotifyCanExecuteChanged();
         ContinueScriptCommand.NotifyCanExecuteChanged();
         FormatCommand.NotifyCanExecuteChanged();
         SaveToLibraryCommand.NotifyCanExecuteChanged();
@@ -489,6 +500,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     private void OnEditorRunFromCaretChanged(object? sender, EventArgs e) => RunFromCaretCommand.NotifyCanExecuteChanged();
 
     private void OnEditorExplainPlanChanged(object? sender, EventArgs e) => ExplainPlanCommand.NotifyCanExecuteChanged();
+    private void OnEditorProfileSqlChanged(object? sender, EventArgs e) => ProfileSqlCommand.NotifyCanExecuteChanged();
 
     private void OnEditorContinueScriptChanged(object? sender, EventArgs e) => ContinueScriptCommand.NotifyCanExecuteChanged();
 
@@ -939,6 +951,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             new KeyGesture(Key.F5, ModifierKeys.Control));
 
         Commands.Register("sql.explainPlan", Strings.SqlPlan_Explain, ExplainPlanCommand);
+        Commands.Register("sql.profile", Strings.Command_SqlProfile, ProfileSqlCommand);
 
         Commands.Register("sql.format", Strings.Command_Format,
             FormatCommand,
@@ -1460,7 +1473,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             return;
         }
 
-        var monitor = new ActiveTransactionsViewModel(connection, database.Name);
+        var monitor = new ActiveTransactionsViewModel(connection, database.Name, _dialogs);
         OpenDocument(monitor);
         _ = monitor.RefreshCommand.ExecuteAsync(null);
     }
@@ -1510,7 +1523,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             return;
         }
 
-        var monitor = new SqlMonitorViewModel(connection, database.Name);
+        var monitor = new SqlMonitorViewModel(connection, database.Name, _dialogs);
         OpenDocument(monitor);
         _ = monitor.RefreshCommand.ExecuteAsync(null);
     }

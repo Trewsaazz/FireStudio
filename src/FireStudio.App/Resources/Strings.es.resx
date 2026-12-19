@@ -1864,4 +1864,35 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="SetupWizard_StartupLabel" xml:space="preserve"><value>Al iniciar</value></data>
   <data name="SetupWizard_FloatingTipTitle" xml:space="preserve"><value>Consejo multimonitor: desacopla cualquier pestaña o panel</value></data>
   <data name="SetupWizard_FloatingTipBody" xml:space="preserve"><value>Arrastra cualquier pestaña de editor SQL, cuadrícula de datos o panel fuera de la ventana principal para moverlo a otro monitor. Las ventanas flotantes conservan la barra de título, el tema y el diseño de FireStudio.</value></data>
+  <data name="Monitor_OatBadge" xml:space="preserve"><value>OAT</value></data>
+  <data name="Monitor_OatColumn" xml:space="preserve"><value>Horizonte</value></data>
+  <data name="Monitor_HorizonSummary" xml:space="preserve"><value>Activa más antigua (OAT): #{0} · Transacción más antigua (OIT): #{1} · Brecha activa: {2}</value></data>
+  <data name="Monitor_TerminateAttachment" xml:space="preserve"><value>Finalizar conexión</value></data>
+  <data name="Monitor_TerminateAttachmentTitle" xml:space="preserve"><value>Finalizar conexión</value></data>
+  <data name="Monitor_TerminateAttachmentConfirm" xml:space="preserve"><value>¿Finalizar la conexión #{0} ({1})? Las transacciones activas de esa conexión se revertirán.</value></data>
+  <data name="SqlMonitor_CancelStatement" xml:space="preserve"><value>Cancelar sentencia</value></data>
+  <data name="SqlMonitor_CancelStatementTitle" xml:space="preserve"><value>Cancelar sentencia</value></data>
+  <data name="SqlMonitor_CancelStatementConfirm" xml:space="preserve"><value>¿Cancelar la sentencia en ejecución #{0} de la conexión #{1}?</value></data>
+  <data name="Command_SqlProfile" xml:space="preserve"><value>Perfilar SQL (Firebird 5)</value></data>
+  <data name="SqlEditor_Profile" xml:space="preserve"><value>Perfilar</value></data>
+  <data name="SqlEditor_ProfileTip" xml:space="preserve"><value>Ejecutar con RDB$PROFILER de Firebird 5 para capturar tiempos línea por línea en PSQL</value></data>
+  <data name="SqlEditor_StatsTab" xml:space="preserve"><value>Estadísticas</value></data>
+  <data name="SqlEditor_StatsFetches" xml:space="preserve"><value>Lecturas en caché</value></data>
+  <data name="SqlEditor_StatsReads" xml:space="preserve"><value>Lecturas de disco</value></data>
+  <data name="SqlEditor_StatsWrites" xml:space="preserve"><value>Escrituras en disco</value></data>
+  <data name="SqlEditor_StatsMarks" xml:space="preserve"><value>Páginas marcadas</value></data>
+  <data name="SqlEditor_StatsIndexed" xml:space="preserve"><value>Lecturas indexadas</value></data>
+  <data name="SqlEditor_StatsNatural" xml:space="preserve"><value>Lecturas naturales</value></data>
+  <data name="SqlEditor_StatsMemory" xml:space="preserve"><value>Delta de memoria</value></data>
+  <data name="SqlEditor_StatsColTable" xml:space="preserve"><value>Tabla</value></data>
+  <data name="SqlEditor_ProfilerTab" xml:space="preserve"><value>Perfilador PSQL</value></data>
+  <data name="SqlEditor_ProfilerSummary" xml:space="preserve"><value>Perfil #{0} · {1} líneas PSQL · {2:F1} ms</value></data>
+  <data name="SqlEditor_ProfilerRequiresFb5" xml:space="preserve"><value>RDB$PROFILER solo está disponible en servidores Firebird 5.0+ con el plugin del perfilador habilitado.</value></data>
+  <data name="SqlEditor_ProfilerColRoutine" xml:space="preserve"><value>Rutina</value></data>
+  <data name="SqlEditor_ProfilerColType" xml:space="preserve"><value>Tipo</value></data>
+  <data name="SqlEditor_ProfilerColLine" xml:space="preserve"><value>Línea</value></data>
+  <data name="SqlEditor_ProfilerColCalls" xml:space="preserve"><value>Llamadas</value></data>
+  <data name="SqlEditor_ProfilerColTotalMs" xml:space="preserve"><value>Total (ms)</value></data>
+  <data name="SqlEditor_ProfilerColAvgMs" xml:space="preserve"><value>Promedio (ms)</value></data>
+  <data name="SqlEditor_ProfilerColMaxMs" xml:space="preserve"><value>Máx. (ms)</value></data>
 </root>

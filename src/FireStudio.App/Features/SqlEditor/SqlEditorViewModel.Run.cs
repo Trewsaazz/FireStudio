@@ -108,9 +108,16 @@ public sealed partial class SqlEditorViewModel
 
         var runTcs = new TaskCompletionSource();
         _activeRun = runTcs.Task;
+        ExecutionStatsSnapshot? beforeStats = null;
+        ExecutionStatsSnapshot? afterStats = null;
+        var collectStats = Connection?.Session.SupportsExecutionStats == true && ExecutionConnection.SupportsExecutionStats;
         try
         {
+            if (collectStats)
+                beforeStats = await QueryExecutionStats.TryCaptureSnapshotAsync(ExecutionConnection, _stop.Token);
             outcome = await runner.RunAsync(scriptConnection, source, startAt: null, _stop.Token);
+            if (beforeStats is not null && Connection is not null && outcome.End is not (ScriptRunEnd.Cancelled or ScriptRunEnd.Declined))
+                afterStats = await QueryExecutionStats.TryCaptureSnapshotAsync(ExecutionConnection, CancellationToken.None);
         }
         finally
         {
@@ -167,6 +174,9 @@ public sealed partial class SqlEditorViewModel
             ShowSingleResult(null);
         }
 
+        if (beforeStats is not null && afterStats is not null && outcome.Completed > 0)
+            AttachStatsTab(QueryExecutionStats.ComputeDelta(beforeStats, afterStats, outcome.Elapsed));
+
         if (outcome.Total == 1 && outcome.FirstFailure is null && ErrorMessage is null
             && GetSingleTransactionNote(outcome) is { } note)
         {
@@ -185,6 +195,85 @@ public sealed partial class SqlEditorViewModel
                 ? Strings.SqlEditor_Failed
                 : DescribeEditorOutcome(outcome, shown);
         Summary = string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_SummaryWithTime, summary, FormatElapsed(outcome.Elapsed));
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRun))]
+    private async Task ProfileAsync()
+    {
+        if (Connection is null)
+            return;
+
+        var text = Text;
+        IReadOnlyList<SqlStatement> statements;
+        if (SelectionLength > 0 && SelectionStart + SelectionLength <= text.Length)
+        {
+            statements = SqlScript.Split(text.Substring(SelectionStart, SelectionLength), SelectionStart);
+        }
+        else
+        {
+            var all = SqlScript.Split(text);
+            statements = SqlScript.StatementAt(all, Math.Clamp(CaretOffset, 0, text.Length)) is { } statement ? [statement] : [];
+        }
+
+        ErrorMessage = null;
+        if (statements.Count == 0)
+        {
+            Summary = Strings.SqlEditor_NothingToRun;
+            return;
+        }
+
+        var single = statements[0];
+        if (!ConfirmSafetyCheck([single], out _))
+        {
+            Summary = Strings.SqlEditor_NotRun;
+            return;
+        }
+
+        if (!TryResolveParameters([single], out var resolved) || resolved.Count == 0)
+        {
+            Summary = Strings.SqlEditor_NotRun;
+            return;
+        }
+
+        ClearContinueState();
+        ClearScriptMarksAndFailures();
+        CloseQuery();
+
+        _stop = new CancellationTokenSource();
+        IsScriptRun = false;
+        IsRunning = true;
+        var runTcs = new TaskCompletionSource();
+        _activeRun = runTcs.Task;
+        try
+        {
+            var profiled = await QueryExecutionStats.RunFirebird5ProfilerAsync(
+                ExecutionConnection, resolved[0].Text, MaxRows, _stop.Token);
+            ShowProfilerResult(profiled.Result.Columns.Count > 0 ? profiled.Result : null, profiled.Report);
+            Summary = string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_SummaryWithTime,
+                profiled.Report.Summary, FormatElapsed(profiled.Report.WallElapsed));
+        }
+        catch (OperationCanceledException) when (_stop?.IsCancellationRequested == true)
+        {
+            Summary = Strings.SqlEditor_Cancelled;
+        }
+        catch (CoreException ex)
+        {
+            ErrorMessage = ex.Message.Contains("RDB$PROFILER", StringComparison.OrdinalIgnoreCase)
+                || ex.Message.Contains("PLG$PROF", StringComparison.OrdinalIgnoreCase)
+                || ex.Message.Contains("Profiler plugin", StringComparison.OrdinalIgnoreCase)
+                ? Strings.SqlEditor_ProfilerRequiresFb5
+                : ex.Message;
+            Summary = Strings.SqlEditor_Failed;
+        }
+        finally
+        {
+            IsRunning = false;
+            _stop?.Dispose();
+            _stop = null;
+            _checker.Forget();
+            ScheduleCheck();
+            runTcs.TrySetResult();
+        }
     }
 
     private bool ConfirmSafetyCheck(IReadOnlyList<SqlStatement> statements, out bool confirmedProductionRun)

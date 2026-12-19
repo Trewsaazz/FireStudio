@@ -9,6 +9,8 @@ public interface IDatabaseSession : IDisposable
 
     DatabaseDetails Details { get; }
 
+    bool SupportsExecutionStats => false;
+
     // Lists the objects of one type without blocking the UI. Throws CoreException on failure.
     Task<IReadOnlyList<DatabaseObjectInfo>> ListObjectsAsync(
         DatabaseObjectType type, bool includeSystem = false, CancellationToken cancellationToken = default);

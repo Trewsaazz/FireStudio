@@ -55,6 +55,7 @@
     <FirebirdRuntimeFile Include="$(FirebirdKitDir)plugins\chacha.dll" Link="plugins\chacha.dll" />
     <!-- The trace plugin, for the trace viewer. Firebird 5's; it does not trace ODS 12.0 files opened by Engine12. -->
     <FirebirdRuntimeFile Include="$(FirebirdKitDir)plugins\fbtrace.dll" Link="plugins\fbtrace.dll" />
+    <FirebirdRuntimeFile Include="$(FirebirdKitDir)plugins\default_profiler.dll" Link="plugins\default_profiler.dll" />
     <FirebirdRuntimeFile Include="$(FirebirdKitDir)plugins\udr_engine.dll" Link="plugins\udr_engine.dll" />
     <FirebirdRuntimeFile Include="$(FirebirdKitDir)plugins\udr_engine.conf" Link="plugins\udr_engine.conf" />
     <FirebirdRuntimeFile Include="$(FirebirdKitDir)plugins\udr\udf_compat.dll" Link="plugins\udr\udf_compat.dll" />

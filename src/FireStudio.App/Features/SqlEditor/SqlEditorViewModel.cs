@@ -146,7 +146,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsConnected), nameof(StatusText), nameof(IsProduction), nameof(CanContinue))]
     [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(RunScriptCommand), nameof(RunFromCaretCommand),
-        nameof(ContinueCommand), nameof(LoadMoreCommand), nameof(LoadAllCommand), nameof(ExplainPlanCommand))]
+        nameof(ContinueCommand), nameof(LoadMoreCommand), nameof(LoadAllCommand), nameof(ExplainPlanCommand), nameof(ProfileCommand))]
     public partial ActiveConnection? Connection { get; private set; }
 
     public bool IsConnected => Connection is not null;
@@ -432,7 +432,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     [NotifyPropertyChangedFor(nameof(StatusText), nameof(StatusQueryText), nameof(ShowsResultsPlaceholder), nameof(IsEditorReadOnly), nameof(CanContinue))]
     [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(RunScriptCommand), nameof(RunFromCaretCommand),
         nameof(ContinueCommand), nameof(StopCommand), nameof(LoadMoreCommand), nameof(LoadAllCommand),
-        nameof(CommitCommand), nameof(RollbackCommand), nameof(FormatCommand), nameof(ExplainPlanCommand), nameof(ExportCsvCommand))]
+        nameof(CommitCommand), nameof(RollbackCommand), nameof(FormatCommand), nameof(ExplainPlanCommand), nameof(ProfileCommand), nameof(ExportCsvCommand))]
     public partial bool IsRunning { get; private set; }
 
     partial void OnIsRunningChanged(bool value) => MoveChanged();
@@ -482,7 +482,9 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     public ObservableCollection<SqlResultsTabItem> OutputTabs { get; } = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsLogTabSelected), nameof(HasResultTabSelected),
+    [NotifyPropertyChangedFor(nameof(IsLogTabSelected), nameof(IsStatsTabSelected), nameof(IsProfilerTabSelected),
+        nameof(IsResultPanelVisible), nameof(HasResultTabSelected),
+        nameof(SelectedExecutionStats), nameof(SelectedProfilerReport),
         nameof(ResultColumns), nameof(ResultRows), nameof(HasMoreRows),
         nameof(FilterText), nameof(FilterStatus), nameof(SortColumn), nameof(SortDirection),
         nameof(ShowsResultsPlaceholder))]
@@ -531,7 +533,17 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     public bool IsLogTabSelected => SelectedOutputTab?.IsLog == true;
 
+    public bool IsStatsTabSelected => SelectedOutputTab is StatsOutputTab;
+
+    public bool IsProfilerTabSelected => SelectedOutputTab is ProfilerOutputTab;
+
+    public bool IsResultPanelVisible => SelectedOutputTab is null or ResultOutputTab;
+
     public bool HasResultTabSelected => SelectedOutputTab is ResultOutputTab;
+
+    public QueryExecutionStatsData? SelectedExecutionStats => (SelectedOutputTab as StatsOutputTab)?.Stats;
+
+    public ProfilerReportData? SelectedProfilerReport => (SelectedOutputTab as ProfilerOutputTab)?.Report;
 
     // The columns and rows of the selected result tab; empty for none.
     public IReadOnlyList<ResultColumn> ResultColumns => SelectedResultTab?.Columns ?? [];
@@ -868,6 +880,25 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         }
         OnPropertyChanged(nameof(ResultColumns));
         OnPropertyChanged(nameof(ResultRows));
+        OnPropertyChanged(nameof(ShowsResultsPlaceholder));
+    }
+
+    private void AttachStatsTab(QueryExecutionStatsData? stats)
+    {
+        if (stats is null)
+            return;
+
+        var tab = new StatsOutputTab(stats);
+        OutputTabs.Add(tab);
+        OnPropertyChanged(nameof(ShowsResultsPlaceholder));
+    }
+
+    private void ShowProfilerResult(QueryResultData? result, ProfilerReportData report)
+    {
+        ShowSingleResult(result);
+        var profilerTab = new ProfilerOutputTab(report);
+        OutputTabs.Add(profilerTab);
+        SelectOutputTab(profilerTab);
         OnPropertyChanged(nameof(ShowsResultsPlaceholder));
     }
 

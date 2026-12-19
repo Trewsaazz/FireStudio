@@ -17,6 +17,14 @@
                         <WrapPanel Margin="{DynamicResource Gap.Bottom.2}">
                             <Button x:Name="RefreshButton" Content="{x:Static res:Strings.Command_Refresh}" Command="{Binding RefreshCommand}"
                                     Margin="{DynamicResource Gap.Right.3}" />
+                            <Button x:Name="CancelStatementButton"
+                                    Content="{x:Static res:Strings.SqlMonitor_CancelStatement}"
+                                    Command="{Binding CancelStatementCommand}"
+                                    Margin="{DynamicResource Gap.Right.3}" />
+                            <Button x:Name="TerminateAttachmentButton"
+                                    Content="{x:Static res:Strings.Monitor_TerminateAttachment}"
+                                    Command="{Binding TerminateAttachmentCommand}"
+                                    Margin="{DynamicResource Gap.Right.3}" />
                             <CheckBox x:Name="AutoRefreshCheckBox" Content="{x:Static res:Strings.Monitor_AutoRefresh}" IsChecked="{Binding AutoRefresh}"
                                       Margin="{DynamicResource Gap.Right.3}" VerticalAlignment="Center" />
                             <CheckBox x:Name="ShowIdleCheckBox" Content="{x:Static res:Strings.SqlMonitor_ShowIdle}" IsChecked="{Binding ShowIdle}"
@@ -42,7 +50,22 @@
                                           SelectionMode="Single" IsReadOnly="True" CanUserAddRows="False"
                                           AutoGenerateColumns="False" EnableRowVirtualization="True"
                                           AutomationProperties.Name="{x:Static res:Strings.Command_SqlMonitor}">
+                                    <DataGrid.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="{x:Static res:Strings.SqlMonitor_CancelStatement}"
+                                                      Command="{Binding CancelStatementCommand}" />
+                                            <MenuItem Header="{x:Static res:Strings.Monitor_TerminateAttachment}"
+                                                      Command="{Binding TerminateAttachmentCommand}" />
+                                        </ContextMenu>
+                                    </DataGrid.ContextMenu>
                                     <DataGrid.Columns>
+                                        <DataGridTextColumn Header="{x:Static res:Strings.Monitor_OatColumn}" Binding="{Binding OatLabel}" Width="Auto">
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Warning}" />
+                                                </Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                        </DataGridTextColumn>
                                         <DataGridTextColumn Header="{x:Static res:Strings.SqlMonitor_StatementId}" Binding="{Binding Id}" Width="Auto" />
                                         <DataGridTextColumn Header="{x:Static res:Strings.Monitor_AttachmentId}" Binding="{Binding AttachmentId}" Width="Auto" />
                                         <DataGridTextColumn Header="{x:Static res:Strings.Monitor_TransactionId}" Binding="{Binding TransactionId}" Width="Auto" />

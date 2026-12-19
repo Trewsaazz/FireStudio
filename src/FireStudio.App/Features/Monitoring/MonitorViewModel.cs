@@ -111,6 +111,39 @@ public abstract partial class MonitorViewModel : DocumentViewModel, IDatabaseDoc
         }
     }
 
+    protected Task RefreshNowAsync() => RefreshCommand.ExecuteAsync(null);
+
+    protected async Task<bool> ExecuteControlStatementAsync(
+        string sql,
+        IReadOnlyList<object?> parameters,
+        CancellationToken cancellationToken = default)
+    {
+        if (_disposed)
+            return false;
+
+        try
+        {
+            _attachment ??= await Connection.Session.OpenAnotherAsync(cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            await _attachment.ExecuteAsync(sql, parameters: parameters, cancellationToken: cancellationToken);
+            Error = null;
+            return true;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return false;
+        }
+        catch (CoreException error)
+        {
+            if (!_disposed)
+            {
+                Error = error.Message;
+                CloseAttachment();
+            }
+            return false;
+        }
+    }
+
     public virtual async Task StopAsync()
     {
         Dispose();

@@ -14,9 +14,17 @@
                 <WrapPanel Margin="{DynamicResource Gap.Bottom.2}">
                     <Button x:Name="RefreshButton" Content="{x:Static res:Strings.Command_Refresh}" Command="{Binding RefreshCommand}"
                             Margin="{DynamicResource Gap.Right.3}" />
+                    <Button x:Name="TerminateAttachmentButton"
+                            Content="{x:Static res:Strings.Monitor_TerminateAttachment}"
+                            Command="{Binding TerminateAttachmentCommand}"
+                            Margin="{DynamicResource Gap.Right.3}" />
                     <CheckBox x:Name="AutoRefreshCheckBox" Content="{x:Static res:Strings.Monitor_AutoRefresh}" IsChecked="{Binding AutoRefresh}"
                               VerticalAlignment="Center" />
                 </WrapPanel>
+                <TextBlock Text="{Binding HorizonSummary}" Style="{DynamicResource Text.Caption}"
+                           Foreground="{DynamicResource Brush.Status.Warning}"
+                           Margin="{DynamicResource Gap.Bottom.1}"
+                           Visibility="{Binding HorizonSummary, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
                 <TextBlock Text="{x:Static res:Strings.Monitor_Visibility}" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap" />
                 <TextBlock Text="{Binding SnapshotStatus}" Style="{DynamicResource Text.Caption}"
                            Visibility="{Binding SnapshotStatus, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
@@ -26,10 +34,26 @@
             </StackPanel>
             <Border Style="{DynamicResource Border.Pane}">
                 <Grid>
-                    <DataGrid ItemsSource="{Binding Transactions}" IsReadOnly="True" CanUserAddRows="False"
+                    <DataGrid ItemsSource="{Binding Transactions}"
+                              SelectedItem="{Binding SelectedTransaction}"
+                              SelectionMode="Single"
+                              IsReadOnly="True" CanUserAddRows="False"
                               AutoGenerateColumns="False" EnableRowVirtualization="True"
                               AutomationProperties.Name="{x:Static res:Strings.Command_ActiveTransactions}">
+                        <DataGrid.ContextMenu>
+                            <ContextMenu>
+                                <MenuItem Header="{x:Static res:Strings.Monitor_TerminateAttachment}"
+                                          Command="{Binding TerminateAttachmentCommand}" />
+                            </ContextMenu>
+                        </DataGrid.ContextMenu>
                         <DataGrid.Columns>
+                            <DataGridTextColumn Header="{x:Static res:Strings.Monitor_OatColumn}" Binding="{Binding OatLabel}" Width="Auto">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Warning}" />
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
                             <DataGridTextColumn Header="{x:Static res:Strings.Monitor_TransactionId}" Binding="{Binding Id}" Width="Auto" />
                             <DataGridTextColumn Header="{x:Static res:Strings.Monitor_AttachmentId}" Binding="{Binding AttachmentId}" Width="Auto" />
                             <DataGridTextColumn Header="{x:Static res:Strings.Monitor_User}" Binding="{Binding User}" Width="*" MinWidth="90" />

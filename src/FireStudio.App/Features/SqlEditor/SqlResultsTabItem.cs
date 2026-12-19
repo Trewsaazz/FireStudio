@@ -64,3 +64,29 @@ public sealed class LogOutputTab : SqlResultsTabItem
         };
     }
 }
+
+public sealed class StatsOutputTab : SqlResultsTabItem
+{
+    public StatsOutputTab(QueryExecutionStatsData stats)
+        : base(Strings.SqlEditor_StatsTab, null)
+    {
+        Stats = stats;
+    }
+
+    public QueryExecutionStatsData Stats { get; }
+
+    public override bool IsLog => false;
+}
+
+public sealed class ProfilerOutputTab : SqlResultsTabItem
+{
+    public ProfilerOutputTab(ProfilerReportData report)
+        : base(Strings.SqlEditor_ProfilerTab, report.Summary)
+    {
+        Report = report;
+    }
+
+    public ProfilerReportData Report { get; }
+
+    public override bool IsLog => false;
+}
