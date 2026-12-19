@@ -55,6 +55,7 @@ public static class AppearanceSettings
             ApplyDensity(resources, settings.Density);
         resources[CodeFontSizeKey] = (double)settings.EditorFontSize;
         resources["Editor.ShowWhitespace"] = settings.EditorShowWhitespace;
+        resources["Editor.CodeLigatures"] = settings.CodeLigatures;
         resources["Grid.AlternationCount"] = settings.ZebraRows ? 2 : 0;
 
         if (previous is null || previous.InterfaceFont != settings.InterfaceFont)

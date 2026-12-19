@@ -12,6 +12,7 @@
                     xmlns:theming="clr-namespace:FireStudio.App.Theming">
 
     <sys:Boolean x:Key="Editor.ShowWhitespace">False</sys:Boolean>
+    <sys:Boolean x:Key="Editor.CodeLigatures">False</sys:Boolean>
 
     <Style TargetType="sql:SqlTextEditor">
         <Setter Property="Background" Value="{DynamicResource Brush.Surface.Panel}" />
@@ -20,6 +21,7 @@
         <Setter Property="FontFamily" Value="{DynamicResource Font.Code}" />
         <Setter Property="FontSize" Value="{DynamicResource FontSize.Code}" />
         <Setter Property="ShowWhitespace" Value="{DynamicResource Editor.ShowWhitespace}" />
+        <Setter Property="CodeLigatures" Value="{DynamicResource Editor.CodeLigatures}" />
         <Setter Property="Padding" Value="4,6,0,0" />
         <Setter Property="KeywordBrush" Value="{DynamicResource Brush.Syntax.Keyword}" />
         <Setter Property="TypeBrush" Value="{DynamicResource Brush.Syntax.Type}" />

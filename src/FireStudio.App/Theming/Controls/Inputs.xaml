@@ -125,7 +125,9 @@
          through contextual alternates, which are off unless the user turns them on. -->
     <Style x:Key="TextBox.Code" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
         <Setter Property="FontFamily" Value="{DynamicResource Font.Code}" />
-        <Setter Property="Typography.ContextualAlternates" Value="False" />
+        <Setter Property="Typography.ContextualAlternates" Value="{DynamicResource Editor.CodeLigatures}" />
+        <Setter Property="Typography.StandardLigatures" Value="{DynamicResource Editor.CodeLigatures}" />
+        <Setter Property="Typography.ContextualLigatures" Value="{DynamicResource Editor.CodeLigatures}" />
     </Style>
 
     <!-- A read-only value that reads like text but can be selected and copied (properties, details):
@@ -156,7 +158,9 @@
     <Style x:Key="TextBox.CodeInPane" TargetType="TextBox">
         <Setter Property="IsReadOnly" Value="True" />
         <Setter Property="FontFamily" Value="{DynamicResource Font.Code}" />
-        <Setter Property="Typography.ContextualAlternates" Value="False" />
+        <Setter Property="Typography.ContextualAlternates" Value="{DynamicResource Editor.CodeLigatures}" />
+        <Setter Property="Typography.StandardLigatures" Value="{DynamicResource Editor.CodeLigatures}" />
+        <Setter Property="Typography.ContextualLigatures" Value="{DynamicResource Editor.CodeLigatures}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
         <Setter Property="BorderThickness" Value="0" />

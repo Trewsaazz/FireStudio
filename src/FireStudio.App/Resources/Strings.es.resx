@@ -45,6 +45,7 @@
   <data name="Status_FileFormatTooltip" xml:space="preserve"><value>Codificación del archivo y finales de línea</value></data>
   <data name="Preferences_ShowWhitespace" xml:space="preserve"><value>Mostrar espacios en blanco</value></data>
   <data name="Preferences_ZebraRows" xml:space="preserve"><value>Colores de fila alternos</value></data>
+  <data name="Preferences_CodeLigatures" xml:space="preserve"><value>Ligaduras de fuente</value></data>
   <data name="Preferences_ShowWhitespaceHint" xml:space="preserve"><value>Muestra los espacios, las tabulaciones y los finales de línea en los editores de código.</value></data>
   <data name="Startup_SafeMode" xml:space="preserve"><value>Modo seguro</value></data>
   <data name="Startup_SafeModeTooltip" xml:space="preserve"><value>El espacio de trabajo guardado está protegido. Guarda el trabajo nuevo en un archivo antes de salir.</value></data>

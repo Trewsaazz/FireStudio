@@ -222,6 +222,16 @@ public sealed class PreferencesViewModelTests : IDisposable
     }
 
     [Fact]
+    public void CodeLigaturesPreferencePersists()
+    {
+        var preferences = FireStudio.App.Tests.Licensing.PreferencesFactory.Create(_store);
+        Assert.False(preferences.CodeLigatures);
+        preferences.CodeLigatures = true;
+        Assert.True(_store.Current.CodeLigatures);
+        Assert.True(FireStudio.App.Tests.Licensing.PreferencesFactory.Create(_store).CodeLigatures);
+    }
+
+    [Fact]
     public void Appearance_AppliesTheThemeAndTheCodeFontSize()
     {
         var resources = new ResourceDictionary();

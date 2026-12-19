@@ -1037,6 +1037,16 @@ public sealed class SqlTextEditor : TextEditor
         set => SetValue(ShowWhitespaceProperty, value);
     }
 
+    public static readonly DependencyProperty CodeLigaturesProperty = DependencyProperty.Register(
+        nameof(CodeLigatures), typeof(bool), typeof(SqlTextEditor),
+        new PropertyMetadata(false, (d, _) => ((SqlTextEditor)d).TextArea.TextView.Redraw()));
+
+    public bool CodeLigatures
+    {
+        get => (bool)GetValue(CodeLigaturesProperty);
+        set => SetValue(CodeLigaturesProperty, value);
+    }
+
     protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
@@ -1083,10 +1093,23 @@ public sealed class SqlTextEditor : TextEditor
         return low;
     }
 
+    private sealed class CodeTypography(bool enabled) : DefaultTextRunTypographyProperties
+    {
+        public override bool ContextualAlternates => enabled;
+        public override bool StandardLigatures => enabled;
+        public override bool ContextualLigatures => enabled;
+    }
+
     private sealed class Colorizer(SqlTextEditor editor) : DocumentColorizingTransformer
     {
+        private static readonly CodeTypography LigaturesOn = new(true);
+        private static readonly CodeTypography LigaturesOff = new(false);
+
         protected override void ColorizeLine(DocumentLine line)
         {
+            if (line.Length > 0)
+                ChangeLinePart(line.Offset, line.EndOffset, element =>
+                    element.TextRunProperties.SetTypographyProperties(editor.CodeLigatures ? LigaturesOn : LigaturesOff));
             var tokens = editor.Tokens;
             var hovered = editor._hoveredSymbol;
             for (var t = FirstTokenAfter(tokens, line.Offset); t < tokens.Count && tokens[t].Start < line.EndOffset; t++)
@@ -1097,7 +1120,16 @@ public sealed class SqlTextEditor : TextEditor
                 if (brush is null && !isHovered)
                     continue;
                 var start = Math.Max(token.Start, line.Offset);
-                var end = Math.Min(token.End, line.EndOffset);
+                var tokenEnd = token.End;
+                // Keep adjacent operator characters in one text run so the selected font can
+                // shape multi-character operators such as >= and != as a ligature.
+                if (token.Kind == SqlTokenKind.Operator && !isHovered)
+                {
+                    while (t + 1 < tokens.Count && tokens[t + 1].Kind == SqlTokenKind.Operator
+                        && tokens[t + 1].Start == tokenEnd && tokenEnd < line.EndOffset)
+                        tokenEnd = tokens[++t].End;
+                }
+                var end = Math.Min(tokenEnd, line.EndOffset);
                 if (end > start)
                 {
                     ChangeLinePart(start, end, element =>

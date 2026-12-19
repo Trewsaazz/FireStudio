@@ -94,6 +94,7 @@ public sealed class SettingsStore
             CheckForUpdatesAtStartup = Read(root, "checkForUpdatesAtStartup", defaults.CheckForUpdatesAtStartup),
             InterfaceFont = Read(root, "interfaceFont", defaults.InterfaceFont),
             CodeFont = Read(root, "codeFont", defaults.CodeFont),
+            CodeLigatures = Read(root, "codeLigatures", defaults.CodeLigatures),
             EditorFontSize = Read(root, "editorFontSize", defaults.EditorFontSize),
             CheckSqlAsYouType = Read(root, "checkSqlAsYouType", defaults.CheckSqlAsYouType),
             SuggestCompletions = Read(root, "suggestCompletions", defaults.SuggestCompletions),

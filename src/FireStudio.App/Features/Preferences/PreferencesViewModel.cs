@@ -104,6 +104,7 @@ public sealed partial class PreferencesViewModel : ObservableObject
         CheckForUpdatesAtStartup = settings.CheckForUpdatesAtStartup;
         InterfaceFont = settings.InterfaceFont;
         CodeFont = AppearanceSettings.IsCodeFontAvailable(settings.CodeFont) ? settings.CodeFont : AppCodeFont.GoogleSansCode;
+        CodeLigatures = settings.CodeLigatures;
         EditorFontSize = settings.EditorFontSize;
         CheckSqlAsYouType = settings.CheckSqlAsYouType;
         SuggestCompletions = settings.SuggestCompletions;
@@ -287,6 +288,9 @@ public sealed partial class PreferencesViewModel : ObservableObject
     public partial AppCodeFont CodeFont { get; set; }
 
     [ObservableProperty]
+    public partial bool CodeLigatures { get; set; }
+
+    [ObservableProperty]
     public partial int EditorFontSize { get; set; }
 
     [ObservableProperty]
@@ -461,6 +465,7 @@ public sealed partial class PreferencesViewModel : ObservableObject
     partial void OnCodeFontChanged(AppCodeFont value) => _store.Update(settings => settings with { CodeFont = value });
 
     partial void OnEditorFontSizeChanged(int value) => _store.Update(settings => settings with { EditorFontSize = value });
+    partial void OnCodeLigaturesChanged(bool value) => _store.Update(settings => settings with { CodeLigatures = value });
 
     partial void OnCheckSqlAsYouTypeChanged(bool value) => _store.Update(settings => settings with { CheckSqlAsYouType = value });
 

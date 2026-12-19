@@ -417,6 +417,8 @@ the status bar reports the cursor count. Completion resumes when the editor retu
 
 Preferences applies the Show whitespace setting to all `SqlTextEditor` controls through the
 `Editor.ShowWhitespace` appearance resource and AvalonEdit's space, tab and end-of-line options.
+The `Editor.CodeLigatures` resource also updates code typography. `SqlTextEditor` assigns the
+chosen typography to each text run and keeps neighboring operator tokens in the same run for shaping.
 SQL tabs expose `StatusFileFormatText` to the shell, reporting the save encoding including a BOM
 when present, plus the current document's detected line endings. The status changes on load, save
 and text edits without changing the existing file format.

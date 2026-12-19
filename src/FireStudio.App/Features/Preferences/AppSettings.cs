@@ -156,6 +156,7 @@ public sealed record AppSettings
     public AppInterfaceFont InterfaceFont { get; init; } = AppInterfaceFont.GoogleSansFlex;
 
     public AppCodeFont CodeFont { get; init; } = AppCodeFont.GoogleSansCode;
+    public bool CodeLigatures { get; init; }
 
     // The SQL editor's font size, in points; each tab can zoom from it.
     public int EditorFontSize { get; init; } = DefaultFontSize;

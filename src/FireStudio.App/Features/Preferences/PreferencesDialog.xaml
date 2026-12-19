@@ -199,9 +199,13 @@
                 <StackPanel x:Name="EditorPage" Visibility="Collapsed">
                     <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="{DynamicResource Gap.Bottom.3}" Text="{x:Static res:Strings.Preferences_Editor}" />
                     <Label Target="{Binding ElementName=CodeFontBox}" Content="{x:Static res:Strings.Preferences_CodeFont}" />
-                    <ComboBox x:Name="CodeFontBox" ItemsSource="{Binding CodeFonts}" SelectedValue="{Binding CodeFont}"
-                              SelectedValuePath="Value" DisplayMemberPath="Label" Width="240" HorizontalAlignment="Left"
-                              Margin="{DynamicResource Gap.Bottom.2}" />
+                    <StackPanel Orientation="Horizontal" Margin="{DynamicResource Gap.Bottom.2}">
+                        <ComboBox x:Name="CodeFontBox" ItemsSource="{Binding CodeFonts}" SelectedValue="{Binding CodeFont}"
+                                  SelectedValuePath="Value" DisplayMemberPath="Label" Width="240" />
+                        <CheckBox x:Name="CodeLigaturesBox" IsChecked="{Binding CodeLigatures}"
+                                  Content="{x:Static res:Strings.Preferences_CodeLigatures}"
+                                  VerticalAlignment="Center" Margin="{DynamicResource Gap.Left.3}" />
+                    </StackPanel>
                     <Label Target="{Binding ElementName=FontSizeBox}" Content="{x:Static res:Strings.Preferences_FontSize}" />
                     <ComboBox x:Name="FontSizeBox" ItemsSource="{Binding FontSizes}" SelectedItem="{Binding EditorFontSize}" Width="100" />
                     <TextBlock Style="{StaticResource Hint}" Margin="{DynamicResource Inset.Top.1.Bottom.3}" Text="{x:Static res:Strings.Preferences_FontSizeHint}" />

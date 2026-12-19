@@ -319,6 +319,10 @@ and grids and logs use 12 px. Interface and code font changes apply to open view
 | `FontSize.Title` | 22 | 500 | Page and dialog titles |
 | `FontSize.Display` | 40 | 500 | Launcher title |
 
+Code font ligatures are off by default and can be enabled in Preferences. The shared editor uses
+the font's standard and contextual ligatures, including contextual alternates for multi-character
+operators.
+
 Use Primary text for values and section titles, Secondary text for labels and grid headers, and
 Muted text for captions. Multi-line paragraphs use `Text.Paragraph`, which sets `LineHeight.Body`
 to 18.2 px (1.4 times the 13 px body font) with block line stacking.
