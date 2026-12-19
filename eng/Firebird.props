@@ -25,7 +25,7 @@
   <ItemGroup>
     <FirebirdKit Include="Firebird $(FirebirdVersion)" Url="$(FirebirdKitUrl)" Sha256="$(FirebirdKitSha256)" Dir="$(FirebirdKitDir)" />
     <FirebirdKit Include="Firebird $(FirebirdLegacyVersion) (Engine12)" Url="$(FirebirdLegacyKitUrl)" Sha256="$(FirebirdLegacyKitSha256)" Dir="$(FirebirdLegacyKitDir)" />
-    <FirebirdExecutable Include="isql;gbak;gfix;fbsvcmgr" />
+    <FirebirdExecutable Include="isql;gbak;gfix;fbsvcmgr;nbackup" />
   </ItemGroup>
   <!--
     Files shipped next to FireStudio.exe: the client (fbclient + firebird.msg for error texts) and the
@@ -41,6 +41,7 @@
     <FirebirdRuntimeFile Include="$(FirebirdToolsDir)gbak.exe" Link="gbak.exe" />
     <FirebirdRuntimeFile Include="$(FirebirdToolsDir)gfix.exe" Link="gfix.exe" />
     <FirebirdRuntimeFile Include="$(FirebirdToolsDir)fbsvcmgr.exe" Link="fbsvcmgr.exe" />
+    <FirebirdRuntimeFile Include="$(FirebirdToolsDir)nbackup.exe" Link="nbackup.exe" />
     <FirebirdRuntimeFile Include="$(FirebirdKitDir)firebird.msg" Link="firebird.msg" />
     <FirebirdRuntimeFile Include="$(MSBuildThisFileDirectory)firebird.conf" Link="firebird.conf" />
     <FirebirdRuntimeFile Include="$(FirebirdKitDir)zlib1.dll" Link="zlib1.dll" />

@@ -1941,4 +1941,20 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="Package_TabHeader" xml:space="preserve"><value>Cabecera</value></data>
   <data name="Package_TabBody" xml:space="preserve"><value>Cuerpo</value></data>
   <data name="Package_IncludeBody" xml:space="preserve"><value>Incluir cuerpo del paquete</value></data>
+  <data name="Maintenance_NbackupTab" xml:space="preserve"><value>Incremental (nbackup)</value></data>
+  <data name="Maintenance_NbackupBackup" xml:space="preserve"><value>Ejecutar nbackup</value></data>
+  <data name="Maintenance_NbackupHint" xml:space="preserve"><value>El nivel 0 copia todas las páginas; los niveles 1 y 2 copian las páginas modificadas desde el nivel anterior.</value></data>
+  <data name="Maintenance_NbackupLevel" xml:space="preserve"><value>Nivel de copia</value></data>
+  <data name="Maintenance_NbackupFilter" xml:space="preserve"><value>Archivos nbackup (*.nbk)|*.nbk|Todos los archivos (*.*)|*.*</value></data>
+  <data name="Maintenance_NbackupLockTitle" xml:space="preserve"><value>Bloqueo para instantáneas</value></data>
+  <data name="Maintenance_NbackupLockHint" xml:space="preserve"><value>Bloquear congela el archivo principal para copiarlo de forma segura mediante instantáneas mientras las escrituras van a un archivo delta.</value></data>
+  <data name="Maintenance_NbackupLock" xml:space="preserve"><value>Bloquear base de datos</value></data>
+  <data name="Maintenance_NbackupLockPrompt" xml:space="preserve"><value>¿Bloquear esta base de datos para copiar una instantánea? Las escrituras irán a un archivo delta hasta desbloquearla.</value></data>
+  <data name="Maintenance_NbackupUnlock" xml:space="preserve"><value>Desbloquear base de datos</value></data>
+  <data name="Maintenance_NbackupRestore" xml:space="preserve"><value>Restaurar cadena</value></data>
+  <data name="Maintenance_NbackupRestoreFilesHint" xml:space="preserve"><value>Indica los archivos de nivel 0, 1 y 2 en orden (uno por línea).</value></data>
+  <data name="Maintenance_NbackupAddFile" xml:space="preserve"><value>Añadir archivo…</value></data>
+  <data name="Maintenance_NbackupClearFiles" xml:space="preserve"><value>Limpiar</value></data>
+  <data name="Maintenance_NbackupFixup" xml:space="preserve"><value>Reparar copia (Fixup)</value></data>
+  <data name="Maintenance_NbackupFixupPrompt" xml:space="preserve"><value>¿Ejecutar nbackup -F sobre "{0}" para poner en línea la copia de instantánea?</value></data>
 </root>

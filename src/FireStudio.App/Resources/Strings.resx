@@ -3555,4 +3555,20 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="Package_TabHeader" xml:space="preserve"><value>Header</value></data>
   <data name="Package_TabBody" xml:space="preserve"><value>Body</value></data>
   <data name="Package_IncludeBody" xml:space="preserve"><value>Include package body</value></data>
+  <data name="Maintenance_NbackupTab" xml:space="preserve"><value>Incremental (nbackup)</value></data>
+  <data name="Maintenance_NbackupBackup" xml:space="preserve"><value>Run nbackup</value></data>
+  <data name="Maintenance_NbackupHint" xml:space="preserve"><value>Level 0 backs up all pages; levels 1 and 2 back up pages changed since the previous level.</value></data>
+  <data name="Maintenance_NbackupLevel" xml:space="preserve"><value>Backup level</value></data>
+  <data name="Maintenance_NbackupFilter" xml:space="preserve"><value>nbackup files (*.nbk)|*.nbk|All files (*.*)|*.*</value></data>
+  <data name="Maintenance_NbackupLockTitle" xml:space="preserve"><value>Snapshot Lock / Unlock</value></data>
+  <data name="Maintenance_NbackupLockHint" xml:space="preserve"><value>Lock freezes the main database file so filesystem or VM snapshots can copy it safely while writes go to a delta file.</value></data>
+  <data name="Maintenance_NbackupLock" xml:space="preserve"><value>Lock Database</value></data>
+  <data name="Maintenance_NbackupLockPrompt" xml:space="preserve"><value>Lock this database for external snapshot copying? Writes will go to a delta file until you unlock it.</value></data>
+  <data name="Maintenance_NbackupUnlock" xml:space="preserve"><value>Unlock Database</value></data>
+  <data name="Maintenance_NbackupRestore" xml:space="preserve"><value>Restore Chain</value></data>
+  <data name="Maintenance_NbackupRestoreFilesHint" xml:space="preserve"><value>List level 0, 1, 2 backup files in order (one per line).</value></data>
+  <data name="Maintenance_NbackupAddFile" xml:space="preserve"><value>Add Backup File…</value></data>
+  <data name="Maintenance_NbackupClearFiles" xml:space="preserve"><value>Clear</value></data>
+  <data name="Maintenance_NbackupFixup" xml:space="preserve"><value>Fixup Snapshot Copy</value></data>
+  <data name="Maintenance_NbackupFixupPrompt" xml:space="preserve"><value>Run nbackup -F on "{0}" to mark a copied snapshot database online?</value></data>
 </root>

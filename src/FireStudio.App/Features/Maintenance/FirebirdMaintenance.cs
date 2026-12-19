@@ -89,6 +89,37 @@ internal sealed class FirebirdMaintenance(ConnectionSettings settings, string ru
     internal Task TraceAsync(string configFile, IProgress<string> output, CancellationToken token) =>
         RunAsync("fbsvcmgr", ["action_trace_start", "trc_name", "FireStudio", "trc_cfg", configFile], output, token);
 
+    internal Task NbackupBackupAsync(int level, string path, IProgress<string> output, CancellationToken token)
+    {
+        if (level is < 0 or > 2)
+            throw new ArgumentOutOfRangeException(nameof(level), "nbackup level must be 0, 1, or 2.");
+        var destination = Path.GetFullPath(path);
+        if (IsLocal(settings) && SameLocalPath(settings.Database, destination))
+            throw new IOException(Strings.Maintenance_SameSource);
+        return RunAsync("nbackup",
+            ["-B", level.ToString(CultureInfo.InvariantCulture), Target(settings, settings.Database), destination],
+            output, token);
+    }
+
+    internal Task NbackupRestoreAsync(string targetDatabase, IReadOnlyList<string> backupFiles, IProgress<string> output, CancellationToken token)
+    {
+        if (backupFiles.Count == 0)
+            throw new ArgumentException("At least one backup file is required.", nameof(backupFiles));
+        var args = new List<string> { "-R", Target(settings, targetDatabase) };
+        foreach (var file in backupFiles)
+            args.Add(Path.GetFullPath(file));
+        return RunAsync("nbackup", args, output, token);
+    }
+
+    internal Task NbackupLockAsync(IProgress<string> output, CancellationToken token) =>
+        RunAsync("nbackup", ["-L", Target(settings, settings.Database)], output, token);
+
+    internal Task NbackupUnlockAsync(IProgress<string> output, CancellationToken token) =>
+        RunAsync("nbackup", ["-N", Target(settings, settings.Database)], output, token);
+
+    internal Task NbackupFixupAsync(string databaseFile, IProgress<string> output, CancellationToken token) =>
+        RunAsync("nbackup", ["-F", Path.GetFullPath(databaseFile)], output, token);
+
     internal static async Task<IReadOnlyList<SecondaryDatabaseFile>> ReadFilesAsync(IDatabaseSession session, CancellationToken token)
     {
         const string sql = """
