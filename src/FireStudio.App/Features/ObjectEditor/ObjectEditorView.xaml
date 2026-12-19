@@ -32,6 +32,12 @@
         <DataTemplate DataType="{x:Type local:ProcedureEditorViewModel}">
             <local:ProcedureForm />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type local:FunctionEditorViewModel}">
+            <local:FunctionForm />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type local:PackageEditorViewModel}">
+            <local:PackageForm />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type local:TriggerEditorViewModel}">
             <local:TriggerForm />
         </DataTemplate>

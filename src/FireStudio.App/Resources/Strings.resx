@@ -3547,4 +3547,12 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="ResultCompare_ColColumn" xml:space="preserve"><value>Column</value></data>
   <data name="ResultCompare_ColLeftValue" xml:space="preserve"><value>Baseline</value></data>
   <data name="ResultCompare_ColRightValue" xml:space="preserve"><value>Current</value></data>
+  <data name="Function_ReturnType" xml:space="preserve"><value>Return type</value></data>
+  <data name="Function_Deterministic" xml:space="preserve"><value>Deterministic</value></data>
+  <data name="Function_TabParameters" xml:space="preserve"><value>Parameters &amp; Return</value></data>
+  <data name="Function_TabParametersCount" xml:space="preserve"><value>Parameters ({0}) &amp; Return</value></data>
+  <data name="Function_ExternalNotice" xml:space="preserve"><value>External function ({0}: {1}). Parameters and body are managed externally; only the description can be edited here.</value></data>
+  <data name="Package_TabHeader" xml:space="preserve"><value>Header</value></data>
+  <data name="Package_TabBody" xml:space="preserve"><value>Body</value></data>
+  <data name="Package_IncludeBody" xml:space="preserve"><value>Include package body</value></data>
 </root>

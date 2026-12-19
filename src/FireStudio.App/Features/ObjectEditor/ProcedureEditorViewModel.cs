@@ -380,11 +380,16 @@ public sealed partial class ProcedureEditorViewModel : ObjectEditorViewModel, ID
 // One input or output parameter row in ProcedureForm.
 public sealed partial class ProcedureParameterRow : ObservableObject
 {
-    private readonly ProcedureEditorViewModel _owner;
+    private readonly Action _notifyChanged;
 
     public ProcedureParameterRow(ProcedureEditorViewModel owner, bool isOutput, ProcedureParameter? original = null)
+        : this(owner.NotifyParametersChanged, isOutput, original)
     {
-        _owner = owner;
+    }
+
+    public ProcedureParameterRow(Action notifyChanged, bool isOutput, ProcedureParameter? original = null)
+    {
+        _notifyChanged = notifyChanged;
         IsOutput = isOutput;
         if (original is not null)
         {
@@ -415,13 +420,13 @@ public sealed partial class ProcedureParameterRow : ObservableObject
 
     public string StoredName => Ddl.StoredName(Name);
 
-    partial void OnNameChanged(string value) => _owner.NotifyParametersChanged();
+    partial void OnNameChanged(string value) => _notifyChanged();
 
-    partial void OnDataTypeChanged(string value) => _owner.NotifyParametersChanged();
+    partial void OnDataTypeChanged(string value) => _notifyChanged();
 
-    partial void OnNotNullChanged(bool value) => _owner.NotifyParametersChanged();
+    partial void OnNotNullChanged(bool value) => _notifyChanged();
 
-    partial void OnDefaultValueChanged(string value) => _owner.NotifyParametersChanged();
+    partial void OnDefaultValueChanged(string value) => _notifyChanged();
 
     public string ToSql(bool includeDefault)
     {
