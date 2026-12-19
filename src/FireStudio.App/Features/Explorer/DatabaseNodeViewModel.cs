@@ -34,7 +34,7 @@ public sealed partial class DatabaseNodeViewModel : ExplorerNode
 
     public bool IsConnected => Active is not null;
 
-    public bool HasSavedPassword => Saved?.HasSavedPassword == true;
+    public bool HasSavedPassword => Saved?.HasSavedPassword == true || Saved?.Ssh?.ProtectedSecret is not null;
 
     public bool IsProduction => Saved?.IsProduction == true;
 
@@ -42,7 +42,7 @@ public sealed partial class DatabaseNodeViewModel : ExplorerNode
 
     public string? Folder => Saved?.Folder;
 
-    public string? ColorTag => Saved?.ColorTag ?? Active?.ColorTag;
+    public string? ColorTag => Saved?.EffectiveColorTag ?? Active?.ColorTag;
 
     // The saved name, or the database file name for an unsaved connection.
     public string Name => Saved?.Name ?? DatabaseNames.FromPath(Active?.Session.Settings.Database ?? string.Empty);

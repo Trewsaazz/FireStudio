@@ -6,6 +6,8 @@ namespace FireStudio.App.Connections;
 public interface IDatabaseSession : IDisposable
 {
     ConnectionSettings Settings { get; }
+    // The local forwarded endpoint when an SSH transport is active, for native utilities only.
+    ConnectionSettings TransportSettings => Settings;
 
     DatabaseDetails Details { get; }
 

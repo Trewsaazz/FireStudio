@@ -1,8 +1,11 @@
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
+using FireStudio.Bridge;
 
 namespace FireStudio.App.Connections;
+
+public sealed record ExportedSshProfile(string Host, int Port, string User, string? KeyFile, string Fingerprint);
 
 public sealed record ExportedConnection(
     string Name,
@@ -16,7 +19,13 @@ public sealed record ExportedConnection(
     string Charset,
     bool IsProduction,
     bool IsReadOnly,
-    string? ColorTag);
+    string? ColorTag,
+    bool IsFavorite = false,
+    ConnectionEnvironment Environment = ConnectionEnvironment.Unspecified,
+    WireEncryptionMode WireEncryption = WireEncryptionMode.Default,
+    string AuthClient = "",
+    int ConnectionTimeoutSeconds = 0,
+    ExportedSshProfile? Ssh = null);
 
 public sealed record SavedConnectionsBundle(
     int Version,
@@ -50,7 +59,8 @@ public static class SavedConnectionsTransfer
             c.Charset,
             c.IsProduction,
             c.IsReadOnly,
-            c.ColorTag)).ToArray();
+            c.ColorTag, c.IsFavorite, c.Environment, c.WireEncryption, c.AuthClient, c.ConnectionTimeoutSeconds,
+            c.Ssh is { } ssh ? new ExportedSshProfile(ssh.Host, ssh.Port, ssh.User, ssh.KeyFile, ssh.Fingerprint) : null)).ToArray();
 
         var bundle = new SavedConnectionsBundle(1, DateTimeOffset.UtcNow, items);
         return JsonSerializer.Serialize(bundle, JsonOptions);
@@ -88,7 +98,9 @@ public static class SavedConnectionsTransfer
                 && existing.IsLocal == entry.IsLocal
                 && string.Equals(existing.Host, entry.Host ?? string.Empty, StringComparison.OrdinalIgnoreCase)
                 && existing.Port == (entry.Port > 0 ? entry.Port : 3050)
-                && string.Equals(existing.Database, entry.Database, StringComparison.OrdinalIgnoreCase));
+                && string.Equals(existing.Database, entry.Database, StringComparison.OrdinalIgnoreCase)
+                && existing.WireEncryption == entry.WireEncryption && existing.AuthClient == entry.AuthClient
+                && (existing.Ssh is { } ssh ? new ExportedSshProfile(ssh.Host, ssh.Port, ssh.User, ssh.KeyFile, ssh.Fingerprint) : null) == entry.Ssh);
 
             if (isExactDuplicate)
             {
@@ -121,9 +133,18 @@ public static class SavedConnectionsTransfer
                 User = string.IsNullOrWhiteSpace(entry.User) ? "SYSDBA" : entry.User.Trim(),
                 Role = entry.Role ?? string.Empty,
                 Charset = string.IsNullOrWhiteSpace(entry.Charset) ? "UTF8" : entry.Charset.Trim(),
-                IsProduction = entry.IsProduction,
+                IsProduction = entry.IsProduction || entry.Environment == ConnectionEnvironment.Production,
                 IsReadOnly = entry.IsReadOnly,
                 ColorTag = string.IsNullOrWhiteSpace(entry.ColorTag) ? null : entry.ColorTag.Trim(),
+                IsFavorite = entry.IsFavorite,
+                Environment = entry.IsProduction ? ConnectionEnvironment.Production : entry.Environment,
+                WireEncryption = entry.WireEncryption,
+                AuthClient = entry.AuthClient ?? string.Empty,
+                ConnectionTimeoutSeconds = entry.ConnectionTimeoutSeconds,
+                Ssh = entry.Ssh is { } ssh && !entry.IsLocal ? new SshProfile
+                {
+                    Host = ssh.Host, Port = ssh.Port, User = ssh.User, KeyFile = ssh.KeyFile, Fingerprint = ssh.Fingerprint,
+                } : null,
                 ProtectedPassword = null,
             });
             added++;

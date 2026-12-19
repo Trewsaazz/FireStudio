@@ -12,6 +12,20 @@ namespace FireStudio::Bridge {
 ref class DatabaseTransaction;
 ref class QueryCursor;
 
+public enum class WireEncryptionMode { Default, Enabled, Required, Disabled };
+
+// App-owned SSH transport settings. The native driver receives the forwarded endpoint instead.
+public ref class SshConnectionSettings sealed
+{
+public:
+    property System::String^ Host;
+    property int Port;
+    property System::String^ User;
+    property System::String^ KeyFile;
+    property System::String^ Secret;
+    property System::String^ Fingerprint;
+};
+
 // Where and how to connect. Mirrors firestudio::core::ConnectionParameters.
 public ref class ConnectionSettings
 {
@@ -34,6 +48,10 @@ public:
     property System::String^ Role;
     property System::String^ Charset;
     property bool ReadOnly;
+    property WireEncryptionMode WireEncryption;
+    property System::String^ AuthClient;
+    property int ConnectionTimeoutSeconds;
+    property SshConnectionSettings^ Ssh;
 };
 
 // Mirrors firestudio::core::ObjectType.

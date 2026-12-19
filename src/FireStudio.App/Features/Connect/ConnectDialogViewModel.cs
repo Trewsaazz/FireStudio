@@ -29,32 +29,39 @@ public sealed partial class ConnectDialogViewModel : ObservableObject
         Charset = "UTF8";
         ConnectionName = string.Empty;
         SelectedColor = ColorChoices[0];
+        PropertyChanged += OnDiagnosticInputChanged;
     }
 
     // True to open a database file on this computer with the embedded engine, no server needed.
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(DatabasePlaceholder), nameof(PasswordPlaceholder))]
+    [NotifyPropertyChangedFor(nameof(DatabasePlaceholder), nameof(PasswordPlaceholder), nameof(IsRemote), nameof(UsesSsh), nameof(RouteServer), nameof(RouteTarget), nameof(RouteKind))]
     public partial bool IsLocal { get; set; }
 
     public string DatabasePlaceholder => IsLocal ? Strings.Connect_LocalDatabasePlaceholder : Strings.Connect_DatabasePlaceholder;
 
-    public string PasswordPlaceholder => IsLocal ? Strings.Connect_LocalPasswordPlaceholder : Strings.Connect_PasswordPlaceholder;
+    public string PasswordPlaceholder => RememberPassword && CanReusePassword && _prefill?.ProtectedPassword is not null
+        ? Strings.Connect_PasswordSaved : IsLocal ? Strings.Connect_LocalPasswordPlaceholder : Strings.Connect_PasswordPlaceholder;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RouteServer))]
     public partial string Host { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(RouteServer))]
     public partial int Port { get; set; }
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConnectCommand))]
+    [NotifyCanExecuteChangedFor(nameof(TestConnectionCommand))]
+    [NotifyPropertyChangedFor(nameof(RouteTarget))]
     public partial string Database { get; set; }
 
     [ObservableProperty]
     public partial string User { get; set; }
 
     // Set from the view's PasswordBox, which cannot be data-bound.
-    public string Password { get; set; }
+    [ObservableProperty]
+    public partial string Password { get; set; }
 
     [ObservableProperty]
     public partial string Role { get; set; }
@@ -76,6 +83,7 @@ public sealed partial class ConnectDialogViewModel : ObservableObject
 
     // Whether to keep the password, encrypted for the current Windows user.
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PasswordPlaceholder))]
     public partial bool RememberPassword { get; set; }
 
     public IReadOnlyList<ConnectionColorChoice> ColorChoices { get; } =
@@ -103,6 +111,8 @@ public sealed partial class ConnectDialogViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConnectCommand))]
+    [NotifyCanExecuteChangedFor(nameof(TestConnectionCommand))]
+    [NotifyCanExecuteChangedFor(nameof(UseFingerprintCommand))]
     public partial bool IsBusy { get; set; }
 
     // Why the last attempt failed, in Firebird's words. Null when there is nothing to show.
@@ -119,13 +129,12 @@ public sealed partial class ConnectDialogViewModel : ObservableObject
     // saved connection (and can update its password); otherwise the details are just a starting point.
     public void LoadFrom(SavedConnection connection, bool isSaved = true)
     {
-        if (isSaved)
-        {
-            _prefill = connection;
-            IsForSavedConnection = true;
-            RememberPassword = connection.HasSavedPassword;
-        }
-
+        _prefill = isSaved ? connection : null;
+        IsForSavedConnection = isSaved;
+        RememberPassword = isSaved && connection.HasSavedPassword;
+        Password = string.Empty;
+        SshSecret = string.Empty;
+        _loadingProfile = true;
         ConnectionName = connection.Name;
         IsLocal = connection.IsLocal;
         Host = connection.Host;
@@ -137,6 +146,9 @@ public sealed partial class ConnectDialogViewModel : ObservableObject
         IsProduction = connection.IsProduction;
         IsReadOnly = connection.IsReadOnly;
         Folder = connection.Folder ?? string.Empty;
+        LoadAdvanced(connection);
+        SelectedColor = ColorChoices.FirstOrDefault(c => c.Tag == connection.ColorTag) ?? ColorChoices[0];
+        _loadingProfile = false;
     }
 
     // What to store after a successful connect: a new saved connection if the user asked for one, an
@@ -144,65 +156,96 @@ public sealed partial class ConnectDialogViewModel : ObservableObject
     // ever included encrypted.
     public SavedConnection? CreateSavedConnection()
     {
-        var protectedPassword = RememberPassword && Password.Length > 0 ? _protector.Protect(Password) : null;
-
-        if (_prefill is { } prefill)
-        {
-            // Store the newly typed password, or forget the old one if the box was unticked.
-            if (protectedPassword is not null || (!RememberPassword && prefill.HasSavedPassword))
-                return prefill with { ProtectedPassword = protectedPassword };
+        if (_prefill is null && !SaveConnection)
             return null;
-        }
+        var profile = BuildProfile();
+        return profile == _prefill ? null : profile;
+    }
 
-        if (!SaveConnection)
-            return null;
-
-        var settings = ToSettings();
+    internal SavedConnection BuildProfile()
+    {
+        var protectedPassword = RememberPassword
+            ? Password.Length > 0 ? _protector.Protect(Password) : CanReusePassword ? _prefill?.ProtectedPassword : null
+            : null;
         return new SavedConnection
         {
-            Name = string.IsNullOrWhiteSpace(ConnectionName) ? DatabaseNames.FromPath(settings.Database) : ConnectionName.Trim(),
+            Id = _prefill?.Id ?? Guid.NewGuid(),
+            Name = string.IsNullOrWhiteSpace(ConnectionName) ? DatabaseNames.FromPath(Database.Trim()) : ConnectionName.Trim(),
             IsLocal = IsLocal,
-            Host = settings.Host,
-            Port = settings.Port,
-            Database = settings.Database,
-            User = settings.User,
-            Role = settings.Role,
-            Charset = settings.Charset,
+            Host = IsLocal ? string.Empty : Host.Trim(),
+            Port = IsLocal ? 3050 : Port,
+            Database = Database.Trim(),
+            User = User.Trim(),
+            Role = Role.Trim(),
+            Charset = Charset.Trim(),
             ProtectedPassword = protectedPassword,
             IsProduction = IsProduction,
             IsReadOnly = IsReadOnly,
             Folder = string.IsNullOrWhiteSpace(Folder) ? null : Folder.Trim(),
             ColorTag = SelectedColor?.Tag,
+            Environment = IsProduction ? ConnectionEnvironment.Production : Environment,
+            IsFavorite = IsFavorite,
+            WireEncryption = IsLocal ? WireEncryptionMode.Default : WireEncryption,
+            AuthClient = IsLocal ? string.Empty : AuthClient.Trim(),
+            ConnectionTimeoutSeconds = IsLocal ? 0 : ConnectionTimeoutSeconds,
+            Ssh = BuildSshProfile(),
         };
+    }
+
+    internal void MarkSaved(SavedConnection profile)
+    {
+        _prefill = profile;
+        IsForSavedConnection = true;
+        SaveConnection = true;
     }
 
     public ConnectionSettings ToSettings() => new()
     {
         Host = IsLocal ? string.Empty : Host.Trim(),
-        Port = Port,
+        Port = IsLocal ? 3050 : Port,
         Database = Database.Trim(),
         User = User.Trim(),
-        Password = Password,
+        Password = EffectivePassword,
         Role = Role.Trim(),
         Charset = Charset.Trim(),
         ReadOnly = IsReadOnly,
+        WireEncryption = IsLocal ? WireEncryptionMode.Default : WireEncryption,
+        AuthClient = IsLocal ? string.Empty : AuthClient.Trim(),
+        ConnectionTimeoutSeconds = IsLocal ? 0 : ConnectionTimeoutSeconds,
+        Ssh = UsesSsh ? new SshConnectionSettings
+        {
+            Host = SshHost.Trim(), Port = SshPort, User = SshUser.Trim(), KeyFile = SshKeyFile.Trim(),
+            Fingerprint = SshFingerprint.Trim(), Secret = EffectiveSshSecret,
+        } : null,
     };
 
     private bool CanConnect() => !IsBusy && !string.IsNullOrWhiteSpace(Database);
 
-    [RelayCommand(CanExecute = nameof(CanConnect))]
-    private async Task ConnectAsync()
+    [RelayCommand(CanExecute = nameof(CanConnect), IncludeCancelCommand = true)]
+    private async Task ConnectAsync(CancellationToken token)
     {
+        if (!ValidateProfile())
+            return;
         IsBusy = true;
         ErrorMessage = null;
+        PresentedFingerprint = null;
+        Session = null;
         try
         {
-            Session = await _connector.ConnectAsync(ToSettings());
+            Session = await _connector.ConnectAsync(ToSettings(), token);
+            if (token.IsCancellationRequested)
+            {
+                Session.Dispose();
+                Session = null;
+            }
         }
+        catch (OperationCanceledException) { }
         catch (CoreException ex)
         {
             // Expected failures (wrong path, wrong password, server down): show them in the form.
             ErrorMessage = ex.Message;
+            if (ex is SshHostKeyException pin)
+                PresentedFingerprint = pin.Fingerprint;
         }
         finally
         {

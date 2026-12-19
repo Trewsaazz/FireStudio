@@ -13,6 +13,7 @@ internal static class FirebirdMetadata
     internal static async Task<string> ExtractAsync(ConnectionSettings settings, string runtime, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
+        ConnectionTransport.EnsureUtilitySettings(settings);
         var executable = Path.Combine(runtime, "isql.exe");
         if (!File.Exists(executable))
             throw new IOException(Strings.Metadata_ExtractorMissing);

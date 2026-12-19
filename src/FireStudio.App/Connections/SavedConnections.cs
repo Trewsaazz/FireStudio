@@ -13,7 +13,7 @@ public sealed class SavedConnections
     {
         _store = store;
         _logger = logger;
-        _items = store.Load().ToList();
+        _items = store.Load().Select(Normalize).ToList();
     }
 
     public IReadOnlyList<SavedConnection> Items => _items;
@@ -29,8 +29,9 @@ public sealed class SavedConnections
 
     public void Add(SavedConnection connection)
     {
+        connection = Normalize(connection);
+        _store.Save(_items.Append(connection));
         _items.Add(connection);
-        Persist();
         _logger.LogInformation("Saved connection {Name}", connection.Name);
         Added?.Invoke(this, connection);
     }
@@ -38,24 +39,29 @@ public sealed class SavedConnections
     // Replaces the saved connection with the same Id.
     public void Update(SavedConnection connection)
     {
+        connection = Normalize(connection);
         var index = _items.FindIndex(c => c.Id == connection.Id);
         if (index < 0)
             throw new InvalidOperationException($"No saved connection with id {connection.Id}.");
 
+        var updated = _items.ToArray();
+        updated[index] = connection;
+        _store.Save(updated);
         _items[index] = connection;
-        Persist();
         Updated?.Invoke(this, connection);
     }
 
     public void Remove(SavedConnection connection)
     {
-        if (_items.RemoveAll(c => c.Id == connection.Id) == 0)
+        if (!_items.Any(c => c.Id == connection.Id))
             return;
 
-        Persist();
+        _store.Save(_items.Where(c => c.Id != connection.Id));
+        _items.RemoveAll(c => c.Id == connection.Id);
         _logger.LogInformation("Removed saved connection {Name}", connection.Name);
         Removed?.Invoke(this, connection);
     }
 
-    private void Persist() => _store.Save(_items);
+    private static SavedConnection Normalize(SavedConnection connection) =>
+        connection.Environment == ConnectionEnvironment.Production && !connection.IsProduction ? connection with { IsProduction = true } : connection;
 }

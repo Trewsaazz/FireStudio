@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text.Json.Serialization;
 using FireStudio.App.Resources;
+using FireStudio.Bridge;
 using Microsoft.Extensions.Logging;
 
 namespace FireStudio.App.Connections;
@@ -24,6 +25,10 @@ public sealed record RecentConnection
     public string Role { get; init; } = string.Empty;
 
     public string Charset { get; init; } = "UTF8";
+    public WireEncryptionMode WireEncryption { get; init; }
+    public string AuthClient { get; init; } = string.Empty;
+    public int ConnectionTimeoutSeconds { get; init; }
+    public SshProfile? Ssh { get; init; }
 
     // Set when it was opened from a saved connection, so that one is used again (with its password).
     public Guid? SavedConnectionId { get; init; }
@@ -47,6 +52,8 @@ public sealed record RecentConnection
         User = User,
         Role = Role,
         Charset = Charset,
+        WireEncryption = WireEncryption, AuthClient = AuthClient, ConnectionTimeoutSeconds = ConnectionTimeoutSeconds,
+        Ssh = Ssh is { } ssh ? ssh with { ProtectedSecret = null } : null,
     };
 
     // Two entries are the same database if they connect to the same place as the same user.
@@ -55,7 +62,8 @@ public sealed record RecentConnection
         && string.Equals(Host, other.Host, StringComparison.OrdinalIgnoreCase)
         && Port == other.Port
         && string.Equals(Database, other.Database, StringComparison.OrdinalIgnoreCase)
-        && string.Equals(User, other.User, StringComparison.OrdinalIgnoreCase);
+        && string.Equals(User, other.User, StringComparison.OrdinalIgnoreCase)
+        && Ssh == other.Ssh && WireEncryption == other.WireEncryption && AuthClient == other.AuthClient;
 }
 
 // The recent connections file, %APPDATA%\FireStudio\recent.json by default.
@@ -103,6 +111,8 @@ public sealed class RecentConnections
             User = settings.User ?? string.Empty,
             Role = settings.Role ?? string.Empty,
             Charset = settings.Charset ?? string.Empty,
+            WireEncryption = settings.WireEncryption, AuthClient = settings.AuthClient ?? string.Empty,
+            ConnectionTimeoutSeconds = settings.ConnectionTimeoutSeconds, Ssh = SshProfile.FromSettings(settings.Ssh),
             SavedConnectionId = saved?.Id,
             LastUsed = _time.GetUtcNow(),
         };

@@ -591,6 +591,17 @@ public sealed class FakeDialogService : IDialogService
         return ConnectResult;
     }
 
+    public Action<FireStudio.App.Features.Connect.ConnectionManagerViewModel>? ConnectionManagerHandler { get; set; }
+    public int ConnectionManagerOpenedCount { get; private set; }
+    public void ShowConnectionManager(FireStudio.App.Features.Connect.ConnectionManagerViewModel manager)
+    {
+        ConnectionManagerOpenedCount++;
+        if (ConnectionManagerHandler is not null)
+            ConnectionManagerHandler(manager);
+        else if (ConnectResult is { } result)
+            manager.AcceptConnection(result.Session, result.SavedAs);
+    }
+
     // The launch dialogs shown, and what each "does": the handler may edit the view model (type values, change options)
     // and returns whether the user chose Start. Without a handler the dialog is accepted as it opened.
     public List<DebugLaunchViewModel> DebugLaunches { get; } = [];

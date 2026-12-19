@@ -123,6 +123,7 @@ FireStudio.App/
 │   ├── CheckerConnection.cs        Shared attachment for SQL checks, estimated plans and metadata searches
 │   ├── SchemaCache.cs              A database's schema outline for SQL completion, kept until DDL
 │   ├── ConnectionCoordinator.cs    Connect workflows (new, saved, recent, a local .fdb file)
+│   ├── ConnectionTransport.cs      Optional SSH jump-host forward (pinned host key) that owns the tunnel for a session
 │   ├── SavedConnection(s).cs       Saved connections list
 │   ├── RecentConnections.cs        Recently used list
 │   ├── ConnectionStore.cs, JsonListFile.cs   JSON files under %APPDATA%\FireStudio
@@ -132,7 +133,7 @@ FireStudio.App/
 ├── Diagnostics/                    ErrorHandler, LogFiles, CoreLogForwarder, OutputPanelLoggerProvider
 ├── Features/                       One folder per feature: view + view model + helpers
 │   ├── BlobEditor/                 Value viewer/editor dialog: BlobContent (image detection, hex dump)
-│   ├── Connect/                    Connect dialog (+ shared converters)
+│   ├── Connect/                    Connection manager window (profiles, search, test, route view), shared profile editor and Connect dialog (+ shared converters)
 │   ├── DatabaseProperties/         Read-only properties document of an open database (Alt+Enter)
 │   ├── DatabaseDocumentation/      Schema report renderer, document view and model, WebView2 preview and PDF export
 │   ├── DatabaseDesigner/           ER document and inspector, schema graph layout and drawing surface

@@ -278,7 +278,7 @@ public sealed class ShellViewModelTests : IDisposable
     {
         _commands["file.connect"].Execute(null);
 
-        Assert.Single(_dialogs.ConnectDialogPrefills);
+        Assert.Equal(1, _dialogs.ConnectionManagerOpenedCount);
         Assert.Empty(_connections.Connections);
     }
 
