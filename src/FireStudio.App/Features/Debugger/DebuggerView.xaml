@@ -215,13 +215,17 @@
 
             <TabItem Header="{x:Static res:Strings.Debug_TabOutput}">
                 <ListBox ItemsSource="{Binding Log}" BorderThickness="0" FontFamily="{DynamicResource Font.Code}"
-                         Typography.ContextualAlternates="False" FontSize="{DynamicResource FontSize.Grid}"
+                         Typography.ContextualAlternates="{DynamicResource Editor.CodeLigatures}"
+                         Typography.StandardLigatures="{DynamicResource Editor.CodeLigatures}"
+                         Typography.ContextualLigatures="{DynamicResource Editor.CodeLigatures}" FontSize="{DynamicResource FontSize.Grid}"
                          AutomationProperties.Name="{x:Static res:Strings.Debug_TabOutput}" />
             </TabItem>
 
             <TabItem Header="{x:Static res:Strings.Debug_TabResults}">
                 <ListBox ItemsSource="{Binding Results}" BorderThickness="0" FontFamily="{DynamicResource Font.Code}"
-                         Typography.ContextualAlternates="False" FontSize="{DynamicResource FontSize.Grid}"
+                         Typography.ContextualAlternates="{DynamicResource Editor.CodeLigatures}"
+                         Typography.StandardLigatures="{DynamicResource Editor.CodeLigatures}"
+                         Typography.ContextualLigatures="{DynamicResource Editor.CodeLigatures}" FontSize="{DynamicResource FontSize.Grid}"
                          AutomationProperties.Name="{x:Static res:Strings.Debug_TabResults}" />
             </TabItem>
         </TabControl>

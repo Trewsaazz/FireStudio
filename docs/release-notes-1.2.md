@@ -6,6 +6,7 @@
 - **Visible whitespace and file format.** Enable **Preferences → Editor → Show whitespace** to see spaces, tabs and line endings in code editors. The SQL tab status bar identifies the file encoding, whether it has a byte order mark, and its line endings, including mixed formats.
 - **Go to line and bookmarks.** Press **Ctrl+G** to jump to a line, **Ctrl+F2** to bookmark the current line, **F2** to visit the next bookmark, or **Shift+F2** to go back. Bookmarks follow text edits and return with restored SQL tabs.
 - **Line editing tools.** Right-click an editable SQL or PSQL editor and open **Line Tools** to duplicate, move, join or sort lines, or convert selected text to upper or lower case. Use **Shift+Alt+Down** to duplicate lines, **Alt+Up/Down** to move them, and **Ctrl+J** to join them.
+- **Programming font ligatures.** Enable **Preferences → Editor → Font ligatures** with a supporting code font to display combined operator glyphs such as `>=` and `!=`. The underlying SQL text is preserved.
 
 ## Startup and recovery
 
