@@ -1649,6 +1649,14 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="SqlEditor_NextBookmark" xml:space="preserve"><value>Siguiente marcador</value></data>
   <data name="SqlEditor_PreviousBookmark" xml:space="preserve"><value>Marcador anterior</value></data>
   <data name="SqlEditor_ClearBookmarks" xml:space="preserve"><value>Borrar todos los marcadores</value></data>
+  <data name="SqlEditor_LineTools" xml:space="preserve"><value>Herramientas de línea</value></data>
+  <data name="SqlEditor_DuplicateLines" xml:space="preserve"><value>Duplicar líneas</value></data>
+  <data name="SqlEditor_MoveLinesUp" xml:space="preserve"><value>Mover líneas arriba</value></data>
+  <data name="SqlEditor_MoveLinesDown" xml:space="preserve"><value>Mover líneas abajo</value></data>
+  <data name="SqlEditor_JoinLines" xml:space="preserve"><value>Unir líneas</value></data>
+  <data name="SqlEditor_SortLines" xml:space="preserve"><value>Ordenar líneas</value></data>
+  <data name="SqlEditor_UpperCase" xml:space="preserve"><value>Mayúsculas</value></data>
+  <data name="SqlEditor_LowerCase" xml:space="preserve"><value>Minúsculas</value></data>
   <data name="SqlEditor_SelectNextOccurrence" xml:space="preserve"><value>Seleccionar siguiente coincidencia</value></data>
   <data name="SqlEditor_SelectAllOccurrences" xml:space="preserve"><value>Seleccionar todas las coincidencias</value></data>
   <data name="SqlEditor_AddCursorAbove" xml:space="preserve"><value>Añadir cursor arriba</value></data>

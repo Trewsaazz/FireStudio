@@ -152,6 +152,16 @@ public sealed class SqlTextEditor : TextEditor
         menu.Items.Add(new MenuItem { Command = ApplicationCommands.Cut });
         menu.Items.Add(new MenuItem { Command = ApplicationCommands.Copy });
         menu.Items.Add(new MenuItem { Command = ApplicationCommands.Paste });
+        var lineTools = new MenuItem { Header = Strings.SqlEditor_LineTools };
+        AddLineTool(lineTools, Strings.SqlEditor_DuplicateLines, "Shift+Alt+Down", SqlLineCommand.Duplicate);
+        AddLineTool(lineTools, Strings.SqlEditor_MoveLinesUp, "Alt+Up", SqlLineCommand.MoveUp);
+        AddLineTool(lineTools, Strings.SqlEditor_MoveLinesDown, "Alt+Down", SqlLineCommand.MoveDown);
+        AddLineTool(lineTools, Strings.SqlEditor_JoinLines, "Ctrl+J", SqlLineCommand.Join);
+        AddLineTool(lineTools, Strings.SqlEditor_SortLines, "", SqlLineCommand.Sort);
+        AddLineTool(lineTools, Strings.SqlEditor_UpperCase, "", SqlLineCommand.UpperCase);
+        AddLineTool(lineTools, Strings.SqlEditor_LowerCase, "", SqlLineCommand.LowerCase);
+        menu.Opened += (_, _) => lineTools.IsEnabled = !IsReadOnly;
+        menu.Items.Add(lineTools);
         menu.Items.Add(new Separator());
         AddEditorMenuItem(menu, Strings.SqlEditor_GoToLine, "Ctrl+G", OpenGoToLine, () => Document is not null);
         AddEditorMenuItem(menu, Strings.SqlEditor_ToggleBookmark, "Ctrl+F2", ToggleBookmark, () => Document is not null);
@@ -179,6 +189,30 @@ public sealed class SqlTextEditor : TextEditor
         item.Click += (_, _) => action();
         menu.Opened += (_, _) => item.IsEnabled = enabled();
         menu.Items.Add(item);
+    }
+
+    private void AddLineTool(MenuItem menu, string title, string gesture, SqlLineCommand command)
+    {
+        var item = new MenuItem { Header = title, InputGestureText = gesture };
+        item.Click += (_, _) => ApplyLineTool(command);
+        menu.Items.Add(item);
+    }
+
+    internal void ApplyLineTool(SqlLineCommand command)
+    {
+        if (Document is not { } document || IsReadOnly)
+            return;
+        MultiCursor.Clear();
+        var selectionStart = SelectionStart;
+        var anchor = CaretOffset == selectionStart ? selectionStart + SelectionLength : selectionStart;
+        var result = SqlLineTools.Apply(document, anchor, CaretOffset, BookmarkLines, command);
+        BookmarkLines = result.Bookmarks;
+        using (TextArea.AllowCaretOutsideSelection())
+        {
+            TextArea.Selection = Selection.Create(TextArea, result.Anchor, result.Caret);
+            CaretOffset = result.Caret;
+        }
+        TextArea.Caret.BringCaretToView();
     }
 
     public async Task<bool> TriggerGoToDefinitionAsync(int? offset = null)
@@ -233,6 +267,21 @@ public sealed class SqlTextEditor : TextEditor
 
     private void OnNavigationPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        var lineCommand = (key, Keyboard.Modifiers) switch
+        {
+            (Key.Down, ModifierKeys.Shift | ModifierKeys.Alt) => SqlLineCommand.Duplicate,
+            (Key.Up, ModifierKeys.Alt) => SqlLineCommand.MoveUp,
+            (Key.Down, ModifierKeys.Alt) => SqlLineCommand.MoveDown,
+            (Key.J, ModifierKeys.Control) => SqlLineCommand.Join,
+            _ => (SqlLineCommand?)null,
+        };
+        if (lineCommand is { } command && !IsReadOnly)
+        {
+            ApplyLineTool(command);
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.G && Keyboard.Modifiers == ModifierKeys.Control)
         {
             OpenGoToLine();
