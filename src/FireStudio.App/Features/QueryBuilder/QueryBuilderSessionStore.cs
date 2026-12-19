@@ -14,6 +14,7 @@ public sealed record QueryBuilderState
     public QueryModelState Query { get; init; } = new();
 
     public bool IsActive { get; init; }
+    public bool IsPinned { get; init; }
 }
 
 // The query builder tabs open when FireStudio last saved its session

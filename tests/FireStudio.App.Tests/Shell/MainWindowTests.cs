@@ -7,6 +7,7 @@ using System.Windows.Shell;
 using System.Windows.Threading;
 using AvalonDock;
 using AvalonDock.Controls;
+using AvalonDock.Layout;
 using FireStudio.App.Commands;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.DatabaseDocumentation;
@@ -614,6 +615,32 @@ public sealed class MainWindowTests
 
         Assert.Contains(items, item => ReferenceEquals(item.Command, harness.Shell.CloseOtherDocumentsCommand));
         Assert.Contains(items, item => ReferenceEquals(item.Command, harness.Shell.CloseDocumentsToRightCommand));
+        Assert.Contains(items, item => ReferenceEquals(item.Command, harness.Shell.TogglePinDocumentCommand));
+    });
+
+    [Fact]
+    public void PinningMovesTheDocumentTabAndShowsItsPinGlyph() => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        using var harness = new Harness();
+        harness.Connections.Add(new FakeSession());
+        harness.Shell.Commands["sql.new"].Execute(null);
+        var first = harness.Shell.ActiveDocument!;
+        harness.Shell.Commands["sql.new"].Execute(null);
+        var second = harness.Shell.ActiveDocument!;
+        harness.Render();
+        harness.Shell.TogglePinDocumentCommand.Execute(second);
+        harness.Window.UpdateLayout();
+        var dock = harness.Window.Dock;
+        var pane = Assert.IsType<LayoutDocumentPane>(FindVisualChildren<LayoutDocumentPaneControl>(dock).First().Model);
+        Assert.Equal([second, first], pane.Children.Select(item => item.Content));
+        var tab = FindVisualChildren<LayoutDocumentTabItem>(dock).Single(item => ReferenceEquals(item.Model.Content, second));
+        var glyph = Assert.IsType<Icon>(tab.Template.FindName("PinIcon", tab));
+        Assert.Equal(Visibility.Visible, glyph.Visibility);
+        harness.Shell.TogglePinDocumentCommand.Execute(second);
+        harness.Window.UpdateLayout();
+        Assert.Equal(Visibility.Collapsed, glyph.Visibility);
+        Assert.Empty(errors.Messages);
     });
 
     private static IEnumerable<T> FindVisualChildren<T>(DependencyObject root) where T : DependencyObject

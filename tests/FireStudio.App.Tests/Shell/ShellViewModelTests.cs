@@ -75,6 +75,54 @@ public sealed class ShellViewModelTests : IDisposable
         Assert.Null(_shell.ActiveDocument);
     }
 
+    [Fact]
+    public async Task PinnedTabsStayToTheLeftAndSurviveBulkClose()
+    {
+        _connections.Add(ShopSession());
+        _commands["sql.new"].Execute(null);
+        _commands["sql.new"].Execute(null);
+        _commands["sql.new"].Execute(null);
+        var first = _shell.Documents[0];
+        var second = _shell.Documents[1];
+        var third = _shell.Documents[2];
+
+        _shell.TogglePinDocumentCommand.Execute(third);
+        _shell.TogglePinDocumentCommand.Execute(second);
+        Assert.Equal([third, second, first], _shell.Documents);
+        Assert.True(third.IsPinned);
+        Assert.Same(third, _shell.ActiveDocument);
+        await _shell.CloseOtherDocumentsCommand.ExecuteAsync(first);
+        Assert.Equal([third, second, first], _shell.Documents);
+        await _shell.CloseDocumentsToRightCommand.ExecuteAsync(third);
+        Assert.Equal([third, second], _shell.Documents);
+
+        _shell.TogglePinDocumentCommand.Execute(third);
+        Assert.False(third.IsPinned);
+        Assert.Equal([second, third], _shell.Documents);
+        await _shell.CloseDocumentAsync(second);
+        Assert.Equal([third], _shell.Documents);
+    }
+
+    [Fact]
+    public void PinnedSqlAndQueryBuilderTabsRestoreTheirPinState()
+    {
+        _connections.Add(ShopSession());
+        _commands["sql.new"].Execute(null);
+        _commands["sql.new"].Execute(null);
+        var sql = (SqlEditorViewModel)_shell.ActiveDocument!;
+        _shell.TogglePinDocumentCommand.Execute(sql);
+        _commands["query.newBuilder"].Execute(null);
+        _shell.TogglePinDocumentCommand.Execute(_shell.ActiveDocument);
+        _shell.SaveSession();
+
+        var restored = NewShell(new CommandRegistry(), restoreSession: true);
+        Assert.True(restored.Documents[0].IsPinned);
+        Assert.True(restored.Documents[1].IsPinned);
+        Assert.False(restored.Documents[2].IsPinned);
+        Assert.Equal(sql.Number, Assert.IsType<SqlEditorViewModel>(restored.Documents[0]).Number);
+        Assert.IsType<QueryBuilderViewModel>(restored.Documents[1]);
+    }
+
     [Theory]
     [InlineData("--safe-mode", true)]
     [InlineData("--SAFE-MODE", true)]

@@ -576,7 +576,10 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
                 Follow(builder);
             if (document is DatabaseCompareViewModel compare)
                 Follow(compare);
-            Documents.Add(document);
+            if (document.IsPinned)
+                Documents.Insert(Documents.Count(item => item.IsPinned), document);
+            else
+                Documents.Add(document);
         }
 
         ActiveDocument = document;
@@ -595,6 +598,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     // Raised when the SQL or query builder tabs change in a way the session keeps: the window saves it
     // shortly after.
     public event EventHandler? SessionChanged;
+    public event EventHandler? DocumentPinChanged;
 
     private void OnSessionChanged() => SessionChanged?.Invoke(this, EventArgs.Empty);
 
@@ -1225,13 +1229,29 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     }
 
     [RelayCommand]
+    private void TogglePinDocument(DocumentViewModel? document)
+    {
+        if (document is null || !Documents.Contains(document))
+            return;
+        var active = ActiveDocument;
+        document.IsPinned = !document.IsPinned;
+        var target = Documents.Count(item => item.IsPinned && item != document);
+        var current = Documents.IndexOf(document);
+        if (current != target)
+            Documents.Move(current, target);
+        DocumentPinChanged?.Invoke(this, EventArgs.Empty);
+        ActiveDocument = active;
+        OnSessionChanged();
+    }
+
+    [RelayCommand]
     private async Task CloseOtherDocumentsAsync(DocumentViewModel? keep)
     {
         var target = keep ?? ActiveDocument;
         if (target is null)
             return;
 
-        foreach (var doc in Documents.Where(d => !ReferenceEquals(d, target)).ToList())
+        foreach (var doc in Documents.Where(d => !ReferenceEquals(d, target) && !d.IsPinned).ToList())
             await CloseDocumentAsync(doc);
     }
 
@@ -1246,7 +1266,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         if (index < 0 || index + 1 >= Documents.Count)
             return;
 
-        foreach (var doc in Documents.Skip(index + 1).ToList())
+        foreach (var doc in Documents.Skip(index + 1).Where(d => !d.IsPinned).ToList())
             await CloseDocumentAsync(doc);
     }
 

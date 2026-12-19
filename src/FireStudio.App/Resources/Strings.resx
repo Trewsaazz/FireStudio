@@ -3316,4 +3316,7 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="Tab_Close" xml:space="preserve"><value>Close</value></data>
   <data name="Tab_CloseOthers" xml:space="preserve"><value>Close Others</value></data>
   <data name="Tab_CloseToRight" xml:space="preserve"><value>Close to the Right</value></data>
+  <data name="Tab_Pin" xml:space="preserve"><value>Pin Tab</value></data>
+  <data name="Tab_Unpin" xml:space="preserve"><value>Unpin Tab</value></data>
+  <data name="Tab_Pinned" xml:space="preserve"><value>Pinned tab</value></data>
 </root>

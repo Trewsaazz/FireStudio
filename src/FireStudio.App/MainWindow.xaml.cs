@@ -30,6 +30,8 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = shell;
+        TogglePinDocumentMenuItem.Command = shell.TogglePinDocumentCommand;
+        shell.DocumentPinChanged += (_, _) => ToolLayoutStrategy.OrderPinnedDocuments(Dock.Layout);
         CloseOtherDocumentsMenuItem.Command = shell.CloseOtherDocumentsCommand;
         CloseDocumentsToRightMenuItem.Command = shell.CloseDocumentsToRightCommand;
 
