@@ -3631,4 +3631,14 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="SetupWizard_FoldMenuLabel" xml:space="preserve"><value>Fold top menu bar into a compact Menu button</value></data>
   <data name="MainWindow_MenuLabel" xml:space="preserve"><value>Menu</value></data>
   <data name="MainWindow_MenuTooltip" xml:space="preserve"><value>Application menu</value></data>
+  <data name="Preferences_LiveKeywordCasing" xml:space="preserve"><value>Apply keyword casing automatically while typing SQL</value></data>
+  <data name="SetupWizard_LiveKeywordCasingLabel" xml:space="preserve"><value>Auto-case SQL keywords as you type</value></data>
+  <data name="Preferences_CodeFolding" xml:space="preserve"><value>Enable code folding for BEGIN…END, CASE, comments, and multi-line statements</value></data>
+  <data name="SetupWizard_CodeFoldingLabel" xml:space="preserve"><value>Enable SQL / PSQL code folding</value></data>
+  <data name="TableData_FormToggle" xml:space="preserve"><value>Form View</value></data>
+  <data name="TableData_FormPrevious" xml:space="preserve"><value>Previous</value></data>
+  <data name="TableData_FormNext" xml:space="preserve"><value>Next</value></data>
+  <data name="TableData_FormPosition" xml:space="preserve"><value>Record {0} of {1}</value></data>
+  <data name="TableData_FormNoRow" xml:space="preserve"><value>No record selected</value></data>
+  <data name="TableData_FormNull" xml:space="preserve"><value>NULL</value></data>
 </root>

@@ -33,6 +33,7 @@ public partial class App : Application
 {
     private ServiceProvider? _services;
     private WindowsThemeMonitor? _windowsThemeMonitor;
+    private SingleInstanceCoordinator? _singleInstance;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -49,6 +50,18 @@ public partial class App : Application
                 var message = string.Format(System.Globalization.CultureInfo.CurrentCulture, Strings.Startup_PortableFolderError, portablePath, ex.Message);
                 MessageBox.Show(message, Strings.Error_Title, MessageBoxButton.OK, MessageBoxImage.Error);
                 Shutdown(1);
+                return;
+            }
+        }
+
+        var safeMode = IsSafeModeRequested(e.Args);
+        if (!safeMode && !e.Args.Any(a => string.Equals(a, "--allow-multiple", StringComparison.OrdinalIgnoreCase)))
+        {
+            _singleInstance = new SingleInstanceCoordinator();
+            if (!_singleInstance.IsPrimaryInstance)
+            {
+                SingleInstanceCoordinator.TryForwardArguments(_singleInstance.ChannelName, e.Args);
+                Shutdown(0);
                 return;
             }
         }
@@ -137,7 +150,6 @@ public partial class App : Application
 
         ShowStartupWelcomeIfFirstRun(settings, () => _services.GetRequiredService<StartupWelcomeWindow>().ShowDialog());
 
-        var safeMode = IsSafeModeRequested(e.Args);
         var startupFile = e.Args.FirstOrDefault(arg => !string.IsNullOrWhiteSpace(arg) && File.Exists(arg));
         var startupBehavior = safeMode ? StartupBehavior.OpenWelcomePage : settings.Current.StartupBehavior;
         LauncherResult? launcherResult = null;
@@ -159,6 +171,7 @@ public partial class App : Application
         var window = _services.GetRequiredService<MainWindow>();
         MainWindow = window;
         window.Show();
+        _singleInstance?.StartListening(args => Dispatcher.InvokeAsync(() => HandleForwardedArguments(shell, window, args)));
 
         if (!refreshedOnStartup)
             _ = RefreshLicenseAsync(license, logger);
@@ -216,12 +229,26 @@ public partial class App : Application
             shell.OpenLocalFilePath(path);
     }
 
+    internal static void HandleForwardedArguments(ShellViewModel shell, MainWindow window, IReadOnlyList<string> args)
+    {
+        foreach (var arg in args)
+        {
+            if (!string.IsNullOrWhiteSpace(arg) && File.Exists(arg))
+                OpenStartupFile(shell, arg);
+        }
+
+        if (window.WindowState == WindowState.Minimized)
+            window.WindowState = WindowState.Normal;
+        window.Activate();
+    }
+
     internal static bool IsSafeModeRequested(IEnumerable<string> args) =>
         args.Any(arg => string.Equals(arg, "--safe-mode", StringComparison.OrdinalIgnoreCase));
 
     protected override void OnExit(ExitEventArgs e)
     {
         _windowsThemeMonitor?.Dispose();
+        _singleInstance?.Dispose();
         if (_services?.GetService<ShellViewModel>() is { } shell)
         {
             foreach (var doc in shell.Documents.OfType<IDisposable>().ToList())

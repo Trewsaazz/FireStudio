@@ -2,14 +2,17 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.Explorer;
+using FireStudio.App.Features.Preferences;
 using FireStudio.App.Resources;
 using FireStudio.Bridge;
 using ICSharpCode.AvalonEdit;
 using ICSharpCode.AvalonEdit.CodeCompletion;
 using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Editing;
+using ICSharpCode.AvalonEdit.Folding;
 using ICSharpCode.AvalonEdit.Rendering;
 using ICSharpCode.AvalonEdit.Search;
 
@@ -38,6 +41,8 @@ public sealed class SqlTextEditor : TextEditor
     private readonly Separator _navigationSeparator = new();
     private readonly MenuItem _goToDefinitionMenuItem = new();
     private readonly MenuItem _findUsagesMenuItem = new();
+    private FoldingManager? _foldingManager;
+    private DispatcherTimer? _foldingTimer;
     internal SqlMultiCursor MultiCursor { get; }
     public bool HasMultipleCursors => MultiCursor.IsActive;
 
@@ -569,6 +574,13 @@ public sealed class SqlTextEditor : TextEditor
 
     private void OnTextEntered(object sender, TextCompositionEventArgs e)
     {
+        if (LiveKeywordCasing && LiveKeywordCase != KeywordCase.AsTyped && !IsReadOnly && !HasMultipleCursors
+            && Document is not null && SqlLiveKeywordCasing.IsDelimiter(e.Text))
+        {
+            var wordEnd = CaretOffset - e.Text.Length;
+            SqlLiveKeywordCasing.TryCaseWordBeforeOffset(Document, wordEnd, LiveKeywordCase);
+        }
+
         if (HasMultipleCursors || !SuggestAsYouType || _completion is not null || e.Text.Length != 1 || Document is null)
             return;
         var c = e.Text[0];
@@ -960,6 +972,7 @@ public sealed class SqlTextEditor : TextEditor
             Document.Changed += OnDocumentChanged;
         }
         FindBrackets();
+        SyncFoldingManager();
     }
 
     private void OnDocumentChanged(object? sender, DocumentChangeEventArgs e)
@@ -973,6 +986,7 @@ public sealed class SqlTextEditor : TextEditor
         var length = Document.TextLength - e.Offset;
         if (length > 0)
             view.Redraw(e.Offset, length);
+        ScheduleFoldingUpdate();
     }
 
     // The bracket next to the caret and its pair; brackets in strings and comments do not count.
@@ -1101,6 +1115,76 @@ public sealed class SqlTextEditor : TextEditor
     {
         get => (bool)GetValue(AutoCloseBracketsProperty);
         set => SetValue(AutoCloseBracketsProperty, value);
+    }
+
+    public static readonly DependencyProperty LiveKeywordCasingProperty = DependencyProperty.Register(
+        nameof(LiveKeywordCasing), typeof(bool), typeof(SqlTextEditor),
+        new PropertyMetadata(false));
+
+    public bool LiveKeywordCasing
+    {
+        get => (bool)GetValue(LiveKeywordCasingProperty);
+        set => SetValue(LiveKeywordCasingProperty, value);
+    }
+
+    public static readonly DependencyProperty LiveKeywordCaseProperty = DependencyProperty.Register(
+        nameof(LiveKeywordCase), typeof(KeywordCase), typeof(SqlTextEditor),
+        new PropertyMetadata(KeywordCase.Upper));
+
+    public KeywordCase LiveKeywordCase
+    {
+        get => (KeywordCase)GetValue(LiveKeywordCaseProperty);
+        set => SetValue(LiveKeywordCaseProperty, value);
+    }
+
+    public static readonly DependencyProperty CodeFoldingProperty = DependencyProperty.Register(
+        nameof(CodeFolding), typeof(bool), typeof(SqlTextEditor),
+        new PropertyMetadata(true, (d, _) => ((SqlTextEditor)d).SyncFoldingManager()));
+
+    public bool CodeFolding
+    {
+        get => (bool)GetValue(CodeFoldingProperty);
+        set => SetValue(CodeFoldingProperty, value);
+    }
+
+    private void SyncFoldingManager()
+    {
+        if (_foldingManager is not null)
+        {
+            FoldingManager.Uninstall(_foldingManager);
+            _foldingManager = null;
+        }
+
+        if (!CodeFolding || TextArea is null || Document is null)
+            return;
+
+        _foldingManager = FoldingManager.Install(TextArea);
+        UpdateFoldingsNow();
+    }
+
+    private void ScheduleFoldingUpdate()
+    {
+        if (!CodeFolding || _foldingManager is null)
+            return;
+
+        if (_foldingTimer is null)
+        {
+            _foldingTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+            _foldingTimer.Tick += (_, _) =>
+            {
+                _foldingTimer.Stop();
+                UpdateFoldingsNow();
+            };
+        }
+
+        _foldingTimer.Stop();
+        _foldingTimer.Start();
+    }
+
+    private void UpdateFoldingsNow()
+    {
+        if (_foldingManager is not null && Document is not null && CodeFolding)
+            _foldingManager.UpdateFoldings(SqlFoldingStrategy.CreateFoldings(Document), -1);
     }
 
     public static readonly DependencyProperty CodeLigaturesProperty = DependencyProperty.Register(

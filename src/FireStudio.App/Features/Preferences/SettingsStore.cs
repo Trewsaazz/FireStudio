@@ -106,6 +106,8 @@ public sealed class SettingsStore
             EditorWordWrap = Read(root, "editorWordWrap", defaults.EditorWordWrap),
             EditorShowWhitespace = Read(root, "editorShowWhitespace", defaults.EditorShowWhitespace),
             EditorAutoCloseBrackets = Read(root, "editorAutoCloseBrackets", defaults.EditorAutoCloseBrackets),
+            EditorLiveKeywordCasing = Read(root, "editorLiveKeywordCasing", defaults.EditorLiveKeywordCasing),
+            EditorCodeFolding = Read(root, "editorCodeFolding", defaults.EditorCodeFolding),
             AutoSnapshotObjectHistory = Read(root, "autoSnapshotObjectHistory", defaults.AutoSnapshotObjectHistory),
             WarnUnsafeDml = Read(root, "warnUnsafeDml", defaults.WarnUnsafeDml),
             KeywordCase = Read(root, "keywordCase", defaults.KeywordCase),

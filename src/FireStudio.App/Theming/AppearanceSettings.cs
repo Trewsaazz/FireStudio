@@ -58,6 +58,9 @@ public static class AppearanceSettings
         resources["Editor.ShowWhitespace"] = settings.EditorShowWhitespace;
         resources["Editor.CodeLigatures"] = settings.CodeLigatures;
         resources["Editor.AutoCloseBrackets"] = settings.EditorAutoCloseBrackets;
+        resources["Editor.LiveKeywordCasing"] = settings.EditorLiveKeywordCasing;
+        resources["Editor.KeywordCase"] = settings.KeywordCase;
+        resources["Editor.CodeFolding"] = settings.EditorCodeFolding;
         resources["Grid.AlternationCount"] = settings.ZebraRows ? 2 : 0;
 
         if (previous is null || previous.InterfaceFont != settings.InterfaceFont)

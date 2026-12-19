@@ -142,8 +142,130 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
     public partial InspectedValue? InspectedCell { get; private set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(DuplicateRowCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DuplicateRowCommand), nameof(PreviousRecordCommand), nameof(NextRecordCommand))]
+    [NotifyPropertyChangedFor(nameof(FormRecordPositionText))]
     public partial TableRow? SelectedRow { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsGridView))]
+    public partial bool IsFormView { get; set; }
+
+    public bool IsGridView => !IsFormView;
+
+    public ObservableCollection<RecordFormField> FormFields { get; } = [];
+
+    public string FormRecordPositionText
+    {
+        get
+        {
+            if (SelectedRow is null || Rows.Count == 0)
+                return Strings.TableData_FormNoRow;
+            var index = Rows.IndexOf(SelectedRow);
+            return index < 0
+                ? Strings.TableData_FormNoRow
+                : string.Format(CultureInfo.CurrentCulture, Strings.TableData_FormPosition, index + 1, Rows.Count);
+        }
+    }
+
+    partial void OnSelectedRowChanged(TableRow? value)
+    {
+        if (IsFormView)
+            RebuildFormFields();
+    }
+
+    partial void OnIsFormViewChanged(bool value)
+    {
+        if (value)
+        {
+            if (SelectedRow is null && Rows.Count > 0)
+                SelectedRow = Rows[0];
+            RebuildFormFields();
+        }
+    }
+
+    [RelayCommand]
+    private void ToggleFormView() => IsFormView = !IsFormView;
+
+    private bool CanGoPreviousRecord() => Rows.Count > 0 && SelectedRow is not null && Rows.IndexOf(SelectedRow) > 0;
+
+    [RelayCommand(CanExecute = nameof(CanGoPreviousRecord))]
+    private void PreviousRecord()
+    {
+        if (SelectedRow is null)
+            return;
+        var index = Rows.IndexOf(SelectedRow);
+        if (index > 0)
+            SelectedRow = Rows[index - 1];
+    }
+
+    private bool CanGoNextRecord() => Rows.Count > 0 && SelectedRow is not null && Rows.IndexOf(SelectedRow) is >= 0 and var idx && idx < Rows.Count - 1;
+
+    [RelayCommand(CanExecute = nameof(CanGoNextRecord))]
+    private void NextRecord()
+    {
+        if (SelectedRow is null)
+            return;
+        var index = Rows.IndexOf(SelectedRow);
+        if (index >= 0 && index < Rows.Count - 1)
+            SelectedRow = Rows[index + 1];
+    }
+
+    private void RebuildFormFields()
+    {
+        FormFields.Clear();
+        if (SelectedRow is not { } row || Columns.Count == 0)
+            return;
+
+        for (var i = 0; i < Columns.Count; i++)
+        {
+            var col = Columns[i];
+            var canEdit = IsColumnEditable(i) && !row.IsDeleted;
+            var raw = row[i];
+            var field = new RecordFormField(
+                i,
+                col.Name,
+                col.TypeName,
+                PrimaryKey.Contains(col.Name, StringComparer.Ordinal),
+                ForeignKeyColumns.Contains(col.Name, StringComparer.Ordinal),
+                canEdit,
+                raw is null,
+                raw is null ? string.Empty : ValueFormatter.Format(raw),
+                ApplyFormFieldValue,
+                SetFormFieldNull);
+            FormFields.Add(field);
+        }
+    }
+
+    private string? ApplyFormFieldValue(int columnIndex, string text)
+    {
+        if (SelectedRow is not { } row || !IsColumnEditable(columnIndex) || row.IsDeleted)
+            return null;
+
+        try
+        {
+            var parsed = ValueParser.Parse(text, Columns[columnIndex].Kind);
+            if (!Equals(row[columnIndex], parsed))
+            {
+                RecordUndoSnapshot();
+                row[columnIndex] = parsed;
+            }
+            return null;
+        }
+        catch (Exception ex) when (ex is FormatException or OverflowException)
+        {
+            return ex.Message;
+        }
+    }
+
+    private void SetFormFieldNull(int columnIndex)
+    {
+        if (SelectedRow is not { } row || !CanSetNull(row, columnIndex))
+            return;
+
+        SetNull(row, columnIndex);
+        if (columnIndex >= 0 && columnIndex < FormFields.Count)
+            FormFields[columnIndex].SyncFromRow(null);
+    }
 
     private sealed record StagedSnapshot(
         List<(TableRow Row, object?[] Values, bool IsDeleted, int[] Dirty)> Existing,
@@ -232,6 +354,8 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
         _redoStack.Push(CaptureSnapshot());
         RestoreSnapshot(_undoStack.Pop());
         NotifyUndoRedoChanged();
+        if (IsFormView)
+            RebuildFormFields();
     }
 
     [RelayCommand(CanExecute = nameof(CanRedoEdit))]
@@ -242,6 +366,8 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
         _undoStack.Push(CaptureSnapshot());
         RestoreSnapshot(_redoStack.Pop());
         NotifyUndoRedoChanged();
+        if (IsFormView)
+            RebuildFormFields();
     }
 
     public override string? StatusCursorText => SelectionAggregatesText;
@@ -887,5 +1013,85 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
     {
         PendingChanges = Rows.Count(r => r.IsDirty);
         OnPropertyChanged(nameof(StatusText));
+        OnPropertyChanged(nameof(FormRecordPositionText));
+        PreviousRecordCommand.NotifyCanExecuteChanged();
+        NextRecordCommand.NotifyCanExecuteChanged();
+    }
+}
+
+public sealed partial class RecordFormField : ObservableObject
+{
+    private readonly Func<int, string, string?> _applyValue;
+    private readonly Action<int> _setNull;
+    private bool _suppressSync;
+
+    public RecordFormField(
+        int columnIndex,
+        string columnName,
+        string typeName,
+        bool isPrimaryKey,
+        bool isForeignKey,
+        bool isEditable,
+        bool isNull,
+        string valueText,
+        Func<int, string, string?> applyValue,
+        Action<int> setNull)
+    {
+        ColumnIndex = columnIndex;
+        ColumnName = columnName;
+        TypeName = typeName;
+        IsPrimaryKey = isPrimaryKey;
+        IsForeignKey = isForeignKey;
+        IsEditable = isEditable;
+        _applyValue = applyValue;
+        _setNull = setNull;
+        _suppressSync = true;
+        IsNull = isNull;
+        ValueText = valueText;
+        _suppressSync = false;
+    }
+
+    public int ColumnIndex { get; }
+    public string ColumnName { get; }
+    public string TypeName { get; }
+    public bool IsPrimaryKey { get; }
+    public bool IsForeignKey { get; }
+    public bool IsEditable { get; }
+
+    [ObservableProperty]
+    public partial bool IsNull { get; set; }
+
+    [ObservableProperty]
+    public partial string ValueText { get; set; }
+
+    [ObservableProperty]
+    public partial string? ErrorText { get; set; }
+
+    partial void OnValueTextChanged(string value)
+    {
+        if (_suppressSync || !IsEditable)
+            return;
+
+        ErrorText = _applyValue(ColumnIndex, value);
+        if (ErrorText is null)
+            IsNull = string.IsNullOrEmpty(value);
+    }
+
+    [RelayCommand(CanExecute = nameof(IsEditable))]
+    private void SetNull() => _setNull(ColumnIndex);
+
+    internal void SyncFromRow(object? raw)
+    {
+        _suppressSync = true;
+        try
+        {
+            IsNull = raw is null;
+            ValueText = raw is null ? string.Empty : ValueFormatter.Format(raw);
+            ErrorText = null;
+        }
+        finally
+        {
+            _suppressSync = false;
+        }
     }
 }

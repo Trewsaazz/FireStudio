@@ -256,7 +256,13 @@
                                       IsChecked="{Binding AutoSnapshotObjectHistory}"
                                       Margin="{DynamicResource Gap.Bottom.2}" />
                             <CheckBox Content="{x:Static res:Strings.SetupWizard_AutoCloseBracketsLabel}"
-                                      IsChecked="{Binding EditorAutoCloseBrackets}" />
+                                      IsChecked="{Binding EditorAutoCloseBrackets}"
+                                      Margin="{DynamicResource Gap.Bottom.2}" />
+                            <CheckBox Content="{x:Static res:Strings.SetupWizard_LiveKeywordCasingLabel}"
+                                      IsChecked="{Binding EditorLiveKeywordCasing}"
+                                      Margin="{DynamicResource Gap.Bottom.2}" />
+                            <CheckBox Content="{x:Static res:Strings.SetupWizard_CodeFoldingLabel}"
+                                      IsChecked="{Binding EditorCodeFolding}" />
                         </StackPanel>
                     </Border>
 
