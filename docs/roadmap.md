@@ -20,7 +20,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 
 High-priority DBA and Firebird administration features:
 
-- [ ] **SSH tunneling & wire encryption:** built-in SSH tunnel (bastion/jump host with key or password auth) and explicit `WireCrypt` / auth plugin settings per saved connection
+- [x] **SSH tunneling & wire encryption:** built-in SSH tunnel (bastion/jump host with key or password auth) and explicit `WireCrypt` / auth plugin settings per saved connection (loopback SSH end-to-end tests still to be run)
 - [x] **True Read-Only connection mode & connection organization:** client-enforced read-only toggle per saved connection (`isc_tpb_read`, blocking grid edits, DDL, and drops), connection folders/groups (e.g. Dev/Staging/Prod), and export/import of saved connections
 - [x] **Per-query execution I/O stats & Firebird 5 `RDB$PROFILER`:** runtime execution statistics per SQL run (per-table indexed vs. natural reads, fetches, marks, inserts/updates/deletes, memory) and a Firebird 5 `RDB$PROFILER` UI for line-by-line PSQL timing inside procedures and triggers
 - [x] **Live session control in Monitoring:** cancel a runaway statement (`DELETE FROM MON$STATEMENTS`), terminate a hung attachment (`DELETE FROM MON$ATTACHMENTS`), and highlight the oldest active transaction holding back garbage collection/sweep
@@ -242,7 +242,8 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 - [x] Themed confirmations: route `DialogService.Confirm` through `ChoiceDialog` instead of OS `MessageBox.Show`
 - [x] Panes and splitters: a secondary area of a document (SQL results, the object editor's DDL preview, the query builder's lower tabs) is a framed card under a splitter with an always-visible handle (known-bugs #5, `fix/sql-results-pane`)
 - [x] Document tabs: an icon for the document type, and a dot instead of the close button while the document has unsaved changes (e.g. staged edits in the data grid)
-- [ ] Own shapes for the docking indicators (rounded, Lucide-style), and a check by hand while dragging a panel
+- [x] Own shapes for the docking indicators (rounded cards with Lucide-style glyphs and a rounded centre plate, `Docking.xaml`); rendered and template-tested
+  - [ ] Check by hand while dragging a panel
 - [x] Status bar with connection, transaction and query information (incremental: active connection + open transaction state first; cursor/query telemetry later)
   - [x] Active connection and open transaction state in the status bar
   - [x] Cursor and query telemetry
@@ -304,7 +305,6 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 - [x] Trace/audit log viewer (via Firebird's trace API) (`feature/phase-5-monitoring-trace`): Tools > Trace Viewer and the Explorer database menu open one tab per connection that starts a user trace of that database through the bundled `fbsvcmgr` (`action_trace_start`; statement start and finish with plans, and errors), lists the events in a list bounded to 2,000 with a filter and the raw text of the selected one, and stops by ending the utility, which releases the session on the server (also on closing the tab, disconnecting and quitting). Events the parser does not understand keep their raw text; nothing from a trace is written to the application log. `fbtrace.dll` now ships in `plugins\`. Verified on embedded Firebird 5: a known statement on a second connection is captured with its start, finish, duration and plan
   - Known limits, shown in the tab: local ODS 12.0 files (opened by the bundled Firebird 3.0 engine) produce no statement events with either version's trace plugin, and a connection that was already open when the trace started can show only part of its first statement
   - [x] Verified on isolated Firebird 3 and 5 servers. SYSDBA saw both users' statements, the regular login saw its own statements, and Firebird rejected an attempt by the regular login to stop SYSDBA's trace. The tests also caught and verified a fix for hyphens in the trace database filter.
-  - [ ] Audit files configured privately on the server need a separately verified retrieval path; not attempted
   - [x] The SQL Monitor's Live events tab uses the same trace controls, bounded event list and detail view.
 
 ## Phase 6 — Import / Export / Reporting release 1.1
@@ -344,7 +344,8 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 - [ ] Restore object editors and table data grids after a restart, as SQL and query builder tabs already are
 - [ ] Floating documents on a second monitor, restored with the layout (verify AvalonDock support)
 - [x] Focus mode: maximize the active document, hiding side/bottom panels (F11), and restore (`view.focusMode`)
-- [ ] Open files dropped on the window (`.sql`, `.fdb`) and passed on the command line (`FireStudio.exe file.fdb`); file associations come with the installer (`.sql`/`.fdb` window drop and `.fdb`/`.sql` startup arguments done; installer associations remain)
+- [x] Open files dropped on the window (`.sql`, `.fdb`) and passed on the command line (`FireStudio.exe file.fdb`), with optional `.fdb` and `.sql` file associations in the installer (`eng/installer/FireStudio.iss`; the script compiles)
+  - [ ] Install once and double-click a `.fdb` and a `.sql` file to check the associations; the MSIX package has none yet
 - [x] Single-instance mode: opening a file while FireStudio is already running opens it in the existing window (`feature/editor-shell-grid-polish`)
 
 ### SQL editor
@@ -456,6 +457,7 @@ What it takes to ship FireStudio to other people; needed for 1.0, and the first 
 
 - OLAP / cross-classified table tools (look into when we get into the more advanced stages and see how much effort this will take)
 - Legacy InterBase-only quirks IBExpert still carries for backward compatibility but that don't apply to modern Firebird versions
+- Reading system audit files configured privately on the server (`AuditTraceConfigFile`): Firebird has no remote way to fetch them, and the Trace Viewer starts its own user traces instead
 
 ## Appendix: Architecture readiness audit (2026-12-07)
 
