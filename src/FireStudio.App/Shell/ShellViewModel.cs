@@ -120,6 +120,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         {
             if (e.Current.KeymapPreset != e.Previous.KeymapPreset || !Equals(e.Current.KeymapOverrides, e.Previous.KeymapOverrides))
                 Keymaps.Apply(Commands, e.Current);
+            if (e.Current.FoldMenu != e.Previous.FoldMenu)
+                OnPropertyChanged(nameof(FoldMenu));
             foreach (var editor in Documents.OfType<SqlEditorViewModel>())
                 ApplySettings(editor);
             foreach (var builder in Documents.OfType<QueryBuilderViewModel>())
@@ -303,6 +305,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     public IToastService Toasts { get; }
 
     public bool IsWindowActive { get; set; } = true;
+
+    public bool FoldMenu => _settings.Current.FoldMenu;
 
     // The Debug panel: the status bar and the Debug menu follow it.
     public DebuggerViewModel Debugger => _debugger;
@@ -1437,7 +1441,21 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         var database = ActiveDatabaseNode
             ?? _explorer.SelectedDatabase
             ?? _explorer.Databases.FirstOrDefault(d => d.IsConnected);
-        if (database is null || NewSqlEditor(database) is not { } editor)
+
+        SqlEditorViewModel? editor;
+        if (database is not null)
+        {
+            editor = NewSqlEditor(database);
+        }
+        else
+        {
+            var target = ResolveEditorTarget(null)
+                ?? new SqlEditorTarget(null, string.Empty, 3050, string.Empty, string.Empty, Strings.App_Name);
+            editor = new SqlEditorViewModel(_connections, target, ++_lastSqlEditorNumber, _dialogs, _scriptDatabases);
+            OpenDocument(editor);
+        }
+
+        if (editor is null)
             return;
 
         try

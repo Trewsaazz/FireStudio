@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using FireStudio.App.Features.ObjectEditor;
 
 namespace FireStudio.App.Features.Explorer;
 
@@ -39,10 +40,13 @@ public partial class ExplorerView : UserControl
             DragDrop.DoDragDrop(Tree, data, DragDropEffects.Copy);
     }
 
-    // What dragging this item carries: a table or view of a connected database; null for anything else.
+    // What dragging this item carries: any database object's SQL identifier, plus DatabaseObjectDrag
+    // for tables and views so the query builder can drop them onto its canvas.
     public static DataObject? DragData(object? item) =>
-        item is ObjectNode { HasData: true, Database.Active: { } connection } node
-            ? new DatabaseObjectDrag(connection, node.Name).ToData()
+        item is ObjectNode { Database.Active: { } connection } node
+            ? DatabaseObjectDrag.CreateIdentifierData(
+                Ddl.TypedName(node.Name),
+                node.HasData ? new DatabaseObjectDrag(connection, node.Name) : null)
             : null;
 
     private ExplorerViewModel? ViewModel => DataContext as ExplorerViewModel;

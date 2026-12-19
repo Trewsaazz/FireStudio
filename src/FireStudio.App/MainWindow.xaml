@@ -61,7 +61,15 @@
                 <Rectangle Fill="{DynamicResource Brush.Flame}" OpacityMask="{DynamicResource Brush.FireStudioLogoMask}" Width="18" Height="18"
                        Margin="{DynamicResource Inset.Left.4.Right.2}" />
                 <Menu x:Name="MainMenu" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
-                    <MenuItem Header="{x:Static res:Strings.Menu_File}">
+                    <MenuItem x:Name="FoldedMenuRoot" Visibility="Collapsed" ToolTip="{x:Static res:Strings.MainWindow_MenuTooltip}">
+                        <MenuItem.Header>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{x:Static res:Strings.MainWindow_MenuLabel}" VerticalAlignment="Center" />
+                                <theming:Icon Glyph="{DynamicResource Icon.ChevronDown}" Size="12" Margin="{DynamicResource Gap.Left.1}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </MenuItem.Header>
+                    </MenuItem>
+                    <MenuItem x:Name="FileMenuItem" Header="{x:Static res:Strings.Menu_File}">
                         <MenuItem Command="{Binding Commands[sql.new]}" />
                 <MenuItem Command="{Binding Commands[query.newBuilder]}" />
                         <MenuItem Command="{Binding Commands[file.open]}" />
@@ -95,7 +103,7 @@
                         <Separator />
                         <MenuItem Command="{Binding Commands[file.exit]}" />
                     </MenuItem>
-                    <MenuItem Header="{x:Static res:Strings.Menu_Query}">
+                    <MenuItem x:Name="QueryMenuItem" Header="{x:Static res:Strings.Menu_Query}">
                         <MenuItem Command="{Binding Commands[sql.run]}" />
                         <MenuItem Command="{Binding Commands[sql.runScript]}" />
                         <MenuItem Command="{Binding Commands[sql.runScriptFile]}" />
@@ -108,7 +116,7 @@
                         <Separator />
                         <MenuItem Command="{Binding Commands[sql.saveToLibrary]}" />
                     </MenuItem>
-                    <MenuItem Header="{x:Static res:Strings.Menu_Tools}">
+                    <MenuItem x:Name="ToolsMenuItem" Header="{x:Static res:Strings.Menu_Tools}">
                         <MenuItem Command="{Binding Commands[database.compare]}" />
                         <MenuItem Command="{Binding Commands[table.compare]}" />
                         <MenuItem Command="{Binding Commands[database.designer]}" />
@@ -144,7 +152,7 @@
                         <Separator />
                         <MenuItem Command="{Binding Commands[tools.preferences]}" />
                     </MenuItem>
-                    <MenuItem Header="{x:Static res:Strings.Menu_View}">
+                    <MenuItem x:Name="ViewMenuItem" Header="{x:Static res:Strings.Menu_View}">
                         <MenuItem Command="{Binding Commands[view.explorer]}" />
                         <MenuItem Command="{Binding Commands[view.revealObject]}" />
                         <MenuItem Command="{Binding Commands[view.output]}" />

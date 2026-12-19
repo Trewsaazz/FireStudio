@@ -3625,4 +3625,10 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="Toast_SqlRunFinishedMessage" xml:space="preserve"><value>{0} finished running.</value></data>
   <data name="Command_ReopenClosedTab" xml:space="preserve"><value>Reopen Closed Tab</value></data>
   <data name="Command_MruTabSwitcher" xml:space="preserve"><value>Switch to Most Recent Tab</value></data>
+  <data name="Preferences_AutoCloseBrackets" xml:space="preserve"><value>Auto-close parentheses and quotes in SQL editors</value></data>
+  <data name="SetupWizard_AutoCloseBracketsLabel" xml:space="preserve"><value>Auto-close parentheses and quotes while typing SQL</value></data>
+  <data name="Preferences_FoldMenu" xml:space="preserve"><value>Fold menu bar into a single Menu button</value></data>
+  <data name="SetupWizard_FoldMenuLabel" xml:space="preserve"><value>Fold top menu bar into a compact Menu button</value></data>
+  <data name="MainWindow_MenuLabel" xml:space="preserve"><value>Menu</value></data>
+  <data name="MainWindow_MenuTooltip" xml:space="preserve"><value>Application menu</value></data>
 </root>

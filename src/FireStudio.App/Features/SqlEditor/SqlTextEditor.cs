@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using FireStudio.App.Features.Debugger;
+using FireStudio.App.Features.Explorer;
 using FireStudio.App.Resources;
 using FireStudio.Bridge;
 using ICSharpCode.AvalonEdit;
@@ -91,6 +92,10 @@ public sealed class SqlTextEditor : TextEditor
         InputBindings.Add(new KeyBinding(complete, Key.Space, ModifierKeys.Control));
         TextArea.TextEntering += OnTextEntering;
         TextArea.TextEntered += OnTextEntered;
+        TextArea.PreviewKeyDown += OnTextAreaPreviewKeyDown;
+        AllowDrop = true;
+        PreviewDragOver += OnEditorPreviewDragOver;
+        PreviewDrop += OnEditorPreviewDrop;
 
         // Hovering over a problem shows Firebird's message.
         _problemTip.SetResourceReference(StyleProperty, typeof(ToolTip));
@@ -509,6 +514,57 @@ public sealed class SqlTextEditor : TextEditor
         }
         if (_completion is not null && e.Text.Length > 0 && !IsNamePart(e.Text[0]))
             _completion.Close();
+        if (AutoCloseBrackets && !IsReadOnly && !HasMultipleCursors && e.Text.Length == 1 && Document is not null
+            && SqlAutoClose.TryHandleChar(Document, SelectionStart, SelectionLength, e.Text[0], out var nextOffset))
+        {
+            CaretOffset = nextOffset;
+            e.Handled = true;
+        }
+    }
+
+    private void OnTextAreaPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Back
+            && Keyboard.Modifiers == ModifierKeys.None
+            && AutoCloseBrackets
+            && !IsReadOnly
+            && !HasMultipleCursors
+            && Document is not null
+            && SqlAutoClose.TryHandleBackspace(Document, CaretOffset, SelectionLength))
+        {
+            e.Handled = true;
+        }
+    }
+
+    private void OnEditorPreviewDragOver(object sender, DragEventArgs e)
+    {
+        if (!IsReadOnly && DatabaseObjectDrag.ExtractIdentifier(e.Data) is not null)
+        {
+            e.Effects = DragDropEffects.Copy;
+            e.Handled = true;
+        }
+    }
+
+    private void OnEditorPreviewDrop(object sender, DragEventArgs e)
+    {
+        if (IsReadOnly || Document is null || DatabaseObjectDrag.ExtractIdentifier(e.Data) is not { } identifier)
+            return;
+
+        var pos = GetPositionFromPoint(e.GetPosition(this));
+        var offset = pos is { } textPos ? Document.GetOffset(textPos.Location) : CaretOffset;
+        InsertDroppedIdentifier(identifier, offset);
+        TextArea.Focus();
+        e.Handled = true;
+    }
+
+    internal void InsertDroppedIdentifier(string identifier, int offset)
+    {
+        if (Document is null || string.IsNullOrEmpty(identifier))
+            return;
+
+        var clamped = Math.Clamp(offset, 0, Document.TextLength);
+        Document.Insert(clamped, identifier);
+        CaretOffset = clamped + identifier.Length;
     }
 
     private void OnTextEntered(object sender, TextCompositionEventArgs e)
@@ -1035,6 +1091,16 @@ public sealed class SqlTextEditor : TextEditor
     {
         get => (bool)GetValue(ShowWhitespaceProperty);
         set => SetValue(ShowWhitespaceProperty, value);
+    }
+
+    public static readonly DependencyProperty AutoCloseBracketsProperty = DependencyProperty.Register(
+        nameof(AutoCloseBrackets), typeof(bool), typeof(SqlTextEditor),
+        new PropertyMetadata(true));
+
+    public bool AutoCloseBrackets
+    {
+        get => (bool)GetValue(AutoCloseBracketsProperty);
+        set => SetValue(AutoCloseBracketsProperty, value);
     }
 
     public static readonly DependencyProperty CodeLigaturesProperty = DependencyProperty.Register(

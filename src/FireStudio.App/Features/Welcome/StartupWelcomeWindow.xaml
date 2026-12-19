@@ -207,6 +207,9 @@
                                       DisplayMemberPath="Label"
                                       Width="240"
                                       HorizontalAlignment="Left" />
+                            <CheckBox Content="{x:Static res:Strings.SetupWizard_FoldMenuLabel}"
+                                      IsChecked="{Binding FoldMenu}"
+                                      Margin="{DynamicResource Gap.Top.3}" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -250,7 +253,10 @@
                                       IsChecked="{Binding ShowValueInspector}"
                                       Margin="{DynamicResource Gap.Bottom.2}" />
                             <CheckBox Content="{x:Static res:Strings.SetupWizard_ObjectHistoryLabel}"
-                                      IsChecked="{Binding AutoSnapshotObjectHistory}" />
+                                      IsChecked="{Binding AutoSnapshotObjectHistory}"
+                                      Margin="{DynamicResource Gap.Bottom.2}" />
+                            <CheckBox Content="{x:Static res:Strings.SetupWizard_AutoCloseBracketsLabel}"
+                                      IsChecked="{Binding EditorAutoCloseBrackets}" />
                         </StackPanel>
                     </Border>
 

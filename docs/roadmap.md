@@ -261,12 +261,12 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 
 ### Preferences
 
-- [ ] Settings store and Preferences — theme (Merlot / Linen / Follow Windows), ligatures, zebra rows, folded menu
+- [x] Settings store and Preferences — theme (Merlot / Linen / Follow Windows), ligatures, zebra rows, folded menu
   - [x] `settings.json` (`SettingsStore`) and the Preferences dialog (opened from the activity bar's gear, or Ctrl+,): theme (Merlot / Linen), SQL editor font size, check SQL as you type, keyword case for Format; every change applies at once (`feature/preferences`)
   - [x] Zebra rows (`codex/zebra-rows`): optional alternating row colors in Preferences, applied live to themed grids while preserving selection and staged-edit colors.
   - [x] Ligatures (`codex/code-ligatures`): Preferences enables font ligatures in code editors and code-font controls. The SQL editor applies typography to rendered runs and keeps adjacent operator characters together. Verified actual Fira Code glyph changes, unchanged source text, and live toggling.
   - [x] Follow Windows theme (`codex/follow-windows-theme`): Preferences follows Windows' app light/dark setting live (Forge in dark mode, Ignition in light mode), disables manual and custom theme controls while active, and restores the saved built-in or custom theme when turned off.
-  - [ ] Folded menu
+  - [x] Folded menu (`feature/quick-wins-pack`)
 
 ## Phase 3 — Schema & Metadata Tools
 
@@ -344,7 +344,7 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 - [ ] Restore object editors and table data grids after a restart, as SQL and query builder tabs already are
 - [ ] Floating documents on a second monitor, restored with the layout (verify AvalonDock support)
 - [x] Focus mode: maximize the active document, hiding side/bottom panels (F11), and restore (`view.focusMode`)
-- [ ] Open files dropped on the window (`.sql`, `.fdb`) and passed on the command line (`FireStudio.exe file.fdb`); file associations come with the installer (`.sql`/`.fdb` window drop and `.fdb` startup argument done; `.sql` startup argument and installer associations remain)
+- [ ] Open files dropped on the window (`.sql`, `.fdb`) and passed on the command line (`FireStudio.exe file.fdb`); file associations come with the installer (`.sql`/`.fdb` window drop and `.fdb`/`.sql` startup arguments done; installer associations remain)
 - [ ] Single-instance mode: opening a file while FireStudio is already running opens it in the existing window
 
 ### SQL editor
@@ -352,12 +352,12 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 - [x] Prompt for `:name` parameters when a statement has them, remembering the last values (`feature/sql-safety-and-params`)
 - [x] Safety checks before Run: warn on UPDATE or DELETE without WHERE (with a preference to disable); stricter confirmation on production connections (`feature/sql-safety-and-params`)
 - [ ] Code folding for `BEGIN … END`, `CASE`, comments and multi-line statements
-- [ ] Auto-close brackets and quotes; optional live keyword casing as you type (today only Format applies it)
+- [ ] Auto-close brackets and quotes (`feature/quick-wins-pack` — done); optional live keyword casing as you type remains (today only Format applies it)
 - [x] Multi-cursor and column/box selection (`codex/multi-cursor`): independent cursors and occurrence selection in editable SQL and PSQL, simultaneous typing, paste, deletion, navigation, indentation and comments with one undo step per edit, cursor count in the status bar, and AvalonEdit's rectangular selection. SQL execution uses the primary caret while multiple cursors are active. Verified with the relevant editor and localization tests.
 - [x] Line tools (`codex/editor-line-tools`): duplicate, move up/down, join, sort, uppercase and lowercase from the shared editor context menu. Commands preserve line delimiters and update bookmarks, with each text change undoable in one step. Verified with focused editor tests.
 - [x] Word wrap, show whitespace, and file encoding / line-ending indicators in the status bar (`codex/editor-display-options`): Preferences controls wrapping and visible spaces, tabs and line breaks. SQL tabs report the current encoding, byte order mark and CRLF, LF, CR, mixed or absent line endings. Settings persistence, live updates and status binding are verified.
 - [x] Pin a Results tab so the next Run does not replace it, and compare two result sets
-- [ ] Drag a table or column from the explorer into the editor to insert its name (the query builder already supports explorer drags)
+- [x] Drag a table or object from the explorer into the editor to insert its name (`feature/quick-wins-pack`)
 - [x] Generate statements from an object: `SELECT`, `INSERT`, `UPDATE`, `DELETE` and `EXECUTE PROCEDURE` templates from the explorer context menu into a new tab (`feature/explorer-filter-generate-hover`)
 - [ ] User-configurable templates for new objects (starter bodies, naming conventions)
 - [x] Compare / diff two open SQL tabs or object definitions side by side (`feature/object-history-sql-diff`)
