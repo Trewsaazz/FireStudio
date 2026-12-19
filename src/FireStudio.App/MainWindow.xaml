@@ -104,6 +104,7 @@
                         <Separator />
                         <MenuItem Command="{Binding Commands[sql.explainPlan]}" />
                         <MenuItem Command="{Binding Commands[sql.format]}" />
+                        <MenuItem Command="{Binding Commands[sql.compareTabs]}" />
                         <Separator />
                         <MenuItem Command="{Binding Commands[sql.saveToLibrary]}" />
                     </MenuItem>

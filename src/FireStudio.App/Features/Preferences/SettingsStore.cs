@@ -103,6 +103,7 @@ public sealed class SettingsStore
             EditorShowLineNumbers = Read(root, "editorShowLineNumbers", defaults.EditorShowLineNumbers),
             EditorWordWrap = Read(root, "editorWordWrap", defaults.EditorWordWrap),
             EditorShowWhitespace = Read(root, "editorShowWhitespace", defaults.EditorShowWhitespace),
+            AutoSnapshotObjectHistory = Read(root, "autoSnapshotObjectHistory", defaults.AutoSnapshotObjectHistory),
             WarnUnsafeDml = Read(root, "warnUnsafeDml", defaults.WarnUnsafeDml),
             KeywordCase = Read(root, "keywordCase", defaults.KeywordCase),
             KeymapPreset = Read(root, "keymapPreset", defaults.KeymapPreset),

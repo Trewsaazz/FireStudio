@@ -139,11 +139,13 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
 
     // The object's stored name; null until a new object has been created.
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsNew), nameof(HeaderName))]
-    [NotifyCanExecuteChangedFor(nameof(DropCommand))]
+    [NotifyPropertyChangedFor(nameof(IsNew), nameof(HeaderName), nameof(SupportsVersionHistory))]
+    [NotifyCanExecuteChangedFor(nameof(DropCommand), nameof(ViewHistoryCommand))]
     public partial string? Name { get; private set; }
 
     public bool IsNew => Name is null;
+
+    public bool SupportsVersionHistory => !IsNew && ObjectVersionHistoryStore.IsTrackedObjectType(Type);
 
     // The header above the form: the object's name, or "New generator".
     public string HeaderName => Name ?? string.Format(CultureInfo.CurrentCulture, Strings.Editor_NewHeader, KindName(Type));
@@ -171,6 +173,10 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
 
     // Raised after Apply succeeded, so the explorer can show the new or changed object.
     public event EventHandler? Applied;
+
+    public event EventHandler<string>? AppliedScript;
+
+    public event EventHandler? HistoryRequested;
 
     // Whether the editor's form fills the viewport height (code-heavy editors) instead of
     // scrolling in a fixed-width form column.
@@ -283,6 +289,7 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
     private async Task ApplyAsync()
     {
         var statements = BuildStatements();
+        var appliedDdl = string.Join(Environment.NewLine + Environment.NewLine, statements);
         var name = Name ?? NewObjectName;
         IsBusy = true;
         ErrorMessage = null;
@@ -312,7 +319,13 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
         await LoadAsync();
         StatusText = _lastApplied = string.Format(CultureInfo.CurrentCulture, Strings.Editor_Applied, statements.Count);
         Applied?.Invoke(this, EventArgs.Empty);
+        AppliedScript?.Invoke(this, appliedDdl);
     }
+
+    private bool CanViewHistory() => SupportsVersionHistory;
+
+    [RelayCommand(CanExecute = nameof(CanViewHistory))]
+    private void ViewHistory() => HistoryRequested?.Invoke(this, EventArgs.Empty);
 
     private bool CanRevert() => !IsBusy && HasChanges;
 

@@ -360,7 +360,7 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 - [ ] Drag a table or column from the explorer into the editor to insert its name (the query builder already supports explorer drags)
 - [x] Generate statements from an object: `SELECT`, `INSERT`, `UPDATE`, `DELETE` and `EXECUTE PROCEDURE` templates from the explorer context menu into a new tab (`feature/explorer-filter-generate-hover`)
 - [ ] User-configurable templates for new objects (starter bodies, naming conventions)
-- [ ] Compare / diff two open SQL tabs or object definitions side by side
+- [x] Compare / diff two open SQL tabs or object definitions side by side (`feature/object-history-sql-diff`)
 
 ### Data grid
 
@@ -377,7 +377,7 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 
 ### Safety nets
 
-- [ ] Local object version history: snapshot a procedure, trigger or view source on every Apply, with diff and restore
+- [x] Local object version history: snapshot a procedure, trigger or view source on every Apply, with diff and restore (`feature/object-history-sql-diff`)
 - [x] Drop safety (`codex/drop-ddl-safety`): object drop confirmation offers Copy DDL and Drop, using the existing single-object metadata extractor. Extraction or clipboard failure leaves the object intact. Cancel, concurrent requests and disconnect during extraction are covered by tests.
 - [x] Extra confirmation for `DROP` and bulk `DELETE` on production connections, beyond the existing commit confirmation (`feature/sql-safety-and-params`)
 - [ ] Notify when a long run finishes while the window is unfocused (taskbar flash exists; pair with a toast once toasts exist)

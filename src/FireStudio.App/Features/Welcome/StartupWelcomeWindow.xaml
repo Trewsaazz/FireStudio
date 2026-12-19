@@ -247,7 +247,10 @@
                                       IsChecked="{Binding ZebraRows}"
                                       Margin="{DynamicResource Gap.Bottom.2}" />
                             <CheckBox Content="{x:Static res:Strings.SetupWizard_ValueInspectorLabel}"
-                                      IsChecked="{Binding ShowValueInspector}" />
+                                      IsChecked="{Binding ShowValueInspector}"
+                                      Margin="{DynamicResource Gap.Bottom.2}" />
+                            <CheckBox Content="{x:Static res:Strings.SetupWizard_ObjectHistoryLabel}"
+                                      IsChecked="{Binding AutoSnapshotObjectHistory}" />
                         </StackPanel>
                     </Border>
 

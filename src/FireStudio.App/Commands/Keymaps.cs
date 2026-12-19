@@ -422,6 +422,7 @@ public static class Keymaps
         new("sql.explainPlan", Strings.SqlPlan_Explain),
         new("sql.profile", Strings.Command_SqlProfile),
         new("sql.format", Strings.Command_Format),
+        new("sql.compareTabs", Strings.Command_CompareSqlTabs),
         new("sql.saveToLibrary", Strings.Command_SqlSaveToLibrary),
         new("database.disconnect", Strings.Command_Disconnect),
         new("database.properties", Strings.Command_DatabaseProperties),

@@ -5,6 +5,7 @@ using FireStudio.App.Features.Connect;
 using FireStudio.App.Features.DataTransfer;
 using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.Metadata;
+using FireStudio.App.Features.ObjectEditor;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.SavedQueries;
 using FireStudio.App.Features.SqlEditor;
@@ -130,6 +131,24 @@ public sealed class DialogService(IDatabaseConnector connector, ICredentialProte
     public void ShowDataPump(DataPumpViewModel model)
     {
         var dialog = new DataPumpDialog(model)
+        {
+            Owner = Application.Current?.MainWindow,
+        };
+        dialog.ShowDialog();
+    }
+
+    public void ShowObjectHistory(ObjectHistoryViewModel history)
+    {
+        var dialog = new ObjectHistoryDialog(history)
+        {
+            Owner = Application.Current?.MainWindow,
+        };
+        dialog.ShowDialog();
+    }
+
+    public void ShowSqlCompare(SqlTextCompareViewModel compare)
+    {
+        var dialog = new SqlTextCompareDialog(compare)
         {
             Owner = Application.Current?.MainWindow,
         };

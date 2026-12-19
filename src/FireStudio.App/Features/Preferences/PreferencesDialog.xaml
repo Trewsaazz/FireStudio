@@ -237,6 +237,11 @@
 
                     <Label Target="{Binding ElementName=KeywordCaseBox}" Margin="{DynamicResource Gap.Top.1}" Content="{x:Static res:Strings.Preferences_KeywordCase}" />
                     <ComboBox x:Name="KeywordCaseBox" ItemsSource="{Binding KeywordCases}" SelectedItem="{Binding KeywordCase}" DisplayMemberPath="Label" />
+
+                    <CheckBox x:Name="AutoSnapshotObjectHistoryBox"
+                              Content="{x:Static res:Strings.Preferences_AutoSnapshotObjectHistory}"
+                              IsChecked="{Binding AutoSnapshotObjectHistory}"
+                              Margin="{DynamicResource Gap.Top.3}" />
                 </StackPanel>
 
                 <StackPanel x:Name="ScriptsPage" Visibility="Collapsed">
