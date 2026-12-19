@@ -7,6 +7,7 @@ using System.IO;
 using System.Text;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.BlobEditor;
+using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.DataTransfer;
 using FireStudio.App.Features.ObjectEditor;
 using FireStudio.App.Features.Scripts;
@@ -25,6 +26,8 @@ namespace FireStudio.App.Features.TableData;
 public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDocument, IStoppableDocument
 {
     public const int PageSize = 200;
+
+    public int RowsPerPage { get; set; } = PageSize;
 
     private readonly IDialogService _dialogs;
     private bool _keysLoaded;
@@ -952,10 +955,11 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
                 _keysLoaded = true;
             }
 
+            var pageSize = Math.Clamp(RowsPerPage, AppSettings.MinTablePageSize, AppSettings.MaxTablePageSize);
             var skip = reset ? 0 : Rows.Count(r => !r.IsNew);
-            var sql = TableQuery.Build(Table, AppliedFilter, SortColumn, SortDescending, skip, PageSize);
+            var sql = TableQuery.Build(Table, AppliedFilter, SortColumn, SortDescending, skip, pageSize);
             var clock = Stopwatch.StartNew();
-            var result = await Connection.Session.ExecuteAsync(sql, maxRows: PageSize);
+            var result = await Connection.Session.ExecuteAsync(sql, maxRows: pageSize);
             _lastElapsed = clock.Elapsed;
 
             if (reset)

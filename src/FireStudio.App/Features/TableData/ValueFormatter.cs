@@ -1,6 +1,9 @@
 using System.Globalization;
+using FireStudio.App.Features.Preferences;
 
 namespace FireStudio.App.Features.TableData;
+
+public readonly record struct GridDisplayOptions(GridDateFormat DateFormat, bool UseThousandsSeparator);
 
 // How database values are shown in grids. Dates and numbers use invariant, unambiguous formats
 // (2026-09-23, 1234.5) so what you see is what the database holds.
@@ -10,6 +13,22 @@ public static class ValueFormatter
 
     // Binary values show at most this many bytes before "…".
     public const int MaxBinaryBytes = 32;
+
+    public static GridDisplayOptions CurrentDisplayOptions { get; set; } = new(GridDateFormat.Iso, false);
+
+    public static string FormatDisplay(object? value) =>
+        FormatDisplay(value, CurrentDisplayOptions, CultureInfo.CurrentCulture);
+
+    public static string FormatDisplay(object? value, GridDisplayOptions options, CultureInfo culture) => value switch
+    {
+        long l when options.UseThousandsSeparator => l.ToString("N0", culture),
+        decimal d when options.UseThousandsSeparator => d.ToString("#,##0.############################", culture),
+        double d when options.UseThousandsSeparator => d.ToString("#,##0.###############", culture),
+        DateOnly d when options.DateFormat == GridDateFormat.Local => d.ToString("d", culture),
+        TimeOnly t when options.DateFormat == GridDateFormat.Local => t.ToString("T", culture),
+        DateTime dt when options.DateFormat == GridDateFormat.Local => dt.ToString("g", culture),
+        _ => Format(value),
+    };
 
     public static string Format(object? value) => value switch
     {

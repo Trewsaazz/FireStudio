@@ -18,6 +18,8 @@
     <sys:Boolean x:Key="Editor.LiveKeywordCasing">False</sys:Boolean>
     <prefs:KeywordCase x:Key="Editor.KeywordCase">Upper</prefs:KeywordCase>
     <sys:Boolean x:Key="Editor.CodeFolding">True</sys:Boolean>
+    <sys:Int32 x:Key="Editor.TabSize">4</sys:Int32>
+    <sys:Boolean x:Key="Editor.InsertSpaces">True</sys:Boolean>
 
     <Style TargetType="sql:SqlTextEditor">
         <Setter Property="Background" Value="{DynamicResource Brush.Surface.Panel}" />
@@ -31,6 +33,8 @@
         <Setter Property="LiveKeywordCasing" Value="{DynamicResource Editor.LiveKeywordCasing}" />
         <Setter Property="LiveKeywordCase" Value="{DynamicResource Editor.KeywordCase}" />
         <Setter Property="CodeFolding" Value="{DynamicResource Editor.CodeFolding}" />
+        <Setter Property="TabSize" Value="{DynamicResource Editor.TabSize}" />
+        <Setter Property="InsertSpaces" Value="{DynamicResource Editor.InsertSpaces}" />
         <Setter Property="Padding" Value="4,6,0,0" />
         <Setter Property="KeywordBrush" Value="{DynamicResource Brush.Syntax.Keyword}" />
         <Setter Property="TypeBrush" Value="{DynamicResource Brush.Syntax.Type}" />

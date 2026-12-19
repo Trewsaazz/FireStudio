@@ -145,7 +145,7 @@ public sealed class ValueColumn : DataGridTextColumn
             byte[] bytes => string.Format(CultureInfo.CurrentCulture, Strings.TableData_BlobChip,
                 ValueFormatter.FormatSize(bytes.LongLength, CultureInfo.CurrentCulture)),
             string text => ValueFormatter.SingleLine(text),
-            _ => ValueFormatter.Format(value),
+            _ => ValueFormatter.FormatDisplay(value),
         };
 
         public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>

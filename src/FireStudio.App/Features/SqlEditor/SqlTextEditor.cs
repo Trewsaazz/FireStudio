@@ -1147,6 +1147,26 @@ public sealed class SqlTextEditor : TextEditor
         set => SetValue(CodeFoldingProperty, value);
     }
 
+    public static readonly DependencyProperty TabSizeProperty = DependencyProperty.Register(
+        nameof(TabSize), typeof(int), typeof(SqlTextEditor),
+        new PropertyMetadata(4, (d, e) => ((SqlTextEditor)d).Options.IndentationSize = Math.Clamp((int)e.NewValue, 2, 8)));
+
+    public int TabSize
+    {
+        get => (int)GetValue(TabSizeProperty);
+        set => SetValue(TabSizeProperty, value);
+    }
+
+    public static readonly DependencyProperty InsertSpacesProperty = DependencyProperty.Register(
+        nameof(InsertSpaces), typeof(bool), typeof(SqlTextEditor),
+        new PropertyMetadata(true, (d, e) => ((SqlTextEditor)d).Options.ConvertTabsToSpaces = (bool)e.NewValue));
+
+    public bool InsertSpaces
+    {
+        get => (bool)GetValue(InsertSpacesProperty);
+        set => SetValue(InsertSpacesProperty, value);
+    }
+
     private void SyncFoldingManager()
     {
         if (_foldingManager is not null)

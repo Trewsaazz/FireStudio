@@ -233,13 +233,21 @@
                                               DisplayMemberPath="Label"
                                               Width="240" />
                                 </StackPanel>
-                                <StackPanel>
+                                <StackPanel Margin="{DynamicResource Gap.Right.4}">
                                     <TextBlock Text="{x:Static res:Strings.SetupWizard_FontSizeLabel}"
                                                Style="{DynamicResource Text.Caption}"
                                                Margin="{DynamicResource Gap.Bottom.2}" />
                                     <ComboBox ItemsSource="{Binding FontSizes}"
                                               SelectedItem="{Binding EditorFontSize}"
                                               Width="100" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="{x:Static res:Strings.Preferences_EditorTabSize}"
+                                               Style="{DynamicResource Text.Caption}"
+                                               Margin="{DynamicResource Gap.Bottom.2}" />
+                                    <ComboBox ItemsSource="{Binding TabSizeChoices}"
+                                              SelectedItem="{Binding EditorTabSize}"
+                                              Width="90" />
                                 </StackPanel>
                             </StackPanel>
 
@@ -262,7 +270,33 @@
                                       IsChecked="{Binding EditorLiveKeywordCasing}"
                                       Margin="{DynamicResource Gap.Bottom.2}" />
                             <CheckBox Content="{x:Static res:Strings.SetupWizard_CodeFoldingLabel}"
-                                      IsChecked="{Binding EditorCodeFolding}" />
+                                      IsChecked="{Binding EditorCodeFolding}"
+                                      Margin="{DynamicResource Gap.Bottom.2}" />
+                            <CheckBox Content="{x:Static res:Strings.Preferences_DefaultAutoCommit}"
+                                      IsChecked="{Binding DefaultAutoCommit}"
+                                      Margin="{DynamicResource Gap.Bottom.2}" />
+                            <CheckBox Content="{x:Static res:Strings.Preferences_GridUseThousands}"
+                                      IsChecked="{Binding GridUseThousandsSeparator}"
+                                      Margin="{DynamicResource Gap.Bottom.3}" />
+                            <StackPanel Orientation="Horizontal">
+                                <StackPanel Margin="{DynamicResource Gap.Right.4}">
+                                    <TextBlock Text="{x:Static res:Strings.Preferences_GridDateFormat}"
+                                               Style="{DynamicResource Text.Caption}"
+                                               Margin="{DynamicResource Gap.Bottom.2}" />
+                                    <ComboBox ItemsSource="{Binding GridDateFormats}"
+                                              SelectedItem="{Binding GridDateFormat}"
+                                              DisplayMemberPath="Label"
+                                              Width="200" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="{x:Static res:Strings.Preferences_TablePageSize}"
+                                               Style="{DynamicResource Text.Caption}"
+                                               Margin="{DynamicResource Gap.Bottom.2}" />
+                                    <ComboBox ItemsSource="{Binding TablePageSizeChoices}"
+                                              SelectedItem="{Binding TablePageSize}"
+                                              Width="110" />
+                                </StackPanel>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
 
@@ -351,6 +385,19 @@
                             <CheckBox Content="{x:Static res:Strings.SetupWizard_ToastNotificationsLabel}"
                                       IsChecked="{Binding ShowToastNotifications}"
                                       Margin="{DynamicResource Gap.Top.3}" />
+                            <CheckBox Content="{x:Static res:Strings.Preferences_SingleInstanceMode}"
+                                      IsChecked="{Binding SingleInstanceMode}"
+                                      Margin="{DynamicResource Gap.Top.2}" />
+                            <StackPanel Margin="{DynamicResource Gap.Top.3}">
+                                <TextBlock Text="{x:Static res:Strings.Preferences_LongRunNotifySeconds}"
+                                           Style="{DynamicResource Text.Caption}"
+                                           Margin="{DynamicResource Gap.Bottom.2}" />
+                                <ComboBox ItemsSource="{Binding LongRunNotifySecondsChoices}"
+                                          SelectedItem="{Binding LongRunNotifySeconds}"
+                                          IsEnabled="{Binding ShowToastNotifications}"
+                                          Width="120"
+                                          HorizontalAlignment="Left" />
+                            </StackPanel>
                         </StackPanel>
                     </Border>
 

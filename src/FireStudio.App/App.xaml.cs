@@ -55,7 +55,9 @@ public partial class App : Application
         }
 
         var safeMode = IsSafeModeRequested(e.Args);
-        if (!safeMode && !e.Args.Any(a => string.Equals(a, "--allow-multiple", StringComparison.OrdinalIgnoreCase)))
+        if (!safeMode
+            && !e.Args.Any(a => string.Equals(a, "--allow-multiple", StringComparison.OrdinalIgnoreCase))
+            && SettingsStore.ReadSingleInstanceMode(SettingsStore.DefaultPath))
         {
             _singleInstance = new SingleInstanceCoordinator();
             if (!_singleInstance.IsPrimaryInstance)

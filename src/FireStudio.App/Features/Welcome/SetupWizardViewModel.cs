@@ -56,9 +56,16 @@ public sealed partial class SetupWizardViewModel : ObservableObject
             EditorAutoCloseBrackets = settings.EditorAutoCloseBrackets;
             EditorLiveKeywordCasing = settings.EditorLiveKeywordCasing;
             EditorCodeFolding = settings.EditorCodeFolding;
+            EditorTabSize = settings.EditorTabSize;
+            DefaultAutoCommit = settings.DefaultAutoCommit;
+            GridDateFormat = GridDateFormats.First(c => c.Value == settings.GridDateFormat);
+            GridUseThousandsSeparator = settings.GridUseThousandsSeparator;
+            TablePageSize = settings.TablePageSize;
             KeymapPreset = KeymapPresets.First(c => c.Value == settings.KeymapPreset);
             StartupBehavior = StartupBehaviors.First(c => c.Value == settings.StartupBehavior);
             ShowToastNotifications = settings.ShowToastNotifications;
+            SingleInstanceMode = settings.SingleInstanceMode;
+            LongRunNotifySeconds = settings.LongRunNotifySeconds;
         }
         finally
         {
@@ -113,6 +120,18 @@ public sealed partial class SetupWizardViewModel : ObservableObject
 
     public IReadOnlyList<int> FontSizes { get; } =
         Enumerable.Range(AppSettings.MinFontSize, AppSettings.MaxFontSize - AppSettings.MinFontSize + 1).ToList();
+
+    public IReadOnlyList<int> TabSizeChoices { get; } = [2, 4, 8];
+
+    public IReadOnlyList<Choice<GridDateFormat>> GridDateFormats { get; } =
+    [
+        new(Preferences.GridDateFormat.Iso, Strings.Preferences_GridDateIso),
+        new(Preferences.GridDateFormat.Local, Strings.Preferences_GridDateLocal),
+    ];
+
+    public IReadOnlyList<int> TablePageSizeChoices { get; } = [100, 200, 500, 1000];
+
+    public IReadOnlyList<int> LongRunNotifySecondsChoices { get; } = [0, 2, 5, 10, 30];
 
     public IReadOnlyList<Choice<KeymapPreset>> KeymapPresets { get; } =
     [
@@ -223,6 +242,21 @@ public sealed partial class SetupWizardViewModel : ObservableObject
     public partial bool EditorCodeFolding { get; set; }
 
     [ObservableProperty]
+    public partial int EditorTabSize { get; set; }
+
+    [ObservableProperty]
+    public partial bool DefaultAutoCommit { get; set; }
+
+    [ObservableProperty]
+    public partial Choice<GridDateFormat> GridDateFormat { get; set; }
+
+    [ObservableProperty]
+    public partial bool GridUseThousandsSeparator { get; set; }
+
+    [ObservableProperty]
+    public partial int TablePageSize { get; set; }
+
+    [ObservableProperty]
     public partial Choice<KeymapPreset> KeymapPreset { get; set; }
 
     [ObservableProperty]
@@ -230,6 +264,12 @@ public sealed partial class SetupWizardViewModel : ObservableObject
 
     [ObservableProperty]
     public partial bool ShowToastNotifications { get; set; }
+
+    [ObservableProperty]
+    public partial bool SingleInstanceMode { get; set; }
+
+    [ObservableProperty]
+    public partial int LongRunNotifySeconds { get; set; }
 
     [ObservableProperty]
     public partial IReadOnlyList<SetupShortcutSample> ShortcutSamples { get; private set; } = [];
@@ -318,6 +358,36 @@ public sealed partial class SetupWizardViewModel : ObservableObject
         _store.Update(s => s with { EditorCodeFolding = value });
     }
 
+    partial void OnEditorTabSizeChanged(int value)
+    {
+        if (_isInitializing) return;
+        _store.Update(s => s with { EditorTabSize = value });
+    }
+
+    partial void OnDefaultAutoCommitChanged(bool value)
+    {
+        if (_isInitializing) return;
+        _store.Update(s => s with { DefaultAutoCommit = value });
+    }
+
+    partial void OnGridDateFormatChanged(Choice<GridDateFormat> value)
+    {
+        if (_isInitializing) return;
+        _store.Update(s => s with { GridDateFormat = value.Value });
+    }
+
+    partial void OnGridUseThousandsSeparatorChanged(bool value)
+    {
+        if (_isInitializing) return;
+        _store.Update(s => s with { GridUseThousandsSeparator = value });
+    }
+
+    partial void OnTablePageSizeChanged(int value)
+    {
+        if (_isInitializing) return;
+        _store.Update(s => s with { TablePageSize = value });
+    }
+
     partial void OnKeymapPresetChanged(Choice<KeymapPreset> value)
     {
         if (!_isInitializing)
@@ -335,6 +405,18 @@ public sealed partial class SetupWizardViewModel : ObservableObject
     {
         if (_isInitializing) return;
         _store.Update(s => s with { ShowToastNotifications = value });
+    }
+
+    partial void OnSingleInstanceModeChanged(bool value)
+    {
+        if (_isInitializing) return;
+        _store.Update(s => s with { SingleInstanceMode = value });
+    }
+
+    partial void OnLongRunNotifySecondsChanged(int value)
+    {
+        if (_isInitializing) return;
+        _store.Update(s => s with { LongRunNotifySeconds = value });
     }
 
     [RelayCommand(CanExecute = nameof(CanGoBack))]
@@ -381,6 +463,11 @@ public sealed partial class SetupWizardViewModel : ObservableObject
                 EditorAutoCloseBrackets = defaults.EditorAutoCloseBrackets;
                 EditorLiveKeywordCasing = defaults.EditorLiveKeywordCasing;
                 EditorCodeFolding = defaults.EditorCodeFolding;
+                EditorTabSize = defaults.EditorTabSize;
+                DefaultAutoCommit = defaults.DefaultAutoCommit;
+                GridDateFormat = GridDateFormats.First(c => c.Value == defaults.GridDateFormat);
+                GridUseThousandsSeparator = defaults.GridUseThousandsSeparator;
+                TablePageSize = defaults.TablePageSize;
                 break;
             case 3:
                 KeymapPreset = KeymapPresets.First(c => c.Value == defaults.KeymapPreset);
@@ -388,6 +475,8 @@ public sealed partial class SetupWizardViewModel : ObservableObject
             case 4:
                 StartupBehavior = StartupBehaviors.First(c => c.Value == defaults.StartupBehavior);
                 ShowToastNotifications = defaults.ShowToastNotifications;
+                SingleInstanceMode = defaults.SingleInstanceMode;
+                LongRunNotifySeconds = defaults.LongRunNotifySeconds;
                 break;
         }
     }

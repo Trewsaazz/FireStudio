@@ -372,7 +372,7 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 - [x] Live selection aggregates (sum, average, min, max, count) in the status bar (`feature/data-grid-find-filter-aggregates`)
 - [x] Paste rows copied from a spreadsheet (TSV) as new staged rows
 - [x] Duplicate a row; undo and redo of staged edits
-- [ ] Display formats in Preferences (dates, decimal and thousands separators)
+- [x] Display formats in Preferences (dates, decimal and thousands separators) (`feature/dba-settings-pack`)
 - [x] On-demand table row count — Count rows in the Explorer table menu writes a fresh count to Output.
 
 ### Safety nets

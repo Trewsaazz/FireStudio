@@ -35,6 +35,26 @@ public sealed class SettingsStore
 
     public static string DefaultPath => Path.Combine(AppDataFolder.Path, "settings.json");
 
+    public static bool ReadSingleInstanceMode(string filePath)
+    {
+        if (!File.Exists(filePath))
+            return true;
+
+        try
+        {
+            if (JsonNode.Parse(File.ReadAllText(filePath)) is JsonObject root
+                && root["singleInstanceMode"] is { } node)
+            {
+                return node.Deserialize<bool>(JsonOptions);
+            }
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException or InvalidOperationException)
+        {
+            // Fall back to default single-instance behavior.
+        }
+        return true;
+    }
+
     public string FilePath { get; }
 
     public AppSettings Current { get; private set; }
@@ -96,6 +116,11 @@ public sealed class SettingsStore
             HasSeenWelcomeWindow = Read(root, "hasSeenWelcomeWindow", defaults.HasSeenWelcomeWindow),
             CheckForUpdatesAtStartup = Read(root, "checkForUpdatesAtStartup", defaults.CheckForUpdatesAtStartup),
             ShowToastNotifications = Read(root, "showToastNotifications", defaults.ShowToastNotifications),
+            SingleInstanceMode = Read(root, "singleInstanceMode", defaults.SingleInstanceMode),
+            LongRunNotifySeconds = Read(root, "longRunNotifySeconds", defaults.LongRunNotifySeconds),
+            GridDateFormat = Read(root, "gridDateFormat", defaults.GridDateFormat),
+            GridUseThousandsSeparator = Read(root, "gridUseThousandsSeparator", defaults.GridUseThousandsSeparator),
+            TablePageSize = Read(root, "tablePageSize", defaults.TablePageSize),
             InterfaceFont = Read(root, "interfaceFont", defaults.InterfaceFont),
             CodeFont = Read(root, "codeFont", defaults.CodeFont),
             CodeLigatures = Read(root, "codeLigatures", defaults.CodeLigatures),
@@ -108,7 +133,12 @@ public sealed class SettingsStore
             EditorAutoCloseBrackets = Read(root, "editorAutoCloseBrackets", defaults.EditorAutoCloseBrackets),
             EditorLiveKeywordCasing = Read(root, "editorLiveKeywordCasing", defaults.EditorLiveKeywordCasing),
             EditorCodeFolding = Read(root, "editorCodeFolding", defaults.EditorCodeFolding),
+            EditorTabSize = Read(root, "editorTabSize", defaults.EditorTabSize),
+            EditorInsertSpaces = Read(root, "editorInsertSpaces", defaults.EditorInsertSpaces),
+            DefaultAutoCommit = Read(root, "defaultAutoCommit", defaults.DefaultAutoCommit),
+            DefaultTransactionIsolation = Read(root, "defaultTransactionIsolation", defaults.DefaultTransactionIsolation),
             AutoSnapshotObjectHistory = Read(root, "autoSnapshotObjectHistory", defaults.AutoSnapshotObjectHistory),
+            ObjectHistoryMaxVersions = Read(root, "objectHistoryMaxVersions", defaults.ObjectHistoryMaxVersions),
             WarnUnsafeDml = Read(root, "warnUnsafeDml", defaults.WarnUnsafeDml),
             KeywordCase = Read(root, "keywordCase", defaults.KeywordCase),
             KeymapPreset = Read(root, "keymapPreset", defaults.KeymapPreset),

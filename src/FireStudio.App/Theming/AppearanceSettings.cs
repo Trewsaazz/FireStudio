@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 using FireStudio.App.Features.Preferences;
+using FireStudio.App.Features.TableData;
 
 namespace FireStudio.App.Theming;
 
@@ -61,7 +62,10 @@ public static class AppearanceSettings
         resources["Editor.LiveKeywordCasing"] = settings.EditorLiveKeywordCasing;
         resources["Editor.KeywordCase"] = settings.KeywordCase;
         resources["Editor.CodeFolding"] = settings.EditorCodeFolding;
+        resources["Editor.TabSize"] = settings.EditorTabSize;
+        resources["Editor.InsertSpaces"] = settings.EditorInsertSpaces;
         resources["Grid.AlternationCount"] = settings.ZebraRows ? 2 : 0;
+        ValueFormatter.CurrentDisplayOptions = new GridDisplayOptions(settings.GridDateFormat, settings.GridUseThousandsSeparator);
 
         if (previous is null || previous.InterfaceFont != settings.InterfaceFont)
         {

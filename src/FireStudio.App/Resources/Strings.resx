@@ -3641,4 +3641,16 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="TableData_FormPosition" xml:space="preserve"><value>Record {0} of {1}</value></data>
   <data name="TableData_FormNoRow" xml:space="preserve"><value>No record selected</value></data>
   <data name="TableData_FormNull" xml:space="preserve"><value>NULL</value></data>
+  <data name="Preferences_GridDateIso" xml:space="preserve"><value>ISO (2026-09-23)</value></data>
+  <data name="Preferences_GridDateLocal" xml:space="preserve"><value>Windows locale</value></data>
+  <data name="Preferences_GridDateFormat" xml:space="preserve"><value>Grid date and time format</value></data>
+  <data name="Preferences_GridUseThousands" xml:space="preserve"><value>Show thousands separators in numeric grid cells</value></data>
+  <data name="Preferences_TablePageSize" xml:space="preserve"><value>Table rows per page</value></data>
+  <data name="Preferences_LongRunNotifySeconds" xml:space="preserve"><value>Notify unfocused long runs after (seconds)</value></data>
+  <data name="Preferences_SingleInstanceMode" xml:space="preserve"><value>Single-instance mode (reuse open window for files)</value></data>
+  <data name="Preferences_EditorTabSize" xml:space="preserve"><value>Tab / indent size</value></data>
+  <data name="Preferences_EditorInsertSpaces" xml:space="preserve"><value>Insert spaces instead of tabs</value></data>
+  <data name="Preferences_DefaultAutoCommit" xml:space="preserve"><value>Enable Auto-Commit by default in new SQL tabs</value></data>
+  <data name="Preferences_DefaultTransactionIsolation" xml:space="preserve"><value>Default SQL tab transaction isolation</value></data>
+  <data name="Preferences_ObjectHistoryMaxVersions" xml:space="preserve"><value>Object history snapshots kept per object</value></data>
 </root>

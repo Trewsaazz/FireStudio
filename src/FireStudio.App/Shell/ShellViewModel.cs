@@ -113,6 +113,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         _savedQueries = savedQueries ?? new SavedQueryStore(null, Microsoft.Extensions.Logging.Abstractions.NullLogger<SavedQueryStore>.Instance);
         _savedQueryLocalState = savedQueryLocalState ?? new SavedQueryLocalStateStore(null, Microsoft.Extensions.Logging.Abstractions.NullLogger<SavedQueryLocalStateStore>.Instance);
         _objectHistory = objectHistory ?? new ObjectVersionHistoryStore();
+        _objectHistory.MaxVersionsPerObject = settings.Current.ObjectHistoryMaxVersions;
         Toasts = toasts ?? new ToastService(settings, clock, enableAutoDismissTimer: false);
         _license = license;
         _clock = clock;
@@ -122,6 +123,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
                 Keymaps.Apply(Commands, e.Current);
             if (e.Current.FoldMenu != e.Previous.FoldMenu)
                 OnPropertyChanged(nameof(FoldMenu));
+            _objectHistory.MaxVersionsPerObject = e.Current.ObjectHistoryMaxVersions;
+            foreach (var table in Documents.OfType<TableDataViewModel>())
+                table.RowsPerPage = e.Current.TablePageSize;
             foreach (var editor in Documents.OfType<SqlEditorViewModel>())
                 ApplySettings(editor);
             foreach (var builder in Documents.OfType<QueryBuilderViewModel>())
@@ -763,6 +767,12 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         }
     }
 
+    private void ApplyNewSqlTabDefaults(SqlEditorViewModel editor)
+    {
+        editor.AutoCommit = _settings.Current.DefaultAutoCommit;
+        editor.Isolation = _settings.Current.DefaultTransactionIsolation;
+    }
+
     // Gives a SQL tab its database picker and keeps the session up to date with it.
     // What Preferences say about SQL tabs.
     private void ApplySettings(SqlEditorViewModel editor)
@@ -817,7 +827,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
                 {
                     var elapsed = _clock.GetUtcNow() - started;
                     runStartedAt = null;
-                    if (!IsWindowActive && elapsed >= TimeSpan.FromSeconds(2))
+                    if (!IsWindowActive && elapsed >= TimeSpan.FromSeconds(_settings.Current.LongRunNotifySeconds))
                     {
                         Toasts.Show(
                             editor.Title,
@@ -1452,6 +1462,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             var target = ResolveEditorTarget(null)
                 ?? new SqlEditorTarget(null, string.Empty, 3050, string.Empty, string.Empty, Strings.App_Name);
             editor = new SqlEditorViewModel(_connections, target, ++_lastSqlEditorNumber, _dialogs, _scriptDatabases);
+            ApplyNewSqlTabDefaults(editor);
             OpenDocument(editor);
         }
 
@@ -1539,6 +1550,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             return null;
 
         var editor = new SqlEditorViewModel(_connections, connection, database.Name, ++_lastSqlEditorNumber, _dialogs, _scriptDatabases);
+        ApplyNewSqlTabDefaults(editor);
         OpenDocument(editor);
         return editor;
     }
@@ -1917,6 +1929,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         {
             Text = entry.Query.Sql,
         };
+        ApplyNewSqlTabDefaults(editor);
         var localState = _savedQueryLocalState.Get(entry.QueryKey);
         editor.SeedParameters(entry.Query.Parameters, localState.LastParameters, values =>
             _savedQueryLocalState.RecordRun(entry.QueryKey, _clock.GetUtcNow(), values));
@@ -1951,6 +1964,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         {
             Text = entry.Query.Sql,
         };
+        ApplyNewSqlTabDefaults(editor);
         var localState = _savedQueryLocalState.Get(entry.QueryKey);
         editor.SeedParameters(entry.Query.Parameters, localState.LastParameters, values =>
             _savedQueryLocalState.RecordRun(entry.QueryKey, _clock.GetUtcNow(), values));
@@ -2106,7 +2120,10 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             return;
         }
 
-        var document = new TableDataViewModel(connection, node.Database.Name, node.Name, _dialogs, node.Type);
+        var document = new TableDataViewModel(connection, node.Database.Name, node.Name, _dialogs, node.Type)
+        {
+            RowsPerPage = _settings.Current.TablePageSize,
+        };
         document.NavigateForeignKeyRequested += (_, target) => OpenForeignKeyTarget(node.Database, target);
         OpenDocument(document);
         _ = document.LoadAsync();
@@ -2130,7 +2147,10 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             ? defaultId
             : $"table:{connection.Id:N}:{target.TargetTable}:fk:{Guid.NewGuid():N}";
         var document = new TableDataViewModel(connection, database.Name, target.TargetTable, _dialogs,
-            DatabaseObjectType.Table, target.Filter, contentId);
+            DatabaseObjectType.Table, target.Filter, contentId)
+        {
+            RowsPerPage = _settings.Current.TablePageSize,
+        };
         document.NavigateForeignKeyRequested += (_, next) => OpenForeignKeyTarget(database, next);
         OpenDocument(document);
         _ = document.LoadAsync();
