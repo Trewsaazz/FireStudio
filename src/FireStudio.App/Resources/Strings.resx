@@ -3257,6 +3257,12 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="TableData_ReferencingRows" xml:space="preserve"><value>Referencing rows</value></data>
   <data name="SqlEditor_GoToDefinition" xml:space="preserve"><value>Go to Definition</value></data>
   <data name="SqlEditor_FindUsages" xml:space="preserve"><value>Find Usages</value></data>
+  <data name="SqlEditor_GoToLine" xml:space="preserve"><value>Go to Line</value></data>
+  <data name="SqlEditor_LineRange" xml:space="preserve"><value>Line number (1–{0:N0})</value></data>
+  <data name="SqlEditor_ToggleBookmark" xml:space="preserve"><value>Toggle Bookmark</value></data>
+  <data name="SqlEditor_NextBookmark" xml:space="preserve"><value>Next Bookmark</value></data>
+  <data name="SqlEditor_PreviousBookmark" xml:space="preserve"><value>Previous Bookmark</value></data>
+  <data name="SqlEditor_ClearBookmarks" xml:space="preserve"><value>Clear All Bookmarks</value></data>
   <data name="SqlEditor_SelectNextOccurrence" xml:space="preserve"><value>Select Next Occurrence</value></data>
   <data name="SqlEditor_SelectAllOccurrences" xml:space="preserve"><value>Select All Occurrences</value></data>
   <data name="SqlEditor_AddCursorAbove" xml:space="preserve"><value>Add Cursor Above</value></data>

@@ -371,6 +371,9 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     // the docking manager builds the view again. Opaque to the view model.
     public object? EditorState { get; set; }
 
+    [ObservableProperty]
+    public partial IReadOnlyList<int> BookmarkLines { get; set; } = [];
+
     // Where the caret and selection are, as the view reports them.
     public int CaretOffset { get; set; }
 
@@ -1473,6 +1476,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         FilePath = FilePath,
         Draft = FilePath is null ? (Text.Length == 0 ? null : Text) : (HasChanges ? Text : null),
         CaretOffset = CaretOffset,
+        BookmarkLines = [.. BookmarkLines],
         Target = Target,
         AutoCommit = AutoCommit,
         Isolation = Isolation,
@@ -1506,6 +1510,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         if (state.Draft is { } draft)
             editor.Text = draft;
         editor.CaretOffset = Math.Clamp(state.CaretOffset, 0, editor.Text.Length);
+        editor.BookmarkLines = (state.BookmarkLines ?? []).Where(line => line > 0).Distinct().Order().ToArray();
         editor.AutoCommit = state.AutoCommit;
         editor.Isolation = state.Isolation;
         editor.Zoom = state.Zoom > 0 ? state.Zoom : 1.0; // Sessions saved before zoom have none.

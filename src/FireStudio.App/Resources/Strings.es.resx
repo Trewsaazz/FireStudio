@@ -1643,6 +1643,12 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="TableData_ReferencingRows" xml:space="preserve"><value>Filas que referencian</value></data>
   <data name="SqlEditor_GoToDefinition" xml:space="preserve"><value>Ir a la definición</value></data>
   <data name="SqlEditor_FindUsages" xml:space="preserve"><value>Buscar usos</value></data>
+  <data name="SqlEditor_GoToLine" xml:space="preserve"><value>Ir a la línea</value></data>
+  <data name="SqlEditor_LineRange" xml:space="preserve"><value>Número de línea (1–{0:N0})</value></data>
+  <data name="SqlEditor_ToggleBookmark" xml:space="preserve"><value>Alternar marcador</value></data>
+  <data name="SqlEditor_NextBookmark" xml:space="preserve"><value>Siguiente marcador</value></data>
+  <data name="SqlEditor_PreviousBookmark" xml:space="preserve"><value>Marcador anterior</value></data>
+  <data name="SqlEditor_ClearBookmarks" xml:space="preserve"><value>Borrar todos los marcadores</value></data>
   <data name="SqlEditor_SelectNextOccurrence" xml:space="preserve"><value>Seleccionar siguiente coincidencia</value></data>
   <data name="SqlEditor_SelectAllOccurrences" xml:space="preserve"><value>Seleccionar todas las coincidencias</value></data>
   <data name="SqlEditor_AddCursorAbove" xml:space="preserve"><value>Añadir cursor arriba</value></data>

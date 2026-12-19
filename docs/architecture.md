@@ -417,6 +417,12 @@ SQL tabs expose `StatusFileFormatText` to the shell, reporting the save encoding
 when present, plus the current document's detected line endings. The status changes on load, save
 and text edits without changing the existing file format.
 
+`GoToLineDialog` validates line numbers before moving the caret. `BookmarkMargin` shares
+document-local text anchors across editor view recreation, draws bookmarks in the gutter, and
+tracks their line numbers as text changes. SQL editors save the resulting line numbers in
+`SqlTabState` and restore them with the tab. The editor context menu exposes line navigation,
+bookmark toggling, forward/backward navigation and clearing bookmarks.
+
 ### Licensing
 
 Every installation gets a 14-day free trial (`LicensePolicy.TrialDays`) from the first time

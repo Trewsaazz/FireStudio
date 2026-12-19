@@ -1,10 +1,12 @@
 using System.Windows;
 using System.Windows.Controls;
+using FireStudio.App.Connections;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Tests.Support;
 using FireStudio.App.Tests.Theming;
 using FireStudio.App.Theming;
 using FireStudio.Bridge;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FireStudio.App.Tests.Features.SqlEditor;
 
@@ -167,5 +169,80 @@ public sealed class SqlEditorGutterAndNavigationTests
         editor.WordWrap = true;
 
         Assert.True(editor.WordWrap);
+    });
+
+    [Fact]
+    public void GoToLineAndBookmarksNavigateAndWrap() => Sta.Run(() =>
+    {
+        var editor = CreateEditor("one\ntwo\nthree\nfour");
+        Assert.False(editor.GoToLine(0));
+        Assert.False(editor.GoToLine(5));
+        Assert.True(editor.GoToLine(2));
+        editor.ToggleBookmark();
+        Assert.True(editor.GoToLine(4));
+        editor.ToggleBookmark();
+        Assert.Equal([2, 4], editor.BookmarkLines);
+        editor.GoToBookmark(forward: true);
+        Assert.Equal(2, editor.TextArea.Caret.Line);
+        editor.GoToBookmark(forward: false);
+        Assert.Equal(4, editor.TextArea.Caret.Line);
+        editor.ToggleBookmark();
+        Assert.Equal([2], editor.BookmarkLines);
+    });
+
+    [Fact]
+    public void BookmarksFollowDocumentEditsAndViewRecreation() => Sta.Run(() =>
+    {
+        var editor = CreateEditor("one\ntwo\nthree\nfour");
+        editor.BookmarkLines = [2, 4];
+        editor.Document.Insert(0, "-- heading\n");
+        Assert.Equal([3, 5], editor.BookmarkLines);
+        var deleted = editor.Document.GetLineByNumber(3);
+        editor.Document.Remove(deleted.Offset, deleted.TotalLength);
+        Assert.Equal([4], editor.BookmarkLines);
+        var recreated = new SqlTextEditor { Document = editor.Document };
+        Assert.Equal([4], recreated.BookmarkLines);
+    });
+
+    [Fact]
+    public void SqlSessionRestoresBookmarksAndDiscardsInvalidLines() => Sta.Run(() =>
+    {
+        using var connections = new ConnectionManager(NullLogger<ConnectionManager>.Instance);
+        var dialogs = new FakeDialogService();
+        using var model = new SqlEditorViewModel(connections, connections.Add(new FakeSession()), "employee.fdb", 1, dialogs)
+        {
+            Text = "one\ntwo\nthree",
+        };
+        var view = new SqlEditorView { DataContext = model };
+        var editor = (SqlTextEditor)view.FindName("Editor");
+        editor.GoToLine(2);
+        editor.ToggleBookmark();
+        Assert.Equal([2], model.BookmarkLines);
+        var state = model.SaveState(true);
+        Assert.Equal([2], state.BookmarkLines);
+        using var restored = SqlEditorViewModel.Restore(connections, state with { BookmarkLines = [0, 2, 2, 99] }, dialogs);
+        var restoredView = new SqlEditorView { DataContext = restored };
+        var restoredEditor = (SqlTextEditor)restoredView.FindName("Editor");
+        Assert.Equal([2], restoredEditor.BookmarkLines);
+        Assert.Equal([2], restored.BookmarkLines);
+    });
+
+    [Fact]
+    public void GoToLineDialogRejectsInvalidInput() => Sta.Run(() =>
+    {
+        var dialog = new GoToLineDialog(currentLine: 3, lineCount: 8);
+        ControlGalleryTests.ApplyTheme(dialog.Resources, AppTheme.Forge);
+        var input = (TextBox)dialog.FindName("LineBox");
+        var go = (Button)dialog.FindName("GoButton");
+        Assert.Equal("3", input.Text);
+        Assert.True(go.IsEnabled);
+        input.Text = "0";
+        Assert.False(go.IsEnabled);
+        input.Text = "9";
+        Assert.False(go.IsEnabled);
+        input.Text = "abc";
+        Assert.False(go.IsEnabled);
+        input.Text = "8";
+        Assert.True(go.IsEnabled);
     });
 }
