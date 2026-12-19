@@ -119,13 +119,13 @@
                                     <VisualTransition To="Checked">
                                         <Storyboard>
                                             <DoubleAnimation Storyboard.TargetName="KnobSlide" Storyboard.TargetProperty="X" To="14"
-                                                             Duration="{StaticResource Motion.Short}" EasingFunction="{StaticResource Easing.Standard}" />
+                                                             Duration="{StaticResource Motion.Medium}" EasingFunction="{StaticResource Easing.Overshoot}" />
                                         </Storyboard>
                                     </VisualTransition>
                                     <VisualTransition To="Unchecked">
                                         <Storyboard>
                                             <DoubleAnimation Storyboard.TargetName="KnobSlide" Storyboard.TargetProperty="X" To="0"
-                                                             Duration="{StaticResource Motion.Short}" EasingFunction="{StaticResource Easing.Standard}" />
+                                                             Duration="{StaticResource Motion.Medium}" EasingFunction="{StaticResource Easing.Overshoot}" />
                                         </Storyboard>
                                     </VisualTransition>
                                 </VisualStateGroup.Transitions>

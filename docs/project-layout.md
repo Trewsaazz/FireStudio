@@ -171,9 +171,10 @@ FireStudio.App/
     ├── AppThemes.cs, ThemePalettes.cs   What a theme is (dark or light), where its palette file is, which theme a palette is
     ├── ThemeSwatch.cs              A miniature window drawn from one theme's palette (the Preferences picker's tiles)
     ├── Motion.xaml, MotionTokens.cs, CubicBezierEase.cs   Motion durations and easing curves
-    ├── MotionSettings.cs           Reduced motion (Windows' animation setting), live
+    ├── MotionSettings.cs, MotionLevel.cs   The motion level (None, Low, Medium, High) and its tiers, capped by Windows' animation setting, live
     ├── MotionVisualStateManager.cs Visual state transitions that snap with reduced motion
     ├── Motion.cs                   Dialog entrance, popup entrance, tab cross-fade, pane fade-in, and result rise-in from code
+    ├── Motion.Effects.cs           Press scale, hover lift, Appear, staggered item reveal, tree reveal, text change fade and smooth scrolling
     ├── ActivityLine.cs             2 px top-edge flame activity line and Activity.IsRunning adorner
     ├── DialogChrome.cs             Dialog title bar support: the close command, re-measure of self-sizing dialogs
     ├── RoundedClip.cs              RoundedClip.IsEnabled: clips a border's child to its rounded inner edge (panes)
@@ -240,6 +241,7 @@ tests/
     ├── Theming/PaneAssert.cs         What a pane and a pane splitter must look like, shared by the view tests
     ├── Theming/DialogChromeTests.cs  Every dialog draws a title bar in the palette, closes from it, follows a theme swap and shows all its content
     ├── Theming/TemplateMotionTests.cs  Templates show their first state at once, transition later changes, snap with reduced motion
+    ├── Theming/MotionLevelTests.cs     Which tiers each level plays, scaled durations, and each effect's start, end state and gating
     ├── Features/Scripts/            Reader, analyzer, command, formatter, log export, runner and real-engine tests
     ├── Features/SqlEditor/          SqlScript, Run Script, Explain Plan, gutter/F8 navigation, view and database tests
     ├── Features/SavedQueries/       Store, classifier, codec, shared watcher, bundles, local state, VM/STA views, multi-DB runner, and FB3/FB5 starter tests

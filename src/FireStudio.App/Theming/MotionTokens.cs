@@ -40,8 +40,18 @@ public static class MotionTokens
     // Emphasized accelerate: cubic-bezier(0.3, 0, 0.8, 0.15), for exits.
     public static IEasingFunction EmphasizedAccelerate { get; } = new CubicBezierEase(0.3, 0, 0.8, 0.15);
 
+    // Overshoot: settles slightly past the end and back, for knobs and other things that should feel sprung.
+    public static IEasingFunction Overshoot { get; } = Frozen(new BackEase { Amplitude = 0.5, EasingMode = EasingMode.EaseOut });
+
     // Exit alias of EmphasizedAccelerate.
     public static IEasingFunction Exit => EmphasizedAccelerate;
 
     private static Duration Milliseconds(double value) => new(TimeSpan.FromMilliseconds(value));
+
+    // A Freezable shared by every window and thread must be frozen first.
+    private static IEasingFunction Frozen(BackEase ease)
+    {
+        ease.Freeze();
+        return ease;
+    }
 }

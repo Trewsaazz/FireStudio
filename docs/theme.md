@@ -513,6 +513,29 @@ gives the duration and curve for each interaction.
 | `Easing.EmphasizedDecelerate` | cubic-bezier(0.05, 0.7, 0.1, 1) | Entrances and activity completion |
 | `Easing.EmphasizedAccelerate` | cubic-bezier(0.3, 0, 0.8, 0.15) | Exits, also available as `Easing.Exit` |
 
+### Motion levels
+
+Preferences > Appearance has an **Animations** slider with four stops: **None, Low, Medium and High
+(default)**, stored as `AppSettings.MotionLevel`. Windows' own animation setting caps it: with Windows
+effects off the level is None and the slider says so. `MotionSettings.Current` exposes `Level` (the
+choice), `EffectiveLevel` (what plays), `Plays(MotionTier)` and `Scaled(duration)`. Every animation belongs
+to one tier and plays at that level or above:
+
+| Tier | Plays at | Examples |
+| --- | --- | --- |
+| Feedback | Low, Medium, High | Hover and press state layers, button press scale, toggle knob (with overshoot), tab indicator |
+| Entrance | Medium, High | Dialogs, menus and tooltips, toasts, tabs popping in, Preferences page fade, status text changes, result blocks, route nodes and diagnostics in the connection manager |
+| Expressive | High | Staggered list reveal, tree node reveal, card hover lift, tab content rise, smooth wheel scrolling in the Explorer, the welcome page's ambient glow |
+
+Durations that come from code are scaled by the level (Low 0.7, Medium 0.85, High 1). Template
+transitions use the unscaled tokens and simply drop at None. At None everything snaps to its end state.
+
+The attached behaviours are in `Motion.Effects.cs`: `PressScale`, `HoverLift`, `Appear` (with
+`AppearDelay`), `ItemReveal` (the first 12 rows of a list that fills or refills after a pause, 24 ms
+apart, never on scrolling), `ExpandReveal`, `ChangeFade` and `SmoothScroll`. They only animate `Opacity` and
+`RenderTransform`, release the property when they finish, and never touch data, text input or colour.
+`Easing.Overshoot` (a frozen back-ease) is the one new curve.
+
 Animate visual layers and transforms on chrome. Brush, data and layout changes stay instant.
 The activity line is 2 px high at the working island's top edge. A flame-coloured segment travels
 for 1400 ms and pauses for 200 ms between passes. On completion the line widens over 200 ms and

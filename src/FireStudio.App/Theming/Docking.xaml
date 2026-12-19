@@ -177,7 +177,7 @@
                         DropDownContextMenu="{Binding Root.Manager.DocumentContextMenu}"
                         DropDownContextMenuDataContext="{Binding LayoutItem, RelativeSource={RelativeSource TemplatedParent}}"
                         Style="{DynamicResource DropDownControlArea}">
-                        <Grid Background="Transparent">
+                        <Grid Background="Transparent" theming:Motion.Appear="Pop">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />

@@ -214,7 +214,7 @@
                     <StackPanel DockPanel.Dock="Top" DataContext="{Binding Editor}">
                         <TextBlock Text="{x:Static res:Strings.Connect_ConnectionPath}" Style="{DynamicResource Text.Lead}" Margin="{DynamicResource Gap.Bottom.2}" />
                         <TextBlock Text="{Binding RouteKind}" Style="{DynamicResource Text.Caption}" Margin="{DynamicResource Gap.Bottom.2}" />
-                        <Border Background="{DynamicResource Brush.Surface.Overlay}" CornerRadius="{DynamicResource Radius.Control}" Padding="{DynamicResource Inset.All.3}">
+                        <Border theming:Motion.Appear="Rise" theming:Motion.AppearDelay="0" Background="{DynamicResource Brush.Surface.Overlay}" CornerRadius="{DynamicResource Radius.Control}" Padding="{DynamicResource Inset.All.3}">
                             <DockPanel>
                                 <theming:Icon DockPanel.Dock="Left" Glyph="{DynamicResource Icon.Plug}" Foreground="{DynamicResource Brush.Accent.Text}" Margin="{DynamicResource Gap.Right.2}" />
                                 <TextBlock Text="{x:Static res:Strings.Connect_RouteClient}" Style="{DynamicResource Text.Lead}" />
@@ -222,7 +222,7 @@
                         </Border>
                         <theming:Icon Glyph="{DynamicResource Icon.ChevronDown}" HorizontalAlignment="Center" Foreground="{DynamicResource Brush.Text.Muted}" />
                         <StackPanel Visibility="{Binding UsesSsh, Converter={StaticResource BoolToVisibility}}">
-                            <Border Background="{DynamicResource Brush.Surface.Overlay}" CornerRadius="{DynamicResource Radius.Control}" Padding="{DynamicResource Inset.All.3}">
+                            <Border theming:Motion.Appear="Rise" theming:Motion.AppearDelay="70" Background="{DynamicResource Brush.Surface.Overlay}" CornerRadius="{DynamicResource Radius.Control}" Padding="{DynamicResource Inset.All.3}">
                                 <DockPanel>
                                     <theming:Icon DockPanel.Dock="Left" Glyph="{DynamicResource Icon.ShieldCheck}" Foreground="{DynamicResource Brush.Accent.Text}" Margin="{DynamicResource Gap.Right.2}" />
                                     <StackPanel><TextBlock Text="{x:Static res:Strings.Connect_SshRoute}" Style="{DynamicResource Text.Lead}" />
@@ -231,7 +231,7 @@
                             </Border>
                             <theming:Icon Glyph="{DynamicResource Icon.ChevronDown}" HorizontalAlignment="Center" Foreground="{DynamicResource Brush.Text.Muted}" />
                         </StackPanel>
-                        <Border Background="{DynamicResource Brush.Surface.Overlay}" CornerRadius="{DynamicResource Radius.Control}" Padding="{DynamicResource Inset.All.3}">
+                        <Border theming:Motion.Appear="Rise" theming:Motion.AppearDelay="140" Background="{DynamicResource Brush.Surface.Overlay}" CornerRadius="{DynamicResource Radius.Control}" Padding="{DynamicResource Inset.All.3}">
                             <DockPanel>
                                 <theming:Icon DockPanel.Dock="Left" Glyph="{DynamicResource Icon.Database}" Foreground="{DynamicResource Brush.Accent.Text}" Margin="{DynamicResource Gap.Right.2}" />
                                 <StackPanel><TextBlock Text="{Binding RouteServer}" Style="{DynamicResource Text.Lead}" TextWrapping="Wrap" />
@@ -241,7 +241,7 @@
                         <Button x:Name="TestConnectionButton" Content="{x:Static res:Strings.Connect_TestConnection}" Command="{Binding TestConnectionCommand}"
                                 IsEnabled="{Binding DataContext.CanEdit, RelativeSource={RelativeSource AncestorType=Window}}" Margin="{DynamicResource Inset.Vertical.2}" />
                         <TextBlock Text="{x:Static res:Strings.Connect_Diagnostics}" Style="{DynamicResource Text.Lead}" Margin="{DynamicResource Gap.Bottom.2}" />
-                        <TextBlock Text="{Binding TestStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="{DynamicResource Gap.Bottom.2}" />
+                        <TextBlock Text="{Binding TestStatus}" theming:Motion.ChangeFade="True" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="{DynamicResource Gap.Bottom.2}" />
                         <TextBlock Text="{Binding DataContext.ActiveSummary, RelativeSource={RelativeSource AncestorType=Window}}" Style="{DynamicResource Text.Caption}" TextWrapping="Wrap" />
                     </StackPanel>
                     <ScrollViewer DataContext="{Binding Editor}" VerticalScrollBarVisibility="Auto">
@@ -249,7 +249,7 @@
                             <ItemsControl ItemsSource="{Binding Diagnostics}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="0,0,0,1" Padding="{DynamicResource Inset.Vertical.2}">
+                                        <Border theming:Motion.Appear="Rise" BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="0,0,0,1" Padding="{DynamicResource Inset.Vertical.2}">
                                             <StackPanel>
                                                 <DockPanel>
                                                     <TextBlock DockPanel.Dock="Right" Text="{Binding Status}" Margin="{DynamicResource Gap.Left.1}">

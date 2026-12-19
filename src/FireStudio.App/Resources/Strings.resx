@@ -2835,6 +2835,16 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="Preferences_Density" xml:space="preserve"><value>Density</value></data>
   <data name="Preferences_DensityComfortable" xml:space="preserve"><value>Comfortable</value></data>
   <data name="Preferences_DensityCompact" xml:space="preserve"><value>Compact</value></data>
+  <data name="Preferences_Motion" xml:space="preserve"><value>Animations</value></data>
+  <data name="Preferences_MotionNone" xml:space="preserve"><value>None</value></data>
+  <data name="Preferences_MotionLow" xml:space="preserve"><value>Low</value></data>
+  <data name="Preferences_MotionMedium" xml:space="preserve"><value>Medium</value></data>
+  <data name="Preferences_MotionHigh" xml:space="preserve"><value>High</value></data>
+  <data name="Preferences_MotionNoneHint" xml:space="preserve"><value>No animations. Everything changes instantly.</value></data>
+  <data name="Preferences_MotionLowHint" xml:space="preserve"><value>Quick feedback only: hover, press and toggles.</value></data>
+  <data name="Preferences_MotionMediumHint" xml:space="preserve"><value>Feedback plus smooth entrances for dialogs, menus, panels and notifications.</value></data>
+  <data name="Preferences_MotionHighHint" xml:space="preserve"><value>Everything: staggered lists, tree reveals, hover lift and smooth scrolling.</value></data>
+  <data name="Preferences_MotionWindowsOff" xml:space="preserve"><value>Windows animation effects are off, so FireStudio stays still. Turn them on in Windows Settings &gt; Accessibility &gt; Visual effects.</value></data>
   <data name="Command_ViewFocusMode" xml:space="preserve"><value>Focus Mode</value></data>
   <data name="Gesture_F11" xml:space="preserve"><value>F11</value></data>
   <data name="Menu_Tools" xml:space="preserve"><value>_Tools</value></data>

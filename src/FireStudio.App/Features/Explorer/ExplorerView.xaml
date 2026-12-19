@@ -410,6 +410,7 @@
                      theming:Placeholder.Text="{x:Static res:Strings.Explorer_FilterPlaceholder}"
                      AutomationProperties.Name="{x:Static res:Strings.Explorer_FilterPlaceholder}" />
             <TreeView x:Name="Tree"
+                      theming:Motion.SmoothScroll="True"
                       ItemsSource="{Binding RootItems}"
                       BorderThickness="0"
                       SelectedItemChanged="OnSelectedItemChanged"

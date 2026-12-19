@@ -35,7 +35,7 @@ public partial class LauncherWindow : Window
 
     private static void PlayEntrance(FrameworkElement element, TranslateTransform shift, int delayMs)
     {
-        if (!MotionSettings.Current.IsEnabled)
+        if (!MotionSettings.Current.Plays(MotionTier.Entrance))
         {
             element.Opacity = 1;
             shift.Y = 0;
@@ -46,12 +46,12 @@ public partial class LauncherWindow : Window
         shift.Y = 8;
 
         var begin = TimeSpan.FromMilliseconds(delayMs);
-        element.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, MotionTokens.Dialog)
+        element.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, Motion.Scaled(MotionTokens.Dialog))
         {
             BeginTime = begin,
             EasingFunction = MotionTokens.EmphasizedDecelerate,
         });
-        shift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(8, 0, MotionTokens.Dialog)
+        shift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(8, 0, Motion.Scaled(MotionTokens.Dialog))
         {
             BeginTime = begin,
             EasingFunction = MotionTokens.EmphasizedDecelerate,

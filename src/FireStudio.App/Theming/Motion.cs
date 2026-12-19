@@ -6,13 +6,14 @@ using System.Windows.Media.Animation;
 
 namespace FireStudio.App.Theming;
 
-// Entrance transitions from code (docs/theme.md, section 12), skipped while reduced motion is on.
-public static class Motion
+// Entrance transitions from code (docs/theme.md, section 12). They belong to the Entrance tier, so they play at
+// Medium and High, with durations scaled to the level, and are skipped at None and Low or with Windows animations off.
+public static partial class Motion
 {
     private const double DialogStartScale = 0.97;
     private const double PopupStartScale = 0.96;
     private const double ResultStartOffset = 4;
-    private static readonly Duration FadeDuration = new(TimeSpan.FromMilliseconds(120));
+    private static Duration FadeDuration => Scaled(new Duration(TimeSpan.FromMilliseconds(120)));
 
     // Set by the Window.Dialog style: the window's content scales 0.97 -> 1 and fades in over 220 ms.
     public static readonly DependencyProperty DialogEntranceProperty = DependencyProperty.RegisterAttached(
@@ -62,9 +63,10 @@ public static class Motion
     // Fades the element in while it rises by the given offset; does nothing with reduced motion.
     public static void RiseIn(FrameworkElement element, double offset, Duration duration)
     {
-        if (!MotionSettings.Current.IsEnabled)
+        if (!MotionSettings.Current.Plays(MotionTier.Entrance))
             return;
 
+        duration = Scaled(duration);
         var shift = new TranslateTransform(0, offset);
         element.RenderTransform = shift;
         element.BeginAnimation(UIElement.OpacityProperty, Animate(0, 1, duration));
@@ -83,14 +85,14 @@ public static class Motion
 
     private static void OnDialogLoaded(object sender, RoutedEventArgs e)
     {
-        if (sender is not Window { Content: FrameworkElement content } || !MotionSettings.Current.IsEnabled)
+        if (sender is not Window { Content: FrameworkElement content } || !MotionSettings.Current.Plays(MotionTier.Entrance))
             return;
 
         var scale = new ScaleTransform(DialogStartScale, DialogStartScale);
         content.RenderTransformOrigin = new Point(0.5, 0.5);
         content.RenderTransform = scale;
 
-        var duration = MotionTokens.Dialog;
+        var duration = Scaled(MotionTokens.Dialog);
         var easing = MotionTokens.EmphasizedDecelerate;
         content.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, duration) { EasingFunction = easing });
         scale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(DialogStartScale, 1, duration) { EasingFunction = easing });
@@ -143,7 +145,7 @@ public static class Motion
 
     private static void AnimatePopupEntrance(FrameworkElement target, Point origin)
     {
-        if (!MotionSettings.Current.IsEnabled)
+        if (!MotionSettings.Current.Plays(MotionTier.Entrance))
         {
             target.BeginAnimation(UIElement.OpacityProperty, null);
             target.Opacity = 1;
@@ -155,7 +157,7 @@ public static class Motion
         target.RenderTransformOrigin = origin;
         target.RenderTransform = scale;
 
-        var duration = MotionTokens.Short;
+        var duration = Scaled(MotionTokens.Short);
         var easing = MotionTokens.EmphasizedDecelerate;
         target.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, duration) { EasingFunction = easing });
         scale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(PopupStartScale, 1, duration) { EasingFunction = easing });
@@ -179,7 +181,7 @@ public static class Motion
         if (tabs.Template?.FindName("PART_SelectedContentHost", tabs) is not FrameworkElement host)
             return;
 
-        if (!MotionSettings.Current.IsEnabled)
+        if (!MotionSettings.Current.Plays(MotionTier.Entrance))
         {
             host.BeginAnimation(UIElement.OpacityProperty, null);
             host.Opacity = 1;
@@ -188,6 +190,9 @@ public static class Motion
 
         host.BeginAnimation(UIElement.OpacityProperty,
             new DoubleAnimation(0, 1, FadeDuration) { EasingFunction = MotionTokens.EmphasizedDecelerate });
+        if (MotionSettings.Current.Plays(MotionTier.Expressive))
+            Parts(host).Shift.BeginAnimation(TranslateTransform.YProperty,
+                Tween(6, 0, Scaled(MotionTokens.Short), MotionTokens.EmphasizedDecelerate));
     }
 
     private static void OnPaneFadeInChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -205,7 +210,7 @@ public static class Motion
         if (sender is not FrameworkElement element || e.NewValue is not true)
             return;
 
-        if (!MotionSettings.Current.IsEnabled)
+        if (!MotionSettings.Current.Plays(MotionTier.Entrance))
         {
             element.BeginAnimation(UIElement.OpacityProperty, null);
             element.Opacity = 1;
@@ -231,7 +236,7 @@ public static class Motion
         if (sender is not FrameworkElement element || e.NewValue is not true)
             return;
 
-        if (!MotionSettings.Current.IsEnabled)
+        if (!MotionSettings.Current.Plays(MotionTier.Entrance))
         {
             element.BeginAnimation(UIElement.OpacityProperty, null);
             element.Opacity = 1;
@@ -241,11 +246,14 @@ public static class Motion
 
         var shift = new TranslateTransform(0, ResultStartOffset);
         element.RenderTransform = shift;
-        var duration = MotionTokens.Medium;
+        var duration = Scaled(MotionTokens.Medium);
         var easing = MotionTokens.EmphasizedDecelerate;
         element.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, duration) { EasingFunction = easing });
         shift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(ResultStartOffset, 0, duration) { EasingFunction = easing });
     }
+
+    // A token duration at the current motion level.
+    internal static Duration Scaled(Duration duration) => MotionSettings.Current.Scaled(duration);
 
     private static DoubleAnimation Animate(double from, double to, Duration duration) =>
         new(from, to, duration) { EasingFunction = MotionTokens.Standard };

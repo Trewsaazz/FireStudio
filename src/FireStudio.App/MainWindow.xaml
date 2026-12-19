@@ -257,7 +257,7 @@
                             </Style>
                         </Ellipse.Style>
                     </Ellipse>
-                    <TextBlock Text="{Binding StatusText}" />
+                    <TextBlock Text="{Binding StatusText}" theming:Motion.ChangeFade="True" />
                 </StackPanel>
             </StatusBarItem>
             <StatusBarItem Visibility="{Binding IsSafeMode, Converter={StaticResource BoolToVisibility}}">
@@ -269,7 +269,7 @@
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="{DynamicResource Gap.Left.4}">
                     <Ellipse Width="7" Height="7" Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Center"
                              Fill="{DynamicResource Brush.Accent.Indicator}" />
-                    <TextBlock Text="{Binding Debugger.StatusText}" />
+                    <TextBlock Text="{Binding Debugger.StatusText}" theming:Motion.ChangeFade="True" />
                     <TextBlock Margin="{DynamicResource Gap.Left.2}" Text="{Binding Debugger.ElapsedText}" Typography.NumeralAlignment="Tabular"
                                Visibility="{Binding Debugger.ElapsedText, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
                 </StackPanel>
@@ -419,6 +419,7 @@
             <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type shell:ToastNotification}">
                     <Border MaxWidth="360"
+                            theming:Motion.Appear="Slide"
                             Margin="{DynamicResource Gap.Bottom.2}"
                             Padding="{DynamicResource Inset.All.3}"
                             Background="{DynamicResource Brush.Surface.Panel}"

@@ -90,6 +90,7 @@ public sealed partial class PreferencesViewModel : ObservableObject
         FollowWindowsTheme = settings.FollowWindowsTheme;
         Language = Languages.First(choice => choice.Value == settings.Language);
         Density = settings.Density;
+        MotionLevelIndex = (int)settings.MotionLevel;
         ZebraRows = settings.ZebraRows;
         ShowValueInspector = settings.ShowValueInspector;
         FoldMenu = settings.FoldMenu;
@@ -295,6 +296,30 @@ public sealed partial class PreferencesViewModel : ObservableObject
 
     [ObservableProperty]
     public partial AppDensity Density { get; set; }
+
+    // The motion slider's stop, 0 to 3: None, Low, Medium, High.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MotionLevelDescription))]
+    public partial int MotionLevelIndex { get; set; }
+
+    public IReadOnlyList<string> MotionLevelLabels { get; } =
+    [
+        Strings.Preferences_MotionNone,
+        Strings.Preferences_MotionLow,
+        Strings.Preferences_MotionMedium,
+        Strings.Preferences_MotionHigh,
+    ];
+
+    public string MotionLevelDescription => (MotionLevel)Math.Clamp(MotionLevelIndex, 0, 3) switch
+    {
+        MotionLevel.None => Strings.Preferences_MotionNoneHint,
+        MotionLevel.Low => Strings.Preferences_MotionLowHint,
+        MotionLevel.Medium => Strings.Preferences_MotionMediumHint,
+        _ => Strings.Preferences_MotionHighHint,
+    };
+
+    // Windows has animation effects off, which keeps FireStudio static whatever the slider says.
+    public bool WindowsAnimationsOff => !MotionSettings.Current.WindowsAnimationsEnabled;
 
     [ObservableProperty]
     public partial bool ZebraRows { get; set; }
@@ -548,6 +573,8 @@ public sealed partial class PreferencesViewModel : ObservableObject
         _store.Update(settings => settings with { Language = value.Value });
     }
     partial void OnDensityChanged(AppDensity value) => _store.Update(settings => settings with { Density = value });
+    partial void OnMotionLevelIndexChanged(int value) =>
+        _store.Update(settings => settings with { MotionLevel = (MotionLevel)Math.Clamp(value, 0, 3) });
     partial void OnZebraRowsChanged(bool value) => _store.Update(settings => settings with { ZebraRows = value });
     partial void OnShowValueInspectorChanged(bool value) => _store.Update(settings => settings with { ShowValueInspector = value });
     partial void OnFoldMenuChanged(bool value) => _store.Update(settings => settings with { FoldMenu = value });

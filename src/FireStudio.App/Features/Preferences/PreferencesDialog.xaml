@@ -58,7 +58,7 @@
         <!-- A page taller than the window scrolls (known-bugs #8); the hints keep wrapping. -->
         <ScrollViewer x:Name="PageScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <Grid Margin="{DynamicResource Gap.Right.2}">
-                <StackPanel x:Name="AppearancePage">
+                <StackPanel x:Name="AppearancePage" theming:Motion.PaneFadeIn="True">
                     <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="{DynamicResource Gap.Bottom.3}" Text="{x:Static res:Strings.Preferences_Appearance}" />
                     <Label Target="{Binding ElementName=LanguageBox}" Content="{x:Static res:Strings.Preferences_Language}" />
                     <ComboBox x:Name="LanguageBox" ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}"
@@ -73,6 +73,43 @@
                     <ComboBox x:Name="DensityBox" ItemsSource="{Binding Densities}" SelectedValue="{Binding Density}"
                               SelectedValuePath="Value" DisplayMemberPath="Label" Width="220" HorizontalAlignment="Left"
                               Margin="{DynamicResource Gap.Bottom.2}" />
+                    <Label Target="{Binding ElementName=MotionLevelSlider}" Content="{x:Static res:Strings.Preferences_Motion}" />
+                    <Grid Width="360" HorizontalAlignment="Left">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="36" />
+                            <ColumnDefinition Width="288" />
+                            <ColumnDefinition Width="36" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Slider x:Name="MotionLevelSlider" Grid.Column="1" Style="{DynamicResource Slider.Stepped}" Minimum="0" Maximum="3"
+                                Value="{Binding MotionLevelIndex, Mode=TwoWay}"
+                                AutomationProperties.Name="{x:Static res:Strings.Preferences_Motion}" />
+                        <!-- Four equal cells: each label centres under its stop (the track is inset by half a cell). -->
+                        <ItemsControl Grid.Row="1" Grid.ColumnSpan="3" x:Name="MotionLevelLabels" ItemsSource="{Binding MotionLevelLabels}"
+                                      Focusable="False" Margin="{DynamicResource Gap.Top.1}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" HorizontalAlignment="Center" Margin="0" Style="{StaticResource Hint}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
+                    <TextBlock x:Name="MotionLevelHint" Style="{StaticResource Hint}" Margin="{DynamicResource Inset.Top.1.Bottom.2}"
+                               TextWrapping="Wrap" Text="{Binding MotionLevelDescription}" />
+                    <TextBlock x:Name="MotionWindowsOffNote" Style="{StaticResource Hint}" Margin="{DynamicResource Gap.Bottom.2}"
+                               TextWrapping="Wrap" Text="{x:Static res:Strings.Preferences_MotionWindowsOff}">
+                        <TextBlock.Visibility>
+                            <Binding Path="WindowsAnimationsOff">
+                                <Binding.Converter><BooleanToVisibilityConverter /></Binding.Converter>
+                            </Binding>
+                        </TextBlock.Visibility>
+                    </TextBlock>
                     <CheckBox x:Name="ZebraRowsBox" Content="{x:Static res:Strings.Preferences_ZebraRows}"
                               IsChecked="{Binding ZebraRows}" Margin="{DynamicResource Gap.Bottom.2}" />
                     <CheckBox x:Name="ValueInspectorBox" Content="{x:Static res:Strings.Preferences_ShowValueInspector}"
@@ -189,7 +226,7 @@
                     </ListBox>
                 </StackPanel>
 
-                <StackPanel x:Name="EditorPage" Visibility="Collapsed">
+                <StackPanel x:Name="EditorPage" theming:Motion.PaneFadeIn="True" Visibility="Collapsed">
                     <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="{DynamicResource Gap.Bottom.3}" Text="{x:Static res:Strings.Preferences_Editor}" />
                     <Label Target="{Binding ElementName=CodeFontBox}" Content="{x:Static res:Strings.Preferences_CodeFont}" />
                     <StackPanel Orientation="Horizontal" Margin="{DynamicResource Gap.Bottom.2}">
@@ -276,7 +313,7 @@
                     </StackPanel>
                 </StackPanel>
 
-                <StackPanel x:Name="ScriptsPage" Visibility="Collapsed">
+                <StackPanel x:Name="ScriptsPage" theming:Motion.PaneFadeIn="True" Visibility="Collapsed">
                     <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="{DynamicResource Gap.Bottom.3}" Text="{x:Static res:Strings.Preferences_Scripts}" />
                     <Label Target="{Binding ElementName=ScriptModeBox}" Content="{x:Static res:Strings.Preferences_ScriptMode}" />
                     <ComboBox x:Name="ScriptModeBox" Width="280" ItemsSource="{Binding ScriptModes}" SelectedItem="{Binding ScriptMode}" DisplayMemberPath="Label" />
@@ -308,7 +345,7 @@
                              Text="{Binding ScriptRowsPerResultText, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
 
-                <StackPanel x:Name="DebuggerPage" Visibility="Collapsed">
+                <StackPanel x:Name="DebuggerPage" theming:Motion.PaneFadeIn="True" Visibility="Collapsed">
                     <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="{DynamicResource Gap.Bottom.3}" Text="{x:Static res:Strings.Preferences_Debugger}" />
                     <TextBlock Style="{StaticResource Hint}" Margin="{DynamicResource Gap.Bottom.2}" Text="{x:Static res:Strings.Preferences_DebuggerHint}" />
 
@@ -346,7 +383,7 @@
                     <TextBlock Style="{StaticResource Hint}" Margin="{DynamicResource Gap.Top.1}" Text="{x:Static res:Strings.Preferences_DebugAutoStopIdleMinutesHint}" />
                 </StackPanel>
 
-                <StackPanel x:Name="ShortcutsPage" Visibility="Collapsed">
+                <StackPanel x:Name="ShortcutsPage" theming:Motion.PaneFadeIn="True" Visibility="Collapsed">
                     <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="{DynamicResource Gap.Bottom.3}" Text="{x:Static res:Strings.Preferences_Shortcuts}" />
                     <Label Target="{Binding ElementName=KeymapPresetBox}" Content="{x:Static res:Strings.Preferences_KeymapPreset}" />
                     <DockPanel LastChildFill="False">
@@ -441,7 +478,7 @@
                     </StackPanel>
                 </StackPanel>
 
-                <StackPanel x:Name="LicensePage" Visibility="Collapsed" DataContext="{Binding License}">
+                <StackPanel x:Name="LicensePage" theming:Motion.PaneFadeIn="True" Visibility="Collapsed" DataContext="{Binding License}">
                     <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="{DynamicResource Gap.Bottom.3}" Text="{x:Static res:Strings.Preferences_License}" />
                     <TextBlock Style="{DynamicResource Text.Lead}" TextWrapping="Wrap" Text="{Binding Summary}" />
                     <TextBlock Style="{StaticResource Hint}" Margin="{DynamicResource Inset.Top.1.Bottom.3}" Text="{x:Static res:Strings.Preferences_LicenseHint}" />

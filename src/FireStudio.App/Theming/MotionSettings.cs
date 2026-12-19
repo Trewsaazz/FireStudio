@@ -3,63 +3,111 @@ using System.Windows;
 
 namespace FireStudio.App.Theming;
 
-// Tracks Windows' reduced-motion preference (SystemParameters.ClientAreaAnimation) so templates,
-// MotionVisualStateManager and code-behind transitions follow it live (docs/theme.md, section 12).
+// The motion level the user chose (Preferences > Appearance), capped by Windows' animation setting
+// (SystemParameters.ClientAreaAnimation), so templates, MotionVisualStateManager and code-behind transitions
+// follow both live (docs/theme.md, section 12).
 public sealed class MotionSettings : INotifyPropertyChanged
 {
-    private bool _isEnabled;
-    private bool? _override;
+    private bool _windowAnimations;
+    private MotionLevel _level = MotionLevel.High;
+    private MotionLevel? _override;
 
     public static MotionSettings Current { get; } = new();
 
     private MotionSettings()
     {
-        _isEnabled = SystemParameters.ClientAreaAnimation;
+        _windowAnimations = SystemParameters.ClientAreaAnimation;
         SystemParameters.StaticPropertyChanged += OnSystemParametersChanged;
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    // True when UI animations and ambient effects should play.
-    public bool IsEnabled
+    // The user's choice. It does not apply while Windows has animation effects off.
+    public MotionLevel Level
     {
-        get => _override ?? _isEnabled;
-        private set
+        get => _level;
+        set
         {
-            if (_isEnabled == value)
+            if (!Enum.IsDefined(value))
+                value = MotionLevel.High;
+            if (_level == value)
                 return;
-            _isEnabled = value;
-            if (_override is null)
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsEnabled)));
+            var before = EffectiveLevel;
+            _level = value;
+            Raise(before, nameof(Level));
         }
     }
 
-    // Lets tests check reduced-motion behaviour deterministically without changing OS settings.
+    // False when Windows has animation effects off; the level is then None whatever the user chose.
+    public bool WindowsAnimationsEnabled => _windowAnimations;
+
+    // What actually plays.
+    public MotionLevel EffectiveLevel => _override ?? (_windowAnimations ? _level : MotionLevel.None);
+
+    // True when any UI animation should play. Interaction feedback is the lowest tier.
+    public bool IsEnabled => EffectiveLevel != MotionLevel.None;
+
+    // Whether an animation of this tier plays now.
+    public bool Plays(MotionTier tier) => EffectiveLevel switch
+    {
+        MotionLevel.High => true,
+        MotionLevel.Medium => tier != MotionTier.Expressive,
+        MotionLevel.Low => tier == MotionTier.Feedback,
+        _ => false,
+    };
+
+    // Lower levels are quicker and travel less, so they stay calm without feeling broken.
+    public double Scale => EffectiveLevel switch
+    {
+        MotionLevel.Low => 0.7,
+        MotionLevel.Medium => 0.85,
+        _ => 1,
+    };
+
+    // A token duration at the current level.
+    public Duration Scaled(Duration duration) =>
+        duration.HasTimeSpan ? new Duration(TimeSpan.FromMilliseconds(duration.TimeSpan.TotalMilliseconds * Scale)) : duration;
+
+    // Lets tests check motion behaviour deterministically without changing OS settings.
     // Disposing the result restores the previous state.
-    public IDisposable OverrideForTest(bool enabled)
+    public IDisposable OverrideForTest(bool enabled) => OverrideLevelForTest(enabled ? MotionLevel.High : MotionLevel.None);
+
+    public IDisposable OverrideLevelForTest(MotionLevel level)
     {
         var previous = _override;
-        var before = IsEnabled;
-        _override = enabled;
-        if (before != IsEnabled)
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsEnabled)));
+        var before = EffectiveLevel;
+        _override = level;
+        Raise(before, nameof(EffectiveLevel));
         return new RestoreScope(this, previous);
     }
 
     private void OnSystemParametersChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(SystemParameters.ClientAreaAnimation))
-            IsEnabled = SystemParameters.ClientAreaAnimation;
+        if (e.PropertyName != nameof(SystemParameters.ClientAreaAnimation) || _windowAnimations == SystemParameters.ClientAreaAnimation)
+            return;
+
+        var before = EffectiveLevel;
+        _windowAnimations = SystemParameters.ClientAreaAnimation;
+        Raise(before, nameof(WindowsAnimationsEnabled));
     }
 
-    private sealed class RestoreScope(MotionSettings owner, bool? previous) : IDisposable
+    private void Raise(MotionLevel effectiveBefore, string changed)
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(changed));
+        if (EffectiveLevel == effectiveBefore)
+            return;
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(EffectiveLevel)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsEnabled)));
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Scale)));
+    }
+
+    private sealed class RestoreScope(MotionSettings owner, MotionLevel? previous) : IDisposable
     {
         public void Dispose()
         {
-            var before = owner.IsEnabled;
+            var before = owner.EffectiveLevel;
             owner._override = previous;
-            if (before != owner.IsEnabled)
-                owner.PropertyChanged?.Invoke(owner, new PropertyChangedEventArgs(nameof(IsEnabled)));
+            owner.Raise(before, nameof(EffectiveLevel));
         }
     }
 }

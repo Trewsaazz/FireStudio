@@ -1227,6 +1227,16 @@ Probablemente sea un error en FireStudio. Los detalles se guardaron en los archi
   <data name="Preferences_Density" xml:space="preserve"><value>Densidad</value></data>
   <data name="Preferences_DensityComfortable" xml:space="preserve"><value>Cómoda</value></data>
   <data name="Preferences_DensityCompact" xml:space="preserve"><value>Compacta</value></data>
+  <data name="Preferences_Motion" xml:space="preserve"><value>Animaciones</value></data>
+  <data name="Preferences_MotionNone" xml:space="preserve"><value>Ninguna</value></data>
+  <data name="Preferences_MotionLow" xml:space="preserve"><value>Baja</value></data>
+  <data name="Preferences_MotionMedium" xml:space="preserve"><value>Media</value></data>
+  <data name="Preferences_MotionHigh" xml:space="preserve"><value>Alta</value></data>
+  <data name="Preferences_MotionNoneHint" xml:space="preserve"><value>Sin animaciones. Todo cambia al instante.</value></data>
+  <data name="Preferences_MotionLowHint" xml:space="preserve"><value>Solo respuesta rápida: pasar el cursor, pulsar y los interruptores.</value></data>
+  <data name="Preferences_MotionMediumHint" xml:space="preserve"><value>Respuesta rápida y entradas suaves en diálogos, menús, paneles y notificaciones.</value></data>
+  <data name="Preferences_MotionHighHint" xml:space="preserve"><value>Todo: listas escalonadas, árboles animados, elevación al pasar el cursor y desplazamiento suave.</value></data>
+  <data name="Preferences_MotionWindowsOff" xml:space="preserve"><value>Los efectos de animación de Windows están desactivados, así que FireStudio permanece quieto. Actívalos en Configuración de Windows &gt; Accesibilidad &gt; Efectos visuales.</value></data>
   <data name="Command_ViewFocusMode" xml:space="preserve"><value>Modo concentración</value></data>
   <data name="Gesture_F11" xml:space="preserve"><value>F11</value></data>
   <data name="Menu_Tools" xml:space="preserve"><value>_Herramientas</value></data>
