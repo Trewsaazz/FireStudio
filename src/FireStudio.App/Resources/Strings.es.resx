@@ -48,6 +48,9 @@
   <data name="Startup_SafeMode" xml:space="preserve"><value>Modo seguro</value></data>
   <data name="Startup_SafeModeTooltip" xml:space="preserve"><value>El espacio de trabajo guardado está protegido. Guarda el trabajo nuevo en un archivo antes de salir.</value></data>
   <data name="Startup_SafeModeDiscardPrompt" xml:space="preserve"><value>El modo seguro no guarda automáticamente las pestañas SQL ni los constructores de consultas abiertos. ¿Salir y descartar el trabajo sin guardar?</value></data>
+  <data name="Drop_CopyDdlAndDrop" xml:space="preserve"><value>Copiar DDL y eliminar</value></data>
+  <data name="Drop_ConfirmChoice" xml:space="preserve"><value>Eliminar</value></data>
+  <data name="Drop_CopyFailed" xml:space="preserve"><value>No se pudo copiar la definición. El objeto no se eliminó. {0}</value></data>
 
   <data name="Explorer_Title" xml:space="preserve"><value>Explorador de base de datos</value></data>
   <data name="Explorer_NoConnections" xml:space="preserve"><value>Aún no hay bases de datos. Usa Archivo → Conectar a base de datos… para agregar una.</value></data>

@@ -93,6 +93,9 @@
   <data name="Startup_SafeMode" xml:space="preserve"><value>Safe mode</value></data>
   <data name="Startup_SafeModeTooltip" xml:space="preserve"><value>The saved workspace is protected. Save new work to a file before exiting.</value></data>
   <data name="Startup_SafeModeDiscardPrompt" xml:space="preserve"><value>Safe mode does not save open SQL tabs or query builders automatically. Exit and discard unsaved work?</value></data>
+  <data name="Drop_CopyDdlAndDrop" xml:space="preserve"><value>Copy DDL and Drop</value></data>
+  <data name="Drop_ConfirmChoice" xml:space="preserve"><value>Drop</value></data>
+  <data name="Drop_CopyFailed" xml:space="preserve"><value>The definition could not be copied. The object was not dropped. {0}</value></data>
 
   <!-- Database Explorer panel -->
   <data name="Explorer_Title" xml:space="preserve">

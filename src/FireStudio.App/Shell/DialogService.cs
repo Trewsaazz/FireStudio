@@ -60,6 +60,8 @@ public sealed class DialogService(IDatabaseConnector connector, ICredentialProte
     public void ShowMetadata(MetadataViewModel preview) =>
         new MetadataDialog(preview) { Owner = Application.Current?.MainWindow }.ShowDialog();
 
+    public void CopyText(string text) => Clipboard.SetText(text);
+
     public void ShowMetadataSearch(MetadataSearchViewModel search) =>
         new MetadataSearchDialog(search) { Owner = Application.Current?.MainWindow }.ShowDialog();
 

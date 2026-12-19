@@ -566,6 +566,10 @@ Every object editor derives from `ObjectEditorViewModel`, which does the shared 
   script on the clipboard, using the same text as Save As. Saving writes a temporary file beside
   the destination before replacing it. Closing the preview or disconnecting its database cancels
   the request and discards late results.
+- Dropping an object through its editor or the Explorer offers **Copy DDL and Drop**. The shell
+  loads the same object extraction and copies it through the dialog service before beginning the
+  drop transaction. Extraction and clipboard errors leave the object intact. A disconnect cancels
+  extraction, and simultaneous requests for the same object are prevented.
 
 #### Metadata search
 
