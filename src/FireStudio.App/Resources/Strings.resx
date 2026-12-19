@@ -3520,4 +3520,31 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="Command_ImportConnections" xml:space="preserve"><value>Import Saved Connections…</value></data>
   <data name="Connections_Exported" xml:space="preserve"><value>Exported {0} saved connection(s) to {1} (passwords omitted).</value></data>
   <data name="Connections_Imported" xml:space="preserve"><value>Imported {0} connection(s) ({1} duplicate(s) skipped, {2} renamed).</value></data>
+  <data name="SqlEditor_ResultsNumbered" xml:space="preserve"><value>Results {0}</value></data>
+  <data name="SqlEditor_PinResult" xml:space="preserve"><value>Pin / Unpin</value></data>
+  <data name="SqlEditor_PinResultTip" xml:space="preserve"><value>Pin this results tab so the next Run keeps it open for comparison</value></data>
+  <data name="SqlEditor_CloseResultTab" xml:space="preserve"><value>Close Results Tab</value></data>
+  <data name="SqlEditor_CompareResults" xml:space="preserve"><value>Compare…</value></data>
+  <data name="SqlEditor_CompareResultsTip" xml:space="preserve"><value>Compare two open result sets side by side</value></data>
+  <data name="ResultCompare_Title" xml:space="preserve"><value>Compare Result Sets</value></data>
+  <data name="ResultCompare_Left" xml:space="preserve"><value>Baseline</value></data>
+  <data name="ResultCompare_Right" xml:space="preserve"><value>Current</value></data>
+  <data name="ResultCompare_DifferencesOnly" xml:space="preserve"><value>Differences only</value></data>
+  <data name="ResultCompare_Summary" xml:space="preserve"><value>{0} matching · {1} modified · {2} added · {3} removed</value></data>
+  <data name="ResultCompare_StatsDelta" xml:space="preserve"><value>Elapsed: {0:F1} ms → {1:F1} ms · Fetches: {2} → {3} · Natural reads: {4} → {5}</value></data>
+  <data name="ResultCompare_ElapsedDelta" xml:space="preserve"><value>Elapsed: {0:F1} ms → {1:F1} ms</value></data>
+  <data name="ResultCompare_SchemaMismatch" xml:space="preserve"><value>Warning: the two result sets have different columns.</value></data>
+  <data name="ResultCompare_StatusMatch" xml:space="preserve"><value>Match</value></data>
+  <data name="ResultCompare_StatusModified" xml:space="preserve"><value>Modified</value></data>
+  <data name="ResultCompare_StatusAdded" xml:space="preserve"><value>Added</value></data>
+  <data name="ResultCompare_StatusRemoved" xml:space="preserve"><value>Removed</value></data>
+  <data name="ResultCompare_RowIdentical" xml:space="preserve"><value>Identical</value></data>
+  <data name="ResultCompare_RowOnlyLeft" xml:space="preserve"><value>Only in baseline</value></data>
+  <data name="ResultCompare_RowOnlyRight" xml:space="preserve"><value>Only in current</value></data>
+  <data name="ResultCompare_ColRow" xml:space="preserve"><value>Row</value></data>
+  <data name="ResultCompare_ColStatus" xml:space="preserve"><value>Status</value></data>
+  <data name="ResultCompare_ColChanges" xml:space="preserve"><value>Changes</value></data>
+  <data name="ResultCompare_ColColumn" xml:space="preserve"><value>Column</value></data>
+  <data name="ResultCompare_ColLeftValue" xml:space="preserve"><value>Baseline</value></data>
+  <data name="ResultCompare_ColRightValue" xml:space="preserve"><value>Current</value></data>
 </root>

@@ -90,4 +90,6 @@ public interface IDialogService
     IReadOnlyList<ActiveConnection>? PickMultiDbConnections(string queryTitle, IReadOnlyList<ActiveConnection> connected) => null;
 
     void ShowSetupWizard(SettingsStore settings) { }
+
+    void ShowResultSetCompare(IReadOnlyList<ScriptResultTab> tabs, ScriptResultTab? left = null, ScriptResultTab? right = null) { }
 }

@@ -175,7 +175,19 @@ public sealed partial class SqlEditorViewModel
         }
 
         if (beforeStats is not null && afterStats is not null && outcome.Completed > 0)
-            AttachStatsTab(QueryExecutionStats.ComputeDelta(beforeStats, afterStats, outcome.Elapsed));
+        {
+            var stats = QueryExecutionStats.ComputeDelta(beforeStats, afterStats, outcome.Elapsed);
+            if (SelectedResultTab is { } activeTab)
+            {
+                activeTab.ExecutionStats = stats;
+                activeTab.Elapsed = outcome.Elapsed;
+            }
+            AttachStatsTab(stats);
+        }
+        else if (SelectedResultTab is { } plainTab && outcome.Completed > 0)
+        {
+            plainTab.Elapsed = outcome.Elapsed;
+        }
 
         if (outcome.Total == 1 && outcome.FirstFailure is null && ErrorMessage is null
             && GetSingleTransactionNote(outcome) is { } note)

@@ -117,6 +117,15 @@ public sealed class DialogService(IDatabaseConnector connector, ICredentialProte
         wizard.ShowDialog();
     }
 
+    public void ShowResultSetCompare(IReadOnlyList<ScriptResultTab> tabs, ScriptResultTab? left = null, ScriptResultTab? right = null)
+    {
+        var dialog = new ResultSetCompareDialog(new ResultSetCompareViewModel(tabs, left, right))
+        {
+            Owner = Application.Current?.MainWindow,
+        };
+        dialog.ShowDialog();
+    }
+
     public int? Choose(string title, string message, params IReadOnlyList<DialogChoice> choices)
     {
         var dialog = new ChoiceDialog(title, message, choices) { Owner = Application.Current?.MainWindow };

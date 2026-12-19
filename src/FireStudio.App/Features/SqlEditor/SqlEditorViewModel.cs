@@ -487,12 +487,13 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLogTabSelected), nameof(IsStatsTabSelected), nameof(IsProfilerTabSelected),
-        nameof(IsResultPanelVisible), nameof(HasResultTabSelected),
+        nameof(IsResultPanelVisible), nameof(HasResultTabSelected), nameof(IsSelectedResultPinned),
         nameof(SelectedExecutionStats), nameof(SelectedProfilerReport),
         nameof(ResultColumns), nameof(ResultRows), nameof(HasMoreRows),
         nameof(FilterText), nameof(FilterStatus), nameof(SortColumn), nameof(SortDirection),
         nameof(ShowsResultsPlaceholder))]
-    [NotifyCanExecuteChangedFor(nameof(LoadMoreCommand), nameof(LoadAllCommand), nameof(ExportCsvCommand))]
+    [NotifyCanExecuteChangedFor(nameof(LoadMoreCommand), nameof(LoadAllCommand), nameof(ExportCsvCommand),
+        nameof(TogglePinResultCommand), nameof(CompareResultsCommand))]
     public partial SqlResultsTabItem? SelectedOutputTab { get; set; }
 
     private ScriptResultTab? SelectedResultTab => (SelectedOutputTab as ResultOutputTab)?.Result;
@@ -532,6 +533,9 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
             case nameof(ScriptResultTab.SortDirection):
                 OnPropertyChanged(nameof(SortDirection));
                 break;
+            case nameof(ScriptResultTab.IsPinned):
+                OnPropertyChanged(nameof(IsSelectedResultPinned));
+                break;
         }
     }
 
@@ -544,6 +548,60 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     public bool IsResultPanelVisible => SelectedOutputTab is null or ResultOutputTab;
 
     public bool HasResultTabSelected => SelectedOutputTab is ResultOutputTab;
+
+    public bool IsSelectedResultPinned => SelectedResultTab?.IsPinned == true;
+
+    public bool CanCompareResults => OutputTabs.OfType<ResultOutputTab>().Count() >= 2;
+
+    [RelayCommand(CanExecute = nameof(HasResultTabSelected))]
+    private void TogglePinResult(ResultOutputTab? tab = null)
+    {
+        var target = tab?.Result ?? SelectedResultTab;
+        if (target is null)
+            return;
+
+        target.IsPinned = !target.IsPinned;
+        OnPropertyChanged(nameof(IsSelectedResultPinned));
+        OnPropertyChanged(nameof(CanCompareResults));
+        CompareResultsCommand.NotifyCanExecuteChanged();
+    }
+
+    [RelayCommand]
+    private void CloseResultTab(ResultOutputTab? tab)
+    {
+        if (tab is null || !OutputTabs.Contains(tab))
+            return;
+
+        var wasSelected = ReferenceEquals(SelectedOutputTab, tab);
+        var idx = OutputTabs.IndexOf(tab);
+        OutputTabs.Remove(tab);
+        if (wasSelected)
+        {
+            var next = OutputTabs.Count == 0
+                ? null
+                : OutputTabs[Math.Min(idx, OutputTabs.Count - 1)];
+            SelectOutputTab(next);
+        }
+
+        OnPropertyChanged(nameof(CanCompareResults));
+        OnPropertyChanged(nameof(ShowsResultsPlaceholder));
+        CompareResultsCommand.NotifyCanExecuteChanged();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanCompareResults))]
+    private void CompareResults()
+    {
+        var tabs = OutputTabs.OfType<ResultOutputTab>().Select(t => t.Result).ToList();
+        if (tabs.Count < 2)
+            return;
+
+        var left = tabs.FirstOrDefault(t => t.IsPinned) ?? tabs[0];
+        var right = SelectedResultTab is { } selected && !ReferenceEquals(selected, left)
+            ? selected
+            : tabs.Last(t => !ReferenceEquals(t, left));
+
+        _dialogs.ShowResultSetCompare(tabs, left, right);
+    }
 
     public QueryExecutionStatsData? SelectedExecutionStats => (SelectedOutputTab as StatsOutputTab)?.Stats;
 
@@ -870,11 +928,18 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         ResetOutputTabs();
         if (result is not null)
         {
-            var tab = new ScriptResultTab(1, Strings.SqlEditor_Results, null, result);
+            var pinnedCount = OutputTabs.OfType<ResultOutputTab>().Count();
+            var nextNumber = pinnedCount == 0
+                ? 1
+                : OutputTabs.OfType<ResultOutputTab>().Max(t => t.Result.QueryNumber) + 1;
+            var header = pinnedCount == 0
+                ? Strings.SqlEditor_Results
+                : string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_ResultsNumbered, nextNumber);
+            var tab = new ScriptResultTab(nextNumber, header, null, result);
             if (!string.IsNullOrEmpty(previousFilter))
                 tab.FilterText = previousFilter;
             var outputTab = new ResultOutputTab(tab);
-            OutputTabs.Insert(0, outputTab);
+            OutputTabs.Insert(pinnedCount, outputTab);
             SelectOutputTab(outputTab);
         }
         else
@@ -885,6 +950,8 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         OnPropertyChanged(nameof(ResultColumns));
         OnPropertyChanged(nameof(ResultRows));
         OnPropertyChanged(nameof(ShowsResultsPlaceholder));
+        OnPropertyChanged(nameof(CanCompareResults));
+        CompareResultsCommand.NotifyCanExecuteChanged();
     }
 
     private void AttachStatsTab(QueryExecutionStatsData? stats)
@@ -911,13 +978,18 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         _suppressOutputTabPick = true;
         try
         {
+            var pinned = OutputTabs.OfType<ResultOutputTab>().Where(t => t.IsPinned).ToList();
             SelectedOutputTab = null;
             OutputTabs.Clear();
+            foreach (var tab in pinned)
+                OutputTabs.Add(tab);
         }
         finally
         {
             _suppressOutputTabPick = false;
         }
+        OnPropertyChanged(nameof(CanCompareResults));
+        CompareResultsCommand.NotifyCanExecuteChanged();
     }
 
     private void SelectOutputTab(SqlResultsTabItem? tab)

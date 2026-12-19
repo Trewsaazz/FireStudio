@@ -31,10 +31,14 @@ public sealed class ResultOutputTab : SqlResultsTabItem
         {
             if (e.PropertyName == nameof(ScriptResultTab.Header))
                 Header = result.Header;
+            else if (e.PropertyName == nameof(ScriptResultTab.IsPinned))
+                OnPropertyChanged(nameof(IsPinned));
         };
     }
 
     public ScriptResultTab Result { get; }
+
+    public bool IsPinned => Result.IsPinned;
 
     public override bool IsLog => false;
 }

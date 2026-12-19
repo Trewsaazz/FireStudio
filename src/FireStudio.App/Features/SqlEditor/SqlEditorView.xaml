@@ -357,7 +357,24 @@
                                     Visibility="{Binding ShowsResultsPlaceholder, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}">
                             <TabControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type local:SqlResultsTabItem}">
-                                    <TextBlock Text="{Binding Header}" ToolTip="{Binding ToolTip}" />
+                                    <StackPanel Orientation="Horizontal"
+                                                Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TabControl}}">
+                                        <StackPanel.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem Header="{x:Static res:Strings.SqlEditor_PinResult}"
+                                                          Command="{Binding PlacementTarget.Tag.TogglePinResultCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                          CommandParameter="{Binding}" />
+                                                <MenuItem Header="{x:Static res:Strings.SqlEditor_CloseResultTab}"
+                                                          Command="{Binding PlacementTarget.Tag.CloseResultTabCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                          CommandParameter="{Binding}" />
+                                            </ContextMenu>
+                                        </StackPanel.ContextMenu>
+                                        <theming:Icon Glyph="{DynamicResource Icon.Pin}" Size="12"
+                                                      Margin="{DynamicResource Gap.Right.1}"
+                                                      VerticalAlignment="Center"
+                                                      Visibility="{Binding IsPinned, FallbackValue=Collapsed, Converter={StaticResource BoolToVisibility}}" />
+                                        <TextBlock Text="{Binding Header}" ToolTip="{Binding ToolTip}" VerticalAlignment="Center" />
+                                    </StackPanel>
                                 </DataTemplate>
                             </TabControl.ItemTemplate>
                             <TabControl.ContentTemplate>
@@ -391,6 +408,13 @@
                                 <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
                                         theming:ButtonIcon.Glyph="{DynamicResource Icon.Download}" Content="{x:Static res:Strings.Csv_ExportShown}"
                                         ToolTip="{x:Static res:Strings.Csv_ResultHint}" Command="{Binding ExportCsvCommand}" />
+                                <Button x:Name="PinResultButton" DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
+                                        theming:ButtonIcon.Glyph="{DynamicResource Icon.Pin}" Content="{x:Static res:Strings.SqlEditor_PinResult}"
+                                        ToolTip="{x:Static res:Strings.SqlEditor_PinResultTip}" Command="{Binding TogglePinResultCommand}" />
+                                <Button x:Name="CompareResultsButton" DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
+                                        Content="{x:Static res:Strings.SqlEditor_CompareResults}"
+                                        ToolTip="{x:Static res:Strings.SqlEditor_CompareResultsTip}" Command="{Binding CompareResultsCommand}"
+                                        Visibility="{Binding CanCompareResults, Converter={StaticResource BoolToVisibility}}" />
                                 <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}" Content="{x:Static res:Strings.Common_Cancel}"
                                         Command="{Binding ExportCsvCancelCommand}"
                                         Visibility="{Binding ExportCsvCommand.IsRunning, Converter={StaticResource BoolToVisibility}}" />

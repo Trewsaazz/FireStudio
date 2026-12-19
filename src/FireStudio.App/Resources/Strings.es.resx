@@ -1906,4 +1906,31 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="Command_ImportConnections" xml:space="preserve"><value>Importar conexiones guardadas…</value></data>
   <data name="Connections_Exported" xml:space="preserve"><value>Se exportaron {0} conexión(es) guardada(s) a {1} (sin contraseñas).</value></data>
   <data name="Connections_Imported" xml:space="preserve"><value>Se importaron {0} conexión(es) ({1} duplicada(s) omitida(s), {2} renombrada(s)).</value></data>
+  <data name="SqlEditor_ResultsNumbered" xml:space="preserve"><value>Resultados {0}</value></data>
+  <data name="SqlEditor_PinResult" xml:space="preserve"><value>Fijar / Desfijar</value></data>
+  <data name="SqlEditor_PinResultTip" xml:space="preserve"><value>Fija esta pestaña de resultados para que la siguiente ejecución no la reemplace</value></data>
+  <data name="SqlEditor_CloseResultTab" xml:space="preserve"><value>Cerrar pestaña de resultados</value></data>
+  <data name="SqlEditor_CompareResults" xml:space="preserve"><value>Comparar…</value></data>
+  <data name="SqlEditor_CompareResultsTip" xml:space="preserve"><value>Comparar dos conjuntos de resultados lado a lado</value></data>
+  <data name="ResultCompare_Title" xml:space="preserve"><value>Comparar resultados</value></data>
+  <data name="ResultCompare_Left" xml:space="preserve"><value>Base</value></data>
+  <data name="ResultCompare_Right" xml:space="preserve"><value>Actual</value></data>
+  <data name="ResultCompare_DifferencesOnly" xml:space="preserve"><value>Solo diferencias</value></data>
+  <data name="ResultCompare_Summary" xml:space="preserve"><value>{0} iguales · {1} modificadas · {2} añadidas · {3} eliminadas</value></data>
+  <data name="ResultCompare_StatsDelta" xml:space="preserve"><value>Tiempo: {0:F1} ms → {1:F1} ms · Lecturas en caché: {2} → {3} · Lecturas naturales: {4} → {5}</value></data>
+  <data name="ResultCompare_ElapsedDelta" xml:space="preserve"><value>Tiempo: {0:F1} ms → {1:F1} ms</value></data>
+  <data name="ResultCompare_SchemaMismatch" xml:space="preserve"><value>Aviso: los dos conjuntos de resultados tienen columnas diferentes.</value></data>
+  <data name="ResultCompare_StatusMatch" xml:space="preserve"><value>Igual</value></data>
+  <data name="ResultCompare_StatusModified" xml:space="preserve"><value>Modificada</value></data>
+  <data name="ResultCompare_StatusAdded" xml:space="preserve"><value>Añadida</value></data>
+  <data name="ResultCompare_StatusRemoved" xml:space="preserve"><value>Eliminada</value></data>
+  <data name="ResultCompare_RowIdentical" xml:space="preserve"><value>Idéntica</value></data>
+  <data name="ResultCompare_RowOnlyLeft" xml:space="preserve"><value>Solo en base</value></data>
+  <data name="ResultCompare_RowOnlyRight" xml:space="preserve"><value>Solo en actual</value></data>
+  <data name="ResultCompare_ColRow" xml:space="preserve"><value>Fila</value></data>
+  <data name="ResultCompare_ColStatus" xml:space="preserve"><value>Estado</value></data>
+  <data name="ResultCompare_ColChanges" xml:space="preserve"><value>Cambios</value></data>
+  <data name="ResultCompare_ColColumn" xml:space="preserve"><value>Columna</value></data>
+  <data name="ResultCompare_ColLeftValue" xml:space="preserve"><value>Base</value></data>
+  <data name="ResultCompare_ColRightValue" xml:space="preserve"><value>Actual</value></data>
 </root>
