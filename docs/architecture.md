@@ -177,6 +177,11 @@ generators (`[ObservableProperty]`, `[RelayCommand]`), dependency injection with
 On exit: disconnect every database (`ConnectionManager.Dispose`), detach the core log sink, then
 dispose the provider, which flushes the log files.
 
+`FireStudio.exe --safe-mode` opens the default workspace and bypasses the configured startup
+behavior. `ShellViewModel` disables workspace restoration and session writes for that process,
+including the timer and final save. The status bar indicates safe mode, and exiting asks before
+discarding new unsaved SQL or query builders. A later normal launch reads the original saved session.
+
 ### The shell
 
 - **`ShellViewModel`** owns the two pane collections AvalonDock binds to: `Tools` (Explorer,

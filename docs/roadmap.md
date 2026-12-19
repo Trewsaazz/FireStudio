@@ -340,7 +340,7 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 - [ ] Drop safety: save the object's DDL to local history (or offer copy to clipboard) before dropping
 - [x] Extra confirmation for `DROP` and bulk `DELETE` on production connections, beyond the existing commit confirmation (`feature/sql-safety-and-params`)
 - [ ] Notify when a long run finishes while the window is unfocused (taskbar flash exists; pair with a toast once toasts exist)
-- [ ] Safe-mode startup flag (`--safe-mode`) to skip session/layout restore if a corrupted layout or tab prevents startup
+- [x] Safe-mode startup flag (`--safe-mode`, `codex/safe-mode`): opens the default workspace without restoring tabs or auto-reconnecting, protects the saved SQL and query-builder sessions from being overwritten, and prompts before discarding new unsaved work. The status bar indicates safe mode.
 
 ### Settings and personalisation Release 1.1
 
