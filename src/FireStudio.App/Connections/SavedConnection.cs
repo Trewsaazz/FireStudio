@@ -29,6 +29,12 @@ public sealed record SavedConnection
     // A production database: the SQL editor asks before committing changes to it.
     public bool IsProduction { get; init; }
 
+    // Client-enforced read-only mode (isc_tpb_read + UI editing disabled).
+    public bool IsReadOnly { get; init; }
+
+    // Optional folder/group name in Explorer (e.g. "Dev", "Staging", "Prod").
+    public string? Folder { get; init; }
+
     // Optional colour tag ("Red", "Amber", "Green", "Blue", "Purple").
     public string? ColorTag { get; init; }
 
@@ -47,5 +53,6 @@ public sealed record SavedConnection
         Password = password,
         Role = Role,
         Charset = Charset,
+        ReadOnly = IsReadOnly,
     };
 }

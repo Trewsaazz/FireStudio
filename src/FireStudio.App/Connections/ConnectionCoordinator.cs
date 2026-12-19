@@ -44,7 +44,7 @@ public sealed class ConnectionCoordinator(
         if (result.SavedAs is { } savedAs)
             saved.Add(savedAs);
 
-        return connections.Add(result.Session, result.SavedAs?.Id, result.SavedAs?.IsProduction == true, result.SavedAs?.ColorTag);
+        return connections.Add(result.Session, result.SavedAs?.Id, result.SavedAs?.IsProduction == true, result.SavedAs?.ColorTag, result.SavedAs?.IsReadOnly ?? result.Session.Settings.ReadOnly);
     }
 
     // Connects to a saved database. With a remembered password it connects straight away; otherwise,
@@ -67,7 +67,7 @@ public sealed class ConnectionCoordinator(
                 try
                 {
                     var session = await connector.ConnectAsync(connection.ToSettings(password));
-                    return connections.Add(session, connection.Id, connection.IsProduction, connection.ColorTag);
+                    return connections.Add(session, connection.Id, connection.IsProduction, connection.ColorTag, connection.IsReadOnly);
                 }
                 catch (CoreException ex)
                 {
@@ -83,7 +83,7 @@ public sealed class ConnectionCoordinator(
                 saved.Update(updated);
 
             var effective = result.SavedAs ?? connection;
-            return connections.Add(result.Session, connection.Id, effective.IsProduction, effective.ColorTag);
+            return connections.Add(result.Session, connection.Id, effective.IsProduction, effective.ColorTag, effective.IsReadOnly);
         }
         finally
         {
@@ -118,5 +118,13 @@ public sealed class ConnectionCoordinator(
             saved.Update(connection with { ColorTag = normalized });
         if (connections.FindBySavedConnection(connection.Id) is { } open)
             open.ColorTag = normalized;
+    }
+
+    public void SetReadOnly(SavedConnection connection, bool isReadOnly)
+    {
+        if (connection.IsReadOnly != isReadOnly)
+            saved.Update(connection with { IsReadOnly = isReadOnly });
+        if (connections.FindBySavedConnection(connection.Id) is { } open)
+            open.IsReadOnly = isReadOnly;
     }
 }

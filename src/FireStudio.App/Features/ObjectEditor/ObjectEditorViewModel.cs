@@ -243,7 +243,7 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
     [RelayCommand(CanExecute = nameof(CanDrop))]
     private void Drop() => DropRequested?.Invoke(this, EventArgs.Empty);
 
-    private bool CanDrop() => !IsNew && !IsBusy;
+    private bool CanDrop() => !IsNew && !IsBusy && !Connection.IsReadOnly;
 
     // Shows an error that happened outside the editor, such as a refused drop.
     public void ShowError(string message) => ErrorMessage = message;
@@ -275,7 +275,7 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
             StatusText = _lastApplied = null;
     }
 
-    private bool CanApply() => !IsBusy && HasChanges;
+    private bool CanApply() => !IsBusy && HasChanges && !Connection.IsReadOnly;
 
     // Runs the DDL in one transaction: all of it or none. Then reloads the object from the database,
     // so the form shows what was stored.

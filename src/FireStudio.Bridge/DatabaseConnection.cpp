@@ -34,6 +34,7 @@ firestudio::core::ConnectionParameters ToNative(ConnectionSettings^ settings)
     parameters.password = Interop::ToNative(settings->Password);
     parameters.role = Interop::ToNative(settings->Role);
     parameters.charset = Interop::ToNative(settings->Charset);
+    parameters.read_only = settings->ReadOnly;
     return parameters;
 }
 

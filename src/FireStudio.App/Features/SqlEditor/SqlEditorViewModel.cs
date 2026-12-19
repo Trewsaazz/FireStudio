@@ -144,7 +144,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     // The open session statements run on; null while its database is disconnected.
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsConnected), nameof(StatusText), nameof(IsProduction), nameof(CanContinue))]
+    [NotifyPropertyChangedFor(nameof(IsConnected), nameof(StatusText), nameof(IsProduction), nameof(IsReadOnly), nameof(CanContinue))]
     [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(RunScriptCommand), nameof(RunFromCaretCommand),
         nameof(ContinueCommand), nameof(LoadMoreCommand), nameof(LoadAllCommand), nameof(ExplainPlanCommand), nameof(ProfileCommand))]
     public partial ActiveConnection? Connection { get; private set; }
@@ -153,6 +153,8 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     // The database is marked as production: committing asks first.
     public bool IsProduction => Connection?.IsProduction == true;
+
+    public bool IsReadOnly => Connection?.IsReadOnly == true;
 
     partial void OnConnectionChanged(ActiveConnection? oldValue, ActiveConnection? newValue)
     {
@@ -170,6 +172,8 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     {
         if (e.PropertyName == nameof(ActiveConnection.IsProduction))
             OnPropertyChanged(nameof(IsProduction));
+        else if (e.PropertyName == nameof(ActiveConnection.IsReadOnly))
+            OnPropertyChanged(nameof(IsReadOnly));
     }
 
     // ---- Transactions ----

@@ -187,6 +187,14 @@
                     <TextBlock Text="{x:Static res:Strings.SqlEditor_Production}" Foreground="{DynamicResource Brush.Status.Warning}" />
                 </StackPanel>
             </Border>
+            <Border x:Name="ReadOnlyChip" DockPanel.Dock="Left" Style="{DynamicResource Border.Chip}" Margin="{DynamicResource Gap.Left.2}"
+                    ToolTip="{x:Static res:Strings.Connect_ReadOnlyHint}"
+                    Visibility="{Binding IsReadOnly, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" Fill="{DynamicResource Brush.Accent.Indicator}" Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Center" />
+                    <TextBlock Text="{x:Static res:Strings.SqlEditor_ReadOnlyChip}" Foreground="{DynamicResource Brush.Accent.Indicator}" />
+                </StackPanel>
+            </Border>
 
             <!-- What checking as you type found (a click goes to the next one, as F8 does), or why it is paused. -->
             <Button x:Name="ProblemsButton" DockPanel.Dock="Right" Style="{DynamicResource Button.Ghost}" Focusable="False"

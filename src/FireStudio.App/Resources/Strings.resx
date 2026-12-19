@@ -3509,4 +3509,15 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="SqlEditor_ProfilerColTotalMs" xml:space="preserve"><value>Total (ms)</value></data>
   <data name="SqlEditor_ProfilerColAvgMs" xml:space="preserve"><value>Avg (ms)</value></data>
   <data name="SqlEditor_ProfilerColMaxMs" xml:space="preserve"><value>Max (ms)</value></data>
+  <data name="Connect_ReadOnly" xml:space="preserve"><value>Read-only connection (enforce isc_tpb_read and lock edits)</value></data>
+  <data name="Connect_ReadOnlyHint" xml:space="preserve"><value>Prevents grid edits, object editors, drops, and write transactions on this connection.</value></data>
+  <data name="Connect_Folder" xml:space="preserve"><value>Folder</value></data>
+  <data name="Connect_FolderPlaceholder" xml:space="preserve"><value>Optional group (e.g. Prod, Staging, Dev)</value></data>
+  <data name="Explorer_ToggleReadOnly" xml:space="preserve"><value>Read-Only Mode</value></data>
+  <data name="Explorer_ReadOnlyBadge" xml:space="preserve"><value>[Read-Only]</value></data>
+  <data name="SqlEditor_ReadOnlyChip" xml:space="preserve"><value>Read-Only</value></data>
+  <data name="Command_ExportConnections" xml:space="preserve"><value>Export Saved Connections…</value></data>
+  <data name="Command_ImportConnections" xml:space="preserve"><value>Import Saved Connections…</value></data>
+  <data name="Connections_Exported" xml:space="preserve"><value>Exported {0} saved connection(s) to {1} (passwords omitted).</value></data>
+  <data name="Connections_Imported" xml:space="preserve"><value>Imported {0} connection(s) ({1} duplicate(s) skipped, {2} renamed).</value></data>
 </root>

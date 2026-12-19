@@ -21,7 +21,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 High-priority DBA and Firebird administration features:
 
 - [ ] **SSH tunneling & wire encryption:** built-in SSH tunnel (bastion/jump host with key or password auth) and explicit `WireCrypt` / auth plugin settings per saved connection
-- [ ] **True Read-Only connection mode & connection organization:** client-enforced read-only toggle per saved connection (`isc_tpb_read`, blocking grid edits, DDL, and drops), connection folders/groups (e.g. Dev/Staging/Prod), and export/import of saved connections
+- [x] **True Read-Only connection mode & connection organization:** client-enforced read-only toggle per saved connection (`isc_tpb_read`, blocking grid edits, DDL, and drops), connection folders/groups (e.g. Dev/Staging/Prod), and export/import of saved connections
 - [x] **Per-query execution I/O stats & Firebird 5 `RDB$PROFILER`:** runtime execution statistics per SQL run (per-table indexed vs. natural reads, fetches, marks, inserts/updates/deletes, memory) and a Firebird 5 `RDB$PROFILER` UI for line-by-line PSQL timing inside procedures and triggers
 - [x] **Live session control in Monitoring:** cancel a runaway statement (`DELETE FROM MON$STATEMENTS`), terminate a hung attachment (`DELETE FROM MON$ATTACHMENTS`), and highlight the oldest active transaction holding back garbage collection/sweep
 - [ ] **Data Pump & richer data formats:** transfer tables or query results between two open Firebird connections (Data Pump), plus JSON, `.xlsx`, and `INSERT` / `UPDATE OR INSERT` script export and import

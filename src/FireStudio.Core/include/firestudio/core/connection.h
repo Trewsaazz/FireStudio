@@ -28,6 +28,9 @@ struct ConnectionParameters
 
     // Connection character set. UTF8 keeps every string lossless end to end.
     std::string charset = "UTF8";
+
+    // Client-enforced read-only mode: every transaction started on this connection uses isc_tpb_read.
+    bool read_only = false;
 };
 
 // Facts about an open database.

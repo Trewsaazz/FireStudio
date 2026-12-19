@@ -1895,4 +1895,15 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="SqlEditor_ProfilerColTotalMs" xml:space="preserve"><value>Total (ms)</value></data>
   <data name="SqlEditor_ProfilerColAvgMs" xml:space="preserve"><value>Promedio (ms)</value></data>
   <data name="SqlEditor_ProfilerColMaxMs" xml:space="preserve"><value>Máx. (ms)</value></data>
+  <data name="Connect_ReadOnly" xml:space="preserve"><value>Conexión de solo lectura (aplicar isc_tpb_read y bloquear ediciones)</value></data>
+  <data name="Connect_ReadOnlyHint" xml:space="preserve"><value>Impide ediciones en la cuadrícula, editores de objetos, eliminaciones y transacciones de escritura.</value></data>
+  <data name="Connect_Folder" xml:space="preserve"><value>Carpeta</value></data>
+  <data name="Connect_FolderPlaceholder" xml:space="preserve"><value>Grupo opcional (p. ej. Prod, Staging, Dev)</value></data>
+  <data name="Explorer_ToggleReadOnly" xml:space="preserve"><value>Modo de solo lectura</value></data>
+  <data name="Explorer_ReadOnlyBadge" xml:space="preserve"><value>[Solo lectura]</value></data>
+  <data name="SqlEditor_ReadOnlyChip" xml:space="preserve"><value>Solo lectura</value></data>
+  <data name="Command_ExportConnections" xml:space="preserve"><value>Exportar conexiones guardadas…</value></data>
+  <data name="Command_ImportConnections" xml:space="preserve"><value>Importar conexiones guardadas…</value></data>
+  <data name="Connections_Exported" xml:space="preserve"><value>Se exportaron {0} conexión(es) guardada(s) a {1} (sin contraseñas).</value></data>
+  <data name="Connections_Imported" xml:space="preserve"><value>Se importaron {0} conexión(es) ({1} duplicada(s) omitida(s), {2} renombrada(s)).</value></data>
 </root>

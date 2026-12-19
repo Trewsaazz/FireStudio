@@ -153,6 +153,23 @@
                       IsEnabled="{Binding IsBusy, Converter={x:Static local:InverseBooleanConverter.Instance}}" />
         </Border>
 
+        <CheckBox x:Name="ReadOnlyBox"
+                  Margin="{DynamicResource Gap.Top.2}"
+                  Content="{x:Static res:Strings.Connect_ReadOnly}"
+                  ToolTip="{x:Static res:Strings.Connect_ReadOnlyHint}"
+                  IsChecked="{Binding IsReadOnly}"
+                  IsEnabled="{Binding IsBusy, Converter={x:Static local:InverseBooleanConverter.Instance}}" />
+
+        <Border Margin="{DynamicResource Gap.Top.2}" Style="{StaticResource ProductionRow}">
+            <DockPanel>
+                <Label DockPanel.Dock="Left" Style="{DynamicResource Label.Form}" Target="{Binding ElementName=FolderBox}"
+                       Content="{x:Static res:Strings.Connect_Folder}" />
+                <TextBox x:Name="FolderBox" Text="{Binding Folder, UpdateSourceTrigger=PropertyChanged}"
+                         theming:Placeholder.Text="{x:Static res:Strings.Connect_FolderPlaceholder}"
+                         IsEnabled="{Binding IsBusy, Converter={x:Static local:InverseBooleanConverter.Instance}}" />
+            </DockPanel>
+        </Border>
+
         <Border Margin="{DynamicResource Gap.Top.2}" Style="{StaticResource ProductionRow}">
             <DockPanel>
                 <Label DockPanel.Dock="Left" Style="{DynamicResource Label.Form}" Target="{Binding ElementName=ColorTagBox}"

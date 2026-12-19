@@ -96,6 +96,12 @@ public sealed partial class ConnectDialogViewModel : ObservableObject
     public partial bool IsProduction { get; set; }
 
     [ObservableProperty]
+    public partial bool IsReadOnly { get; set; }
+
+    [ObservableProperty]
+    public partial string Folder { get; set; } = string.Empty;
+
+    [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ConnectCommand))]
     public partial bool IsBusy { get; set; }
 
@@ -128,6 +134,9 @@ public sealed partial class ConnectDialogViewModel : ObservableObject
         User = connection.User;
         Role = connection.Role;
         Charset = connection.Charset;
+        IsProduction = connection.IsProduction;
+        IsReadOnly = connection.IsReadOnly;
+        Folder = connection.Folder ?? string.Empty;
     }
 
     // What to store after a successful connect: a new saved connection if the user asked for one, an
@@ -161,6 +170,8 @@ public sealed partial class ConnectDialogViewModel : ObservableObject
             Charset = settings.Charset,
             ProtectedPassword = protectedPassword,
             IsProduction = IsProduction,
+            IsReadOnly = IsReadOnly,
+            Folder = string.IsNullOrWhiteSpace(Folder) ? null : Folder.Trim(),
             ColorTag = SelectedColor?.Tag,
         };
     }
@@ -174,6 +185,7 @@ public sealed partial class ConnectDialogViewModel : ObservableObject
         Password = Password,
         Role = Role.Trim(),
         Charset = Charset.Trim(),
+        ReadOnly = IsReadOnly,
     };
 
     private bool CanConnect() => !IsBusy && !string.IsNullOrWhiteSpace(Database);

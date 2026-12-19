@@ -216,7 +216,8 @@ struct QueryCursor::Impl
         const auto type = statement->type();
         if (owner && options.ddl_in_own_transaction && (type == StatementType::Ddl || type == StatementType::SetGenerator))
         {
-            transaction = std::make_unique<firebird::Transaction>(status, attachment);
+            transaction = std::make_unique<firebird::Transaction>(
+                status, attachment, TransactionOptions{Isolation::ReadCommitted, connection && connection->parameters.read_only});
             owner = nullptr;
             run_in = transaction->get();
         }
@@ -463,7 +464,8 @@ std::unique_ptr<QueryCursor> Connection::open_query(std::string_view sql, const 
         Status status;
         try
         {
-            query->transaction = std::make_unique<firebird::Transaction>(status.get(), impl_->attachment);
+            query->transaction = std::make_unique<firebird::Transaction>(
+                status.get(), impl_->attachment, TransactionOptions{Isolation::ReadCommitted, impl_->parameters.read_only});
             query->start(status.get(), impl_->attachment, query->transaction->get(), sql, parameters, options, stop);
         }
         catch (const Firebird::FbException& e)
@@ -767,9 +769,12 @@ std::unique_ptr<Transaction> Connection::begin_transaction(const TransactionOpti
     Status status;
     try
     {
+        auto effective = options;
+        if (impl_->parameters.read_only)
+            effective.read_only = true;
         auto impl = std::make_unique<Transaction::Impl>();
         impl->connection = impl_.get();
-        impl->native = std::make_unique<firebird::Transaction>(status.get(), impl_->attachment, options);
+        impl->native = std::make_unique<firebird::Transaction>(status.get(), impl_->attachment, effective);
         impl_->transactions.push_back(impl.get());
         return std::unique_ptr<Transaction>(new Transaction(std::move(impl)));
     }

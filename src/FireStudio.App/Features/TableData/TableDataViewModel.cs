@@ -365,7 +365,7 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
         }
     }
 
-    private bool CanImportCsv() => ObjectType == DatabaseObjectType.Table && CanReload() && Columns.Count > 0;
+    private bool CanImportCsv() => ObjectType == DatabaseObjectType.Table && CanReload() && Columns.Count > 0 && !Connection.IsReadOnly;
 
     [RelayCommand(CanExecute = nameof(CanImportCsv), IncludeCancelCommand = true)]
     private async Task ImportCsvAsync(CancellationToken token)
@@ -593,7 +593,8 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
 
     // Every key column must be in the result, with values that can be sent back as parameters.
     private bool CanTargetRows() =>
-        PrimaryKey.Count > 0 && PrimaryKey.All(name =>
+        !Connection.IsReadOnly
+        && PrimaryKey.Count > 0 && PrimaryKey.All(name =>
             Columns.FirstOrDefault(c => c.Name == name) is { Kind: not ResultColumnKind.Unknown });
 
     private void Track(TableRow row) => row.PropertyChanged += OnRowPropertyChanged;

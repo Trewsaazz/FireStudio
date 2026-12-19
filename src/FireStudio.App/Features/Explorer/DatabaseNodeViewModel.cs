@@ -16,7 +16,7 @@ public sealed partial class DatabaseNodeViewModel : ExplorerNode
     }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Name), nameof(Location), nameof(IsSaved), nameof(HasSavedPassword), nameof(IsProduction), nameof(ColorTag), nameof(Details))]
+    [NotifyPropertyChangedFor(nameof(Name), nameof(Location), nameof(IsSaved), nameof(HasSavedPassword), nameof(IsProduction), nameof(IsReadOnly), nameof(Folder), nameof(ColorTag), nameof(Details))]
     public partial SavedConnection? Saved { get; set; }
 
     // True while a connect attempt for this database is running.
@@ -25,7 +25,7 @@ public sealed partial class DatabaseNodeViewModel : ExplorerNode
     public partial bool IsConnecting { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(Name), nameof(Location), nameof(IsConnected), nameof(Status), nameof(ColorTag), nameof(Details))]
+    [NotifyPropertyChangedFor(nameof(Name), nameof(Location), nameof(IsConnected), nameof(Status), nameof(IsReadOnly), nameof(ColorTag), nameof(Details))]
     public partial ActiveConnection? Active { get; set; }
 
     public override DatabaseNodeViewModel Database => this;
@@ -37,6 +37,10 @@ public sealed partial class DatabaseNodeViewModel : ExplorerNode
     public bool HasSavedPassword => Saved?.HasSavedPassword == true;
 
     public bool IsProduction => Saved?.IsProduction == true;
+
+    public bool IsReadOnly => Saved?.IsReadOnly == true || Active?.IsReadOnly == true;
+
+    public string? Folder => Saved?.Folder;
 
     public string? ColorTag => Saved?.ColorTag ?? Active?.ColorTag;
 

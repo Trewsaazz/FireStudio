@@ -1039,6 +1039,36 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         Commands.Register("tools.setupWizard", Strings.Command_SetupWizard,
             new RelayCommand(() => _dialogs.ShowSetupWizard(_settings)));
 
+        Commands.Register("connections.export", Strings.Command_ExportConnections,
+            new RelayCommand(() =>
+            {
+                var path = _dialogs.PickFileToSave(
+                    Strings.Command_ExportConnections,
+                    "firestudio-connections.json",
+                    "JSON (*.json)|*.json");
+                if (path is null)
+                    return;
+                SavedConnectionsTransfer.ExportToFile(path, _saved.Items);
+                output.WriteLine(string.Format(CultureInfo.CurrentCulture, Strings.Connections_Exported, _saved.Items.Count, path));
+            }));
+
+        Commands.Register("connections.import", Strings.Command_ImportConnections,
+            new RelayCommand(() =>
+            {
+                var path = _dialogs.PickFileToOpen(
+                    Strings.Command_ImportConnections,
+                    "JSON (*.json)|*.json");
+                if (path is null)
+                    return;
+                var summary = SavedConnectionsTransfer.ImportFromFile(path, _saved);
+                output.WriteLine(string.Format(
+                    CultureInfo.CurrentCulture,
+                    Strings.Connections_Imported,
+                    summary.Added,
+                    summary.Skipped,
+                    summary.Renamed));
+            }));
+
         Commands.Register("view.welcome", Strings.Command_ViewWelcome,
             new RelayCommand(() => OpenDocument(_welcome)));
 

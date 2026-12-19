@@ -36,9 +36,11 @@ public sealed partial class ExplorerViewModel : ToolViewModel
         Databases.CollectionChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(HasDatabases));
+            RebuildRootItems();
             if (!string.IsNullOrWhiteSpace(FilterText))
                 ApplyFilter();
         };
+        RebuildRootItems();
     }
 
     [ObservableProperty]
@@ -101,9 +103,47 @@ public sealed partial class ExplorerViewModel : ToolViewModel
             if (hasFilter && anyFolderVisible)
                 db.IsExpanded = true;
         }
+
+        foreach (var rootFolder in RootItems.OfType<ConnectionFolderNode>())
+        {
+            var folderMatches = !hasFilter || rootFolder.Name.Contains(needle, StringComparison.OrdinalIgnoreCase);
+            var anyDbVisible = rootFolder.Children.Any(d => d.IsVisible);
+            rootFolder.IsVisible = folderMatches || anyDbVisible;
+            if (hasFilter && anyDbVisible)
+                rootFolder.IsExpanded = true;
+        }
     }
 
     public ObservableCollection<DatabaseNodeViewModel> Databases { get; } = [];
+
+    public ObservableCollection<ExplorerNode> RootItems { get; } = [];
+
+    private void RebuildRootItems()
+    {
+        var expanded = RootItems.OfType<ConnectionFolderNode>()
+            .ToDictionary(f => f.Name, f => f.IsExpanded, StringComparer.OrdinalIgnoreCase);
+
+        RootItems.Clear();
+
+        var grouped = Databases
+            .Where(d => !string.IsNullOrWhiteSpace(d.Folder))
+            .GroupBy(d => d.Folder!.Trim(), StringComparer.OrdinalIgnoreCase)
+            .OrderBy(g => g.Key, StringComparer.CurrentCultureIgnoreCase);
+
+        foreach (var group in grouped)
+        {
+            var folderNode = new ConnectionFolderNode(group.Key)
+            {
+                IsExpanded = !expanded.TryGetValue(group.Key, out var wasExpanded) || wasExpanded,
+            };
+            foreach (var db in group)
+                folderNode.AddDatabase(db);
+            RootItems.Add(folderNode);
+        }
+
+        foreach (var ungrouped in Databases.Where(d => string.IsNullOrWhiteSpace(d.Folder)))
+            RootItems.Add(ungrouped);
+    }
 
     // The node selected in the tree (set by the view).
     [ObservableProperty]
@@ -112,7 +152,7 @@ public sealed partial class ExplorerViewModel : ToolViewModel
 
     // The database the selection belongs to; the target of Connect, Disconnect, ...
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(DisconnectCommand), nameof(RemoveCommand), nameof(ForgetPasswordCommand), nameof(ToggleProductionCommand), nameof(ShowPropertiesCommand), nameof(NewSqlEditorCommand), nameof(NewQueryBuilderCommand), nameof(ExtractMetadataCommand), nameof(SearchMetadataCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ConnectCommand), nameof(DisconnectCommand), nameof(RemoveCommand), nameof(ForgetPasswordCommand), nameof(ToggleProductionCommand), nameof(ToggleReadOnlyCommand), nameof(ShowPropertiesCommand), nameof(NewSqlEditorCommand), nameof(NewQueryBuilderCommand), nameof(ExtractMetadataCommand), nameof(SearchMetadataCommand))]
     [NotifyCanExecuteChangedFor(nameof(GenerateDatabaseDocumentationCommand), nameof(OpenDatabaseDesignerCommand), nameof(OpenSecurityCommand), nameof(OpenMaintenanceCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenActiveTransactionsCommand), nameof(OpenSqlMonitorCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenDatabaseStatisticsCommand))]
@@ -519,6 +559,13 @@ public sealed partial class ExplorerViewModel : ToolViewModel
             _coordinator.SetProduction(saved, !saved.IsProduction);
     }
 
+    [RelayCommand(CanExecute = nameof(CanToggleProduction))]
+    private void ToggleReadOnly(DatabaseNodeViewModel? node)
+    {
+        if (Target(node)?.Saved is { } saved)
+            _coordinator.SetReadOnly(saved, !saved.IsReadOnly);
+    }
+
     private bool CanRemove(DatabaseNodeViewModel? node) => Target(node) is { IsSaved: true };
 
     // Forgets a saved connection. An open connection to it stays open until disconnected.
@@ -545,7 +592,12 @@ public sealed partial class ExplorerViewModel : ToolViewModel
     private void OnSavedUpdated(SavedConnection connection)
     {
         if (Databases.FirstOrDefault(n => n.Saved?.Id == connection.Id) is { } node)
+        {
+            var folderChanged = !string.Equals(node.Folder, connection.Folder, StringComparison.OrdinalIgnoreCase);
             node.Saved = connection;
+            if (folderChanged)
+                RebuildRootItems();
+        }
 
         RefreshCommands();
     }

@@ -33,6 +33,7 @@ public:
     property System::String^ Password;
     property System::String^ Role;
     property System::String^ Charset;
+    property bool ReadOnly;
 };
 
 // Mirrors firestudio::core::ObjectType.
