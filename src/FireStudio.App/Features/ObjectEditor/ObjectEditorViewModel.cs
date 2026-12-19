@@ -127,10 +127,10 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
 
     partial void OnPresentationChanged(DebugPresentation? value) => OnDebugPresentationChanged();
 
-    internal void UpdateCursor(int line, int column, int selectionLength)
+    internal void UpdateCursor(int line, int column, int selectionLength, int cursorCount = 1)
     {
         CaretLine = Math.Max(1, line);
-        var next = FormatCursorStatus(Math.Max(1, line), Math.Max(1, column), Math.Max(0, selectionLength));
+        var next = FormatCursorStatus(Math.Max(1, line), Math.Max(1, column), Math.Max(0, selectionLength), cursorCount);
         if (_cursorStatus == next)
             return;
         _cursorStatus = next;

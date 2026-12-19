@@ -61,6 +61,7 @@ internal sealed class PsqlBodyBinding<TViewModel> where TViewModel : ObjectEdito
         _editor.TextChanged += OnEditorTextChanged;
         _editor.TextArea.Caret.PositionChanged += (_, _) => PushCaret();
         _editor.TextArea.SelectionChanged += (_, _) => PushCaret();
+        _editor.MultiCursor.Changed += (_, _) => PushCaret();
         _editor.PreviewMouseWheel += OnEditorMouseWheel;
 
         // The breakpoint strip and the debug run's marks, for editors whose view model is a debuggable document.
@@ -127,7 +128,8 @@ internal sealed class PsqlBodyBinding<TViewModel> where TViewModel : ObjectEdito
     {
         if (_viewModel is null || _syncing)
             return;
-        _viewModel.UpdateCursor(_editor.TextArea.Caret.Line, _editor.TextArea.Caret.Column, _editor.SelectionLength);
+        _viewModel.UpdateCursor(_editor.TextArea.Caret.Line, _editor.TextArea.Caret.Column, _editor.SelectionLength,
+            Math.Max(1, _editor.MultiCursor.Ranges.Count));
     }
 
     private void ApplyProperties()

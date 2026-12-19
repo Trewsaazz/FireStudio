@@ -29,6 +29,7 @@ public partial class SqlEditorView : UserControl
         Editor.TextChanged += OnEditorTextChanged;
         Editor.TextArea.Caret.PositionChanged += (_, _) => PushCaret();
         Editor.TextArea.SelectionChanged += (_, _) => PushCaret();
+        Editor.MultiCursor.Changed += (_, _) => PushCaret();
         Editor.PreviewMouseWheel += OnEditorMouseWheel;
         Editor.GoToDefinitionRequested += (_, target) =>
             (Window.GetWindow(this)?.DataContext as ShellViewModel)?.OpenSymbolDefinition(_viewModel?.Connection, target);
@@ -162,7 +163,8 @@ public partial class SqlEditorView : UserControl
             Editor.TextArea.Caret.Line,
             Editor.TextArea.Caret.Column,
             Editor.SelectionStart,
-            Editor.SelectionLength);
+            Editor.HasMultipleCursors ? 0 : Editor.SelectionLength,
+            Math.Max(1, Editor.MultiCursor.Ranges.Count));
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)

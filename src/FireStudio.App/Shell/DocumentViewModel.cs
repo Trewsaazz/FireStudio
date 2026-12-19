@@ -44,8 +44,10 @@ public abstract partial class DocumentViewModel : PaneViewModel
 
     public event EventHandler? CloseRequested;
 
-    protected static string FormatCursorStatus(int line, int column, int selectionLength) =>
-        selectionLength > 0
+    protected static string FormatCursorStatus(int line, int column, int selectionLength, int cursorCount = 1) =>
+        cursorCount > 1
+            ? string.Format(CultureInfo.CurrentCulture, Strings.Status_MultipleCursors, line, column, cursorCount)
+            : selectionLength > 0
             ? string.Format(CultureInfo.CurrentCulture, Strings.Status_CursorSelection, line, column, selectionLength)
             : string.Format(CultureInfo.CurrentCulture, Strings.Status_Cursor, line, column);
 

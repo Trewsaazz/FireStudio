@@ -36,9 +36,12 @@ public sealed class SqlTextEditor : TextEditor
     private readonly Separator _navigationSeparator = new();
     private readonly MenuItem _goToDefinitionMenuItem = new();
     private readonly MenuItem _findUsagesMenuItem = new();
+    internal SqlMultiCursor MultiCursor { get; }
+    public bool HasMultipleCursors => MultiCursor.IsActive;
 
     public SqlTextEditor()
     {
+        MultiCursor = new SqlMultiCursor(this);
         ShowLineNumbers = true;
         WordWrap = false;
         Options.ConvertTabsToSpaces = true;
@@ -93,6 +96,16 @@ public sealed class SqlTextEditor : TextEditor
         MouseHoverStopped += (_, _) => _problemTip.IsOpen = false;
         TextArea.SelectionForeground = null;
 
+        MultiCursor.Attach();
+        MultiCursor.Changed += (_, _) =>
+        {
+            if (HasMultipleCursors)
+            {
+                _completionRequest++;
+                _completion?.Close();
+                OfferedCompletions = null;
+            }
+        };
         InitializeSymbolNavigation();
     }
 
@@ -137,11 +150,24 @@ public sealed class SqlTextEditor : TextEditor
         menu.Items.Add(new MenuItem { Command = ApplicationCommands.Cut });
         menu.Items.Add(new MenuItem { Command = ApplicationCommands.Copy });
         menu.Items.Add(new MenuItem { Command = ApplicationCommands.Paste });
+        menu.Items.Add(new Separator());
+        AddCursorMenuItem(menu, Strings.SqlEditor_SelectNextOccurrence, "Ctrl+Shift+M", () => MultiCursor.SelectOccurrences(false));
+        AddCursorMenuItem(menu, Strings.SqlEditor_SelectAllOccurrences, "Ctrl+Shift+L", () => MultiCursor.SelectOccurrences(true));
+        AddCursorMenuItem(menu, Strings.SqlEditor_AddCursorAbove, "Ctrl+Alt+Up", () => MultiCursor.AddCursorOnLine(-1));
+        AddCursorMenuItem(menu, Strings.SqlEditor_AddCursorBelow, "Ctrl+Alt+Down", () => MultiCursor.AddCursorOnLine(1));
         menu.Items.Add(_navigationSeparator);
         menu.Items.Add(_goToDefinitionMenuItem);
         menu.Items.Add(_findUsagesMenuItem);
         menu.Opened += OnEditorContextMenuOpened;
         ContextMenu = menu;
+    }
+
+    private void AddCursorMenuItem(ContextMenu menu, string title, string gesture, Action action)
+    {
+        var item = new MenuItem { Header = title, InputGestureText = gesture };
+        item.Click += (_, _) => action();
+        menu.Opened += (_, _) => item.IsEnabled = !IsReadOnly;
+        menu.Items.Add(item);
     }
 
     public async Task<bool> TriggerGoToDefinitionAsync(int? offset = null)
@@ -340,6 +366,8 @@ public sealed class SqlTextEditor : TextEditor
     // put in at once.
     public async Task ShowCompletionAsync(bool explicitly)
     {
+        if (HasMultipleCursors)
+            return;
         var request = ++_completionRequest;
         SchemaOutline? outline = null;
         if (OutlineSource is { } source)
@@ -396,13 +424,18 @@ public sealed class SqlTextEditor : TextEditor
     // anything in (Enter and Tab put the selected item in).
     private void OnTextEntering(object sender, TextCompositionEventArgs e)
     {
+        if (MultiCursor.Insert(e.Text))
+        {
+            e.Handled = true;
+            return;
+        }
         if (_completion is not null && e.Text.Length > 0 && !IsNamePart(e.Text[0]))
             _completion.Close();
     }
 
     private void OnTextEntered(object sender, TextCompositionEventArgs e)
     {
-        if (!SuggestAsYouType || _completion is not null || e.Text.Length != 1 || Document is null)
+        if (HasMultipleCursors || !SuggestAsYouType || _completion is not null || e.Text.Length != 1 || Document is null)
             return;
         var c = e.Text[0];
         if (c == '.' || IsNamePart(c) && NameLengthBeforeCaret() == 2)
@@ -720,6 +753,8 @@ public sealed class SqlTextEditor : TextEditor
     {
         if (Document is null || IsReadOnly)
             return;
+        if (MultiCursor.ToggleComments())
+            return;
         var selection = TextArea.Selection;
         var (start, end) = selection.IsEmpty
             ? (CaretOffset, CaretOffset)
@@ -748,6 +783,7 @@ public sealed class SqlTextEditor : TextEditor
 
     private void OnDocumentChanged(object? sender, DocumentChangeEventArgs e)
     {
+        MultiCursor.Clear();
         _tokens = null;
         ErrorOffset = null;
         HideEditedProblems(e.Offset);
@@ -865,6 +901,8 @@ public sealed class SqlTextEditor : TextEditor
     protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
+        if (e.Property == IsReadOnlyProperty && IsReadOnly)
+            MultiCursor?.Clear();
         if (e.Property == ForegroundProperty)
             TextArea.TextView.Redraw();
     }
@@ -1048,6 +1086,9 @@ public sealed class SqlTextEditor : TextEditor
 public static class SqlEditing
 {
     public static void ToggleLineComments(TextDocument document, int start, int end)
+        => ToggleLineComments(document, SelectedLines(document, start, end));
+
+    internal static List<DocumentLine> SelectedLines(TextDocument document, int start, int end)
     {
         var first = document.GetLineByOffset(start);
         var last = document.GetLineByOffset(end);
@@ -1058,7 +1099,11 @@ public static class SqlEditing
         var lines = new List<DocumentLine>();
         for (var line = first; line is not null && line.LineNumber <= last.LineNumber; line = line.NextLine)
             lines.Add(line);
+        return lines;
+    }
 
+    internal static void ToggleLineComments(TextDocument document, List<DocumentLine> lines)
+    {
         string TextOf(DocumentLine line) => document.GetText(line.Offset, line.Length);
         var filled = lines.Where(line => !string.IsNullOrWhiteSpace(TextOf(line))).ToList();
         if (filled.Count == 0)
