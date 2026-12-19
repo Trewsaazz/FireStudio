@@ -345,14 +345,14 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 - [ ] Floating documents on a second monitor, restored with the layout (verify AvalonDock support)
 - [x] Focus mode: maximize the active document, hiding side/bottom panels (F11), and restore (`view.focusMode`)
 - [ ] Open files dropped on the window (`.sql`, `.fdb`) and passed on the command line (`FireStudio.exe file.fdb`); file associations come with the installer (`.sql`/`.fdb` window drop and `.fdb`/`.sql` startup arguments done; installer associations remain)
-- [ ] Single-instance mode: opening a file while FireStudio is already running opens it in the existing window
+- [x] Single-instance mode: opening a file while FireStudio is already running opens it in the existing window (`feature/editor-shell-grid-polish`)
 
 ### SQL editor
 
 - [x] Prompt for `:name` parameters when a statement has them, remembering the last values (`feature/sql-safety-and-params`)
 - [x] Safety checks before Run: warn on UPDATE or DELETE without WHERE (with a preference to disable); stricter confirmation on production connections (`feature/sql-safety-and-params`)
-- [ ] Code folding for `BEGIN … END`, `CASE`, comments and multi-line statements
-- [ ] Auto-close brackets and quotes (`feature/quick-wins-pack` — done); optional live keyword casing as you type remains (today only Format applies it)
+- [x] Code folding for `BEGIN … END`, `CASE`, comments and multi-line statements (`feature/editor-shell-grid-polish`)
+- [x] Auto-close brackets and quotes (`feature/quick-wins-pack`); optional live keyword casing as you type (`feature/editor-shell-grid-polish`)
 - [x] Multi-cursor and column/box selection (`codex/multi-cursor`): independent cursors and occurrence selection in editable SQL and PSQL, simultaneous typing, paste, deletion, navigation, indentation and comments with one undo step per edit, cursor count in the status bar, and AvalonEdit's rectangular selection. SQL execution uses the primary caret while multiple cursors are active. Verified with the relevant editor and localization tests.
 - [x] Line tools (`codex/editor-line-tools`): duplicate, move up/down, join, sort, uppercase and lowercase from the shared editor context menu. Commands preserve line delimiters and update bookmarks, with each text change undoable in one step. Verified with focused editor tests.
 - [x] Word wrap, show whitespace, and file encoding / line-ending indicators in the status bar (`codex/editor-display-options`): Preferences controls wrapping and visible spaces, tabs and line breaks. SQL tabs report the current encoding, byte order mark and CRLF, LF, CR, mixed or absent line endings. Settings persistence, live updates and status binding are verified.
@@ -366,7 +366,7 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 
 - [ ] Show/hide, reorder and freeze columns; column widths remembered per table
 - [x] Find in grid (Ctrl+F) and "filter by this value" from a cell's context menu (`feature/data-grid-find-filter-aggregates`)
-- [ ] Record (form) view for wide tables
+- [x] Record (form) view for wide tables (`feature/editor-shell-grid-polish`)
 - [x] Inline value inspector / quick preview pane (pretty-printed JSON, XML, long text) without opening the modal BLOB dialog
 - [x] Follow a foreign key: jump to the referenced row (`F12` or cell context menu), and list rows referencing the current row (`Referencing rows` submenu) (`feature/follow-foreign-key`)
 - [x] Live selection aggregates (sum, average, min, max, count) in the status bar (`feature/data-grid-find-filter-aggregates`)

@@ -2017,4 +2017,14 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="SetupWizard_FoldMenuLabel" xml:space="preserve"><value>Plegar la barra de menú superior en un botón compacto</value></data>
   <data name="MainWindow_MenuLabel" xml:space="preserve"><value>Menú</value></data>
   <data name="MainWindow_MenuTooltip" xml:space="preserve"><value>Menú de la aplicación</value></data>
+  <data name="Preferences_LiveKeywordCasing" xml:space="preserve"><value>Aplicar mayúsculas/minúsculas de palabras clave al escribir SQL</value></data>
+  <data name="SetupWizard_LiveKeywordCasingLabel" xml:space="preserve"><value>Aplicar formato de palabras clave SQL al escribir</value></data>
+  <data name="Preferences_CodeFolding" xml:space="preserve"><value>Habilitar plegado de código para BEGIN…END, CASE, comentarios y sentencias multilínea</value></data>
+  <data name="SetupWizard_CodeFoldingLabel" xml:space="preserve"><value>Habilitar plegado de código SQL / PSQL</value></data>
+  <data name="TableData_FormToggle" xml:space="preserve"><value>Vista formulario</value></data>
+  <data name="TableData_FormPrevious" xml:space="preserve"><value>Anterior</value></data>
+  <data name="TableData_FormNext" xml:space="preserve"><value>Siguiente</value></data>
+  <data name="TableData_FormPosition" xml:space="preserve"><value>Registro {0} de {1}</value></data>
+  <data name="TableData_FormNoRow" xml:space="preserve"><value>Ningún registro seleccionado</value></data>
+  <data name="TableData_FormNull" xml:space="preserve"><value>NULL</value></data>
 </root>

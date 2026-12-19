@@ -250,6 +250,14 @@
                               Content="{x:Static res:Strings.Preferences_AutoCloseBrackets}"
                               IsChecked="{Binding EditorAutoCloseBrackets}"
                               Margin="{DynamicResource Gap.Top.2}" />
+                    <CheckBox x:Name="LiveKeywordCasingBox"
+                              Content="{x:Static res:Strings.Preferences_LiveKeywordCasing}"
+                              IsChecked="{Binding EditorLiveKeywordCasing}"
+                              Margin="{DynamicResource Gap.Top.2}" />
+                    <CheckBox x:Name="CodeFoldingBox"
+                              Content="{x:Static res:Strings.Preferences_CodeFolding}"
+                              IsChecked="{Binding EditorCodeFolding}"
+                              Margin="{DynamicResource Gap.Top.2}" />
                 </StackPanel>
 
                 <StackPanel x:Name="ScriptsPage" Visibility="Collapsed">

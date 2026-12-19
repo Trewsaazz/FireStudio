@@ -7,6 +7,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime"
                     xmlns:sql="clr-namespace:FireStudio.App.Features.SqlEditor"
+                    xmlns:prefs="clr-namespace:FireStudio.App.Features.Preferences"
                     xmlns:search="clr-namespace:ICSharpCode.AvalonEdit.Search;assembly=ICSharpCode.AvalonEdit"
                     xmlns:completion="clr-namespace:ICSharpCode.AvalonEdit.CodeCompletion;assembly=ICSharpCode.AvalonEdit"
                     xmlns:theming="clr-namespace:FireStudio.App.Theming">
@@ -14,6 +15,9 @@
     <sys:Boolean x:Key="Editor.ShowWhitespace">False</sys:Boolean>
     <sys:Boolean x:Key="Editor.CodeLigatures">False</sys:Boolean>
     <sys:Boolean x:Key="Editor.AutoCloseBrackets">True</sys:Boolean>
+    <sys:Boolean x:Key="Editor.LiveKeywordCasing">False</sys:Boolean>
+    <prefs:KeywordCase x:Key="Editor.KeywordCase">Upper</prefs:KeywordCase>
+    <sys:Boolean x:Key="Editor.CodeFolding">True</sys:Boolean>
 
     <Style TargetType="sql:SqlTextEditor">
         <Setter Property="Background" Value="{DynamicResource Brush.Surface.Panel}" />
@@ -24,6 +28,9 @@
         <Setter Property="ShowWhitespace" Value="{DynamicResource Editor.ShowWhitespace}" />
         <Setter Property="CodeLigatures" Value="{DynamicResource Editor.CodeLigatures}" />
         <Setter Property="AutoCloseBrackets" Value="{DynamicResource Editor.AutoCloseBrackets}" />
+        <Setter Property="LiveKeywordCasing" Value="{DynamicResource Editor.LiveKeywordCasing}" />
+        <Setter Property="LiveKeywordCase" Value="{DynamicResource Editor.KeywordCase}" />
+        <Setter Property="CodeFolding" Value="{DynamicResource Editor.CodeFolding}" />
         <Setter Property="Padding" Value="4,6,0,0" />
         <Setter Property="KeywordBrush" Value="{DynamicResource Brush.Syntax.Keyword}" />
         <Setter Property="TypeBrush" Value="{DynamicResource Brush.Syntax.Type}" />

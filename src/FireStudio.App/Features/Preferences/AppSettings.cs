@@ -178,6 +178,8 @@ public sealed record AppSettings
     public bool EditorWordWrap { get; init; }
     public bool EditorShowWhitespace { get; init; }
     public bool EditorAutoCloseBrackets { get; init; } = true;
+    public bool EditorLiveKeywordCasing { get; init; }
+    public bool EditorCodeFolding { get; init; } = true;
 
     public bool AutoSnapshotObjectHistory { get; init; } = true;
 

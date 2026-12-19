@@ -116,6 +116,8 @@ public sealed partial class PreferencesViewModel : ObservableObject
         EditorWordWrap = settings.EditorWordWrap;
         EditorShowWhitespace = settings.EditorShowWhitespace;
         EditorAutoCloseBrackets = settings.EditorAutoCloseBrackets;
+        EditorLiveKeywordCasing = settings.EditorLiveKeywordCasing;
+        EditorCodeFolding = settings.EditorCodeFolding;
         AutoSnapshotObjectHistory = settings.AutoSnapshotObjectHistory;
         WarnUnsafeDml = settings.WarnUnsafeDml;
         KeywordCase = KeywordCases.First(choice => choice.Value == settings.KeywordCase);
@@ -333,6 +335,12 @@ public sealed partial class PreferencesViewModel : ObservableObject
     public partial bool EditorAutoCloseBrackets { get; set; }
 
     [ObservableProperty]
+    public partial bool EditorLiveKeywordCasing { get; set; }
+
+    [ObservableProperty]
+    public partial bool EditorCodeFolding { get; set; }
+
+    [ObservableProperty]
     public partial bool AutoSnapshotObjectHistory { get; set; }
 
     [ObservableProperty]
@@ -512,6 +520,8 @@ public sealed partial class PreferencesViewModel : ObservableObject
     partial void OnEditorWordWrapChanged(bool value) => _store.Update(settings => settings with { EditorWordWrap = value });
     partial void OnEditorShowWhitespaceChanged(bool value) => _store.Update(settings => settings with { EditorShowWhitespace = value });
     partial void OnEditorAutoCloseBracketsChanged(bool value) => _store.Update(settings => settings with { EditorAutoCloseBrackets = value });
+    partial void OnEditorLiveKeywordCasingChanged(bool value) => _store.Update(settings => settings with { EditorLiveKeywordCasing = value });
+    partial void OnEditorCodeFoldingChanged(bool value) => _store.Update(settings => settings with { EditorCodeFolding = value });
 
     partial void OnAutoSnapshotObjectHistoryChanged(bool value) => _store.Update(settings => settings with { AutoSnapshotObjectHistory = value });
 

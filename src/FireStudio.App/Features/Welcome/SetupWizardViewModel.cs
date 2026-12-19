@@ -54,6 +54,8 @@ public sealed partial class SetupWizardViewModel : ObservableObject
             ShowValueInspector = settings.ShowValueInspector;
             AutoSnapshotObjectHistory = settings.AutoSnapshotObjectHistory;
             EditorAutoCloseBrackets = settings.EditorAutoCloseBrackets;
+            EditorLiveKeywordCasing = settings.EditorLiveKeywordCasing;
+            EditorCodeFolding = settings.EditorCodeFolding;
             KeymapPreset = KeymapPresets.First(c => c.Value == settings.KeymapPreset);
             StartupBehavior = StartupBehaviors.First(c => c.Value == settings.StartupBehavior);
             ShowToastNotifications = settings.ShowToastNotifications;
@@ -215,6 +217,12 @@ public sealed partial class SetupWizardViewModel : ObservableObject
     public partial bool EditorAutoCloseBrackets { get; set; }
 
     [ObservableProperty]
+    public partial bool EditorLiveKeywordCasing { get; set; }
+
+    [ObservableProperty]
+    public partial bool EditorCodeFolding { get; set; }
+
+    [ObservableProperty]
     public partial Choice<KeymapPreset> KeymapPreset { get; set; }
 
     [ObservableProperty]
@@ -298,6 +306,18 @@ public sealed partial class SetupWizardViewModel : ObservableObject
         _store.Update(s => s with { EditorAutoCloseBrackets = value });
     }
 
+    partial void OnEditorLiveKeywordCasingChanged(bool value)
+    {
+        if (_isInitializing) return;
+        _store.Update(s => s with { EditorLiveKeywordCasing = value });
+    }
+
+    partial void OnEditorCodeFoldingChanged(bool value)
+    {
+        if (_isInitializing) return;
+        _store.Update(s => s with { EditorCodeFolding = value });
+    }
+
     partial void OnKeymapPresetChanged(Choice<KeymapPreset> value)
     {
         if (!_isInitializing)
@@ -359,6 +379,8 @@ public sealed partial class SetupWizardViewModel : ObservableObject
                 ShowValueInspector = defaults.ShowValueInspector;
                 AutoSnapshotObjectHistory = defaults.AutoSnapshotObjectHistory;
                 EditorAutoCloseBrackets = defaults.EditorAutoCloseBrackets;
+                EditorLiveKeywordCasing = defaults.EditorLiveKeywordCasing;
+                EditorCodeFolding = defaults.EditorCodeFolding;
                 break;
             case 3:
                 KeymapPreset = KeymapPresets.First(c => c.Value == defaults.KeymapPreset);
