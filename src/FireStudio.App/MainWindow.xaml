@@ -152,6 +152,8 @@
                         <MenuItem Command="{Binding Commands[view.savedQueries]}" />
                         <Separator />
                         <MenuItem Command="{Binding Commands[view.welcome]}" />
+                        <MenuItem Command="{Binding Commands[shell.reopenClosedTab]}" />
+                        <MenuItem Command="{Binding Commands[shell.mruTabSwitcher]}" />
                         <MenuItem Command="{Binding Commands[view.focusMode]}" IsCheckable="True" IsChecked="{Binding IsFocusMode, Mode=OneWay}" />
                     </MenuItem>
                 </Menu>
@@ -398,6 +400,69 @@
             </avalonDock:LayoutRoot>
         </avalonDock:DockingManager>
         </DockPanel>
+        <!-- Bottom-right toast notification stack above the status bar -->
+        <ItemsControl x:Name="ToastOverlay"
+                      ItemsSource="{Binding Toasts.ActiveToasts}"
+                      HorizontalAlignment="Right"
+                      VerticalAlignment="Bottom"
+                      Margin="{DynamicResource Inset.Dialog}"
+                      Panel.ZIndex="90"
+                      IsHitTestVisible="True">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type shell:ToastNotification}">
+                    <Border MaxWidth="360"
+                            Margin="{DynamicResource Gap.Bottom.2}"
+                            Padding="{DynamicResource Inset.All.3}"
+                            Background="{DynamicResource Brush.Surface.Panel}"
+                            BorderBrush="{DynamicResource Brush.Border.Default}"
+                            BorderThickness="1"
+                            CornerRadius="{DynamicResource Radius.Control}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right"
+                                    Style="{DynamicResource Button.Ghost}"
+                                    theming:ButtonIcon.Glyph="{DynamicResource Icon.X}"
+                                    ToolTip="{x:Static res:Strings.Dialog_Close}"
+                                    VerticalAlignment="Top"
+                                    Command="{Binding DataContext.DismissToastCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    CommandParameter="{Binding Id}" />
+                            <theming:Icon DockPanel.Dock="Left"
+                                          Size="16"
+                                          VerticalAlignment="Top"
+                                          Margin="{DynamicResource Gap.Right.2}">
+                                <theming:Icon.Style>
+                                    <Style TargetType="theming:Icon">
+                                        <Setter Property="Glyph" Value="{DynamicResource Icon.Info}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Info}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsSuccess}" Value="True">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.ShieldCheck}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Success}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsWarning}" Value="True">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.TriangleExclamationPoint}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Warning}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsError}" Value="True">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.CircleExclamationPoint}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </theming:Icon.Style>
+                            </theming:Icon>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Title}"
+                                           FontWeight="{DynamicResource FontWeight.Medium}"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Message}"
+                                           Style="{DynamicResource Text.Caption}"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
         <palette:CommandPaletteView x:Name="CommandPaletteOverlay"
                                     DataContext="{Binding CommandPalette}"
                                     Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}"

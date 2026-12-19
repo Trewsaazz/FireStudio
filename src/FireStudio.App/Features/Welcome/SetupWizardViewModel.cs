@@ -54,6 +54,7 @@ public sealed partial class SetupWizardViewModel : ObservableObject
             AutoSnapshotObjectHistory = settings.AutoSnapshotObjectHistory;
             KeymapPreset = KeymapPresets.First(c => c.Value == settings.KeymapPreset);
             StartupBehavior = StartupBehaviors.First(c => c.Value == settings.StartupBehavior);
+            ShowToastNotifications = settings.ShowToastNotifications;
         }
         finally
         {
@@ -212,6 +213,9 @@ public sealed partial class SetupWizardViewModel : ObservableObject
     public partial Choice<StartupBehavior> StartupBehavior { get; set; }
 
     [ObservableProperty]
+    public partial bool ShowToastNotifications { get; set; }
+
+    [ObservableProperty]
     public partial IReadOnlyList<SetupShortcutSample> ShortcutSamples { get; private set; } = [];
 
     partial void OnLanguageChanged(Choice<AppLanguage> value)
@@ -287,6 +291,12 @@ public sealed partial class SetupWizardViewModel : ObservableObject
         _store.Update(s => s with { StartupBehavior = value.Value });
     }
 
+    partial void OnShowToastNotificationsChanged(bool value)
+    {
+        if (_isInitializing) return;
+        _store.Update(s => s with { ShowToastNotifications = value });
+    }
+
     [RelayCommand(CanExecute = nameof(CanGoBack))]
     private void Back()
     {
@@ -333,6 +343,7 @@ public sealed partial class SetupWizardViewModel : ObservableObject
                 break;
             case 4:
                 StartupBehavior = StartupBehaviors.First(c => c.Value == defaults.StartupBehavior);
+                ShowToastNotifications = defaults.ShowToastNotifications;
                 break;
         }
     }

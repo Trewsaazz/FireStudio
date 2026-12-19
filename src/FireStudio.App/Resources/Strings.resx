@@ -3617,4 +3617,12 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="SqlCompare_SummaryFormat" xml:space="preserve"><value>+{0} added, -{1} removed, {2} unchanged</value></data>
   <data name="SqlCompare_CopyDiff" xml:space="preserve"><value>Copy Diff</value></data>
   <data name="Command_CompareSqlTabs" xml:space="preserve"><value>Compare Open SQL Tabs…</value></data>
+  <data name="Preferences_ShowToastNotifications" xml:space="preserve"><value>Show toast notifications for background events</value></data>
+  <data name="SetupWizard_ToastNotificationsLabel" xml:space="preserve"><value>Show toast notifications for completed exports, imports, and long runs</value></data>
+  <data name="Welcome_SetupWizard" xml:space="preserve"><value>Setup Wizard…</value></data>
+  <data name="Welcome_ReadOnlyBadge" xml:space="preserve"><value>Read-Only</value></data>
+  <data name="Toast_SqlAttentionMessage" xml:space="preserve"><value>Script paused or needs your attention.</value></data>
+  <data name="Toast_SqlRunFinishedMessage" xml:space="preserve"><value>{0} finished running.</value></data>
+  <data name="Command_ReopenClosedTab" xml:space="preserve"><value>Reopen Closed Tab</value></data>
+  <data name="Command_MruTabSwitcher" xml:space="preserve"><value>Switch to Most Recent Tab</value></data>
 </root>

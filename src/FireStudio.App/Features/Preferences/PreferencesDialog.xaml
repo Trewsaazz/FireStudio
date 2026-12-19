@@ -110,7 +110,9 @@
                                    Visibility="{Binding HasSavedConnections, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}" />
                     </StackPanel>
                     <CheckBox x:Name="UpdatesCheck" IsChecked="{Binding CheckForUpdatesAtStartup}"
-                              Content="{x:Static res:Strings.Preferences_CheckForUpdates}" Margin="{DynamicResource Gap.Bottom.3}" />
+                              Content="{x:Static res:Strings.Preferences_CheckForUpdates}" Margin="{DynamicResource Gap.Bottom.2}" />
+                    <CheckBox x:Name="ToastNotificationsCheck" IsChecked="{Binding ShowToastNotifications}"
+                              Content="{x:Static res:Strings.Preferences_ShowToastNotifications}" Margin="{DynamicResource Gap.Bottom.3}" />
                     <CheckBox x:Name="FollowWindowsThemeBox" IsChecked="{Binding FollowWindowsTheme}"
                               Content="{x:Static res:Strings.Preferences_FollowWindowsTheme}"
                               ToolTip="{x:Static res:Strings.Preferences_FollowWindowsThemeHint}"

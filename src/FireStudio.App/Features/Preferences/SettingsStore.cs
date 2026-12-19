@@ -94,6 +94,7 @@ public sealed class SettingsStore
             AutoReconnectConnectionIds = Read(root, "autoReconnectConnectionIds", defaults.AutoReconnectConnectionIds),
             HasSeenWelcomeWindow = Read(root, "hasSeenWelcomeWindow", defaults.HasSeenWelcomeWindow),
             CheckForUpdatesAtStartup = Read(root, "checkForUpdatesAtStartup", defaults.CheckForUpdatesAtStartup),
+            ShowToastNotifications = Read(root, "showToastNotifications", defaults.ShowToastNotifications),
             InterfaceFont = Read(root, "interfaceFont", defaults.InterfaceFont),
             CodeFont = Read(root, "codeFont", defaults.CodeFont),
             CodeLigatures = Read(root, "codeLigatures", defaults.CodeLigatures),

@@ -247,7 +247,7 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
   - [x] Active connection and open transaction state in the status bar
   - [x] Cursor and query telemetry
 - [x] Command palette (Ctrl+K, Ctrl+Shift+P) over the command registry, with fuzzy search of commands, objects, saved connections and recent databases; brings the search pill in the centre of the title bar (`feature/command-palette`)
-- [ ] Toast notifications (`IToastService` + bottom-right overlay stack above status bar, max 3 stacked, 5 s auto-dismiss except errors) for background events
+- [x] Toast notifications (`IToastService` + bottom-right overlay stack above status bar, max 3 stacked, 5 s auto-dismiss except errors) for background events (`feature/shell-toasts-mru-tabs`)
 - [ ] Overlay dialogs for short dialogs (scrim + scale/fade in `MainWindow` overlay host)
 
 ### Screens and dialogs
@@ -339,7 +339,7 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 
 ### Tabs and windows
 
-- [ ] Reopen closed tab (Ctrl+Shift+T) and most-recently-used tab switcher (Ctrl+Tab)
+- [x] Reopen closed tab (Ctrl+Shift+T) and most-recently-used tab switcher (Ctrl+Tab) (`feature/shell-toasts-mru-tabs`)
 - [x] Pin tabs; Close Others and Close to the Right (`codex/pinned-tabs`): pin/unpin from the tab context menu, move pinned tabs left within their pane, show a pin glyph and protect pinned documents during bulk close. SQL and query-builder pin states survive session restoration. The existing bulk-close actions remain available.
 - [ ] Restore object editors and table data grids after a restart, as SQL and query builder tabs already are
 - [ ] Floating documents on a second monitor, restored with the layout (verify AvalonDock support)
@@ -380,7 +380,7 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 - [x] Local object version history: snapshot a procedure, trigger or view source on every Apply, with diff and restore (`feature/object-history-sql-diff`)
 - [x] Drop safety (`codex/drop-ddl-safety`): object drop confirmation offers Copy DDL and Drop, using the existing single-object metadata extractor. Extraction or clipboard failure leaves the object intact. Cancel, concurrent requests and disconnect during extraction are covered by tests.
 - [x] Extra confirmation for `DROP` and bulk `DELETE` on production connections, beyond the existing commit confirmation (`feature/sql-safety-and-params`)
-- [ ] Notify when a long run finishes while the window is unfocused (taskbar flash exists; pair with a toast once toasts exist)
+- [x] Notify when a long run finishes while the window is unfocused (taskbar flash exists; pair with a toast once toasts exist) (`feature/shell-toasts-mru-tabs`)
 - [x] Safe-mode startup flag (`--safe-mode`, `codex/safe-mode`): opens the default workspace without restoring tabs or auto-reconnecting, protects the saved SQL and query-builder sessions from being overwritten, and prompts before discarding new unsaved work. The status bar indicates safe mode.
 
 ### Settings and personalisation Release 1.1

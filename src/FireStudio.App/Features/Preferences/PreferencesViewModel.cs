@@ -104,6 +104,7 @@ public sealed partial class PreferencesViewModel : ObservableObject
                 OnStartupConnectionToggled))
             .ToArray();
         CheckForUpdatesAtStartup = settings.CheckForUpdatesAtStartup;
+        ShowToastNotifications = settings.ShowToastNotifications;
         InterfaceFont = settings.InterfaceFont;
         CodeFont = AppearanceSettings.IsCodeFontAvailable(settings.CodeFont) ? settings.CodeFont : AppCodeFont.GoogleSansCode;
         CodeLigatures = settings.CodeLigatures;
@@ -294,6 +295,9 @@ public sealed partial class PreferencesViewModel : ObservableObject
     public partial bool CheckForUpdatesAtStartup { get; set; }
 
     [ObservableProperty]
+    public partial bool ShowToastNotifications { get; set; }
+
+    [ObservableProperty]
     public partial AppInterfaceFont InterfaceFont { get; set; }
 
     [ObservableProperty]
@@ -469,6 +473,7 @@ public sealed partial class PreferencesViewModel : ObservableObject
     partial void OnDensityChanged(AppDensity value) => _store.Update(settings => settings with { Density = value });
     partial void OnZebraRowsChanged(bool value) => _store.Update(settings => settings with { ZebraRows = value });
     partial void OnShowValueInspectorChanged(bool value) => _store.Update(settings => settings with { ShowValueInspector = value });
+    partial void OnShowToastNotificationsChanged(bool value) => _store.Update(settings => settings with { ShowToastNotifications = value });
     partial void OnStartupBehaviorChanged(Choice<StartupBehavior> value)
     {
         if (value is null)

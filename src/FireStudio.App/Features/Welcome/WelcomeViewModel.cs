@@ -29,7 +29,8 @@ public sealed partial class WelcomeViewModel : Shell.DocumentViewModel
         ICommand openLocalFile,
         CommandRegistry commands,
         ILicenseService license,
-        TimeProvider clock)
+        TimeProvider clock,
+        ICommand? setupWizard = null)
         : base("welcome", Strings.Welcome_Title)
     {
         AppVersion = appVersion;
@@ -39,6 +40,7 @@ public sealed partial class WelcomeViewModel : Shell.DocumentViewModel
         OpenSavedCommand = openSaved;
         ConnectCommand = connect;
         OpenLocalFileCommand = openLocalFile;
+        SetupWizardCommand = setupWizard;
         _license = license;
         _clock = clock;
         LicenseStatus = license.Current;
@@ -84,6 +86,10 @@ public sealed partial class WelcomeViewModel : Shell.DocumentViewModel
     public ICommand ConnectCommand { get; }
 
     public ICommand OpenLocalFileCommand { get; }
+
+    public ICommand? SetupWizardCommand { get; }
+
+    public bool HasSetupWizardCommand => SetupWizardCommand is not null;
 
     // ---- Licensing ----
     // Until a key is active the page always shows the key panel, with how long the trial has left or

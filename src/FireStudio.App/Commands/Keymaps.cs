@@ -264,6 +264,8 @@ public static class Keymaps
             ["tools.preferences"] = KeyGestures.Create(Key.OemComma, ModifierKeys.Control),
             ["shell.commandPalette"] = KeyGestures.Create(Key.K, ModifierKeys.Control),
             ["shell.quickOpen"] = KeyGestures.Create(Key.P, ModifierKeys.Control),
+            ["shell.reopenClosedTab"] = KeyGestures.Create(Key.T, ModifierKeys.Control | ModifierKeys.Shift),
+            ["shell.mruTabSwitcher"] = KeyGestures.Create(Key.Tab, ModifierKeys.Control),
         };
 
     private static readonly IReadOnlyDictionary<string, KeyGesture> IbExpertPreset =
@@ -298,6 +300,8 @@ public static class Keymaps
             ["tools.preferences"] = KeyGestures.Create(Key.OemComma, ModifierKeys.Control),
             ["shell.commandPalette"] = KeyGestures.Create(Key.K, ModifierKeys.Control),
             ["shell.quickOpen"] = KeyGestures.Create(Key.P, ModifierKeys.Control),
+            ["shell.reopenClosedTab"] = KeyGestures.Create(Key.T, ModifierKeys.Control | ModifierKeys.Shift),
+            ["shell.mruTabSwitcher"] = KeyGestures.Create(Key.Tab, ModifierKeys.Control),
         };
 
     private static readonly IReadOnlyDictionary<string, KeyGesture> VsCodePreset =
@@ -331,6 +335,8 @@ public static class Keymaps
             ["tools.preferences"] = KeyGestures.Create(Key.OemComma, ModifierKeys.Control),
             ["shell.commandPalette"] = KeyGestures.Create(Key.K, ModifierKeys.Control),
             ["shell.quickOpen"] = KeyGestures.Create(Key.P, ModifierKeys.Control),
+            ["shell.reopenClosedTab"] = KeyGestures.Create(Key.T, ModifierKeys.Control | ModifierKeys.Shift),
+            ["shell.mruTabSwitcher"] = KeyGestures.Create(Key.Tab, ModifierKeys.Control),
         };
 
     public static IReadOnlyDictionary<string, KeyGesture> GetPreset(KeymapPreset preset) => preset switch
@@ -467,5 +473,7 @@ public static class Keymaps
         new("view.focusMode", Strings.Command_ViewFocusMode, Strings.Gesture_F11),
         new("shell.commandPalette", Strings.Command_CommandPalette),
         new("shell.quickOpen", Strings.Command_QuickOpen),
+        new("shell.reopenClosedTab", Strings.Command_ReopenClosedTab),
+        new("shell.mruTabSwitcher", Strings.Command_MruTabSwitcher),
     ];
 }
