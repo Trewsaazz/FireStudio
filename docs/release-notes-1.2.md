@@ -34,6 +34,8 @@
 - **Polished floating windows.** Detached SQL editors, data grids, and tool windows now share FireStudio's 36 px title bar, flame mark, Windows-style caption buttons, and island canvas framing across monitors.
 - **No startup license gate flash.** During the active 14-day trial or when a valid license is already present, FireStudio resolves license standing before showing any license prompt.
 - **Single-instance mode.** Launching `FireStudio.exe` with a `.fdb` or `.sql` file while FireStudio is already running forwards the file to the existing window and brings it to the front.
+- **Rounded docking indicators.** The buttons shown while you drag a panel are now rounded cards with outline glyphs that match the rest of the interface.
+- **File associations.** The installer can open `.fdb` database files with FireStudio (selected by default) and `.sql` script files (optional).
 - **Toast notifications, reopen closed tab, and MRU tab switching.** Background completions (exports, imports, and long SQL runs while unfocused) surface non-blocking bottom-right toast notifications (configurable in Preferences and the Setup Wizard). Press **Ctrl+Shift+T** to reopen a closed tab, **Ctrl+Tab** to switch to the most recently used tab, or launch the **Setup Wizard…** directly from the Welcome page.
 
 ## Database objects

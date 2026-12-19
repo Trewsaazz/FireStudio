@@ -48,12 +48,17 @@ PrivilegesRequiredOverridesAllowed=commandline
 ; An upgrade closes a running FireStudio first and starts it again.
 CloseApplications=yes
 RestartApplications=yes
+; File associations below tell Explorer to refresh its icons and Open with lists.
+ChangesAssociations=yes
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+; Firebird database files are FireStudio's own business; .sql is shared with other editors, so it is opt-in.
+Name: "assocfdb"; Description: "Open Firebird database files (.fdb) with {#AppName}"; GroupDescription: "File associations:"
+Name: "assocsql"; Description: "Open SQL script files (.sql) with {#AppName}"; GroupDescription: "File associations:"; Flags: unchecked
 
 [Files]
 Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -64,6 +69,20 @@ Source: "{#PrereqDir}\{#RuntimeInstaller}"; DestDir: "{tmp}"; Flags: deleteafter
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"
 Name: "{group}\Uninstall {#AppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
+
+[Registry]
+; The app opens a path given on its command line (a .fdb as a local database, a .sql in a new SQL tab) and hands it
+; to a running instance. HKA is HKLM for an all-users install and HKCU for /CURRENTUSER. Uninstall removes only what is added here.
+Root: HKA; Subkey: "Software\Classes\FireStudio.Database"; ValueType: string; ValueData: "Firebird database"; Flags: uninsdeletekey; Tasks: assocfdb
+Root: HKA; Subkey: "Software\Classes\FireStudio.Database\DefaultIcon"; ValueType: string; ValueData: "{app}\{#AppExe},0"; Tasks: assocfdb
+Root: HKA; Subkey: "Software\Classes\FireStudio.Database\shell\open\command"; ValueType: string; ValueData: """{app}\{#AppExe}"" ""%1"""; Tasks: assocfdb
+Root: HKA; Subkey: "Software\Classes\.fdb"; ValueType: string; ValueData: "FireStudio.Database"; Flags: uninsdeletevalue; Tasks: assocfdb
+Root: HKA; Subkey: "Software\Classes\.fdb\OpenWithProgids"; ValueType: string; ValueName: "FireStudio.Database"; ValueData: ""; Flags: uninsdeletevalue; Tasks: assocfdb
+Root: HKA; Subkey: "Software\Classes\FireStudio.SqlScript"; ValueType: string; ValueData: "SQL script"; Flags: uninsdeletekey; Tasks: assocsql
+Root: HKA; Subkey: "Software\Classes\FireStudio.SqlScript\DefaultIcon"; ValueType: string; ValueData: "{app}\{#AppExe},0"; Tasks: assocsql
+Root: HKA; Subkey: "Software\Classes\FireStudio.SqlScript\shell\open\command"; ValueType: string; ValueData: """{app}\{#AppExe}"" ""%1"""; Tasks: assocsql
+Root: HKA; Subkey: "Software\Classes\.sql"; ValueType: string; ValueData: "FireStudio.SqlScript"; Flags: uninsdeletevalue; Tasks: assocsql
+Root: HKA; Subkey: "Software\Classes\.sql\OpenWithProgids"; ValueType: string; ValueName: "FireStudio.SqlScript"; ValueData: ""; Flags: uninsdeletevalue; Tasks: assocsql
 
 [Run]
 ; The runtime installer asks for administrator rights itself, hence shellexec.

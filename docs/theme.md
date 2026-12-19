@@ -401,7 +401,8 @@ Single-line controls use the face's normal height. Numbers, dates, counts and du
   uses a hover state layer, no indicator bar) is pinned at the bottom, like VS Code's, with
   the tooltip "Preferences (Ctrl+,)". Preferences is not in the menu.
 - **Docking:** docked panels are drawn as islands. Own docking indicators (drop zone with the
-  accent at 16 % and an accent border), shown only while dragging.
+  accent at 16 % and an accent border, rounded cards with Lucide-style glyphs and a rounded centre plate;
+  `Docking.xaml` replaces AvalonDock's overlay window template), shown only while dragging.
 - **Document tabs:** editor style inside the documents island. Inactive: no background,
   `Text.Secondary`. Active: `Text.Primary` + 2 px accent line at the bottom. Hover:
   a state layer with `Radius.Control`. Document-type icon on the left. Close button on hover and on the
