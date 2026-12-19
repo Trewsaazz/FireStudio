@@ -47,18 +47,22 @@ public sealed class PreferencesViewModelTests : IDisposable
         var preferences = FireStudio.App.Tests.Licensing.PreferencesFactory.Create(_store);
         Assert.True(preferences.EditorShowLineNumbers);
         Assert.False(preferences.EditorWordWrap);
+        Assert.False(preferences.EditorShowWhitespace);
         Assert.True(preferences.CheckForUpdatesAtStartup);
 
         preferences.EditorShowLineNumbers = false;
         preferences.EditorWordWrap = true;
+        preferences.EditorShowWhitespace = true;
         preferences.CheckForUpdatesAtStartup = false;
 
         Assert.False(_store.Current.EditorShowLineNumbers);
         Assert.True(_store.Current.EditorWordWrap);
+        Assert.True(_store.Current.EditorShowWhitespace);
         Assert.False(_store.Current.CheckForUpdatesAtStartup);
         var reopened = FireStudio.App.Tests.Licensing.PreferencesFactory.Create(_store);
         Assert.False(reopened.EditorShowLineNumbers);
         Assert.True(reopened.EditorWordWrap);
+        Assert.True(reopened.EditorShowWhitespace);
         Assert.False(reopened.CheckForUpdatesAtStartup);
     }
 
@@ -146,6 +150,28 @@ public sealed class PreferencesViewModelTests : IDisposable
         Assert.Same(originalUi, ui.FontFamily);
         Assert.Same(originalDisplay, display.FontFamily);
         Assert.Same(originalCode, code.FontFamily);
+    });
+
+    [Fact]
+    public void ShowWhitespaceUpdatesEveryOpenCodeEditor() => Sta.Run(() =>
+    {
+        var editor = new FireStudio.App.Features.SqlEditor.SqlTextEditor { Text = "select\t1;\n" };
+        var host = new StackPanel { Children = { editor } };
+        ControlGalleryTests.ApplyTheme(host.Resources, AppTheme.Forge);
+        var defaults = new AppSettings();
+        var changed = defaults with { EditorShowWhitespace = true };
+        var themes = new RecordingThemes();
+        host.Measure(new Size(400, 200));
+        Assert.False(editor.Options.ShowSpaces);
+        AppearanceSettings.Apply(changed, defaults, themes, host.Resources);
+        Assert.True(editor.Options.ShowSpaces);
+        Assert.True(editor.Options.ShowTabs);
+        Assert.True(editor.Options.ShowEndOfLine);
+        Assert.Equal("select\t1;\n", editor.Text);
+        AppearanceSettings.Apply(defaults, changed, themes, host.Resources);
+        Assert.False(editor.Options.ShowSpaces);
+        Assert.False(editor.Options.ShowTabs);
+        Assert.False(editor.Options.ShowEndOfLine);
     });
 
     [Fact]

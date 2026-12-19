@@ -55,6 +55,7 @@ public sealed class SqlTextEditor : TextEditor
         ReplaceLineNumberSeparator();
 
         var view = TextArea.TextView;
+        view.SetResourceReference(TextView.NonPrintableCharacterBrushProperty, "Brush.Text.Muted");
         view.LineTransformers.Add(new Colorizer(this));
         view.BackgroundRenderers.Add(new IndentGuides(this));
         view.BackgroundRenderers.Add(new Markers(this));
@@ -896,6 +897,20 @@ public sealed class SqlTextEditor : TextEditor
     {
         get => (bool)GetValue(LineNumbersVisibleProperty);
         set => SetValue(LineNumbersVisibleProperty, value);
+    }
+
+    public static readonly DependencyProperty ShowWhitespaceProperty = DependencyProperty.Register(
+        nameof(ShowWhitespace), typeof(bool), typeof(SqlTextEditor),
+        new PropertyMetadata(false, (d, e) =>
+        {
+            var options = ((SqlTextEditor)d).Options;
+            options.ShowSpaces = options.ShowTabs = options.ShowEndOfLine = (bool)e.NewValue;
+        }));
+
+    public bool ShowWhitespace
+    {
+        get => (bool)GetValue(ShowWhitespaceProperty);
+        set => SetValue(ShowWhitespaceProperty, value);
     }
 
     protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)

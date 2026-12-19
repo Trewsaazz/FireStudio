@@ -39,6 +39,12 @@
   <data name="Status_Cursor" xml:space="preserve"><value>Lín {0:N0}, Col {1:N0}</value></data>
   <data name="Status_CursorSelection" xml:space="preserve"><value>Lín {0:N0}, Col {1:N0} ({2:N0} sel)</value></data>
   <data name="Status_MultipleCursors" xml:space="preserve"><value>Lín {0:N0}, Col {1:N0} ({2:N0} cursores)</value></data>
+  <data name="Status_FileFormat" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Status_NoLineEndings" xml:space="preserve"><value>Sin fin de línea</value></data>
+  <data name="Status_MixedLineEndings" xml:space="preserve"><value>Finales de línea mixtos</value></data>
+  <data name="Status_FileFormatTooltip" xml:space="preserve"><value>Codificación del archivo y finales de línea</value></data>
+  <data name="Preferences_ShowWhitespace" xml:space="preserve"><value>Mostrar espacios en blanco</value></data>
+  <data name="Preferences_ShowWhitespaceHint" xml:space="preserve"><value>Muestra los espacios, las tabulaciones y los finales de línea en los editores de código.</value></data>
   <data name="Startup_SafeMode" xml:space="preserve"><value>Modo seguro</value></data>
   <data name="Startup_SafeModeTooltip" xml:space="preserve"><value>El espacio de trabajo guardado está protegido. Guarda el trabajo nuevo en un archivo antes de salir.</value></data>
   <data name="Startup_SafeModeDiscardPrompt" xml:space="preserve"><value>El modo seguro no guarda automáticamente las pestañas SQL ni los constructores de consultas abiertos. ¿Salir y descartar el trabajo sin guardar?</value></data>

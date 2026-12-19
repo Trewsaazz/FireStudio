@@ -475,8 +475,11 @@ public sealed class MainWindowTests
 
         var cursorText = Assert.IsType<TextBlock>(harness.Window.FindName("StatusCursorText"));
         var queryText = Assert.IsType<TextBlock>(harness.Window.FindName("StatusQueryText"));
+        var formatText = Assert.IsType<TextBlock>(harness.Window.FindName("StatusFileFormatText"));
         Assert.Equal(Visibility.Visible, cursorText.Visibility);
         Assert.Equal("Ln 3, Col 7", cursorText.Text);
+        Assert.Equal(Visibility.Visible, formatText.Visibility);
+        Assert.Equal("UTF-8 · No EOL", formatText.Text);
         Assert.Equal(Visibility.Visible, queryText.Visibility);
         Assert.Contains("2 rows", queryText.Text);
 
@@ -484,11 +487,16 @@ public sealed class MainWindowTests
         harness.Window.UpdateLayout();
         Assert.Equal("Ln 3, Col 7 (5 sel)", cursorText.Text);
 
+        sql.Text += "\r\n";
+        harness.Window.UpdateLayout();
+        Assert.Equal("UTF-8 · CRLF", formatText.Text);
+
         // Switching to Welcome clears telemetry.
         harness.Shell.ActiveDocument = harness.Shell.Documents[0];
         harness.Window.UpdateLayout();
         Assert.Equal(Visibility.Collapsed, cursorText.Visibility);
         Assert.Equal(Visibility.Collapsed, queryText.Visibility);
+        Assert.Equal(Visibility.Collapsed, formatText.Visibility);
         Assert.Empty(errors.Messages);
     });
 

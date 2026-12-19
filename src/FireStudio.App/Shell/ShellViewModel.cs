@@ -360,6 +360,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     public bool IsActiveTransactionOpen => ActiveSqlEditor?.IsInTransaction == true;
 
     public string? StatusCursorText => ActiveDocument?.StatusCursorText;
+    public string? StatusFileFormatText => ActiveDocument?.StatusFileFormatText;
 
     public string? StatusQueryText => ActiveDocument?.StatusQueryText;
 
@@ -395,6 +396,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         NotifyConnectionPropertiesChanged();
         OnPropertyChanged(nameof(IsActiveTransactionOpen));
         OnPropertyChanged(nameof(StatusCursorText));
+        OnPropertyChanged(nameof(StatusFileFormatText));
         OnPropertyChanged(nameof(StatusQueryText));
 
         if (_watchedDocument is not null)
@@ -456,6 +458,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             NotifyConnectionPropertiesChanged();
         else if (e.PropertyName == nameof(DocumentViewModel.StatusCursorText))
             OnPropertyChanged(nameof(StatusCursorText));
+        else if (e.PropertyName == nameof(DocumentViewModel.StatusFileFormatText))
+            OnPropertyChanged(nameof(StatusFileFormatText));
         else if (e.PropertyName == nameof(DocumentViewModel.StatusQueryText))
             OnPropertyChanged(nameof(StatusQueryText));
         if (e.PropertyName is nameof(DatabaseDesignerViewModel.SelectedTable) or nameof(ObjectEditorViewModel.Name))
