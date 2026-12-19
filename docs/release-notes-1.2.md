@@ -13,6 +13,7 @@
 - **Pin Results tabs & compare result sets.** Pin any SQL Editor results tab (`Pin / Unpin`) to keep it open across subsequent runs, then click **Compare…** to diff two result sets row-by-row and cell-by-cell alongside their execution time and I/O stats deltas.
 - **Visual editors for PSQL Functions & Packages.** `ObjectEditor` now supports `CREATE OR ALTER FUNCTION` (inputs, return type, `NOT NULL`, `DETERMINISTIC`, SQL security, PSQL body) and `CREATE OR ALTER PACKAGE` (header, body, and properties).
 - **`nbackup` incremental backup & lock/unlock.** **Database Maintenance** now includes an **Incremental (nbackup)** tab for level 0/1/2 backups, multi-file chain restores, snapshot lock/unlock (`-L` / `-N`), and snapshot fixup (`-F`).
+- **Data Pump & richer data formats.** Transfer tables or query results directly between two open Firebird connections (`tools.dataPump`, supporting batched `INSERT` and `UPDATE OR INSERT`), and export/import JSON, Excel `.xlsx`, and SQL `INSERT` scripts from Table Data and SQL Editor results.
 - **Saved & shared queries library.** Open **View → Saved Queries** (`Ctrl+Alt+Q`) or search from the Command Palette (`Ctrl+K`) to manage reusable SQL cards with inline-editable titles, descriptions, tags, folders, and `:param` hints. Includes a dedicated **Starter Pack** of Firebird 3–5 diagnostic queries, folder-backed `.sql` team sharing with live reload, `.json`/`.zip` bundle import/export, local revision history, and concurrent **Multi-DB** read-only execution.
 
 ## Startup and recovery

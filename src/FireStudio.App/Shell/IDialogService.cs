@@ -1,5 +1,6 @@
 using FireStudio.App.Connections;
 using FireStudio.App.Features.BlobEditor;
+using FireStudio.App.Features.DataTransfer;
 using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.Metadata;
 using FireStudio.App.Features.Preferences;
@@ -92,4 +93,6 @@ public interface IDialogService
     void ShowSetupWizard(SettingsStore settings) { }
 
     void ShowResultSetCompare(IReadOnlyList<ScriptResultTab> tabs, ScriptResultTab? left = null, ScriptResultTab? right = null) { }
+
+    void ShowDataPump(DataPumpViewModel model) { }
 }

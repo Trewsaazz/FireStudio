@@ -7,6 +7,7 @@ using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FireStudio.App.Connections;
+using FireStudio.App.Features.DataTransfer;
 using FireStudio.App.Features.History;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.Scripts;
@@ -493,7 +494,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         nameof(FilterText), nameof(FilterStatus), nameof(SortColumn), nameof(SortDirection),
         nameof(ShowsResultsPlaceholder))]
     [NotifyCanExecuteChangedFor(nameof(LoadMoreCommand), nameof(LoadAllCommand), nameof(ExportCsvCommand),
-        nameof(TogglePinResultCommand), nameof(CompareResultsCommand))]
+        nameof(ExportResultDataCommand), nameof(TogglePinResultCommand), nameof(CompareResultsCommand))]
     public partial SqlResultsTabItem? SelectedOutputTab { get; set; }
 
     private ScriptResultTab? SelectedResultTab => (SelectedOutputTab as ResultOutputTab)?.Result;
@@ -685,6 +686,42 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     [RelayCommand]
     private void SetLogFilter(ScriptLogFilter filter) => LogFilter = filter;
+
+    [RelayCommand(CanExecute = nameof(CanExportCsv))]
+    private async Task ExportResultDataAsync()
+    {
+        var path = _dialogs.PickFileToSave(
+            Strings.ExportFormat_Title,
+            "query-result.json",
+            Strings.ExportFormat_Filter);
+        if (path is null)
+            return;
+
+        var cols = ResultColumns;
+        var rows = ResultRows.ToList();
+        try
+        {
+            await using var stream = File.Create(path);
+            var ext = Path.GetExtension(path);
+            if (string.Equals(ext, ".xlsx", StringComparison.OrdinalIgnoreCase))
+            {
+                DataFormats.WriteXlsx(stream, "Results", cols, rows);
+            }
+            else if (string.Equals(ext, ".sql", StringComparison.OrdinalIgnoreCase))
+            {
+                await using var writer = new StreamWriter(stream, Encoding.UTF8);
+                DataFormats.WriteSqlScript(writer, "RESULTS", cols, rows, updateOrInsert: false);
+            }
+            else
+            {
+                DataFormats.WriteJson(stream, cols, rows);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ErrorMessage = string.Format(CultureInfo.CurrentCulture, Strings.Csv_ExportFailed, ex.Message);
+        }
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowsResultsPlaceholder), nameof(LogFilterAllLabel))]

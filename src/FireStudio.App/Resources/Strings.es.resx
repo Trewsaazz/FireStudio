@@ -1957,4 +1957,26 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="Maintenance_NbackupClearFiles" xml:space="preserve"><value>Limpiar</value></data>
   <data name="Maintenance_NbackupFixup" xml:space="preserve"><value>Reparar copia (Fixup)</value></data>
   <data name="Maintenance_NbackupFixupPrompt" xml:space="preserve"><value>¿Ejecutar nbackup -F sobre "{0}" para poner en línea la copia de instantánea?</value></data>
+  <data name="Command_DataPump" xml:space="preserve"><value>Bomba de datos…</value></data>
+  <data name="DataPump_Title" xml:space="preserve"><value>Bomba de datos</value></data>
+  <data name="DataPump_SourceConnection" xml:space="preserve"><value>Conexión origen</value></data>
+  <data name="DataPump_TargetConnection" xml:space="preserve"><value>Conexión destino</value></data>
+  <data name="DataPump_TargetTable" xml:space="preserve"><value>Tabla destino</value></data>
+  <data name="DataPump_Mode" xml:space="preserve"><value>Modo</value></data>
+  <data name="DataPump_ModeInsert" xml:space="preserve"><value>INSERT</value></data>
+  <data name="DataPump_ModeUpdateOrInsert" xml:space="preserve"><value>UPDATE OR INSERT</value></data>
+  <data name="DataPump_MatchingCols" xml:space="preserve"><value>Columnas clave</value></data>
+  <data name="DataPump_ClearTarget" xml:space="preserve"><value>Vaciar tabla destino antes de copiar</value></data>
+  <data name="DataPump_SourceSql" xml:space="preserve"><value>SQL origen</value></data>
+  <data name="DataPump_Run" xml:space="preserve"><value>Iniciar copia</value></data>
+  <data name="DataPump_Running" xml:space="preserve"><value>Copiando filas…</value></data>
+  <data name="DataPump_Progress" xml:space="preserve"><value>Copiadas {0} filas en {1} lote(s)…</value></data>
+  <data name="DataPump_Completed" xml:space="preserve"><value>Completado: {0} fila(s) copiadas en {1} lote(s).</value></data>
+  <data name="DataPump_Cancelled" xml:space="preserve"><value>Bomba de datos cancelada.</value></data>
+  <data name="ExportFormat_Title" xml:space="preserve"><value>Exportar datos (JSON / Excel / SQL)</value></data>
+  <data name="ExportFormat_Button" xml:space="preserve"><value>Exportar…</value></data>
+  <data name="ExportFormat_Filter" xml:space="preserve"><value>JSON (*.json)|*.json|Libro de Excel (*.xlsx)|*.xlsx|Script SQL (*.sql)|*.sql</value></data>
+  <data name="ImportJson_Title" xml:space="preserve"><value>Importar filas JSON</value></data>
+  <data name="ImportJson_Button" xml:space="preserve"><value>Importar JSON…</value></data>
+  <data name="ImportJson_Filter" xml:space="preserve"><value>JSON (*.json)|*.json|Todos los archivos (*.*)|*.*</value></data>
 </root>

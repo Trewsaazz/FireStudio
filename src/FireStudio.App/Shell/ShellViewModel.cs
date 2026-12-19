@@ -10,6 +10,7 @@ using FireStudio.App.Features.DatabaseDesigner;
 using FireStudio.App.Features.Security;
 using FireStudio.App.Features.DatabaseDocumentation;
 using FireStudio.App.Features.DatabaseProperties;
+using FireStudio.App.Features.DataTransfer;
 using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.Debugger.Psql;
 using FireStudio.App.Features.Dependencies;
@@ -1038,6 +1039,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
 
         Commands.Register("tools.setupWizard", Strings.Command_SetupWizard,
             new RelayCommand(() => _dialogs.ShowSetupWizard(_settings)));
+
+        Commands.Register("tools.dataPump", Strings.Command_DataPump,
+            new RelayCommand(() => _dialogs.ShowDataPump(new DataPumpViewModel(_connections.Connections))));
 
         Commands.Register("connections.export", Strings.Command_ExportConnections,
             new RelayCommand(() =>

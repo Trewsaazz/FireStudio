@@ -2,6 +2,7 @@ using System.Windows;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.BlobEditor;
 using FireStudio.App.Features.Connect;
+using FireStudio.App.Features.DataTransfer;
 using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.Metadata;
 using FireStudio.App.Features.Preferences;
@@ -120,6 +121,15 @@ public sealed class DialogService(IDatabaseConnector connector, ICredentialProte
     public void ShowResultSetCompare(IReadOnlyList<ScriptResultTab> tabs, ScriptResultTab? left = null, ScriptResultTab? right = null)
     {
         var dialog = new ResultSetCompareDialog(new ResultSetCompareViewModel(tabs, left, right))
+        {
+            Owner = Application.Current?.MainWindow,
+        };
+        dialog.ShowDialog();
+    }
+
+    public void ShowDataPump(DataPumpViewModel model)
+    {
+        var dialog = new DataPumpDialog(model)
         {
             Owner = Application.Current?.MainWindow,
         };

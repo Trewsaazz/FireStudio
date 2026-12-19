@@ -408,6 +408,9 @@
                                 <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
                                         theming:ButtonIcon.Glyph="{DynamicResource Icon.Download}" Content="{x:Static res:Strings.Csv_ExportShown}"
                                         ToolTip="{x:Static res:Strings.Csv_ResultHint}" Command="{Binding ExportCsvCommand}" />
+                                <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
+                                        Content="{x:Static res:Strings.ExportFormat_Button}"
+                                        ToolTip="{x:Static res:Strings.ExportFormat_Title}" Command="{Binding ExportResultDataCommand}" />
                                 <Button x:Name="PinResultButton" DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
                                         theming:ButtonIcon.Glyph="{DynamicResource Icon.Pin}" Content="{x:Static res:Strings.SqlEditor_PinResult}"
                                         ToolTip="{x:Static res:Strings.SqlEditor_PinResultTip}" Command="{Binding TogglePinResultCommand}" />

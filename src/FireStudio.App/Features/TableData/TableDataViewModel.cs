@@ -7,6 +7,8 @@ using System.IO;
 using System.Text;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.BlobEditor;
+using FireStudio.App.Features.DataTransfer;
+using FireStudio.App.Features.ObjectEditor;
 using FireStudio.App.Features.Scripts;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Resources;
@@ -358,6 +360,102 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
         catch (Exception ex) when (ex is CoreException or IOException or UnauthorizedAccessException)
         {
             ErrorMessage = string.Format(CultureInfo.CurrentCulture, Strings.Csv_ExportFailed, ex.Message);
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanExportCsv))]
+    private async Task ExportDataAsync()
+    {
+        var path = _dialogs.PickFileToSave(
+            Strings.ExportFormat_Title,
+            $"{Table}.json",
+            Strings.ExportFormat_Filter);
+        if (path is null)
+            return;
+
+        var select = TableQuery.BuildSelect(Table, AppliedFilter, SortColumn, SortDescending);
+        var cols = Columns;
+        IsLoading = true;
+        ErrorMessage = null;
+        try
+        {
+            await Task.Run(async () =>
+            {
+                using var attachment = await Connection.Session.OpenAnotherAsync();
+                using var snapshot = await attachment.BeginReadOnlySnapshotAsync();
+                using var cursor = await snapshot.OpenQueryAsync(select, 1000);
+                var allRows = new List<object?[]>(cursor.First.Rows);
+                while (!cursor.IsFinished)
+                {
+                    var next = await cursor.FetchAsync(1000);
+                    if (next.Count == 0)
+                        break;
+                    allRows.AddRange(next);
+                }
+
+                await using var stream = File.Create(path);
+                var ext = Path.GetExtension(path);
+                if (string.Equals(ext, ".xlsx", StringComparison.OrdinalIgnoreCase))
+                {
+                    DataFormats.WriteXlsx(stream, Table, cols, allRows);
+                }
+                else if (string.Equals(ext, ".sql", StringComparison.OrdinalIgnoreCase))
+                {
+                    await using var writer = new StreamWriter(stream, Encoding.UTF8);
+                    DataFormats.WriteSqlScript(writer, Table, cols, allRows, updateOrInsert: false);
+                }
+                else
+                {
+                    DataFormats.WriteJson(stream, cols, allRows);
+                }
+            });
+        }
+        catch (Exception ex) when (ex is CoreException or IOException or UnauthorizedAccessException)
+        {
+            ErrorMessage = string.Format(CultureInfo.CurrentCulture, Strings.Csv_ExportFailed, ex.Message);
+        }
+        finally
+        {
+            IsLoading = false;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanImportCsv))]
+    private async Task ImportJsonAsync()
+    {
+        var path = _dialogs.PickFileToOpen(Strings.ImportJson_Title, Strings.ImportJson_Filter);
+        if (path is null)
+            return;
+        if (Connection.IsProduction && !_dialogs.Confirm(Strings.SqlEditor_ProductionTitle,
+            string.Format(CultureInfo.CurrentCulture, Strings.CsvImport_Production, Path.GetFileName(path), Title)))
+            return;
+
+        IsLoading = true;
+        ErrorMessage = null;
+        try
+        {
+            var json = await File.ReadAllTextAsync(path);
+            var parsed = DataFormats.ReadJson(json);
+            if (parsed.Columns.Count > 0 && parsed.Rows.Count > 0)
+            {
+                var quotedTable = Ddl.Quote(Table);
+                var colList = string.Join(", ", parsed.Columns.Select(Ddl.Quote));
+                var placeholders = string.Join(", ", Enumerable.Repeat("?", parsed.Columns.Count));
+                var sql = $"insert into {quotedTable} ({colList}) values ({placeholders})";
+                using var tx = await Connection.Session.BeginTransactionAsync();
+                foreach (var row in parsed.Rows)
+                    await tx.ExecuteAsync(sql, parameters: row);
+                await tx.CommitAsync();
+            }
+            await LoadPageAsync(reset: true);
+        }
+        catch (Exception ex) when (ex is CoreException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException or InvalidDataException)
+        {
+            ErrorMessage = ex.Message;
         }
         finally
         {

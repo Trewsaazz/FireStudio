@@ -1,0 +1,88 @@
+<Window x:Class="FireStudio.App.Features.DataTransfer.DataPumpDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:connect="clr-namespace:FireStudio.App.Features.Connect"
+        xmlns:res="clr-namespace:FireStudio.App.Resources"
+        Title="{x:Static res:Strings.DataPump_Title}"
+        Width="720"
+        Height="560"
+        MinWidth="600"
+        MinHeight="460"
+        WindowStartupLocation="CenterOwner"
+        Style="{DynamicResource Window.Dialog}">
+    <Grid Margin="{DynamicResource Inset.Dialog}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="{DynamicResource Gap.Bottom.3}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" MinWidth="130" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Label Grid.Row="0" Style="{DynamicResource Label.Form}" Content="{x:Static res:Strings.DataPump_SourceConnection}" />
+            <ComboBox Grid.Row="0" Grid.Column="1" Margin="{DynamicResource Inset.Vertical.1}"
+                      ItemsSource="{Binding Connections}" SelectedItem="{Binding Source}" DisplayMemberPath="Label" />
+
+            <Label Grid.Row="1" Style="{DynamicResource Label.Form}" Content="{x:Static res:Strings.DataPump_TargetConnection}" />
+            <ComboBox Grid.Row="1" Grid.Column="1" Margin="{DynamicResource Inset.Vertical.1}"
+                      ItemsSource="{Binding TargetConnections}" SelectedItem="{Binding Target}" DisplayMemberPath="Label" />
+
+            <Label Grid.Row="2" Style="{DynamicResource Label.Form}" Content="{x:Static res:Strings.DataPump_TargetTable}" />
+            <TextBox Grid.Row="2" Grid.Column="1" Margin="{DynamicResource Inset.Vertical.1}" Style="{DynamicResource TextBox.Code}"
+                     Text="{Binding TargetTable, UpdateSourceTrigger=PropertyChanged}" />
+
+            <Label Grid.Row="3" Style="{DynamicResource Label.Form}" Content="{x:Static res:Strings.DataPump_Mode}" />
+            <WrapPanel Grid.Row="3" Grid.Column="1" Margin="{DynamicResource Inset.Vertical.1}">
+                <ComboBox ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" DisplayMemberPath="Label"
+                          Width="200" Margin="{DynamicResource Gap.Right.3}" />
+                <TextBlock Text="{x:Static res:Strings.DataPump_MatchingCols}" Style="{DynamicResource Text.Caption}"
+                           VerticalAlignment="Center" Margin="{DynamicResource Gap.Right.2}" />
+                <TextBox Text="{Binding MatchingColumnsText, UpdateSourceTrigger=PropertyChanged}" Width="180" />
+            </WrapPanel>
+
+            <CheckBox Grid.Row="4" Grid.Column="1" Margin="{DynamicResource Gap.Top.2}"
+                      Content="{x:Static res:Strings.DataPump_ClearTarget}"
+                      IsChecked="{Binding ClearTargetFirst}" />
+        </Grid>
+
+        <DockPanel Grid.Row="1" Margin="{DynamicResource Gap.Bottom.2}">
+            <TextBlock DockPanel.Dock="Top" Style="{DynamicResource Text.Caption}"
+                       Text="{x:Static res:Strings.DataPump_SourceSql}" Margin="{DynamicResource Gap.Bottom.1}" />
+            <TextBox Text="{Binding SourceSql, UpdateSourceTrigger=PropertyChanged}"
+                     Style="{DynamicResource TextBox.Code}"
+                     AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" />
+        </DockPanel>
+
+        <StackPanel Grid.Row="2" Margin="{DynamicResource Gap.Bottom.2}">
+            <TextBlock Text="{Binding StatusText}" Style="{DynamicResource Text.Caption}"
+                       Visibility="{Binding StatusText, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+            <TextBlock Text="{Binding ErrorMessage}" Style="{DynamicResource Text.Error}" TextWrapping="Wrap"
+                       Visibility="{Binding ErrorMessage, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+        </StackPanel>
+
+        <DockPanel Grid.Row="3">
+            <StackPanel Orientation="Horizontal">
+                <Button Content="{x:Static res:Strings.Common_Cancel}" Command="{Binding CancelCommand}"
+                        Margin="{DynamicResource Gap.Right.2}" />
+            </StackPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="{x:Static res:Strings.Tab_Close}" IsCancel="True"
+                        Margin="{DynamicResource Gap.Right.2}" Click="OnCloseClick" />
+                <Button Style="{DynamicResource Button.Primary}" IsDefault="True" MinWidth="110"
+                        Content="{x:Static res:Strings.DataPump_Run}" Command="{Binding RunCommand}" />
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</Window>
