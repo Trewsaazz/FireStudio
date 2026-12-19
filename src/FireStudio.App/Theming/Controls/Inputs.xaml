@@ -362,4 +362,53 @@
         </Setter>
     </Style>
 
+    <!-- A colour picker track uses the actual channel ramp, with the usual native Slider input and commands. -->
+    <Style x:Key="RepeatButton.ColorChannel" TargetType="RepeatButton">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RepeatButton"><Border Background="Transparent" /></ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="Slider.ColorChannel" TargetType="Slider">
+        <Setter Property="Height" Value="24" />
+        <Setter Property="IsMoveToPointEnabled" Value="True" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Surface.Input}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Grid>
+                        <Border x:Name="Ramp" Height="10" VerticalAlignment="Center" Background="{TemplateBinding Background}"
+                                BorderBrush="{DynamicResource Brush.Border.Default}" BorderThickness="1" CornerRadius="{DynamicResource Radius.Small}" />
+                        <Track x:Name="PART_Track" Focusable="False" Orientation="{TemplateBinding Orientation}"
+                               IsDirectionReversed="{TemplateBinding IsDirectionReversed}">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Command="{x:Static Slider.DecreaseLarge}" Style="{StaticResource RepeatButton.ColorChannel}" />
+                            </Track.DecreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb Width="18" Height="18">
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Border Background="{DynamicResource Brush.Text.Primary}" BorderBrush="{DynamicResource Brush.Surface.Panel}"
+                                                    BorderThickness="2" CornerRadius="{DynamicResource Radius.Control}" />
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Command="{x:Static Slider.IncreaseLarge}" Style="{StaticResource RepeatButton.ColorChannel}" />
+                            </Track.IncreaseRepeatButton>
+                        </Track>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter TargetName="Ramp" Property="BorderBrush" Value="{DynamicResource Brush.Accent.Indicator}" />
+                            <Setter TargetName="Ramp" Property="BorderThickness" Value="2" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 </ResourceDictionary>

@@ -96,10 +96,13 @@ have shipped in the app.
 committed and carries a "GENERATED" header; a test fails if it differs from what the JSON generates.
 `Typography.xaml` stays hand-written, because its font families are pack URIs.
 
-Preferences > Appearance > Make your own theme starts from Graphite or Champagne and lets the user edit those same
-seven colours. Both the preview and applied palette use the shared `FireStudio.Palettes` library.
-The app validates the result against the same rules as the built-in palettes and keeps the selected
-custom colours in the user's settings.
+Preferences > Appearance > Make your own theme opens a resizable visual editor. The user can start
+from any built-in theme and edit the seven seed colours and SQL syntax colours with a colour wheel,
+saturation and brightness, HEX or RGB. A local application sample and SQL editor reflect draft
+changes, with click-to-edit roles, before/after comparison, undo and reset. The user may temporarily
+preview a valid draft in the running application. Both the preview and applied palette use the
+shared `FireStudio.Palettes` library, with contrast validation before saving. The custom colours
+are kept in the user's settings.
 
 | Seed | Dark theme | Light theme |
 | --- | --- | --- |

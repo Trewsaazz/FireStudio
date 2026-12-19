@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
 using FireStudio.App.Commands;
+using FireStudio.App.Theming;
 using FireStudio.App.Updates;
 
 namespace FireStudio.App.Features.Preferences;
@@ -12,10 +13,12 @@ namespace FireStudio.App.Features.Preferences;
 public partial class PreferencesDialog : Window
 {
     private readonly PreferencesViewModel _preferences;
+    private readonly IThemeService? _themes;
 
-    public PreferencesDialog(PreferencesViewModel preferences)
+    public PreferencesDialog(PreferencesViewModel preferences, IThemeService? themes = null)
     {
         _preferences = preferences;
+        _themes = themes;
         InitializeComponent();
         DataContext = preferences;
 
@@ -24,9 +27,9 @@ public partial class PreferencesDialog : Window
             UpdatesCheck.Visibility = Visibility.Collapsed;
 
         // The themes in a Dark group and a Light group.
-        var themes = new ListCollectionView(preferences.Themes.ToList());
-        themes.GroupDescriptions.Add(new PropertyGroupDescription(nameof(ThemeChoice.Group)));
-        ThemeTiles.ItemsSource = themes;
+        var choices = new ListCollectionView(preferences.Themes.ToList());
+        choices.GroupDescriptions.Add(new PropertyGroupDescription(nameof(ThemeChoice.Group)));
+        ThemeTiles.ItemsSource = choices;
     }
 
     // Shows the page at this index (0 Appearance, 1 Editor, 2 Scripts, 3 Debugger, 4 Shortcuts, 5 License).
@@ -76,4 +79,7 @@ public partial class PreferencesDialog : Window
     }
 
     private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
+
+    private void OnOpenCustomTheme(object sender, RoutedEventArgs e) =>
+        new CustomThemeDialog(_preferences.CustomTheme, _themes) { Owner = this }.ShowDialog();
 }

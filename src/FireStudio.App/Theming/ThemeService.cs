@@ -100,6 +100,7 @@ public enum AppTheme
 public interface IThemeService
 {
     AppTheme Current { get; }
+    CustomThemeColors? CurrentCustom => null;
 
     // AvalonDock's theme for the current palette, for the DockingManager.
     DockTheme DockTheme { get; }
@@ -141,6 +142,7 @@ public sealed class ThemeService : IThemeService
     }
 
     public AppTheme Current { get; private set; }
+    public CustomThemeColors? CurrentCustom => _custom;
 
     public DockTheme DockTheme { get; private set; }
 

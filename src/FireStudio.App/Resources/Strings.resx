@@ -3227,6 +3227,52 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="CsvImport_ColumnCount" xml:space="preserve"><value>Expected {0} fields and found {1}.</value></data>
   <data name="CsvImport_RecordError" xml:space="preserve"><value>Record {0:N0} could not be imported. {1}</value></data>
   <data name="CustomTheme_Title" xml:space="preserve"><value>Make your own theme</value></data>
+  <data name="CustomTheme_Palette" xml:space="preserve"><value>Application palette</value></data>
+  <data name="CustomTheme_Syntax" xml:space="preserve"><value>SQL syntax</value></data>
+  <data name="CustomTheme_Keyword" xml:space="preserve"><value>Keyword</value></data>
+  <data name="CustomTheme_String" xml:space="preserve"><value>String</value></data>
+  <data name="CustomTheme_Number" xml:space="preserve"><value>Number</value></data>
+  <data name="CustomTheme_Comment" xml:space="preserve"><value>Comment</value></data>
+  <data name="CustomTheme_Type" xml:space="preserve"><value>Data type / built-in</value></data>
+  <data name="CustomTheme_Function" xml:space="preserve"><value>Function</value></data>
+  <data name="CustomTheme_Parameter" xml:space="preserve"><value>Parameter</value></data>
+  <data name="CustomTheme_Operator" xml:space="preserve"><value>Operator</value></data>
+  <data name="CustomTheme_SyntaxError" xml:space="preserve"><value>Error marker</value></data>
+  <data name="CustomTheme_EditorTitle" xml:space="preserve"><value>Custom theme editor</value></data>
+  <data name="CustomTheme_Edit" xml:space="preserve"><value>Open theme editor…</value></data>
+  <data name="CustomTheme_EditorHint" xml:space="preserve"><value>Select a color or click a component in the preview.</value></data>
+  <data name="CustomTheme_ResetColor" xml:space="preserve"><value>Reset color</value></data>
+  <data name="CustomTheme_Undo" xml:space="preserve"><value>Undo</value></data>
+  <data name="CustomTheme_Compare" xml:space="preserve"><value>Show original</value></data>
+  <data name="CustomTheme_PreviewOnApp" xml:space="preserve"><value>Preview on FireStudio</value></data>
+  <data name="CustomTheme_PreviewAppHint" xml:space="preserve"><value>Only valid palettes are previewed in the running app. Close to restore your theme.</value></data>
+  <data name="CustomTheme_AppPreview" xml:space="preserve"><value>Application</value></data>
+  <data name="CustomTheme_SqlPreview" xml:space="preserve"><value>SQL editor</value></data>
+  <data name="CustomTheme_Both" xml:space="preserve"><value>Both</value></data>
+  <data name="CustomTheme_PreviewTitle" xml:space="preserve"><value>Live preview</value></data>
+  <data name="CustomTheme_ColorWheel" xml:space="preserve"><value>Hue and saturation wheel</value></data>
+  <data name="CustomTheme_Hue" xml:space="preserve"><value>Hue</value></data>
+  <data name="CustomTheme_Saturation" xml:space="preserve"><value>Saturation</value></data>
+  <data name="CustomTheme_Brightness" xml:space="preserve"><value>Brightness</value></data>
+  <data name="CustomTheme_Hex" xml:space="preserve"><value>HEX</value></data>
+  <data name="CustomTheme_Rgb" xml:space="preserve"><value>RGB</value></data>
+  <data name="CustomTheme_Red" xml:space="preserve"><value>Red</value></data>
+  <data name="CustomTheme_Green" xml:space="preserve"><value>Green</value></data>
+  <data name="CustomTheme_Blue" xml:space="preserve"><value>Blue</value></data>
+  <data name="CustomTheme_InvalidRgb" xml:space="preserve"><value>RGB values must be whole numbers from 0 to 255.</value></data>
+  <data name="CustomTheme_ContrastPass" xml:space="preserve"><value>Palette checks passed</value></data>
+  <data name="CustomTheme_ContrastIssues" xml:space="preserve"><value>Palette needs attention</value></data>
+  <data name="CustomTheme_PreviewData" xml:space="preserve"><value>Sample database</value></data>
+  <data name="CustomTheme_PreviewQuery" xml:space="preserve"><value>Orders.sql</value></data>
+  <data name="CustomTheme_PreviewId" xml:space="preserve"><value>ID</value></data>
+  <data name="CustomTheme_PreviewCustomer" xml:space="preserve"><value>Customer</value></data>
+  <data name="CustomTheme_PreviewTotal" xml:space="preserve"><value>Total</value></data>
+  <data name="CustomTheme_PreviewStatus" xml:space="preserve"><value>Ready · 3 rows</value></data>
+  <data name="CustomTheme_PreviewFilter" xml:space="preserve"><value>Filter results</value></data>
+  <data name="CustomTheme_PreviewError" xml:space="preserve"><value>Example error</value></data>
+  <data name="CustomTheme_PreviewSuccess" xml:space="preserve"><value>Query complete</value></data>
+  <data name="CustomTheme_PreviewWarning" xml:space="preserve"><value>Warning</value></data>
+  <data name="CustomTheme_ContrastDetails" xml:space="preserve"><value>Color checks</value></data>
   <data name="CustomTheme_StartingColors" xml:space="preserve"><value>Starting colors</value></data>
   <data name="CustomTheme_ResetColors" xml:space="preserve"><value>Reset colors</value></data>
   <data name="CustomTheme_Canvas" xml:space="preserve"><value>Window background</value></data>
@@ -3236,8 +3282,14 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="CustomTheme_Text" xml:space="preserve"><value>Text</value></data>
   <data name="CustomTheme_Muted" xml:space="preserve"><value>Muted text</value></data>
   <data name="CustomTheme_Accent" xml:space="preserve"><value>Accent</value></data>
-  <data name="CustomTheme_Preview" xml:space="preserve"><value>Editor preview</value></data>
-  <data name="CustomTheme_PreviewSql" xml:space="preserve"><value>SELECT * FROM CUSTOMERS;</value></data>
+  <data name="CustomTheme_PreviewSql" xml:space="preserve"><value>-- Revenue by customer
+SELECT o.customer_id, CAST(o.total AS DECIMAL(12, 2)),
+       'Open' AS status, MY_SCORE(o.total)
+FROM ORDERS o
+WHERE o.total &gt;= 100 AND o.customer_id = :customer_id
+ORDER BY o.total DESC;
+
+SELECT MISSING FROM ORDERS;</value></data>
   <data name="CustomTheme_Apply" xml:space="preserve"><value>Apply custom theme</value></data>
   <data name="CustomTheme_UseBuiltIn" xml:space="preserve"><value>Use built-in theme</value></data>
   <data name="CustomTheme_Active" xml:space="preserve"><value>Your custom theme is active.</value></data>

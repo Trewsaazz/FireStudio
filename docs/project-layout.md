@@ -152,6 +152,7 @@ FireStudio.App/
 │   ├── Metadata/                   DDL extraction, clipboard and file export, metadata search and result navigation
 │   ├── ObjectEditor/               Object editors: ObjectEditorViewModel (base), one view model + form per type (including ProcedureEditorViewModel/ProcedureForm, TriggerEditorViewModel/TriggerForm, PsqlBodyBinding), Ddl
 │   ├── TableData/                  Table grid, per-table column layout (TableViewStateStore), snapshot CSV export and transactional CSV import
+│   ├── Preferences/                Settings, PreferencesDialog, CustomThemeViewModel and visual CustomThemeDialog
 │   ├── Launcher/                   Unified animated startup/launcher window (LauncherViewModel, LauncherWindow)
 │   ├── Output/                     Log panel
 │   └── Welcome/                    StartupWelcomeWindow (first-run developer note), WelcomeView (full start page) and EmptyWorkspaceView (shown when no tabs are open)
@@ -180,7 +181,8 @@ FireStudio.App/
     ├── Controls/                   Control templates: Base (windows, dialogs, focus, text), StateLayer, Buttons, Inputs, Choices, Disclosure (Expander), SqlEditor, QueryBuilder, …
     ├── Theme.xaml                  Merges the dictionaries above (App.xaml adds the palette)
     ├── ThemeService.cs             IThemeService, AppTheme
-    ├── CustomThemeColors.cs        Custom theme seeds and the adapter from shared palette values to WPF resources
+    ├── CustomThemeColors.cs        Custom theme seeds, built-in starters, SQL syntax overrides and the WPF palette adapter
+    ├── ColorWheel.cs               Interactive hue/saturation wheel and HSV/RGB conversion for the custom theme editor
     ├── WindowsThemeMonitor.cs      Follows Windows' AppsUseLightTheme preference live
     └── DockTheme.cs                AvalonDock theme fed by the palette
 ```

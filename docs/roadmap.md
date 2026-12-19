@@ -319,7 +319,7 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 
 ### Planned from the start release 1.1
 
-- [x] Custom theme maker — Preferences previews and saves one custom palette using seven editable colours and the built-in contrast checks (`codex/custom-theme-maker`).
+- [x] Custom theme maker — Preferences opens a visual editor with live application and SQL previews, a colour wheel, HEX/RGB and channel sliders, seven editable seed colours plus nine SQL syntax roles, any built-in starter, undo, reset, comparison and temporary application-wide preview. Built-in contrast checks gate saving.
 - [x] UI localization support (`feature/spanish-localization`): `Strings.resx` is the English text and `Strings.es.resx` the Spanish one (a satellite assembly, same 1,528 keys). `AppLocalization.Apply` sets the culture and `Strings.Culture` at startup and when the language setting changes. `LocalizationTests` fail on a key missing from either file, a key only in one, different `{0}` placeholders, an empty Spanish text, a key no code uses, and check that the Spanish satellite loads. Removed 12 strings nothing used. Open: the language applies to windows opened after the change (a restart makes all of them follow), strings built in C# outside `Strings` were not hunted down, and a native speaker has not reviewed the Spanish. Original goal: Spanish first, to prove the pipeline; dates, numbers and sorting follow the culture; a test that fails on a missing or unused key
 
 ### Finding and moving around

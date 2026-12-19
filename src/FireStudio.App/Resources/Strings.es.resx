@@ -1613,6 +1613,52 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="CsvImport_ColumnCount" xml:space="preserve"><value>Se esperaban {0} campos y se encontraron {1}.</value></data>
   <data name="CsvImport_RecordError" xml:space="preserve"><value>No se pudo importar el registro {0:N0}. {1}</value></data>
   <data name="CustomTheme_Title" xml:space="preserve"><value>Crea tu propio tema</value></data>
+  <data name="CustomTheme_Palette" xml:space="preserve"><value>Paleta de la aplicación</value></data>
+  <data name="CustomTheme_Syntax" xml:space="preserve"><value>Sintaxis SQL</value></data>
+  <data name="CustomTheme_Keyword" xml:space="preserve"><value>Palabra clave</value></data>
+  <data name="CustomTheme_String" xml:space="preserve"><value>Cadena</value></data>
+  <data name="CustomTheme_Number" xml:space="preserve"><value>Número</value></data>
+  <data name="CustomTheme_Comment" xml:space="preserve"><value>Comentario</value></data>
+  <data name="CustomTheme_Type" xml:space="preserve"><value>Tipo de dato / función integrada</value></data>
+  <data name="CustomTheme_Function" xml:space="preserve"><value>Función</value></data>
+  <data name="CustomTheme_Parameter" xml:space="preserve"><value>Parámetro</value></data>
+  <data name="CustomTheme_Operator" xml:space="preserve"><value>Operador</value></data>
+  <data name="CustomTheme_SyntaxError" xml:space="preserve"><value>Marca de error</value></data>
+  <data name="CustomTheme_EditorTitle" xml:space="preserve"><value>Editor de temas personalizados</value></data>
+  <data name="CustomTheme_Edit" xml:space="preserve"><value>Abrir editor de temas…</value></data>
+  <data name="CustomTheme_EditorHint" xml:space="preserve"><value>Selecciona un color o pulsa un componente en la vista previa.</value></data>
+  <data name="CustomTheme_ResetColor" xml:space="preserve"><value>Restablecer color</value></data>
+  <data name="CustomTheme_Undo" xml:space="preserve"><value>Deshacer</value></data>
+  <data name="CustomTheme_Compare" xml:space="preserve"><value>Mostrar original</value></data>
+  <data name="CustomTheme_PreviewOnApp" xml:space="preserve"><value>Previsualizar en FireStudio</value></data>
+  <data name="CustomTheme_PreviewAppHint" xml:space="preserve"><value>Solo las paletas válidas se previsualizan en la aplicación. Cierra para restaurar tu tema.</value></data>
+  <data name="CustomTheme_AppPreview" xml:space="preserve"><value>Aplicación</value></data>
+  <data name="CustomTheme_SqlPreview" xml:space="preserve"><value>Editor SQL</value></data>
+  <data name="CustomTheme_Both" xml:space="preserve"><value>Ambos</value></data>
+  <data name="CustomTheme_PreviewTitle" xml:space="preserve"><value>Vista previa en directo</value></data>
+  <data name="CustomTheme_ColorWheel" xml:space="preserve"><value>Rueda de tono y saturación</value></data>
+  <data name="CustomTheme_Hue" xml:space="preserve"><value>Tono</value></data>
+  <data name="CustomTheme_Saturation" xml:space="preserve"><value>Saturación</value></data>
+  <data name="CustomTheme_Brightness" xml:space="preserve"><value>Brillo</value></data>
+  <data name="CustomTheme_Hex" xml:space="preserve"><value>HEX</value></data>
+  <data name="CustomTheme_Rgb" xml:space="preserve"><value>RGB</value></data>
+  <data name="CustomTheme_Red" xml:space="preserve"><value>Rojo</value></data>
+  <data name="CustomTheme_Green" xml:space="preserve"><value>Verde</value></data>
+  <data name="CustomTheme_Blue" xml:space="preserve"><value>Azul</value></data>
+  <data name="CustomTheme_InvalidRgb" xml:space="preserve"><value>Los valores RGB deben ser números enteros entre 0 y 255.</value></data>
+  <data name="CustomTheme_ContrastPass" xml:space="preserve"><value>Comprobaciones de paleta superadas</value></data>
+  <data name="CustomTheme_ContrastIssues" xml:space="preserve"><value>La paleta requiere atención</value></data>
+  <data name="CustomTheme_PreviewData" xml:space="preserve"><value>Base de datos de ejemplo</value></data>
+  <data name="CustomTheme_PreviewQuery" xml:space="preserve"><value>Pedidos.sql</value></data>
+  <data name="CustomTheme_PreviewId" xml:space="preserve"><value>ID</value></data>
+  <data name="CustomTheme_PreviewCustomer" xml:space="preserve"><value>Cliente</value></data>
+  <data name="CustomTheme_PreviewTotal" xml:space="preserve"><value>Total</value></data>
+  <data name="CustomTheme_PreviewStatus" xml:space="preserve"><value>Listo · 3 filas</value></data>
+  <data name="CustomTheme_PreviewFilter" xml:space="preserve"><value>Filtrar resultados</value></data>
+  <data name="CustomTheme_PreviewError" xml:space="preserve"><value>Error de ejemplo</value></data>
+  <data name="CustomTheme_PreviewSuccess" xml:space="preserve"><value>Consulta completada</value></data>
+  <data name="CustomTheme_PreviewWarning" xml:space="preserve"><value>Advertencia</value></data>
+  <data name="CustomTheme_ContrastDetails" xml:space="preserve"><value>Comprobaciones de color</value></data>
   <data name="CustomTheme_StartingColors" xml:space="preserve"><value>Colores iniciales</value></data>
   <data name="CustomTheme_ResetColors" xml:space="preserve"><value>Restablecer colores</value></data>
   <data name="CustomTheme_Canvas" xml:space="preserve"><value>Fondo de la ventana</value></data>
@@ -1622,8 +1668,14 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="CustomTheme_Text" xml:space="preserve"><value>Texto</value></data>
   <data name="CustomTheme_Muted" xml:space="preserve"><value>Texto atenuado</value></data>
   <data name="CustomTheme_Accent" xml:space="preserve"><value>Acento</value></data>
-  <data name="CustomTheme_Preview" xml:space="preserve"><value>Vista previa del editor</value></data>
-  <data name="CustomTheme_PreviewSql" xml:space="preserve"><value>SELECT * FROM CUSTOMERS;</value></data>
+  <data name="CustomTheme_PreviewSql" xml:space="preserve"><value>-- Ingresos por cliente
+SELECT o.customer_id, CAST(o.total AS DECIMAL(12, 2)),
+       'Open' AS status, MY_SCORE(o.total)
+FROM ORDERS o
+WHERE o.total &gt;= 100 AND o.customer_id = :customer_id
+ORDER BY o.total DESC;
+
+SELECT MISSING FROM ORDERS;</value></data>
   <data name="CustomTheme_Apply" xml:space="preserve"><value>Aplicar tema personalizado</value></data>
   <data name="CustomTheme_UseBuiltIn" xml:space="preserve"><value>Usar tema incluido</value></data>
   <data name="CustomTheme_Active" xml:space="preserve"><value>Tu tema personalizado está activo.</value></data>
