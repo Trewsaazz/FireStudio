@@ -2027,4 +2027,16 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="TableData_FormPosition" xml:space="preserve"><value>Registro {0} de {1}</value></data>
   <data name="TableData_FormNoRow" xml:space="preserve"><value>Ningún registro seleccionado</value></data>
   <data name="TableData_FormNull" xml:space="preserve"><value>NULL</value></data>
+  <data name="Preferences_GridDateIso" xml:space="preserve"><value>ISO (2026-09-23)</value></data>
+  <data name="Preferences_GridDateLocal" xml:space="preserve"><value>Configuración regional de Windows</value></data>
+  <data name="Preferences_GridDateFormat" xml:space="preserve"><value>Formato de fecha y hora en cuadrículas</value></data>
+  <data name="Preferences_GridUseThousands" xml:space="preserve"><value>Mostrar separadores de miles en celdas numéricas</value></data>
+  <data name="Preferences_TablePageSize" xml:space="preserve"><value>Filas por página en tablas</value></data>
+  <data name="Preferences_LongRunNotifySeconds" xml:space="preserve"><value>Notificar ejecuciones largas sin foco tras (segundos)</value></data>
+  <data name="Preferences_SingleInstanceMode" xml:space="preserve"><value>Modo instancia única (reutilizar ventana para archivos)</value></data>
+  <data name="Preferences_EditorTabSize" xml:space="preserve"><value>Tamaño de sangría / tabulación</value></data>
+  <data name="Preferences_EditorInsertSpaces" xml:space="preserve"><value>Insertar espacios en lugar de tabulaciones</value></data>
+  <data name="Preferences_DefaultAutoCommit" xml:space="preserve"><value>Activar Auto-Commit por defecto en nuevas pestañas SQL</value></data>
+  <data name="Preferences_DefaultTransactionIsolation" xml:space="preserve"><value>Aislamiento de transacción por defecto en pestañas SQL</value></data>
+  <data name="Preferences_ObjectHistoryMaxVersions" xml:space="preserve"><value>Instantáneas de historial guardadas por objeto</value></data>
 </root>

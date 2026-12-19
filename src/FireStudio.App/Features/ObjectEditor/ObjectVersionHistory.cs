@@ -193,7 +193,13 @@ public sealed class ObjectVersionHistoryStore
     };
 
     private readonly string _filePath;
-    private readonly int _maxVersionsPerObject;
+    private int _maxVersionsPerObject;
+
+    public int MaxVersionsPerObject
+    {
+        get => _maxVersionsPerObject;
+        set => _maxVersionsPerObject = Math.Max(1, value);
+    }
     private readonly object _gate = new();
     private List<ObjectVersionSnapshot> _snapshots;
 

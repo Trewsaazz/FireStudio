@@ -32,6 +32,12 @@ public enum StartupBehavior
     AutoReconnectConnections,
 }
 
+public enum GridDateFormat
+{
+    Iso,
+    Local,
+}
+
 // Value-equated ordered set of saved connection IDs to reconnect at startup.
 [JsonConverter(typeof(StartupConnectionIdsJsonConverter))]
 public sealed class StartupConnectionIds : IReadOnlyList<Guid>, IEquatable<StartupConnectionIds>
@@ -133,6 +139,17 @@ public sealed record AppSettings
     public const int DefaultDebugT2BufferCap = 900;
     public const int MaxDebugAutoStopIdleMinutes = 1440;
     public const int DefaultDebugAutoStopIdleMinutes = 30;
+    public const int MinTabSize = 2;
+    public const int MaxTabSize = 8;
+    public const int DefaultTabSize = 4;
+    public const int MinTablePageSize = 50;
+    public const int MaxTablePageSize = 10_000;
+    public const int DefaultTablePageSize = 200;
+    public const int MaxLongRunNotifySeconds = 3600;
+    public const int DefaultLongRunNotifySeconds = 2;
+    public const int MinObjectHistoryMaxVersions = 5;
+    public const int MaxObjectHistoryMaxVersions = 500;
+    public const int DefaultObjectHistoryMaxVersions = 50;
 
     public AppTheme Theme { get; init; } = ThemeService.Default;
     public CustomThemeColors? CustomTheme { get; init; }
@@ -157,6 +174,11 @@ public sealed record AppSettings
     public bool CheckForUpdatesAtStartup { get; init; } = true;
 
     public bool ShowToastNotifications { get; init; } = true;
+    public bool SingleInstanceMode { get; init; } = true;
+    public int LongRunNotifySeconds { get; init; } = DefaultLongRunNotifySeconds;
+    public GridDateFormat GridDateFormat { get; init; } = GridDateFormat.Iso;
+    public bool GridUseThousandsSeparator { get; init; }
+    public int TablePageSize { get; init; } = DefaultTablePageSize;
 
     public AppInterfaceFont InterfaceFont { get; init; } = AppInterfaceFont.GoogleSansFlex;
 
@@ -180,8 +202,13 @@ public sealed record AppSettings
     public bool EditorAutoCloseBrackets { get; init; } = true;
     public bool EditorLiveKeywordCasing { get; init; }
     public bool EditorCodeFolding { get; init; } = true;
+    public int EditorTabSize { get; init; } = DefaultTabSize;
+    public bool EditorInsertSpaces { get; init; } = true;
+    public bool DefaultAutoCommit { get; init; } = true;
+    public TransactionIsolation DefaultTransactionIsolation { get; init; } = TransactionIsolation.ReadCommitted;
 
     public bool AutoSnapshotObjectHistory { get; init; } = true;
+    public int ObjectHistoryMaxVersions { get; init; } = DefaultObjectHistoryMaxVersions;
 
     public bool WarnUnsafeDml { get; init; } = true;
 
@@ -245,6 +272,12 @@ public sealed record AppSettings
         DebugLockWaitSeconds = Math.Clamp(DebugLockWaitSeconds, 0, MaxDebugLockWaitSeconds),
         DebugT2BufferCap = Math.Clamp(DebugT2BufferCap, MinDebugT2BufferCap, MaxDebugT2BufferCap),
         DebugAutoStopIdleMinutes = Math.Clamp(DebugAutoStopIdleMinutes, 0, MaxDebugAutoStopIdleMinutes),
+        LongRunNotifySeconds = Math.Clamp(LongRunNotifySeconds, 0, MaxLongRunNotifySeconds),
+        EditorTabSize = Math.Clamp(EditorTabSize, MinTabSize, MaxTabSize),
+        DefaultTransactionIsolation = Enum.IsDefined(DefaultTransactionIsolation) ? DefaultTransactionIsolation : TransactionIsolation.ReadCommitted,
+        GridDateFormat = Enum.IsDefined(GridDateFormat) ? GridDateFormat : GridDateFormat.Iso,
+        TablePageSize = Math.Clamp(TablePageSize, MinTablePageSize, MaxTablePageSize),
+        ObjectHistoryMaxVersions = Math.Clamp(ObjectHistoryMaxVersions, MinObjectHistoryMaxVersions, MaxObjectHistoryMaxVersions),
     };
 
     public ScriptOptions ToScriptOptions() => new()
