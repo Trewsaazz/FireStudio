@@ -27,6 +27,7 @@ public sealed class SqlTextEditor : TextEditor
     private TextSegmentCollection<ProblemSegment>? _problems;
     private TextSegmentCollection<ProblemSegment>? _scriptProblems;
     private ScriptGutterMargin? _gutterMargin;
+    private BookmarkMargin? _bookmarkMargin;
     private TextAnchor? _pauseStart;
     private TextAnchor? _pauseEnd;
     private TextAnchor? _continueAnchor;
@@ -152,6 +153,12 @@ public sealed class SqlTextEditor : TextEditor
         menu.Items.Add(new MenuItem { Command = ApplicationCommands.Copy });
         menu.Items.Add(new MenuItem { Command = ApplicationCommands.Paste });
         menu.Items.Add(new Separator());
+        AddEditorMenuItem(menu, Strings.SqlEditor_GoToLine, "Ctrl+G", OpenGoToLine, () => Document is not null);
+        AddEditorMenuItem(menu, Strings.SqlEditor_ToggleBookmark, "Ctrl+F2", ToggleBookmark, () => Document is not null);
+        AddEditorMenuItem(menu, Strings.SqlEditor_NextBookmark, "F2", () => GoToBookmark(true), () => BookmarkLines.Count > 0);
+        AddEditorMenuItem(menu, Strings.SqlEditor_PreviousBookmark, "Shift+F2", () => GoToBookmark(false), () => BookmarkLines.Count > 0);
+        AddEditorMenuItem(menu, Strings.SqlEditor_ClearBookmarks, "", () => BookmarkLines = [], () => BookmarkLines.Count > 0);
+        menu.Items.Add(new Separator());
         AddCursorMenuItem(menu, Strings.SqlEditor_SelectNextOccurrence, "Ctrl+Shift+M", () => MultiCursor.SelectOccurrences(false));
         AddCursorMenuItem(menu, Strings.SqlEditor_SelectAllOccurrences, "Ctrl+Shift+L", () => MultiCursor.SelectOccurrences(true));
         AddCursorMenuItem(menu, Strings.SqlEditor_AddCursorAbove, "Ctrl+Alt+Up", () => MultiCursor.AddCursorOnLine(-1));
@@ -164,10 +171,13 @@ public sealed class SqlTextEditor : TextEditor
     }
 
     private void AddCursorMenuItem(ContextMenu menu, string title, string gesture, Action action)
+        => AddEditorMenuItem(menu, title, gesture, action, () => !IsReadOnly);
+
+    private static void AddEditorMenuItem(ContextMenu menu, string title, string gesture, Action action, Func<bool> enabled)
     {
         var item = new MenuItem { Header = title, InputGestureText = gesture };
         item.Click += (_, _) => action();
-        menu.Opened += (_, _) => item.IsEnabled = !IsReadOnly;
+        menu.Opened += (_, _) => item.IsEnabled = enabled();
         menu.Items.Add(item);
     }
 
@@ -223,6 +233,24 @@ public sealed class SqlTextEditor : TextEditor
 
     private void OnNavigationPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.G && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            OpenGoToLine();
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.F2 && Keyboard.Modifiers == ModifierKeys.Control && Presentation is null)
+        {
+            ToggleBookmark();
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.F2 && Keyboard.Modifiers is ModifierKeys.None or ModifierKeys.Shift)
+        {
+            GoToBookmark(Keyboard.Modifiers == ModifierKeys.None);
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.F12 && Keyboard.Modifiers == ModifierKeys.None && GoToDefinitionRequested is not null)
         {
             _ = TriggerGoToDefinitionAsync();
@@ -660,6 +688,49 @@ public sealed class SqlTextEditor : TextEditor
 
     public SearchPanel SearchPanel { get; }
 
+    public event EventHandler? BookmarkLinesChanged;
+
+    public IReadOnlyList<int> BookmarkLines
+    {
+        get => _bookmarkMargin?.Lines ?? [];
+        set => _bookmarkMargin?.SetLines(value);
+    }
+
+    internal bool GoToLine(int number)
+    {
+        if (Document is not { } document || number < 1 || number > document.LineCount)
+            return false;
+        MultiCursor.Clear();
+        TextArea.ClearSelection();
+        CaretOffset = document.GetLineByNumber(number).Offset;
+        TextArea.Caret.BringCaretToView();
+        TextArea.Focus();
+        return true;
+    }
+
+    private void OpenGoToLine()
+    {
+        if (Document is not { } document)
+            return;
+        var dialog = new GoToLineDialog(TextArea.Caret.Line, document.LineCount) { Owner = Window.GetWindow(this) };
+        if (dialog.ShowDialog() == true)
+            GoToLine(dialog.Line);
+    }
+
+    internal void ToggleBookmark() => _bookmarkMargin?.Toggle(TextArea.Caret.Line);
+
+    internal void GoToBookmark(bool forward)
+    {
+        var lines = BookmarkLines;
+        if (lines.Count == 0)
+            return;
+        var current = TextArea.Caret.Line;
+        var target = forward
+            ? lines.FirstOrDefault(line => line > current, lines[0])
+            : lines.LastOrDefault(line => line < current, lines[^1]);
+        GoToLine(target);
+    }
+
     private void ReplaceLineNumberSeparator()
     {
         var margins = TextArea.LeftMargins;
@@ -677,6 +748,10 @@ public sealed class SqlTextEditor : TextEditor
         _breakpointMargin.EditRequested += (_, request) => BreakpointEditRequested?.Invoke(this, request);
         _breakpointMargin.LinesChanged += (_, _) => BreakpointLinesChanged?.Invoke(this, EventArgs.Empty);
         margins.Insert(1, _breakpointMargin);
+
+        _bookmarkMargin = new BookmarkMargin(this) { Visibility = Visibility.Collapsed };
+        _bookmarkMargin.LinesChanged += (_, _) => BookmarkLinesChanged?.Invoke(this, EventArgs.Empty);
+        margins.Insert(2, _bookmarkMargin);
     }
 
     // ---- Debugger ----
@@ -924,7 +999,12 @@ public sealed class SqlTextEditor : TextEditor
 
     private static DependencyProperty MarkBrushProperty(string name) => DependencyProperty.Register(
         name, typeof(Brush), typeof(SqlTextEditor),
-        new PropertyMetadata(null, (d, _) => ((SqlTextEditor)d)._gutterMargin?.InvalidateVisual()));
+        new PropertyMetadata(null, (d, _) =>
+        {
+            var editor = (SqlTextEditor)d;
+            editor._gutterMargin?.InvalidateVisual();
+            editor._bookmarkMargin?.InvalidateVisual();
+        }));
 
     public Brush? BrushFor(SqlTokenKind kind) => kind switch
     {

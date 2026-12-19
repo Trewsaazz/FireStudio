@@ -51,6 +51,7 @@ public sealed record SqlTabState
     public string? Draft { get; init; }
 
     public int CaretOffset { get; init; }
+    public int[] BookmarkLines { get; init; } = [];
 
     public required SqlEditorTarget Target { get; init; }
 

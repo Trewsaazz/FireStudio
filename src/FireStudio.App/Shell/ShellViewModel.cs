@@ -744,6 +744,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
                 UpdateWindowProgress();
             if (e.PropertyName is nameof(SqlEditorViewModel.Text) or nameof(SqlEditorViewModel.FilePath) or nameof(SqlEditorViewModel.Target)
                 or nameof(SqlEditorViewModel.AutoCommit) or nameof(SqlEditorViewModel.Isolation) or nameof(SqlEditorViewModel.Zoom)
+                or nameof(SqlEditorViewModel.BookmarkLines)
                 or nameof(SqlEditorViewModel.ScriptMode) or nameof(SqlEditorViewModel.ScriptOnError)
                 or nameof(SqlEditorViewModel.ScriptIgnoreHarmlessErrors) or nameof(SqlEditorViewModel.ScriptAtEnd)
                 or nameof(SqlEditorViewModel.ScriptCommitEvery) or nameof(SqlEditorViewModel.ScriptIsolation)

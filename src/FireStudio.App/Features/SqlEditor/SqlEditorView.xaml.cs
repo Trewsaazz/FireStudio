@@ -30,6 +30,7 @@ public partial class SqlEditorView : UserControl
         Editor.TextArea.Caret.PositionChanged += (_, _) => PushCaret();
         Editor.TextArea.SelectionChanged += (_, _) => PushCaret();
         Editor.MultiCursor.Changed += (_, _) => PushCaret();
+        Editor.BookmarkLinesChanged += (_, _) => PushBookmarks();
         Editor.PreviewMouseWheel += OnEditorMouseWheel;
         Editor.GoToDefinitionRequested += (_, target) =>
             (Window.GetWindow(this)?.DataContext as ShellViewModel)?.OpenSymbolDefinition(_viewModel?.Connection, target);
@@ -81,6 +82,7 @@ public partial class SqlEditorView : UserControl
             }
             Editor.Document = document;
             Editor.CaretOffset = Math.Clamp(viewModel.CaretOffset, 0, document.TextLength);
+            Editor.BookmarkLines = viewModel.BookmarkLines;
         }
         finally
         {
@@ -100,6 +102,7 @@ public partial class SqlEditorView : UserControl
         Editor.ShowScriptProblems(viewModel.ScriptFailures);
         BuildColumns();
         PushCaret();
+        PushBookmarks();
         SyncInputBindings();
     }
 
@@ -167,6 +170,13 @@ public partial class SqlEditorView : UserControl
             Math.Max(1, Editor.MultiCursor.Ranges.Count));
     }
 
+    private void PushBookmarks()
+    {
+        if (_syncing || _viewModel is null || _viewModel.BookmarkLines.SequenceEqual(Editor.BookmarkLines))
+            return;
+        _viewModel.BookmarkLines = [.. Editor.BookmarkLines];
+    }
+
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(SqlEditorViewModel.Text) && !_syncing && _viewModel is not null && Editor.Text != _viewModel.Text)
@@ -183,7 +193,10 @@ public partial class SqlEditorView : UserControl
             }
             // A check can finish before the text reaches the editor (inside the Text setter).
             Editor.ShowProblems(_viewModel.Problems);
+            PushBookmarks();
         }
+        else if (e.PropertyName == nameof(SqlEditorViewModel.BookmarkLines) && !_syncing && _viewModel is not null)
+            Editor.BookmarkLines = _viewModel.BookmarkLines;
         else if (e.PropertyName == nameof(SqlEditorViewModel.Problems) && _viewModel is not null && Editor.Text == _viewModel.Text)
         {
             // Offsets are in the view model's text: shown once the editor has that text.

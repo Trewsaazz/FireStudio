@@ -293,7 +293,7 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 - [x] Hover info in editors: column types, routine signatures, domain definitions (`SqlHoverInfo` for tables, views, procedures, functions and packages, `feature/explorer-filter-generate-hover`)
 - [ ] Parameter info popup while typing a routine call
 - [ ] Outline panel for long scripts and PSQL bodies (declarations, blocks, labels); depends on the PSQL parser from the debugger
-- [ ] Go to line (Ctrl+G) and editor bookmarks (Ctrl+F2, F2)
+- [x] Go to line (Ctrl+G) and editor bookmarks (`codex/editor-navigation`): Ctrl+F2 toggles a visible line bookmark, F2/Shift+F2 navigate forwards/backwards with wraparound, and the SQL editor session restores bookmarks. Verified line validation, edit tracking, view recreation and session restoration.
 - [ ] Find and replace across all open tabs, with regular expressions
 
 ### Tabs and windows
