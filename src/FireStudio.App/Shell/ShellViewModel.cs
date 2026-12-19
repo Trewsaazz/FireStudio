@@ -53,6 +53,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     private readonly SavedConnections _saved;
     private readonly SavedQueryStore _savedQueries;
     private readonly SavedQueryLocalStateStore _savedQueryLocalState;
+    private readonly ObjectVersionHistoryStore _objectHistory;
     private readonly ILicenseService _license;
     private readonly TimeProvider _clock;
     private readonly QueryHistoryViewModel _history;
@@ -93,7 +94,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         ILogger<ShellViewModel> logger,
         IScriptDatabases? scriptDatabases = null,
         SavedQueryStore? savedQueries = null,
-        SavedQueryLocalStateStore? savedQueryLocalState = null)
+        SavedQueryLocalStateStore? savedQueryLocalState = null,
+        ObjectVersionHistoryStore? objectHistory = null)
     {
         Commands = commands;
         _session = session;
@@ -102,6 +104,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         _saved = saved;
         _savedQueries = savedQueries ?? new SavedQueryStore(null, Microsoft.Extensions.Logging.Abstractions.NullLogger<SavedQueryStore>.Instance);
         _savedQueryLocalState = savedQueryLocalState ?? new SavedQueryLocalStateStore(null, Microsoft.Extensions.Logging.Abstractions.NullLogger<SavedQueryLocalStateStore>.Instance);
+        _objectHistory = objectHistory ?? new ObjectVersionHistoryStore();
         _license = license;
         _clock = clock;
         settings.Changed += (_, e) =>
@@ -160,6 +163,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             () => ActiveSqlEditor?.ContinueCommand.CanExecute(null) == true);
         FormatCommand = new RelayCommand(() => ActiveSqlEditor?.FormatCommand.Execute(null), () => ActiveSqlEditor is { IsFileRun: false });
         SaveToLibraryCommand = new RelayCommand(SaveToLibraryFromEditor, () => ActiveSqlEditor is { IsFileRun: false });
+        CompareSqlTabsCommand = new RelayCommand(OpenSqlTextCompare, () => GetSqlCompareItems().Count >= 2);
 
         explorer.OpenDataRequested += (_, node) => OpenTableData(node);
         explorer.EditObjectRequested += (_, node) => OpenEditor(node.Database, node.Type, node.Name);
@@ -265,6 +269,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         Documents.CollectionChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(HasNoOpenDocuments));
+            CompareSqlTabsCommand.NotifyCanExecuteChanged();
             OnSessionChanged();
         };
 
@@ -337,6 +342,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     public RelayCommand FormatCommand { get; }
 
     public RelayCommand SaveToLibraryCommand { get; }
+
+    public RelayCommand CompareSqlTabsCommand { get; }
 
     [ObservableProperty]
     public partial WindowProgressState WindowProgressState { get; private set; }
@@ -957,6 +964,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         Commands.Register("sql.format", Strings.Command_Format,
             FormatCommand,
             new KeyGesture(Key.F, ModifierKeys.Control | ModifierKeys.Shift));
+
+        Commands.Register("sql.compareTabs", Strings.Command_CompareSqlTabs, CompareSqlTabsCommand);
 
         Commands.Register("sql.saveToLibrary", Strings.Command_SqlSaveToLibrary, SaveToLibraryCommand);
 
@@ -2016,10 +2025,59 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         if (editor is IDebuggableDocument debuggable)
             _debugger.Attach(debuggable);
         editor.Applied += (_, _) => connection.NotifySchemaChanged(type);
+        editor.AppliedScript += (_, ddl) =>
+        {
+            if (_settings.Current.AutoSnapshotObjectHistory
+                && editor.Name is { } objectName
+                && ObjectVersionHistoryStore.IsTrackedObjectType(editor.Type))
+            {
+                _objectHistory.Record(connection.Session.Settings.Database, editor.Type, objectName, ddl);
+            }
+        };
+        editor.HistoryRequested += (_, _) => ShowObjectHistory(database, connection, editor);
         editor.DropRequested += (_, _) => _ = DropObjectAsync(database, type, editor.Name!, editor);
         OpenDocument(editor);
         await editor.LoadAsync();
         return editor;
+    }
+
+    private void ShowObjectHistory(DatabaseNodeViewModel database, ActiveConnection connection, ObjectEditorViewModel editor)
+    {
+        if (editor.Name is not { } objectName)
+            return;
+
+        var model = new ObjectHistoryViewModel(
+            connection.Session.Settings.Database,
+            database.Name,
+            editor.Type,
+            objectName,
+            editor.Script,
+            _objectHistory,
+            _dialogs.CopyText,
+            ddl =>
+            {
+                if (NewSqlEditor(database) is { } sqlTab)
+                    sqlTab.Text = ddl;
+            });
+        _dialogs.ShowObjectHistory(model);
+    }
+
+    private IReadOnlyList<SqlTabCompareItem> GetSqlCompareItems()
+    {
+        var items = new List<SqlTabCompareItem>();
+        foreach (var sql in Documents.OfType<SqlEditorViewModel>())
+            items.Add(new SqlTabCompareItem(sql.ContentId, sql.Title, sql.Text));
+        foreach (var obj in Documents.OfType<ObjectEditorViewModel>())
+            items.Add(new SqlTabCompareItem(obj.ContentId, obj.Title, obj.Script));
+        return items;
+    }
+
+    private void OpenSqlTextCompare()
+    {
+        var items = GetSqlCompareItems();
+        if (items.Count < 2)
+            return;
+        _dialogs.ShowSqlCompare(new SqlTextCompareViewModel(items, _dialogs.CopyText));
     }
 
     // Drops an object after asking, from its editor or the explorer. Once dropped, its editor and

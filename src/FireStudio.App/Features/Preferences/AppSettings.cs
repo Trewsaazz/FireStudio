@@ -175,6 +175,8 @@ public sealed record AppSettings
     public bool EditorWordWrap { get; init; }
     public bool EditorShowWhitespace { get; init; }
 
+    public bool AutoSnapshotObjectHistory { get; init; } = true;
+
     public bool WarnUnsafeDml { get; init; } = true;
 
     public KeywordCase KeywordCase { get; init; } = KeywordCase.Upper;

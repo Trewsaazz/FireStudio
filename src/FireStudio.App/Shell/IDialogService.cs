@@ -3,6 +3,7 @@ using FireStudio.App.Features.BlobEditor;
 using FireStudio.App.Features.DataTransfer;
 using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.Metadata;
+using FireStudio.App.Features.ObjectEditor;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.SavedQueries;
 using FireStudio.App.Features.SqlEditor;
@@ -95,4 +96,8 @@ public interface IDialogService
     void ShowResultSetCompare(IReadOnlyList<ScriptResultTab> tabs, ScriptResultTab? left = null, ScriptResultTab? right = null) { }
 
     void ShowDataPump(DataPumpViewModel model) { }
+
+    void ShowObjectHistory(ObjectHistoryViewModel history) { }
+
+    void ShowSqlCompare(SqlTextCompareViewModel compare) { }
 }

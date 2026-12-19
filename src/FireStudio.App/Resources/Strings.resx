@@ -3602,4 +3602,19 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="TableData_PasteTsv" xml:space="preserve"><value>Paste TSV</value></data>
   <data name="TableData_Undo" xml:space="preserve"><value>Undo</value></data>
   <data name="TableData_Redo" xml:space="preserve"><value>Redo</value></data>
+  <data name="Preferences_AutoSnapshotObjectHistory" xml:space="preserve"><value>Automatically save local DDL snapshots when applying object changes</value></data>
+  <data name="SetupWizard_ObjectHistoryLabel" xml:space="preserve"><value>Save local object DDL version history when applying changes</value></data>
+  <data name="ObjectHistory_Button" xml:space="preserve"><value>History…</value></data>
+  <data name="ObjectHistory_DialogTitle" xml:space="preserve"><value>Version History — {0} ({1})</value></data>
+  <data name="ObjectHistory_NoSnapshots" xml:space="preserve"><value>No local snapshots recorded for this object yet.</value></data>
+  <data name="ObjectHistory_LinesCount" xml:space="preserve"><value>{0} lines</value></data>
+  <data name="ObjectHistory_Clear" xml:space="preserve"><value>Clear History</value></data>
+  <data name="ObjectHistory_CopyDdl" xml:space="preserve"><value>Copy DDL</value></data>
+  <data name="ObjectHistory_RestoreToSqlTab" xml:space="preserve"><value>Restore to SQL Tab</value></data>
+  <data name="SqlCompare_Title" xml:space="preserve"><value>Compare SQL Tabs</value></data>
+  <data name="SqlCompare_Swap" xml:space="preserve"><value>Swap left and right tabs</value></data>
+  <data name="SqlCompare_DifferencesOnly" xml:space="preserve"><value>Differences only</value></data>
+  <data name="SqlCompare_SummaryFormat" xml:space="preserve"><value>+{0} added, -{1} removed, {2} unchanged</value></data>
+  <data name="SqlCompare_CopyDiff" xml:space="preserve"><value>Copy Diff</value></data>
+  <data name="Command_CompareSqlTabs" xml:space="preserve"><value>Compare Open SQL Tabs…</value></data>
 </root>

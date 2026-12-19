@@ -51,6 +51,7 @@ public sealed partial class SetupWizardViewModel : ObservableObject
             CodeLigatures = settings.CodeLigatures;
             ZebraRows = settings.ZebraRows;
             ShowValueInspector = settings.ShowValueInspector;
+            AutoSnapshotObjectHistory = settings.AutoSnapshotObjectHistory;
             KeymapPreset = KeymapPresets.First(c => c.Value == settings.KeymapPreset);
             StartupBehavior = StartupBehaviors.First(c => c.Value == settings.StartupBehavior);
         }
@@ -202,6 +203,9 @@ public sealed partial class SetupWizardViewModel : ObservableObject
     public partial bool ShowValueInspector { get; set; }
 
     [ObservableProperty]
+    public partial bool AutoSnapshotObjectHistory { get; set; }
+
+    [ObservableProperty]
     public partial Choice<KeymapPreset> KeymapPreset { get; set; }
 
     [ObservableProperty]
@@ -264,6 +268,12 @@ public sealed partial class SetupWizardViewModel : ObservableObject
         _store.Update(s => s with { ShowValueInspector = value });
     }
 
+    partial void OnAutoSnapshotObjectHistoryChanged(bool value)
+    {
+        if (_isInitializing) return;
+        _store.Update(s => s with { AutoSnapshotObjectHistory = value });
+    }
+
     partial void OnKeymapPresetChanged(Choice<KeymapPreset> value)
     {
         if (!_isInitializing)
@@ -316,6 +326,7 @@ public sealed partial class SetupWizardViewModel : ObservableObject
                 CodeLigatures = defaults.CodeLigatures;
                 ZebraRows = defaults.ZebraRows;
                 ShowValueInspector = defaults.ShowValueInspector;
+                AutoSnapshotObjectHistory = defaults.AutoSnapshotObjectHistory;
                 break;
             case 3:
                 KeymapPreset = KeymapPresets.First(c => c.Value == defaults.KeymapPreset);
