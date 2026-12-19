@@ -232,6 +232,76 @@ public sealed class PreferencesViewModelTests : IDisposable
     }
 
     [Fact]
+    public void FollowingWindowsTemporarilyOverridesTheManualTheme()
+    {
+        _store.Update(settings => settings with
+        {
+            Theme = AppTheme.Merlot,
+            UseCustomTheme = true,
+            CustomTheme = CustomThemeColors.Starter(isDark: true),
+        });
+        var preferences = FireStudio.App.Tests.Licensing.PreferencesFactory.Create(_store);
+        Assert.True(preferences.UseManualTheme);
+        Assert.True(preferences.CustomTheme.IsActive);
+        preferences.FollowWindowsTheme = true;
+        Assert.False(preferences.UseManualTheme);
+        Assert.False(preferences.CustomTheme.IsActive);
+        Assert.False(preferences.CustomTheme.ApplyCommand.CanExecute(null));
+        Assert.Equal(AppTheme.Merlot, _store.Current.Theme);
+        Assert.True(_store.Current.UseCustomTheme);
+        var reopened = FireStudio.App.Tests.Licensing.PreferencesFactory.Create(_store);
+        Assert.True(reopened.FollowWindowsTheme);
+        reopened.FollowWindowsTheme = false;
+        Assert.True(reopened.UseManualTheme);
+        Assert.True(reopened.CustomTheme.IsActive);
+    }
+
+    [Fact]
+    public void WindowsThemeMonitorAppliesSystemChangesOnlyWhenFollowing() => Sta.Run(() =>
+    {
+        var settings = new AppSettings { Theme = AppTheme.Merlot, FollowWindowsTheme = true };
+        var light = true;
+        var resources = new ResourceDictionary();
+        var themes = new ThemeService(resources);
+        using var monitor = new WindowsThemeMonitor(System.Windows.Threading.Dispatcher.CurrentDispatcher,
+            () => settings, themes, () => light);
+        monitor.Refresh();
+        Assert.Equal(AppTheme.Ignition, themes.Current);
+        light = false;
+        monitor.Refresh();
+        Assert.Equal(AppTheme.Forge, themes.Current);
+
+        settings = settings with { FollowWindowsTheme = false };
+        AppearanceSettings.ApplyPalette(settings, themes, () => light);
+        Assert.Equal(AppTheme.Merlot, themes.Current);
+        light = true;
+        monitor.Refresh();
+        Assert.Equal(AppTheme.Merlot, themes.Current);
+
+        var custom = CustomThemeColors.Starter(isDark: false);
+        settings = settings with { Theme = AppTheme.Forge, UseCustomTheme = true, CustomTheme = custom, FollowWindowsTheme = false };
+        AppearanceSettings.ApplyPalette(settings, themes, () => light);
+        var customAccent = Assert.IsType<SolidColorBrush>(resources["Brush.Accent"]).Color;
+        Assert.Equal(custom.Accent, $"#{customAccent.R:X2}{customAccent.G:X2}{customAccent.B:X2}");
+
+        settings = settings with { FollowWindowsTheme = true };
+        light = false;
+        AppearanceSettings.ApplyPalette(settings, themes, () => light);
+        Assert.Equal(AppTheme.Forge, themes.Current);
+        Assert.NotEqual(customAccent, Assert.IsType<SolidColorBrush>(resources["Brush.Accent"]).Color);
+
+        settings = settings with { FollowWindowsTheme = false };
+        AppearanceSettings.ApplyPalette(settings, themes, () => light);
+        Assert.Equal(customAccent, Assert.IsType<SolidColorBrush>(resources["Brush.Accent"]).Color);
+
+        monitor.Dispose();
+        settings = settings with { FollowWindowsTheme = true };
+        light = true;
+        monitor.Refresh();
+        Assert.Equal(AppTheme.Forge, themes.Current);
+    });
+
+    [Fact]
     public void Appearance_AppliesTheThemeAndTheCodeFontSize()
     {
         var resources = new ResourceDictionary();

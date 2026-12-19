@@ -85,6 +85,7 @@ public sealed class SettingsStore
             Theme = Read(root, "theme", defaults.Theme),
             CustomTheme = Read(root, "customTheme", defaults.CustomTheme),
             UseCustomTheme = Read(root, "useCustomTheme", defaults.UseCustomTheme),
+            FollowWindowsTheme = Read(root, "followWindowsTheme", defaults.FollowWindowsTheme),
             Language = Read(root, "language", defaults.Language),
             Density = Read(root, "density", defaults.Density),
             ZebraRows = Read(root, "zebraRows", defaults.ZebraRows),

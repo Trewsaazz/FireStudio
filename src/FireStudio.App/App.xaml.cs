@@ -31,6 +31,7 @@ namespace FireStudio.App;
 public partial class App : Application
 {
     private ServiceProvider? _services;
+    private WindowsThemeMonitor? _windowsThemeMonitor;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -91,6 +92,7 @@ public partial class App : Application
         AppLocalization.Apply(settings.Current.Language);
         var themes = _services.GetRequiredService<IThemeService>();
         AppearanceSettings.Apply(settings.Current, previous: null, themes, Resources);
+        _windowsThemeMonitor = new WindowsThemeMonitor(Dispatcher, () => settings.Current, themes);
         settings.Changed += (_, e) =>
         {
             if (e.Current.Language != e.Previous.Language)
@@ -190,6 +192,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _windowsThemeMonitor?.Dispose();
         // Stop any debug run and disconnect while the core can still log, then detach the log sink.
         _services?.GetService<DebuggerViewModel>()?.Dispose();
         _services?.GetService<DebuggerService>()?.Dispose();

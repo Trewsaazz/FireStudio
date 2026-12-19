@@ -109,7 +109,12 @@
                     </StackPanel>
                     <CheckBox x:Name="UpdatesCheck" IsChecked="{Binding CheckForUpdatesAtStartup}"
                               Content="{x:Static res:Strings.Preferences_CheckForUpdates}" Margin="{DynamicResource Gap.Bottom.3}" />
+                    <CheckBox x:Name="FollowWindowsThemeBox" IsChecked="{Binding FollowWindowsTheme}"
+                              Content="{x:Static res:Strings.Preferences_FollowWindowsTheme}"
+                              ToolTip="{x:Static res:Strings.Preferences_FollowWindowsThemeHint}"
+                              Margin="{DynamicResource Gap.Bottom.2}" />
                     <Expander x:Name="CustomThemeSection" Header="{x:Static res:Strings.CustomTheme_Title}"
+                              IsEnabled="{Binding UseManualTheme}"
                               IsExpanded="{Binding CustomTheme.IsActive, Mode=OneTime}"
                               Margin="{DynamicResource Gap.Bottom.3}">
                         <StackPanel DataContext="{Binding CustomTheme}" Margin="{DynamicResource Gap.Top.2}">
@@ -163,6 +168,7 @@
                     <Label Target="{Binding ElementName=ThemeTiles}" Content="{x:Static res:Strings.Preferences_Theme}" />
                     <!-- Dark and Light groups of swatches; the dialog sets the grouped ItemsSource (PreferencesDialog.xaml.cs). -->
                     <ListBox x:Name="ThemeTiles" Style="{DynamicResource ListBox.ThemeTiles}" SelectedItem="{Binding Theme}"
+                             IsEnabled="{Binding UseManualTheme}"
                              SelectionMode="Single">
                         <!-- The groups stack, Dark above Light (GroupStyle.Panel lays out the groups); the tiles in a
                              group wrap (ItemsPanel lays out the items of each group). -->

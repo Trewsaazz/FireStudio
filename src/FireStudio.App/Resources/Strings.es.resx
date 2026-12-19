@@ -46,6 +46,8 @@
   <data name="Preferences_ShowWhitespace" xml:space="preserve"><value>Mostrar espacios en blanco</value></data>
   <data name="Preferences_ZebraRows" xml:space="preserve"><value>Colores de fila alternos</value></data>
   <data name="Preferences_CodeLigatures" xml:space="preserve"><value>Ligaduras de fuente</value></data>
+  <data name="Preferences_FollowWindowsTheme" xml:space="preserve"><value>Seguir el tema de Windows</value></data>
+  <data name="Preferences_FollowWindowsThemeHint" xml:space="preserve"><value>Usa Forge en modo oscuro e Ignition en modo claro. Tu tema anterior se restaura al desactivar esta opción.</value></data>
   <data name="Preferences_ShowWhitespaceHint" xml:space="preserve"><value>Muestra los espacios, las tabulaciones y los finales de línea en los editores de código.</value></data>
   <data name="Startup_SafeMode" xml:space="preserve"><value>Modo seguro</value></data>
   <data name="Startup_SafeModeTooltip" xml:space="preserve"><value>El espacio de trabajo guardado está protegido. Guarda el trabajo nuevo en un archivo antes de salir.</value></data>

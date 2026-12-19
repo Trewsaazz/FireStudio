@@ -48,9 +48,10 @@ public static class AppearanceSettings
     // changed, so FIRESTUDIO_THEME's choice for this session stays while other settings change.
     public static void Apply(AppSettings settings, AppSettings? previous, IThemeService themes, ResourceDictionary resources)
     {
-        if (previous is null || previous.Theme != settings.Theme || previous.UseCustomTheme != settings.UseCustomTheme ||
+        if (previous is null || previous.FollowWindowsTheme != settings.FollowWindowsTheme
+            || previous.Theme != settings.Theme || previous.UseCustomTheme != settings.UseCustomTheme ||
             settings.UseCustomTheme && previous.CustomTheme != settings.CustomTheme)
-            themes.Apply(settings.Theme, settings.UseCustomTheme ? settings.CustomTheme : null);
+            ApplyPalette(settings, themes, WindowsThemeMonitor.ReadLightMode);
         if (previous is null || previous.Density != settings.Density)
             ApplyDensity(resources, settings.Density);
         resources[CodeFontSizeKey] = (double)settings.EditorFontSize;
@@ -83,6 +84,14 @@ public static class AppearanceSettings
             };
             SetFont(resources, "Font.Code", font);
         }
+    }
+
+    internal static void ApplyPalette(AppSettings settings, IThemeService themes, Func<bool> isWindowsLight)
+    {
+        if (settings.FollowWindowsTheme)
+            themes.Apply(isWindowsLight() ? AppTheme.Ignition : AppTheme.Forge);
+        else
+            themes.Apply(settings.Theme, settings.UseCustomTheme ? settings.CustomTheme : null);
     }
 
     public static void ApplyDensity(ResourceDictionary resources, AppDensity density)

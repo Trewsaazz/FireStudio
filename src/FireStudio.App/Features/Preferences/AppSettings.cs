@@ -137,6 +137,7 @@ public sealed record AppSettings
     public AppTheme Theme { get; init; } = ThemeService.Default;
     public CustomThemeColors? CustomTheme { get; init; }
     public bool UseCustomTheme { get; init; }
+    public bool FollowWindowsTheme { get; init; }
 
     public AppLanguage Language { get; init; } = AppLanguage.English;
 

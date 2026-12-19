@@ -87,6 +87,7 @@ public sealed partial class PreferencesViewModel : ObservableObject
         var settings = store.Current;
         CustomTheme = new CustomThemeViewModel(store);
         Theme = Themes.First(choice => choice.Value == settings.Theme);
+        FollowWindowsTheme = settings.FollowWindowsTheme;
         Language = Languages.First(choice => choice.Value == settings.Language);
         Density = settings.Density;
         ZebraRows = settings.ZebraRows;
@@ -250,6 +251,12 @@ public sealed partial class PreferencesViewModel : ObservableObject
 
     [ObservableProperty]
     public partial ThemeChoice Theme { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UseManualTheme))]
+    public partial bool FollowWindowsTheme { get; set; }
+
+    public bool UseManualTheme => !FollowWindowsTheme;
 
     [ObservableProperty]
     public partial Choice<AppLanguage> Language { get; set; }
@@ -437,6 +444,12 @@ public sealed partial class PreferencesViewModel : ObservableObject
         if (value is null || value.Value == _store.Current.Theme)
             return;
         _store.Update(settings => settings with { Theme = value.Value, UseCustomTheme = false });
+        CustomTheme.UpdateActive();
+    }
+
+    partial void OnFollowWindowsThemeChanged(bool value)
+    {
+        _store.Update(settings => settings with { FollowWindowsTheme = value });
         CustomTheme.UpdateActive();
     }
     partial void OnLanguageChanged(Choice<AppLanguage> value)
