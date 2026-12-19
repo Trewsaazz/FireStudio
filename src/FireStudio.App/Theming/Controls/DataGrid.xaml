@@ -6,7 +6,10 @@
 -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime"
                     xmlns:theming="clr-namespace:FireStudio.App.Theming">
+
+    <sys:Int32 x:Key="Grid.AlternationCount">0</sys:Int32>
 
     <!-- The corner above the row headers (selects every cell). -->
     <Style x:Key="DataGrid.SelectAllButton" TargetType="Button">
@@ -34,6 +37,7 @@
 
     <Style TargetType="DataGrid">
         <Setter Property="Background" Value="Transparent" />
+        <Setter Property="AlternationCount" Value="{DynamicResource Grid.AlternationCount}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="FontFamily" Value="{DynamicResource Font.UI}" />
@@ -210,6 +214,9 @@
             </Setter.Value>
         </Setter>
         <Style.Triggers>
+            <Trigger Property="ItemsControl.AlternationIndex" Value="1">
+                <Setter Property="Background" Value="{DynamicResource Brush.Grid.RowAlternate}" />
+            </Trigger>
             <Trigger Property="IsSelected" Value="True">
                 <Setter Property="Background" Value="{DynamicResource Brush.Surface.Selection}" />
             </Trigger>

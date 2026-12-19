@@ -73,6 +73,8 @@
                     <ComboBox x:Name="DensityBox" ItemsSource="{Binding Densities}" SelectedValue="{Binding Density}"
                               SelectedValuePath="Value" DisplayMemberPath="Label" Width="220" HorizontalAlignment="Left"
                               Margin="{DynamicResource Gap.Bottom.2}" />
+                    <CheckBox x:Name="ZebraRowsBox" Content="{x:Static res:Strings.Preferences_ZebraRows}"
+                              IsChecked="{Binding ZebraRows}" />
                     <TextBlock Style="{DynamicResource Text.Lead}" Margin="{DynamicResource Inset.Top.3.Bottom.1}" Text="{x:Static res:Strings.Preferences_Startup}" />
                     <Label Target="{Binding ElementName=StartupBehaviorBox}" Content="{x:Static res:Strings.Preferences_StartupBehavior}" />
                     <ComboBox x:Name="StartupBehaviorBox" Width="280" ItemsSource="{Binding StartupBehaviors}"
