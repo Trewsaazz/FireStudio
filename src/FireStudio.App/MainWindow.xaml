@@ -104,6 +104,8 @@
                         <Separator />
                         <MenuItem Command="{Binding Commands[sql.explainPlan]}" />
                         <MenuItem Command="{Binding Commands[sql.format]}" />
+                        <Separator />
+                        <MenuItem Command="{Binding Commands[sql.saveToLibrary]}" />
                     </MenuItem>
                     <MenuItem Header="{x:Static res:Strings.Menu_Tools}">
                         <MenuItem Command="{Binding Commands[database.compare]}" />
@@ -146,6 +148,7 @@
                         <MenuItem Command="{Binding Commands[view.revealObject]}" />
                         <MenuItem Command="{Binding Commands[view.output]}" />
                         <MenuItem Command="{Binding Commands[view.history]}" />
+                        <MenuItem Command="{Binding Commands[view.savedQueries]}" />
                         <Separator />
                         <MenuItem Command="{Binding Commands[view.welcome]}" />
                         <MenuItem Command="{Binding Commands[view.focusMode]}" IsCheckable="True" IsChecked="{Binding IsFocusMode, Mode=OneWay}" />

@@ -16,6 +16,7 @@
                     xmlns:maintenance="clr-namespace:FireStudio.App.Features.Maintenance"
                     xmlns:monitoring="clr-namespace:FireStudio.App.Features.Monitoring"
                     xmlns:sql="clr-namespace:FireStudio.App.Features.SqlEditor"
+                    xmlns:savedQueries="clr-namespace:FireStudio.App.Features.SavedQueries"
                     xmlns:queryBuilder="clr-namespace:FireStudio.App.Features.QueryBuilder"
                     xmlns:schemaCompare="clr-namespace:FireStudio.App.Features.SchemaCompare">
 
@@ -103,6 +104,14 @@
 
     <DataTemplate DataType="{x:Type sql:SqlEditorViewModel}">
         <sql:SqlEditorView />
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type savedQueries:SavedQueriesViewModel}">
+        <savedQueries:SavedQueriesView />
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type savedQueries:MultiDbQueryResultViewModel}">
+        <savedQueries:MultiDbQueryResultView />
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type queryBuilder:QueryBuilderViewModel}">

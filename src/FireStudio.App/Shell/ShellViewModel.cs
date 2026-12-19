@@ -22,6 +22,7 @@ using FireStudio.App.Features.ObjectEditor;
 using FireStudio.App.Features.Output;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.QueryBuilder;
+using FireStudio.App.Features.SavedQueries;
 using FireStudio.App.Features.SchemaCompare;
 using FireStudio.App.Features.Scripts;
 using FireStudio.App.Features.SqlEditor;
@@ -49,6 +50,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     private readonly QueryBuilderSessionStore _builderSession;
     private readonly SettingsStore _settings;
     private readonly SavedConnections _saved;
+    private readonly SavedQueryStore _savedQueries;
+    private readonly SavedQueryLocalStateStore _savedQueryLocalState;
     private readonly ILicenseService _license;
     private readonly TimeProvider _clock;
     private readonly QueryHistoryViewModel _history;
@@ -59,6 +62,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     private int _lastQueryBuilderNumber;
     private int _lastCompareNumber;
     private int _lastTableCompareNumber;
+    private int _lastMultiDbNumber;
     private IRelayCommand? _watchedRun;
     private IRelayCommand? _watchedRunScript;
     private IRelayCommand? _watchedRunFromCaret;
@@ -85,13 +89,17 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         ILicenseService license,
         TimeProvider clock,
         ILogger<ShellViewModel> logger,
-        IScriptDatabases? scriptDatabases = null)
+        IScriptDatabases? scriptDatabases = null,
+        SavedQueryStore? savedQueries = null,
+        SavedQueryLocalStateStore? savedQueryLocalState = null)
     {
         Commands = commands;
         _session = session;
         _builderSession = builderSession;
         _settings = settings;
         _saved = saved;
+        _savedQueries = savedQueries ?? new SavedQueryStore(null, Microsoft.Extensions.Logging.Abstractions.NullLogger<SavedQueryStore>.Instance);
+        _savedQueryLocalState = savedQueryLocalState ?? new SavedQueryLocalStateStore(null, Microsoft.Extensions.Logging.Abstractions.NullLogger<SavedQueryLocalStateStore>.Instance);
         _license = license;
         _clock = clock;
         settings.Changed += (_, e) =>
@@ -146,6 +154,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             () => ActiveSqlEditor?.ContinueCommand.Execute(null),
             () => ActiveSqlEditor?.ContinueCommand.CanExecute(null) == true);
         FormatCommand = new RelayCommand(() => ActiveSqlEditor?.FormatCommand.Execute(null), () => ActiveSqlEditor is { IsFileRun: false });
+        SaveToLibraryCommand = new RelayCommand(SaveToLibraryFromEditor, () => ActiveSqlEditor is { IsFileRun: false });
 
         explorer.OpenDataRequested += (_, node) => OpenTableData(node);
         explorer.EditObjectRequested += (_, node) => OpenEditor(node.Database, node.Type, node.Name);
@@ -214,6 +223,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         Tools = [explorer, output, dependencies, history, debugger];
         history.InsertRequested += (_, entry) => InsertFromHistory(entry);
         history.OpenRequested += (_, entry) => OpenFromHistory(entry);
+        history.SaveToLibraryRequested += (_, entry) => SaveToLibraryFromHistory(entry);
 
         RegisterCommands(explorer, output, dependencies, history, debugger);
         Keymaps.Apply(Commands, settings.Current);
@@ -232,7 +242,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             OpenObjectFromPalette,
             FocusDatabaseFromPalette,
             item => _ = OpenSavedAsync(item),
-            item => _ = OpenRecentAsync(item));
+            item => _ = OpenRecentAsync(item),
+            GetSearchableSavedQueries,
+            entry => OpenSavedQueryInEditor(entry));
 
         _welcome = new WelcomeViewModel(
             AppVersion,
@@ -317,6 +329,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
 
     // Query > Format (Ctrl+Shift+F) in the active SQL editor.
     public RelayCommand FormatCommand { get; }
+
+    public RelayCommand SaveToLibraryCommand { get; }
 
     [ObservableProperty]
     public partial WindowProgressState WindowProgressState { get; private set; }
@@ -447,6 +461,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         ExplainPlanCommand.NotifyCanExecuteChanged();
         ContinueScriptCommand.NotifyCanExecuteChanged();
         FormatCommand.NotifyCanExecuteChanged();
+        SaveToLibraryCommand.NotifyCanExecuteChanged();
         RevealActiveObjectCommand.NotifyCanExecuteChanged();
         UpdateWindowProgress();
     }
@@ -929,6 +944,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             FormatCommand,
             new KeyGesture(Key.F, ModifierKeys.Control | ModifierKeys.Shift));
 
+        Commands.Register("sql.saveToLibrary", Strings.Command_SqlSaveToLibrary, SaveToLibraryCommand);
+
         Commands.Register("database.disconnect", Strings.Command_Disconnect,
             explorer.DisconnectCommand);
 
@@ -973,6 +990,10 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         Commands.Register("view.history", Strings.Command_ViewHistory,
             new RelayCommand(history.Show),
             new KeyGesture(Key.H, ModifierKeys.Control | ModifierKeys.Alt));
+
+        Commands.Register("view.savedQueries", Strings.Command_ViewSavedQueries,
+            new RelayCommand(OpenSavedQueries),
+            new KeyGesture(Key.Q, ModifierKeys.Control | ModifierKeys.Alt));
 
         // The debugger (docs/plans/procedure-trigger-debugger.md, section 6). F5 and Shift+F5 are the SQL script commands
         // everywhere, so in the editor of a routine they are bound by that view (ObjectEditorView), and here only shown.
@@ -1555,6 +1576,267 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         var instances = new InstancesViewModel(_dialogs);
         OpenDocument(instances);
         _ = instances.RefreshCommand.ExecuteAsync(null);
+    }
+
+    private SavedQueriesViewModel CreateSavedQueriesViewModel()
+    {
+        var vm = new SavedQueriesViewModel(_savedQueries, _savedQueryLocalState, _saved, _connections, _dialogs);
+        vm.OpenInEditorRequested += (_, entry) => OpenSavedQueryInEditor(entry);
+        vm.RunRequested += (_, entry) => _ = RunSavedQueryAsync(entry);
+        vm.MultiDbRunRequested += (_, entry) => _ = RunSavedQueryMultiDbAsync(entry);
+        return vm;
+    }
+
+    private void OpenSavedQueries()
+    {
+        if (Documents.OfType<SavedQueriesViewModel>().FirstOrDefault() is { } existing)
+        {
+            ActiveDocument = existing;
+            return;
+        }
+
+        OpenDocument(CreateSavedQueriesViewModel());
+    }
+
+    private IReadOnlyList<SavedQueryEntry> GetSearchableSavedQueries()
+    {
+        if (Documents.OfType<SavedQueriesViewModel>().FirstOrDefault() is { } open)
+            return open.GetSearchableEntries();
+
+        var local = _savedQueries.Queries.Select(q => new SavedQueryEntry(
+            QueryKey: $"local:{q.Id:N}",
+            Query: q,
+            Source: SavedQuerySourceKind.Local,
+            Safety: SavedQueryClassifier.Classify(q.Sql)));
+        return local.Concat(BuiltInStarterQueries.All).ToList();
+    }
+
+    private void SaveToLibraryFromEditor()
+    {
+        if (ActiveSqlEditor is not { IsFileRun: false } editor)
+            return;
+
+        var sql = editor.SelectionLength > 0 && editor.SelectionStart + editor.SelectionLength <= editor.Text.Length
+            ? editor.Text.Substring(editor.SelectionStart, editor.SelectionLength)
+            : editor.Text;
+        if (string.IsNullOrWhiteSpace(sql))
+            return;
+
+        var title = Path.GetFileNameWithoutExtension(editor.FilePath) ?? editor.Title;
+        SaveSqlToLibrary(title, sql, editor.Target.SavedConnectionId);
+    }
+
+    private void SaveToLibraryFromHistory(QueryHistoryEntry entry)
+    {
+        if (string.IsNullOrWhiteSpace(entry.Sql))
+            return;
+
+        var suggested = entry.OneLine.Length > 48 ? entry.OneLine[..48] : entry.OneLine;
+        SaveSqlToLibrary(suggested, entry.Sql, entry.Target?.SavedConnectionId);
+    }
+
+    private void SaveSqlToLibrary(string suggestedTitle, string sql, Guid? defaultConnectionId)
+    {
+        var scopes = new List<SaveQueryScopeOption> { new(null, Strings.SavedQueries_ScopeGlobal) };
+        foreach (var saved in _saved.Items.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase))
+            scopes.Add(new SaveQueryScopeOption(saved.Id, saved.Name));
+
+        var libraries = new List<SaveQueryLibraryTarget> { new(null, Strings.SavedQueries_SourceLocal) };
+        foreach (var lib in _savedQueries.SharedLibraries.Where(l => !l.IsReadOnly))
+            libraries.Add(new SaveQueryLibraryTarget(lib.Id, lib.Name));
+
+        var request = new SaveQueryRequest(
+            SuggestedTitle: string.IsNullOrWhiteSpace(suggestedTitle) ? Strings.SavedQueries_DefaultNewTitle : suggestedTitle.Trim(),
+            Sql: sql,
+            SuggestedFolder: string.Empty,
+            SuggestedTags: [],
+            Scopes: scopes,
+            DefaultConnectionId: defaultConnectionId,
+            Libraries: libraries);
+
+        if (_dialogs.ShowSaveQuery(request) is not { } result)
+            return;
+
+        var now = DateTimeOffset.UtcNow;
+        var query = new SavedQuery
+        {
+            Id = Guid.NewGuid(),
+            Title = result.Title,
+            Description = result.Description,
+            Sql = sql,
+            Folder = result.Folder,
+            Tags = result.Tags,
+            Parameters = SavedQueryClassifier.ReconcileParameters(sql, null),
+            ConnectionId = result.ConnectionId,
+            IsPinned = false,
+            CreatedUtc = now,
+            UpdatedUtc = now,
+        };
+
+        if (result.TargetLibraryId is { } libId && _savedQueries.SharedLibraries.FirstOrDefault(l => l.Id == libId) is { } cfg)
+        {
+            var lib = new SharedQueryLibrary(cfg);
+            lib.Create(query);
+            if (Documents.OfType<SavedQueriesViewModel>().FirstOrDefault() is { } openSaved)
+                openSaved.RetryOfflineLibrariesCommand.Execute(null);
+            OpenSavedQueries();
+            return;
+        }
+
+        var added = _savedQueries.Add(query);
+        if (Documents.OfType<SavedQueriesViewModel>().FirstOrDefault() is { } open)
+            open.FocusQuery(added.Id);
+    }
+
+    private void OpenSavedQueryInEditor(SavedQueryEntry entry)
+    {
+        var target = ResolveEditorTarget(entry.Query.ConnectionId);
+        if (target is null)
+            return;
+
+        var editor = new SqlEditorViewModel(_connections, target, ++_lastSqlEditorNumber, _dialogs, _scriptDatabases)
+        {
+            Text = entry.Query.Sql,
+        };
+        var localState = _savedQueryLocalState.Get(entry.QueryKey);
+        editor.SeedParameters(entry.Query.Parameters, localState.LastParameters, values =>
+            _savedQueryLocalState.RecordRun(entry.QueryKey, _clock.GetUtcNow(), values));
+        OpenDocument(editor);
+    }
+
+    private string ConnectionLabel(ActiveConnection connection)
+    {
+        if (connection.SavedConnectionId is { } id && _saved.Find(id) is { } saved)
+            return saved.Name;
+        var db = connection.Session.Settings.Database;
+        return string.IsNullOrWhiteSpace(db) ? Strings.SavedQueries_ScopeGlobal : Path.GetFileName(db);
+    }
+
+    private async Task RunSavedQueryAsync(SavedQueryEntry entry)
+    {
+        var connection = await ResolveRunConnectionAsync(entry.Query.ConnectionId);
+        if (connection is null)
+            return;
+
+        var connName = ConnectionLabel(connection);
+        if (entry.Safety != SavedQuerySafetyKind.ReadOnly && connection.IsProduction)
+        {
+            var message = string.Format(CultureInfo.CurrentCulture, Strings.SavedQueries_ProductionRunConfirm, entry.Query.Title, connName);
+            if (!_dialogs.Confirm(Strings.SavedQueries_ProductionRunTitle, message))
+                return;
+        }
+
+        _savedQueryLocalState.RecordRun(entry.QueryKey, _clock.GetUtcNow());
+        var target = SqlEditorTarget.Of(connection, connName);
+        var editor = new SqlEditorViewModel(_connections, target, ++_lastSqlEditorNumber, _dialogs, _scriptDatabases)
+        {
+            Text = entry.Query.Sql,
+        };
+        var localState = _savedQueryLocalState.Get(entry.QueryKey);
+        editor.SeedParameters(entry.Query.Parameters, localState.LastParameters, values =>
+            _savedQueryLocalState.RecordRun(entry.QueryKey, _clock.GetUtcNow(), values));
+        OpenDocument(editor);
+        if (editor.RunCommand.CanExecute(null))
+            editor.RunCommand.Execute(null);
+    }
+
+    private async Task RunSavedQueryMultiDbAsync(SavedQueryEntry entry)
+    {
+        if (entry.Safety != SavedQuerySafetyKind.ReadOnly)
+            return;
+
+        var connected = _connections.Connections.ToList();
+        if (connected.Count == 0)
+        {
+            Connect(_explorer);
+            return;
+        }
+
+        var selected = _dialogs.PickMultiDbConnections(entry.Query.Title, connected);
+        if (selected is not { Count: > 0 })
+            return;
+
+        var sql = entry.Query.Sql;
+        var statements = SqlScript.Split(sql);
+        var paramNames = SqlExecutionGuard.ExtractNamedParameters(statements);
+        if (paramNames.Count > 0)
+        {
+            var localState = _savedQueryLocalState.Get(entry.QueryKey);
+            var inputs = paramNames.Select(name =>
+            {
+                var def = entry.Query.Parameters.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+                if (localState.LastParameters is not null && localState.LastParameters.TryGetValue(name, out var prev))
+                    return new SqlParameterInput(name, prev.Value, prev.IsNull, def?.Description ?? "", def?.TypeHint ?? "");
+                return new SqlParameterInput(name, def?.DefaultValue ?? string.Empty, false, def?.Description ?? "", def?.TypeHint ?? "");
+            }).ToList();
+
+            if (_dialogs.PromptSqlParameters(inputs) is not { } entered)
+                return;
+
+            _savedQueryLocalState.RecordRun(entry.QueryKey, _clock.GetUtcNow(), entered);
+            sql = SqlExecutionGuard.ApplyParameters(sql, entered);
+        }
+        else
+        {
+            _savedQueryLocalState.RecordRun(entry.QueryKey, _clock.GetUtcNow());
+        }
+
+        var doc = new MultiDbQueryResultViewModel(
+            entry.Query.Title,
+            sql,
+            selected,
+            _connections,
+            _dialogs,
+            $"multi-db-{++_lastMultiDbNumber}");
+        OpenDocument(doc);
+        await doc.StartAsync();
+    }
+
+    private SqlEditorTarget? ResolveEditorTarget(Guid? scopedConnectionId)
+    {
+        if (scopedConnectionId is { } id)
+        {
+            if (_connections.FindBySavedConnection(id) is { } open)
+                return SqlEditorTarget.Of(open, ConnectionLabel(open));
+            if (_saved.Find(id) is { } saved)
+                return new SqlEditorTarget(saved.Id, saved.Host, saved.Port, saved.Database, saved.User, saved.Name);
+        }
+
+        if (ActiveSqlEditor is { Target: { } activeTarget })
+            return activeTarget;
+        if (_explorer.SelectedDatabase?.Active is { } selected)
+            return SqlEditorTarget.Of(selected, _explorer.SelectedDatabase.Name);
+        if (_connections.Connections.FirstOrDefault() is { } first)
+            return SqlEditorTarget.Of(first, ConnectionLabel(first));
+        if (_saved.Items.FirstOrDefault() is { } firstSaved)
+            return new SqlEditorTarget(firstSaved.Id, firstSaved.Host, firstSaved.Port, firstSaved.Database, firstSaved.User, firstSaved.Name);
+        return null;
+    }
+
+    private async Task<ActiveConnection?> ResolveRunConnectionAsync(Guid? scopedConnectionId)
+    {
+        if (scopedConnectionId is { } id)
+        {
+            if (_connections.FindBySavedConnection(id) is { } open)
+                return open;
+
+            if (_saved.Find(id) is { } saved)
+                return await _coordinator.ConnectAsync(saved);
+        }
+
+        var connected = _connections.Connections.ToList();
+        if (connected.Count == 0)
+        {
+            Connect(_explorer);
+            return _connections.Connections.FirstOrDefault();
+        }
+
+        if (connected.Count == 1)
+            return connected[0];
+
+        var choices = connected.Select(c => new DialogChoice(ConnectionLabel(c))).ToList();
+        var picked = _dialogs.Choose(Strings.SavedQueries_PickConnectionTitle, Strings.SavedQueries_PickConnectionMessage, choices);
+        return picked is >= 0 && picked < connected.Count ? connected[picked.Value] : null;
     }
 
     private static async Task CountTableRowsAsync(OutputViewModel output, ObjectNode node)

@@ -1,0 +1,74 @@
+<Window x:Class="FireStudio.App.Features.SavedQueries.SharedLibrariesDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:FireStudio.App.Features.SavedQueries"
+        xmlns:res="clr-namespace:FireStudio.App.Resources"
+        xmlns:theming="clr-namespace:FireStudio.App.Theming"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance local:SharedLibrariesDialogViewModel}"
+        Title="{x:Static res:Strings.SavedQueries_SharedLibrariesTitle}"
+        Width="560" Height="420" MinWidth="460" MinHeight="320"
+        ResizeMode="CanResize"
+        WindowStartupLocation="CenterOwner"
+        Style="{DynamicResource Window.Dialog}">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </Window.Resources>
+    <DockPanel Margin="{DynamicResource Inset.Dialog}">
+        <TextBlock DockPanel.Dock="Top" Style="{DynamicResource Text.Muted}" TextWrapping="Wrap"
+                   Margin="{DynamicResource Gap.Bottom.3}"
+                   Text="{x:Static res:Strings.SavedQueries_SharedLibrariesHint}" />
+
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="{DynamicResource Gap.Bottom.2}">
+            <Button theming:ButtonIcon.Glyph="{DynamicResource Icon.Plus}"
+                    Content="{x:Static res:Strings.SavedQueries_AddSharedFolder}"
+                    Command="{Binding AddLibraryCommand}" />
+            <Button Margin="{DynamicResource Gap.Left.2}"
+                    theming:ButtonIcon.Glyph="{DynamicResource Icon.Trash}"
+                    Content="{x:Static res:Strings.SavedQueries_RemoveSharedFolder}"
+                    Command="{Binding RemoveLibraryCommand}" />
+        </StackPanel>
+
+        <DockPanel DockPanel.Dock="Bottom" Margin="{DynamicResource Gap.Top.4}" LastChildFill="False">
+            <Button DockPanel.Dock="Right" MinWidth="88" Margin="{DynamicResource Gap.Left.2}" IsCancel="True"
+                    Content="{x:Static res:Strings.Common_Cancel}" />
+            <Button DockPanel.Dock="Right" MinWidth="88" IsDefault="True"
+                    Style="{DynamicResource Button.Primary}"
+                    Content="{x:Static res:Strings.Common_Ok}"
+                    Click="OnOkClick" />
+        </DockPanel>
+
+        <Border Background="{DynamicResource Brush.Surface.Panel}"
+                BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="1"
+                CornerRadius="{DynamicResource Radius.Control}">
+            <Grid>
+                <TextBlock Style="{DynamicResource Text.Muted}" TextWrapping="Wrap"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Margin="{DynamicResource Inset.All.4}"
+                           Text="{x:Static res:Strings.SavedQueries_NoSharedLibraries}"
+                           Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
+                <ListBox ItemsSource="{Binding Libraries}" SelectedItem="{Binding SelectedLibrary}"
+                         BorderThickness="0" Padding="{DynamicResource Inset.All.2}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type local:SharedLibraryItemViewModel}">
+                            <DockPanel Margin="{DynamicResource Inset.Vertical.1}">
+                                <CheckBox DockPanel.Dock="Right" VerticalAlignment="Center"
+                                          Margin="{DynamicResource Gap.Left.3}"
+                                          Content="{x:Static res:Strings.SavedQueries_ReadOnly}"
+                                          IsChecked="{Binding IsReadOnly}" />
+                                <StackPanel>
+                                    <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                                             Margin="{DynamicResource Gap.Bottom.1}" />
+                                    <TextBlock Style="{DynamicResource Text.Caption}" Text="{Binding FolderPath}"
+                                               TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Border>
+    </DockPanel>
+</Window>

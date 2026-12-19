@@ -140,6 +140,7 @@ FireStudio.App/
 │   ├── Maintenance/                Firebird utility runner, offline maintenance, secondary files and Windows instances
 │   ├── Monitoring/                 MonitorViewModel (read-only snapshots and polling), Active Transactions, SQL Monitor, Database Statistics, GstatReport, IndexUsageEvidence, Code Analyzer, and the trace viewer shared by SQL Monitor and the standalone Trace Viewer
 │   ├── SqlEditor/                  SQL editor tabs: lexer, statement splitter, AvalonEdit control, SqlMultiCursor, SqlLineTools, BookmarkMargin, GoToLineDialog, ScriptGutterMargin, completion, SqlEditorViewModel.Run.cs adapter, ScriptOptionChoices, ScriptResultTab, ScriptLogRow, SqlResultsTabItem, ScriptEditorEvents, the Run Script File document, and ExecutionPlanViewModel/Dialog
+│   ├── SavedQueries/               Saved & Shared Queries Library: SavedQueryStore, SavedQueryLocalStateStore, SavedQueryClassifier, BuiltInStarterQueries, SharedQueryFileCodec, SharedQueryLibrary, SharedLibraryWatcher, QueryBundleSerializer, SavedQueriesViewModel/View, MultiDbQueryResultViewModel/View, and Save/Shared/Revision/MultiDb dialogs
 │   ├── Scripts/                    UI-free engine: DatabaseLocation, HarmlessErrors, ScriptAnalyzer, ScriptCommand(s), ScriptFileEncoding (BOM / strict UTF-8 / SET NAMES / ANSI detection), ScriptLogEntry, ScriptLogExport, ScriptOptions, ScriptOutput (OUTPUT CSV writer), ScriptOutputFile (checkpointed output file), ScriptReader, ScriptRunFiles (held input handles and revisions), ScriptRunOutcome, ScriptRunner, ScriptSource, ScriptStatement, ScriptSummaryFormatter, SessionScriptConnection, StatementFeed and IScriptHost/IScriptConnection
 │   ├── QueryBuilder/               Query builder tabs: QueryModel, QuerySql, the canvas (QueryCanvas, JoinLayer), session store
 │   ├── SchemaCompare/              Schema comparer document: DatabaseSchemaSnapshot, DatabaseSchemaLoader, SchemaObjectDdl, SchemaCompareModels, SchemaComparer, SyncScriptGenerator, DatabaseCompareViewModel/View
@@ -238,6 +239,7 @@ tests/
     ├── Theming/TemplateMotionTests.cs  Templates show their first state at once, transition later changes, snap with reduced motion
     ├── Features/Scripts/            Reader, analyzer, command, formatter, log export, runner and real-engine tests
     ├── Features/SqlEditor/          SqlScript, Run Script, Explain Plan, gutter/F8 navigation, view and database tests
+    ├── Features/SavedQueries/       Store, classifier, codec, shared watcher, bundles, local state, VM/STA views, multi-DB runner, and FB3/FB5 starter tests
     ├── Features/Metadata/           DDL round trips, search, cancellation, preview and save tests
     ├── Features/SchemaCompare/      Schema comparer, sync script generator, view model, STA view, and real FB3/FB5 round-trip tests
     ├── Features/DatabaseDocumentation/   FB3/FB5 schema, view model, STA bindings, and WebView2 PDF export tests

@@ -15,6 +15,22 @@ public sealed partial class SqlEditorViewModel
 {
     internal IReadOnlyDictionary<string, ScriptRunFiles.Revision>? ExecutedInputs { get; private set; }
     private readonly Dictionary<string, SqlParameterValue> _lastParameters = new(StringComparer.OrdinalIgnoreCase);
+    private IReadOnlyDictionary<string, SavedQueries.SavedQueryParameter>? _seededParameters;
+    private Action<IReadOnlyDictionary<string, SqlParameterValue>>? _onParametersApplied;
+
+    internal void SeedParameters(
+        IReadOnlyList<SavedQueries.SavedQueryParameter> definitions,
+        IReadOnlyDictionary<string, SqlParameterValue>? lastValues = null,
+        Action<IReadOnlyDictionary<string, SqlParameterValue>>? onParametersApplied = null)
+    {
+        _seededParameters = definitions.ToDictionary(p => p.Name, StringComparer.OrdinalIgnoreCase);
+        _onParametersApplied = onParametersApplied;
+        if (lastValues is not null)
+        {
+            foreach (var (name, value) in lastValues)
+                _lastParameters[name] = value;
+        }
+    }
     private IReadOnlyDictionary<string, ScriptRunFiles.Revision>? _fileResumeInputs;
     private object? _fileResumeTransaction;
     private ScriptOptions? _fileResumeOptions;
@@ -210,9 +226,14 @@ public sealed partial class SqlEditorViewModel
             return true;
 
         var inputs = names
-            .Select(name => _lastParameters.TryGetValue(name, out var prev)
-                ? new SqlParameterInput(name, prev.Value, prev.IsNull)
-                : new SqlParameterInput(name, string.Empty, false))
+            .Select(name =>
+            {
+                SavedQueries.SavedQueryParameter? def = null;
+                _seededParameters?.TryGetValue(name, out def);
+                if (_lastParameters.TryGetValue(name, out var prev))
+                    return new SqlParameterInput(name, prev.Value, prev.IsNull, def?.Description ?? "", def?.TypeHint ?? "");
+                return new SqlParameterInput(name, def?.DefaultValue ?? string.Empty, false, def?.Description ?? "", def?.TypeHint ?? "");
+            })
             .ToList();
 
         if (_dialogs.PromptSqlParameters(inputs) is not { } entered)
@@ -220,6 +241,7 @@ public sealed partial class SqlEditorViewModel
 
         foreach (var (name, value) in entered)
             _lastParameters[name] = value;
+        _onParametersApplied?.Invoke(entered);
 
         resolved = statements
             .Select(s => s with { Text = SqlExecutionGuard.ApplyParameters(s.Text, entered) })

@@ -14,6 +14,7 @@ using FireStudio.App.Features.LicenseGate;
 using FireStudio.App.Features.Output;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.QueryBuilder;
+using FireStudio.App.Features.SavedQueries;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Features.Welcome;
 using FireStudio.App.Licensing;
@@ -193,6 +194,11 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _windowsThemeMonitor?.Dispose();
+        if (_services?.GetService<ShellViewModel>() is { } shell)
+        {
+            foreach (var doc in shell.Documents.OfType<IDisposable>().ToList())
+                doc.Dispose();
+        }
         // Stop any debug run and disconnect while the core can still log, then detach the log sink.
         _services?.GetService<DebuggerViewModel>()?.Dispose();
         _services?.GetService<DebuggerService>()?.Dispose();
@@ -237,6 +243,10 @@ public partial class App : Application
             new SqlSessionStore(SqlSessionStore.DefaultPath, provider.GetRequiredService<ILogger<SqlSessionStore>>()));
         services.AddSingleton(provider =>
             new QueryBuilderSessionStore(QueryBuilderSessionStore.DefaultPath, provider.GetRequiredService<ILogger<QueryBuilderSessionStore>>()));
+        services.AddSingleton(provider =>
+            new SavedQueryStore(SavedQueryStore.DefaultPath, provider.GetRequiredService<ILogger<SavedQueryStore>>()));
+        services.AddSingleton(provider =>
+            new SavedQueryLocalStateStore(SavedQueryLocalStateStore.DefaultPath, provider.GetRequiredService<ILogger<SavedQueryLocalStateStore>>()));
         services.AddSingleton(provider => new SettingsStore(SettingsStore.DefaultPath, provider.GetRequiredService<ILogger<SettingsStore>>()));
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<ConnectionCoordinator>();

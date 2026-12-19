@@ -46,6 +46,7 @@ instead of a dozen greps. It is gitignored, so it may be missing on a fresh clon
 | [plans/design-spacing.md](plans/design-spacing.md) | Implementation plan for design roadmap D0.2 and D0.3 |
 | [plans/weightless-redesign.md](plans/weightless-redesign.md) | Phase gates and dependencies for the remaining Weightless and Phoenix redesign |
 | [plans/monitoring-performance.md](plans/monitoring-performance.md) | Phase 5 implementation plan, starting with the active transaction monitor |
+| [plans/saved-queries-library.md](plans/saved-queries-library.md) | Four-phase implementation plan for the Saved & Shared Queries Library |
 
 ## Quick jumps
 

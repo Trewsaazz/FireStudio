@@ -4,6 +4,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:res="clr-namespace:FireStudio.App.Resources"
+        xmlns:connect="clr-namespace:FireStudio.App.Features.Connect"
         xmlns:local="clr-namespace:FireStudio.App.Features.SqlEditor"
         mc:Ignorable="d"
         Title="{x:Static res:Strings.SqlParams_Title}"
@@ -34,6 +35,10 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <Grid Margin="{DynamicResource Gap.Bottom.2}">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="140" />
                                 <ColumnDefinition Width="*" />
@@ -56,6 +61,12 @@
                                       Margin="{DynamicResource Gap.Left.2}"
                                       Content="{x:Static res:Strings.SqlParams_Null}"
                                       IsChecked="{Binding IsNull}" />
+                            <TextBlock Grid.Row="1" Grid.ColumnSpan="3"
+                                       Style="{DynamicResource Text.Caption}"
+                                       TextWrapping="Wrap"
+                                       Margin="{DynamicResource Gap.Top.1}"
+                                       Text="{Binding HintText}"
+                                       Visibility="{Binding HintText, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
                         </Grid>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>

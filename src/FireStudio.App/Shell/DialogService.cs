@@ -5,6 +5,7 @@ using FireStudio.App.Features.Connect;
 using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.Metadata;
 using FireStudio.App.Features.Preferences;
+using FireStudio.App.Features.SavedQueries;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Resources;
 using Microsoft.Win32;
@@ -79,6 +80,34 @@ public sealed class DialogService(IDatabaseConnector connector, ICredentialProte
         var dialog = new SaveFileDialog { Title = title, Filter = filter ?? Strings.Blob_FileFilter, FileName = suggestedName };
         var owner = Application.Current.Windows.OfType<Window>().FirstOrDefault(window => window.IsActive) ?? Application.Current.MainWindow;
         return dialog.ShowDialog(owner) == true ? dialog.FileName : null;
+    }
+
+    public string? PickFolder(string title, string? initialDirectory = null)
+    {
+        var dialog = new OpenFolderDialog { Title = title, InitialDirectory = initialDirectory ?? string.Empty };
+        var owner = Application.Current.Windows.OfType<Window>().FirstOrDefault(window => window.IsActive) ?? Application.Current.MainWindow;
+        return dialog.ShowDialog(owner) == true ? dialog.FolderName : null;
+    }
+
+    public SaveQueryResult? ShowSaveQuery(SaveQueryRequest request)
+    {
+        var dialog = new SaveQueryDialog(request) { Owner = Application.Current?.MainWindow };
+        return dialog.ShowDialog() == true ? dialog.Result : null;
+    }
+
+    public bool ShowSharedLibraries(SharedLibrariesDialogViewModel model) =>
+        new SharedLibrariesDialog(model) { Owner = Application.Current?.MainWindow }.ShowDialog() == true;
+
+    public SavedQueryRevision? ShowQueryRevisions(string title, string currentSql, IReadOnlyList<SavedQueryRevision> revisions)
+    {
+        var dialog = new SavedQueryRevisionDialog(title, currentSql, revisions) { Owner = Application.Current?.MainWindow };
+        return dialog.ShowDialog() == true ? dialog.RestoredRevision : null;
+    }
+
+    public IReadOnlyList<ActiveConnection>? PickMultiDbConnections(string queryTitle, IReadOnlyList<ActiveConnection> connected)
+    {
+        var dialog = new MultiDbRunDialog(queryTitle, connected) { Owner = Application.Current?.MainWindow };
+        return dialog.ShowDialog() == true ? dialog.SelectedConnections : null;
     }
 
     public int? Choose(string title, string message, params IReadOnlyList<DialogChoice> choices)

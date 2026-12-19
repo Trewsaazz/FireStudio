@@ -1709,4 +1709,123 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="Tab_Pin" xml:space="preserve"><value>Fijar pestaña</value></data>
   <data name="Tab_Unpin" xml:space="preserve"><value>Desfijar pestaña</value></data>
   <data name="Tab_Pinned" xml:space="preserve"><value>Pestaña fijada</value></data>
+  <data name="Command_ViewSavedQueries" xml:space="preserve"><value>Consultas _guardadas</value></data>
+  <data name="Command_SqlSaveToLibrary" xml:space="preserve"><value>Guardar en la _biblioteca...</value></data>
+  <data name="CommandPalette_GroupSavedQueries" xml:space="preserve"><value>Consultas guardadas</value></data>
+  <data name="History_SaveToLibrary" xml:space="preserve"><value>Guardar en la biblioteca...</value></data>
+  <data name="SavedQueries_Title" xml:space="preserve"><value>Consultas guardadas</value></data>
+  <data name="SavedQueries_SaveDialogTitle" xml:space="preserve"><value>Guardar consulta en la biblioteca</value></data>
+  <data name="SavedQueries_SaveAction" xml:space="preserve"><value>Guardar</value></data>
+  <data name="SavedQueries_FieldTitle" xml:space="preserve"><value>Título</value></data>
+  <data name="SavedQueries_TitlePlaceholder" xml:space="preserve"><value>Escribe un nombre corto</value></data>
+  <data name="SavedQueries_TitleRequired" xml:space="preserve"><value>El título no puede estar vacío.</value></data>
+  <data name="SavedQueries_FieldDescription" xml:space="preserve"><value>Descripción</value></data>
+  <data name="SavedQueries_DescriptionPlaceholder" xml:space="preserve"><value>Añade una descripción o notas de uso...</value></data>
+  <data name="SavedQueries_FieldFolder" xml:space="preserve"><value>Carpeta</value></data>
+  <data name="SavedQueries_FolderPlaceholder" xml:space="preserve"><value>p. ej. Diagnóstico/Transacciones</value></data>
+  <data name="SavedQueries_FieldTags" xml:space="preserve"><value>Etiquetas</value></data>
+  <data name="SavedQueries_TagsPlaceholder" xml:space="preserve"><value>Etiquetas separadas por comas</value></data>
+  <data name="SavedQueries_FieldScope" xml:space="preserve"><value>Ámbito de conexión</value></data>
+  <data name="SavedQueries_FieldLibrary" xml:space="preserve"><value>Biblioteca</value></data>
+  <data name="SavedQueries_SharedLibrariesTitle" xml:space="preserve"><value>Carpetas de consultas compartidas</value></data>
+  <data name="SavedQueries_SharedLibrariesHint" xml:space="preserve"><value>Adjunta carpetas locales, sincronizadas con Git o de red con archivos .sql. Las ediciones mantienen cabeceras limpias y separan las estadísticas locales.</value></data>
+  <data name="SavedQueries_AddSharedFolder" xml:space="preserve"><value>Añadir carpeta...</value></data>
+  <data name="SavedQueries_RemoveSharedFolder" xml:space="preserve"><value>Quitar</value></data>
+  <data name="SavedQueries_PickSharedFolder" xml:space="preserve"><value>Elegir carpeta de consultas compartidas</value></data>
+  <data name="SavedQueries_NoSharedLibraries" xml:space="preserve"><value>Aún no hay carpetas compartidas.</value></data>
+  <data name="SavedQueries_ReadOnly" xml:space="preserve"><value>Solo lectura</value></data>
+  <data name="SavedQueries_RevisionsTitle" xml:space="preserve"><value>Revisiones SQL locales</value></data>
+  <data name="SavedQueries_RestoreRevision" xml:space="preserve"><value>Restaurar SQL</value></data>
+  <data name="SavedQueries_SelectedRevisionSql" xml:space="preserve"><value>Revisión seleccionada</value></data>
+  <data name="SavedQueries_CurrentSql" xml:space="preserve"><value>SQL actual</value></data>
+  <data name="SavedQueries_MultiDbTitle" xml:space="preserve"><value>Ejecutar en varias bases de datos</value></data>
+  <data name="SavedQueries_MultiDbHint" xml:space="preserve"><value>Ejecuta esta consulta de solo lectura en una instantánea de solo lectura en cada conexión seleccionada.</value></data>
+  <data name="SavedQueries_SelectAll" xml:space="preserve"><value>Seleccionar todo</value></data>
+  <data name="SavedQueries_SelectNone" xml:space="preserve"><value>Deseleccionar todo</value></data>
+  <data name="SavedQueries_MultiDbTabTitle" xml:space="preserve"><value>{0} (Multi-BD)</value></data>
+  <data name="SavedQueries_MultiDbCancelAll" xml:space="preserve"><value>Cancelar todo</value></data>
+  <data name="SavedQueries_MultiDbQueued" xml:space="preserve"><value>En cola</value></data>
+  <data name="SavedQueries_MultiDbRunning" xml:space="preserve"><value>Ejecutando...</value></data>
+  <data name="SavedQueries_MultiDbSucceeded" xml:space="preserve"><value>{0} filas · {1} ms</value></data>
+  <data name="SavedQueries_MultiDbFailed" xml:space="preserve"><value>Error</value></data>
+  <data name="SavedQueries_MultiDbCancelled" xml:space="preserve"><value>Cancelado</value></data>
+  <data name="SavedQueries_MultiDbButton" xml:space="preserve"><value>Multi-BD</value></data>
+  <data name="SavedQueries_FoldersHeader" xml:space="preserve"><value>Colecciones</value></data>
+  <data name="SavedQueries_CreateFolder" xml:space="preserve"><value>Crear carpeta</value></data>
+  <data name="SavedQueries_NewFolderPlaceholder" xml:space="preserve"><value>Nombre de carpeta...</value></data>
+  <data name="SavedQueries_RenameFolder" xml:space="preserve"><value>Renombrar</value></data>
+  <data name="SavedQueries_DeleteFolder" xml:space="preserve"><value>Quitar</value></data>
+  <data name="SavedQueries_DeleteFolderTitle" xml:space="preserve"><value>Quitar carpeta</value></data>
+  <data name="SavedQueries_DeleteFolderConfirm" xml:space="preserve"><value>¿Quitar la carpeta "{0}"? Las consultas se moverán arriba sin borrarse.</value></data>
+  <data name="SavedQueries_OfflineBadge" xml:space="preserve"><value>Sin conexión</value></data>
+  <data name="SavedQueries_NewQuery" xml:space="preserve"><value>Nueva consulta</value></data>
+  <data name="SavedQueries_DefaultNewTitle" xml:space="preserve"><value>Consulta sin título</value></data>
+  <data name="SavedQueries_SearchPlaceholder" xml:space="preserve"><value>Buscar título, descripción, etiquetas o SQL...</value></data>
+  <data name="SavedQueries_SortLabel" xml:space="preserve"><value>Orden</value></data>
+  <data name="SavedQueries_SortTitle" xml:space="preserve"><value>Título (A–Z)</value></data>
+  <data name="SavedQueries_SortRecentlyUsed" xml:space="preserve"><value>Usadas recientemente</value></data>
+  <data name="SavedQueries_SortMostUsed" xml:space="preserve"><value>Más usadas</value></data>
+  <data name="SavedQueries_SortRecentlyUpdated" xml:space="preserve"><value>Actualizadas recientemente</value></data>
+  <data name="SavedQueries_SharedFoldersButton" xml:space="preserve"><value>Carpetas compartidas</value></data>
+  <data name="SavedQueries_ImportButton" xml:space="preserve"><value>Importar</value></data>
+  <data name="SavedQueries_ExportButton" xml:space="preserve"><value>Exportar</value></data>
+  <data name="SavedQueries_RetryOffline" xml:space="preserve"><value>Reintentar</value></data>
+  <data name="SavedQueries_OfflineBanner" xml:space="preserve"><value>Carpetas compartidas sin conexión: {0}</value></data>
+  <data name="SavedQueries_Empty" xml:space="preserve"><value>Aún no hay consultas aquí. Pulsa Nueva consulta o guarda una desde un editor SQL.</value></data>
+  <data name="SavedQueries_NoMatches" xml:space="preserve"><value>Ninguna consulta coincide con la búsqueda o filtro actual.</value></data>
+  <data name="SavedQueries_OpenInEditor" xml:space="preserve"><value>Abrir en editor</value></data>
+  <data name="SavedQueries_CopySql" xml:space="preserve"><value>Copiar</value></data>
+  <data name="SavedQueries_Duplicate" xml:space="preserve"><value>Duplicar</value></data>
+  <data name="SavedQueries_CopySuffix" xml:space="preserve"><value> (Copia)</value></data>
+  <data name="SavedQueries_RevisionsTooltip" xml:space="preserve"><value>Historial local de revisiones SQL</value></data>
+  <data name="SavedQueries_Delete" xml:space="preserve"><value>Eliminar</value></data>
+  <data name="SavedQueries_DeleteTitle" xml:space="preserve"><value>Eliminar consulta guardada</value></data>
+  <data name="SavedQueries_DeleteConfirm" xml:space="preserve"><value>¿Eliminar "{0}"?</value></data>
+  <data name="SavedQueries_AddTagPlaceholder" xml:space="preserve"><value>Añadir etiqueta...</value></data>
+  <data name="SavedQueries_AddTagButton" xml:space="preserve"><value>Añadir</value></data>
+  <data name="SavedQueries_SaveSql" xml:space="preserve"><value>Guardar SQL</value></data>
+  <data name="SavedQueries_RevertSql" xml:space="preserve"><value>Revertir</value></data>
+  <data name="SavedQueries_EditSql" xml:space="preserve"><value>Editar SQL</value></data>
+  <data name="SavedQueries_ViewSql" xml:space="preserve"><value>Ver SQL</value></data>
+  <data name="SavedQueries_HideSql" xml:space="preserve"><value>Ocultar SQL</value></data>
+  <data name="SavedQueries_ParamTypePlaceholder" xml:space="preserve"><value>Tipo</value></data>
+  <data name="SavedQueries_ParamDefaultPlaceholder" xml:space="preserve"><value>Predeterminado</value></data>
+  <data name="SavedQueries_ParamDescPlaceholder" xml:space="preserve"><value>Descripción del parámetro</value></data>
+  <data name="SavedQueries_Pin" xml:space="preserve"><value>Fijar consulta</value></data>
+  <data name="SavedQueries_Unpin" xml:space="preserve"><value>Desfijar consulta</value></data>
+  <data name="SavedQueries_SafetyWrite" xml:space="preserve"><value>Escritura</value></data>
+  <data name="SavedQueries_SafetyDestructive" xml:space="preserve"><value>Destructiva</value></data>
+  <data name="SavedQueries_SourceStarterPack" xml:space="preserve"><value>Paquete inicial</value></data>
+  <data name="SavedQueries_SourceShared" xml:space="preserve"><value>Compartida</value></data>
+  <data name="SavedQueries_SourceLocal" xml:space="preserve"><value>Mis consultas</value></data>
+  <data name="SavedQueries_UsageSummary" xml:space="preserve"><value>Ejecutada {0}x · {1}</value></data>
+  <data name="SavedQueries_NavAll" xml:space="preserve"><value>Todas las consultas</value></data>
+  <data name="SavedQueries_NavPinned" xml:space="preserve"><value>Fijadas</value></data>
+  <data name="SavedQueries_NavUnfiled" xml:space="preserve"><value>Sin carpeta</value></data>
+  <data name="SavedQueries_NavStarterPack" xml:space="preserve"><value>Paquete inicial</value></data>
+  <data name="SavedQueries_ScopeAll" xml:space="preserve"><value>Todas las conexiones</value></data>
+  <data name="SavedQueries_ScopeGlobal" xml:space="preserve"><value>Global</value></data>
+  <data name="SavedQueries_ScopeMissingConnection" xml:space="preserve"><value>Conexión eliminada</value></data>
+  <data name="SavedQueries_ImportTitle" xml:space="preserve"><value>Importar consultas guardadas</value></data>
+  <data name="SavedQueries_ExportTitle" xml:space="preserve"><value>Exportar consultas guardadas</value></data>
+  <data name="SavedQueries_BundleFilter" xml:space="preserve"><value>Paquetes de consultas (*.json;*.zip)|*.json;*.zip|Archivos JSON (*.json)|*.json|Archivos ZIP (*.zip)|*.zip</value></data>
+  <data name="SavedQueries_ImportEmpty" xml:space="preserve"><value>No se encontraron consultas en el paquete seleccionado.</value></data>
+  <data name="SavedQueries_ExportEmpty" xml:space="preserve"><value>No hay consultas de usuario para exportar en la vista actual.</value></data>
+  <data name="SavedQueries_DuplicatePolicyTitle" xml:space="preserve"><value>Consultas duplicadas encontradas</value></data>
+  <data name="SavedQueries_DuplicatePolicyMessage" xml:space="preserve"><value>Algunas consultas importadas ya existen en tu biblioteca. ¿Cómo quieres gestionar los duplicados?</value></data>
+  <data name="SavedQueries_DuplicateSkip" xml:space="preserve"><value>Omitir duplicados</value></data>
+  <data name="SavedQueries_DuplicateKeepBoth" xml:space="preserve"><value>Mantener ambas</value></data>
+  <data name="SavedQueries_DuplicateOverwrite" xml:space="preserve"><value>Sobrescribir</value></data>
+  <data name="SavedQueries_ImportSummary" xml:space="preserve"><value>Importadas: {0} añadidas, {1} actualizadas, {2} omitidas.</value></data>
+  <data name="SavedQueries_ExportSummary" xml:space="preserve"><value>Exportadas {0} consultas.</value></data>
+  <data name="SavedQueries_ReloadedExternal" xml:space="preserve"><value>Cambios externos recargados desde el disco.</value></data>
+  <data name="SavedQueries_ConflictTitle" xml:space="preserve"><value>Archivo modificado externamente</value></data>
+  <data name="SavedQueries_ConflictMessage" xml:space="preserve"><value>"{0}" se modificó fuera de FireStudio desde que se cargó.</value></data>
+  <data name="SavedQueries_ConflictReload" xml:space="preserve"><value>Recargar externo</value></data>
+  <data name="SavedQueries_ConflictSaveCopy" xml:space="preserve"><value>Guardar como copia</value></data>
+  <data name="SavedQueries_ConflictOverwrite" xml:space="preserve"><value>Sobrescribir</value></data>
+  <data name="SavedQueries_ProductionRunTitle" xml:space="preserve"><value>Conexión de producción</value></data>
+  <data name="SavedQueries_ProductionRunConfirm" xml:space="preserve"><value>¿Ejecutar "{0}" en la base de datos de producción "{1}"? Esta consulta puede modificar datos o esquema.</value></data>
+  <data name="SavedQueries_PickConnectionTitle" xml:space="preserve"><value>Seleccionar conexión</value></data>
+  <data name="SavedQueries_PickConnectionMessage" xml:space="preserve"><value>Hay varias bases de datos conectadas. Elige en cuál ejecutar esta consulta:</value></data>
 </root>

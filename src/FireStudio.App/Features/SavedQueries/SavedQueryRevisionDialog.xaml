@@ -1,0 +1,65 @@
+<Window x:Class="FireStudio.App.Features.SavedQueries.SavedQueryRevisionDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:res="clr-namespace:FireStudio.App.Resources"
+        mc:Ignorable="d"
+        Title="{x:Static res:Strings.SavedQueries_RevisionsTitle}"
+        Width="760" Height="480" MinWidth="560" MinHeight="340"
+        ResizeMode="CanResize"
+        WindowStartupLocation="CenterOwner"
+        Style="{DynamicResource Window.Dialog}">
+    <DockPanel Margin="{DynamicResource Inset.Dialog}">
+        <TextBlock x:Name="HeaderText" DockPanel.Dock="Top" Style="{DynamicResource Text.Lead}"
+                   Margin="{DynamicResource Gap.Bottom.3}" />
+
+        <DockPanel DockPanel.Dock="Bottom" Margin="{DynamicResource Gap.Top.4}" LastChildFill="False">
+            <Button DockPanel.Dock="Right" MinWidth="88" Margin="{DynamicResource Gap.Left.2}" IsCancel="True"
+                    Content="{x:Static res:Strings.Dialog_Close}" />
+            <Button x:Name="RestoreButton" DockPanel.Dock="Right" MinWidth="110" IsEnabled="False"
+                    Style="{DynamicResource Button.Primary}"
+                    Content="{x:Static res:Strings.SavedQueries_RestoreRevision}"
+                    Click="OnRestoreClick" />
+        </DockPanel>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="210" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Background="{DynamicResource Brush.Surface.Panel}"
+                    BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="1"
+                    CornerRadius="{DynamicResource Radius.Control}">
+                <ListBox x:Name="RevisionsList" BorderThickness="0" SelectionChanged="OnSelectionChanged"
+                         DisplayMemberPath="DisplayTime" />
+            </Border>
+
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="12" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <DockPanel Grid.Row="0">
+                    <TextBlock DockPanel.Dock="Top" Style="{DynamicResource Text.Caption}"
+                               Margin="{DynamicResource Gap.Bottom.1}"
+                               Text="{x:Static res:Strings.SavedQueries_SelectedRevisionSql}" />
+                    <TextBox x:Name="SelectedSqlBox" IsReadOnly="True" AcceptsReturn="True"
+                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                             Style="{DynamicResource TextBox.Code}" />
+                </DockPanel>
+                <DockPanel Grid.Row="2">
+                    <TextBlock DockPanel.Dock="Top" Style="{DynamicResource Text.Caption}"
+                               Margin="{DynamicResource Gap.Bottom.1}"
+                               Text="{x:Static res:Strings.SavedQueries_CurrentSql}" />
+                    <TextBox x:Name="CurrentSqlBox" IsReadOnly="True" AcceptsReturn="True"
+                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                             Style="{DynamicResource TextBox.Code}" />
+                </DockPanel>
+            </Grid>
+        </Grid>
+    </DockPanel>
+</Window>
