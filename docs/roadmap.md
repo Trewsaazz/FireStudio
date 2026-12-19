@@ -337,7 +337,7 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 ### Safety nets
 
 - [ ] Local object version history: snapshot a procedure, trigger or view source on every Apply, with diff and restore
-- [ ] Drop safety: save the object's DDL to local history (or offer copy to clipboard) before dropping
+- [x] Drop safety (`codex/drop-ddl-safety`): object drop confirmation offers Copy DDL and Drop, using the existing single-object metadata extractor. Extraction or clipboard failure leaves the object intact. Cancel, concurrent requests and disconnect during extraction are covered by tests.
 - [x] Extra confirmation for `DROP` and bulk `DELETE` on production connections, beyond the existing commit confirmation (`feature/sql-safety-and-params`)
 - [ ] Notify when a long run finishes while the window is unfocused (taskbar flash exists; pair with a toast once toasts exist)
 - [x] Safe-mode startup flag (`--safe-mode`, `codex/safe-mode`): opens the default workspace without restoring tabs or auto-reconnecting, protects the saved SQL and query-builder sessions from being overwritten, and prompts before discarding new unsaved work. The status bar indicates safe mode.

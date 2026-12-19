@@ -628,6 +628,13 @@ public sealed class FakeDialogService : IDialogService
     public Action<MetadataViewModel>? MetadataHandler { get; set; }
 
     public void ShowMetadata(MetadataViewModel preview) => MetadataHandler?.Invoke(preview);
+    public Action<string>? CopyTextHandler { get; set; }
+    public List<string> CopiedText { get; } = [];
+    public void CopyText(string text)
+    {
+        CopyTextHandler?.Invoke(text);
+        CopiedText.Add(text);
+    }
 
     public Action<MetadataSearchViewModel>? MetadataSearchHandler { get; set; }
 

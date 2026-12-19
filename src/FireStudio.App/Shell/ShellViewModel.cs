@@ -65,6 +65,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     private IRelayCommand? _watchedExplainPlan;
     private IRelayCommand? _watchedContinueScript;
     private DocumentViewModel? _watchedDocument;
+    private readonly HashSet<(ActiveConnection Connection, DatabaseObjectType Type, string Name)> _pendingDrops = [];
 
     public ShellViewModel(
         CommandRegistry commands,
@@ -1672,30 +1673,71 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     // Drops an object after asking, from its editor or the explorer. Once dropped, its editor and
     // data tabs close and its folder reloads. When Firebird refuses, the reason shows in the
     // object's editor, opened if needed, next to what it is about.
-    private async Task DropObjectAsync(DatabaseNodeViewModel database, DatabaseObjectType type, string name, ObjectEditorViewModel? from = null)
+    internal async Task DropObjectAsync(DatabaseNodeViewModel database, DatabaseObjectType type, string name, ObjectEditorViewModel? from = null)
     {
         if (database.Active is not { } connection
-            || !_dialogs.Confirm(Strings.Drop_Title, ObjectEditors.DropPrompt(type, name)))
+            || !_pendingDrops.Add((connection, type, name)))
             return;
 
         try
         {
+            var choice = _dialogs.Choose(Strings.Drop_Title, ObjectEditors.DropPrompt(type, name),
+                new DialogChoice(Strings.Drop_CopyDdlAndDrop, DialogChoiceKind.Danger),
+                new DialogChoice(Strings.Drop_ConfirmChoice, DialogChoiceKind.Danger));
+            if (choice is null || choice == 0 && !await CopyDefinitionAsync() || database.Active != connection)
+                return;
+
             await ObjectEditors.DropAsync(connection, type, name);
+
+            var gone = new[] { ObjectEditorViewModel.ContentIdFor(connection, type, name), TableDataViewModel.ContentIdFor(connection, name) };
+            foreach (var document in Documents.Where(d => d is IDatabaseDocument && gone.Contains(d.ContentId)).ToList())
+            {
+                document.CloseRequested -= OnDocumentCloseRequested;
+                Documents.Remove(document);
+            }
+            connection.NotifySchemaChanged(type);
         }
         catch (CoreException ex)
         {
-            if ((from ?? await ShowEditorAsync(database, type, name)) is { } editor)
-                editor.ShowError(ex.Message);
-            return;
+            await ShowDropErrorAsync(ex.Message);
+        }
+        finally
+        {
+            _pendingDrops.Remove((connection, type, name));
         }
 
-        var gone = new[] { ObjectEditorViewModel.ContentIdFor(connection, type, name), TableDataViewModel.ContentIdFor(connection, name) };
-        foreach (var document in Documents.Where(d => d is IDatabaseDocument && gone.Contains(d.ContentId)).ToList())
+        async Task<bool> CopyDefinitionAsync()
         {
-            document.CloseRequested -= OnDocumentCloseRequested;
-            Documents.Remove(document);
+            using var preview = new MetadataViewModel(_dialogs, connection.Session, name, type);
+            void OnRemoved(object? sender, ActiveConnection removed)
+            {
+                if (ReferenceEquals(removed, connection))
+                    preview.Cancel();
+            }
+            _connections.Removed += OnRemoved;
+            try
+            {
+                await preview.LoadAsync();
+                if (database.Active != connection)
+                    return false;
+                if (preview.CanCopyObjectDdl)
+                    preview.CopyObjectDdl(_dialogs.CopyText);
+                if (preview.Error is { } error)
+                {
+                    await ShowDropErrorAsync(string.Format(CultureInfo.CurrentCulture, Strings.Drop_CopyFailed, error));
+                    return false;
+                }
+                return preview.CanCopyObjectDdl;
+            }
+            finally { _connections.Removed -= OnRemoved; }
         }
-        connection.NotifySchemaChanged(type);
+
+        async Task ShowDropErrorAsync(string error)
+        {
+            if (database.Active == connection && (from is not null && Documents.Contains(from) ? from
+                : await ShowEditorAsync(database, type, name)) is { } editor)
+                editor.ShowError(error);
+        }
     }
 
     // A disconnected database's documents cannot work any more.

@@ -11,3 +11,7 @@
 
 - **Safe-mode startup.** Run `FireStudio.exe --safe-mode` to open a fresh workspace if a previously restored tab prevents startup. Your previous workspace is protected for the next normal launch. Save any new SQL to a file before exiting safe mode.
 - **More comfortable welcome text.** The multilingual first-launch messages use improved paragraph spacing.
+
+## Database objects
+
+- **Copy DDL before dropping.** Choose **Copy DDL and Drop** in an object's drop confirmation to retain its current definition in the clipboard. The drop only proceeds after a successful copy. Back up table rows separately if needed.
