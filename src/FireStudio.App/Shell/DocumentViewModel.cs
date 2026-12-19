@@ -1,4 +1,5 @@
 using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FireStudio.App.Resources;
 
@@ -42,6 +43,12 @@ public abstract partial class DocumentViewModel : PaneViewModel
     public virtual string? StatusFileFormatText => null;
 
     public virtual string? StatusQueryText => null;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PinActionText))]
+    public partial bool IsPinned { get; set; }
+
+    public string PinActionText => IsPinned ? Strings.Tab_Unpin : Strings.Tab_Pin;
 
     public event EventHandler? CloseRequested;
 

@@ -296,11 +296,12 @@ public sealed partial class QueryBuilderViewModel : DocumentViewModel, IDisposab
         Target = Target,
         Query = Model.ToState(),
         IsActive = isActive,
+        IsPinned = IsPinned,
     };
 
     // The tab as it was saved, attached to its database if that is connected.
     public static QueryBuilderViewModel Restore(ConnectionManager connections, QueryBuilderState state) =>
-        new(connections, state.Target, state.Number, QueryModel.FromState(state.Query ?? new QueryModelState()));
+        new(connections, state.Target, state.Number, QueryModel.FromState(state.Query ?? new QueryModelState())) { IsPinned = state.IsPinned };
 
     public void Dispose()
     {

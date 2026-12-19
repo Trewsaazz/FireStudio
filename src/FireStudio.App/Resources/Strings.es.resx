@@ -1702,4 +1702,7 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="Tab_Close" xml:space="preserve"><value>Cerrar</value></data>
   <data name="Tab_CloseOthers" xml:space="preserve"><value>Cerrar otras</value></data>
   <data name="Tab_CloseToRight" xml:space="preserve"><value>Cerrar a la derecha</value></data>
+  <data name="Tab_Pin" xml:space="preserve"><value>Fijar pestaña</value></data>
+  <data name="Tab_Unpin" xml:space="preserve"><value>Desfijar pestaña</value></data>
+  <data name="Tab_Pinned" xml:space="preserve"><value>Pestaña fijada</value></data>
 </root>

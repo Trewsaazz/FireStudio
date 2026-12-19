@@ -11,6 +11,7 @@
 
 - **Safe-mode startup.** Run `FireStudio.exe --safe-mode` to open a fresh workspace if a previously restored tab prevents startup. Your previous workspace is protected for the next normal launch. Save any new SQL to a file before exiting safe mode.
 - **More comfortable welcome text.** The multilingual first-launch messages use improved paragraph spacing.
+- **Pin important tabs.** Right-click a document tab and choose **Pin Tab** to move it to the left of its pane. Pinned tabs stay open when you use **Close Others** or **Close to the Right**. SQL and query-builder pins return with your saved session.
 
 ## Database objects
 

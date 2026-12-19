@@ -191,6 +191,10 @@ discarding new unsaved SQL or query builders. A later normal launch reads the or
   connected again. Closing a running or paused SQL tab stops its run before checking transactions/unsaved changes, and quitting asks first when a tab has unsaved, unapplied or uncommitted work. `WindowProgressState` and `WindowProgressValue` aggregate script progress across active or background SQL tabs for `MainWindow`'s `TaskbarItemInfo`, while `AttentionRequested` triggers Win32 `FlashWindowEx` when the window is inactive.
 - **`PaneViewModel` → `ToolViewModel` / `DocumentViewModel`**: base classes for anything docked.
   `ContentId` is the stable id AvalonDock uses for layouts; documents raise `CloseRequested` and expose `Icon` (`DocumentIcon`), `HasUnsavedChanges` (shown as a dirty dot in `Docking.xaml` instead of the close button), `StatusCursorText`, and `StatusQueryText`.
+  Documents also expose `IsPinned`. The shell keeps pinned documents at the start of its collection,
+  excludes them from bulk close, and saves the pin state with SQL and query-builder sessions.
+  `ToolLayoutStrategy` orders the actual AvalonDock tab models within each document pane, and
+  `Docking.xaml` renders the pin indicator.
 - **The title bar** is the app's own (`WindowChrome` in `MainWindow.xaml`): the logo, the menu,
   a search pill (`CommandPaletteButton`) that opens the command palette (`Ctrl+K` / `Ctrl+Shift+P`),
   a chip with `ShellViewModel.ActiveConnectionName` and the window buttons (`Button.Caption` in

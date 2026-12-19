@@ -299,7 +299,7 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 ### Tabs and windows
 
 - [ ] Reopen closed tab (Ctrl+Shift+T) and most-recently-used tab switcher (Ctrl+Tab)
-- [ ] Pin tabs; Close Others and Close to the Right (`Close Others` and `Close to the Right` in the document tab context menu, `feature/shell-polish-colors-drop-tabs`; `Pin tabs` remains)
+- [x] Pin tabs; Close Others and Close to the Right (`codex/pinned-tabs`): pin/unpin from the tab context menu, move pinned tabs left within their pane, show a pin glyph and protect pinned documents during bulk close. SQL and query-builder pin states survive session restoration. The existing bulk-close actions remain available.
 - [ ] Restore object editors and table data grids after a restart, as SQL and query builder tabs already are
 - [ ] Floating documents on a second monitor, restored with the layout (verify AvalonDock support)
 - [x] Focus mode: maximize the active document, hiding side/bottom panels (F11), and restore (`view.focusMode`)

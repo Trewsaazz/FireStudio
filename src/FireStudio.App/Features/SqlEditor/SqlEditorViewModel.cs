@@ -1483,6 +1483,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         Zoom = Zoom,
         ScriptOptions = _scriptOptionsCustomized ? ScriptTabOptions.From(BuildScriptOptions()) : null,
         IsActive = isActive,
+        IsPinned = IsPinned,
     };
 
     // A tab as it was saved: disconnected until its database is connected. A file that cannot be
@@ -1517,6 +1518,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         if (state.ScriptOptions is { } scriptOptions)
             editor.ApplyScriptOptionsCore(scriptOptions.ToScriptOptions(), customized: true);
         editor.ErrorMessage = error;
+        editor.IsPinned = state.IsPinned;
         editor.UpdateTitle();
         return editor;
     }

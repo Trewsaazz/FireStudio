@@ -67,4 +67,5 @@ public sealed record SqlTabState
     public ScriptTabOptions? ScriptOptions { get; init; }
 
     public bool IsActive { get; init; }
+    public bool IsPinned { get; init; }
 }

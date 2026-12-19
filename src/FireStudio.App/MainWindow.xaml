@@ -348,6 +348,8 @@
 
             <avalonDock:DockingManager.DocumentContextMenu>
                 <ContextMenu>
+                    <MenuItem x:Name="TogglePinDocumentMenuItem" Header="{Binding Model.PinActionText}"
+                              CommandParameter="{Binding Model}" />
                     <MenuItem Header="{x:Static res:Strings.Tab_Close}" Command="{Binding CloseCommand}" />
                     <MenuItem x:Name="CloseOtherDocumentsMenuItem"
                               Header="{x:Static res:Strings.Tab_CloseOthers}"
