@@ -115,8 +115,9 @@ public partial class App : Application
 
         ShowStartupWelcomeIfFirstRun(settings, () => _services.GetRequiredService<StartupWelcomeWindow>());
 
+        var safeMode = IsSafeModeRequested(e.Args);
         var startupFile = e.Args.FirstOrDefault(arg => !string.IsNullOrWhiteSpace(arg) && File.Exists(arg));
-        var startupBehavior = settings.Current.StartupBehavior;
+        var startupBehavior = safeMode ? StartupBehavior.OpenWelcomePage : settings.Current.StartupBehavior;
         LauncherResult? launcherResult = null;
         if (startupFile is null && startupBehavior == StartupBehavior.ShowLauncher)
         {
@@ -127,8 +128,13 @@ public partial class App : Application
             ShutdownMode = System.Windows.ShutdownMode.OnMainWindowClose;
         }
 
-        var window = _services.GetRequiredService<MainWindow>();
         var shell = _services.GetRequiredService<ShellViewModel>();
+        if (safeMode)
+        {
+            shell.EnterSafeMode();
+            logger.LogInformation("Safe mode: saved workspace restoration and session writes are disabled");
+        }
+        var window = _services.GetRequiredService<MainWindow>();
         MainWindow = window;
         window.Show();
 
@@ -178,6 +184,9 @@ public partial class App : Application
             }
         }
     }
+
+    internal static bool IsSafeModeRequested(IEnumerable<string> args) =>
+        args.Any(arg => string.Equals(arg, "--safe-mode", StringComparison.OrdinalIgnoreCase));
 
     protected override void OnExit(ExitEventArgs e)
     {

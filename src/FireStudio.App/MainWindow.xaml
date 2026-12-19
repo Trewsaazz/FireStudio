@@ -246,6 +246,11 @@
                     <TextBlock Text="{Binding StatusText}" />
                 </StackPanel>
             </StatusBarItem>
+            <StatusBarItem Visibility="{Binding IsSafeMode, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="{x:Static res:Strings.Startup_SafeMode}"
+                           ToolTip="{x:Static res:Strings.Startup_SafeModeTooltip}"
+                           Foreground="{DynamicResource Brush.Status.Warning}" />
+            </StatusBarItem>
             <StatusBarItem Visibility="{Binding Debugger.IsSessionActive, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="{DynamicResource Gap.Left.4}">
                     <Ellipse Width="7" Height="7" Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Center"

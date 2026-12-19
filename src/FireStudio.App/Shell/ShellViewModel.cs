@@ -502,7 +502,13 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         if (debugConfirmed && !_debugger.ConfirmStopForExit())
             return false;
 
-        // SQL text is not asked about: it is kept in the session and comes back next time.
+        // A safe-mode session cannot replace the saved workspace. Warn about documents that would
+        // otherwise be kept automatically, so the user has a chance to save their work to a file.
+        if (IsSafeMode && Documents.Any(document => document is SqlEditorViewModel { HasChanges: true }
+                or QueryBuilderViewModel { Model.Tables.Count: > 0 })
+            && !_dialogs.Confirm(Strings.Exit_DiscardTitle, Strings.Startup_SafeModeDiscardPrompt))
+            return false;
+
         var unsaved = Documents.Any(document => document is IDatabaseDocument { HasChanges: true });
         if (unsaved && !_dialogs.Confirm(Strings.Exit_DiscardTitle, Strings.Exit_DiscardPrompt))
             return false;
@@ -573,6 +579,14 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
 
     // ---- Session ----
 
+    public bool IsSafeMode { get; private set; }
+
+    internal void EnterSafeMode()
+    {
+        IsSafeMode = true;
+        OnPropertyChanged(nameof(IsSafeMode));
+    }
+
     // Raised when the SQL or query builder tabs change in a way the session keeps: the window saves it
     // shortly after.
     public event EventHandler? SessionChanged;
@@ -584,6 +598,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     // quitting.
     public void SaveSession()
     {
+        if (IsSafeMode)
+            return;
         try
         {
             _session.Save(Documents.OfType<SqlEditorViewModel>().Where(editor => !editor.IsFileRun).Select(editor => editor.SaveState(editor == ActiveDocument)).ToList());
@@ -606,6 +622,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     // its database connects.
     internal void RestoreSession()
     {
+        if (IsSafeMode)
+            return;
         DocumentViewModel? active = null;
 
         foreach (var state in Load(_session, "SQL tabs"))

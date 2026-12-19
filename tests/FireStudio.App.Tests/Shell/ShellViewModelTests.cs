@@ -75,6 +75,48 @@ public sealed class ShellViewModelTests : IDisposable
         Assert.Null(_shell.ActiveDocument);
     }
 
+    [Theory]
+    [InlineData("--safe-mode", true)]
+    [InlineData("--SAFE-MODE", true)]
+    [InlineData("example--safe-mode.fdb", false)]
+    public void Startup_RecognizesOnlyTheSafeModeSwitch(string argument, bool expected) =>
+        Assert.Equal(expected, App.IsSafeModeRequested(["example.fdb", argument]));
+
+    [Fact]
+    public async Task SafeMode_SkipsRestoreAndPreservesSavedWorkspaceWhenExiting()
+    {
+        _connections.Add(ShopSession());
+        _commands["sql.new"].Execute(null);
+        ((SqlEditorViewModel)_shell.ActiveDocument!).Text = "select 1";
+        _commands["query.newBuilder"].Execute(null);
+        await ((QueryBuilderViewModel)_shell.ActiveDocument!).AddTableAsync("CUSTOMERS", 40, 60);
+        _shell.SaveSession();
+        var savedSql = System.IO.File.ReadAllText(_temp.Session.FilePath);
+        var savedBuilders = System.IO.File.ReadAllText(_temp.Builders.FilePath);
+
+        var safe = NewShell(new CommandRegistry());
+        safe.EnterSafeMode();
+        safe.RestoreSession();
+        Assert.Empty(safe.Documents);
+        safe.SaveSession();
+        Assert.Equal(savedSql, System.IO.File.ReadAllText(_temp.Session.FilePath));
+        Assert.Equal(savedBuilders, System.IO.File.ReadAllText(_temp.Builders.FilePath));
+
+        safe.Commands["sql.new"].Execute(null);
+        ((SqlEditorViewModel)safe.ActiveDocument!).Text = "select 2";
+        _dialogs.ConfirmAnswer = false;
+        Assert.False(await safe.ConfirmExitAsync());
+        _dialogs.ConfirmAnswer = true;
+        Assert.True(await safe.ConfirmExitAsync());
+        safe.SaveSession();
+        Assert.Equal(savedSql, System.IO.File.ReadAllText(_temp.Session.FilePath));
+        Assert.Equal(savedBuilders, System.IO.File.ReadAllText(_temp.Builders.FilePath));
+
+        var normal = NewShell(new CommandRegistry(), restoreSession: true);
+        Assert.Equal("select 1", Assert.Single(normal.Documents.OfType<SqlEditorViewModel>()).Text);
+        Assert.Single(normal.Documents.OfType<QueryBuilderViewModel>());
+    }
+
     [Fact]
     public void Startup_ReadsVersionFromNativeCore()
     {
