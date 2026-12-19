@@ -65,7 +65,8 @@ have shipped in the app.
 - Preferences: a picker of swatches, Dark themes above Light ones (each swatch is a miniature window
   drawn from that theme's own palette). Phoenix leads the Dark group. New installations use Phoenix
   after the rollout and saved choices are preserved. Burgundy stays the brand colour. Each theme
-  carries its own accent.
+  carries its own accent. **Follow Windows theme** switches between Forge (dark) and Ignition
+  (light) as Windows' app mode changes while preserving the saved manual or custom theme.
 - Neutrals are tinted with the accent hue at very low saturation (4–8 %).
 - Solid window background (no Mica). The app ignores the Windows accent colour.
 - **Accessibility:** WCAG AA is mandatory: 4.5:1 for normal text, 3:1 for control boundaries,

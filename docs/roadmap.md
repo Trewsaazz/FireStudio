@@ -227,7 +227,7 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
   - [x] `settings.json` (`SettingsStore`) and the Preferences dialog (opened from the activity bar's gear, or Ctrl+,): theme (Merlot / Linen), SQL editor font size, check SQL as you type, keyword case for Format; every change applies at once (`feature/preferences`)
   - [x] Zebra rows (`codex/zebra-rows`): optional alternating row colors in Preferences, applied live to themed grids while preserving selection and staged-edit colors.
   - [x] Ligatures (`codex/code-ligatures`): Preferences enables font ligatures in code editors and code-font controls. The SQL editor applies typography to rendered runs and keeps adjacent operator characters together. Verified actual Fira Code glyph changes, unchanged source text, and live toggling.
-  - [ ] Follow Windows theme
+  - [x] Follow Windows theme (`codex/follow-windows-theme`): Preferences follows Windows' app light/dark setting live (Forge in dark mode, Ignition in light mode), disables manual and custom theme controls while active, and restores the saved built-in or custom theme when turned off.
   - [ ] Folded menu
 
 ## Phase 3 — Schema & Metadata Tools

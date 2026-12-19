@@ -33,7 +33,7 @@ public sealed partial class CustomThemeViewModel : ObservableObject
         Starter = Starters.First(starter => starter.Value == dark);
         if (saved is not null)
             SetColors(saved);
-        IsActive = store.Current.UseCustomTheme && _validDraft is not null;
+        IsActive = store.Current.UseCustomTheme && !store.Current.FollowWindowsTheme && _validDraft is not null;
     }
 
     public IReadOnlyList<Choice<bool>> Starters { get; } =
@@ -111,12 +111,13 @@ public sealed partial class CustomThemeViewModel : ObservableObject
 
     internal void UpdateActive()
     {
-        IsActive = _store.Current.UseCustomTheme;
+        IsActive = _store.Current.UseCustomTheme && !_store.Current.FollowWindowsTheme;
         ApplyCommand.NotifyCanExecuteChanged();
         UseBuiltInThemeCommand.NotifyCanExecuteChanged();
     }
 
-    private bool CanApply() => _validDraft is not null && (!IsActive || _validDraft != _store.Current.CustomTheme);
+    private bool CanApply() => !_store.Current.FollowWindowsTheme && _validDraft is not null
+        && (!IsActive || _validDraft != _store.Current.CustomTheme);
 
     [RelayCommand(CanExecute = nameof(CanApply))]
     private void Apply()

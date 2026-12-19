@@ -180,6 +180,7 @@ FireStudio.App/
     ├── Theme.xaml                  Merges the dictionaries above (App.xaml adds the palette)
     ├── ThemeService.cs             IThemeService, AppTheme
     ├── CustomThemeColors.cs        Custom theme seeds and the adapter from shared palette values to WPF resources
+    ├── WindowsThemeMonitor.cs      Follows Windows' AppsUseLightTheme preference live
     └── DockTheme.cs                AvalonDock theme fed by the palette
 ```
 

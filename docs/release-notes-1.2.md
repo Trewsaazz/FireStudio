@@ -14,6 +14,7 @@
 - **More comfortable welcome text.** The multilingual first-launch messages use improved paragraph spacing.
 - **Pin important tabs.** Right-click a document tab and choose **Pin Tab** to move it to the left of its pane. Pinned tabs stay open when you use **Close Others** or **Close to the Right**. SQL and query-builder pins return with your saved session.
 - **Alternating row colors.** Enable **Preferences → Appearance → Alternating row colors** to make every other grid row easier to distinguish. Selection and staged changes retain their own colors.
+- **Follow Windows theme.** Enable **Preferences → Appearance → Follow Windows theme** to switch automatically between Forge in dark mode and Ignition in light mode as Windows changes. Turning it off restores your previous built-in or custom theme.
 
 ## Database objects
 

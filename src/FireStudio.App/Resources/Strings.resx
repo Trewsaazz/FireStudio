@@ -91,6 +91,8 @@
   <data name="Preferences_ShowWhitespace" xml:space="preserve"><value>Show whitespace</value></data>
   <data name="Preferences_ZebraRows" xml:space="preserve"><value>Alternating row colors</value></data>
   <data name="Preferences_CodeLigatures" xml:space="preserve"><value>Font ligatures</value></data>
+  <data name="Preferences_FollowWindowsTheme" xml:space="preserve"><value>Follow Windows theme</value></data>
+  <data name="Preferences_FollowWindowsThemeHint" xml:space="preserve"><value>Use Forge in dark mode and Ignition in light mode. Your previous theme is restored when this is turned off.</value></data>
   <data name="Preferences_ShowWhitespaceHint" xml:space="preserve"><value>Make spaces, tabs and line endings visible in code editors.</value></data>
   <data name="Startup_SafeMode" xml:space="preserve"><value>Safe mode</value></data>
   <data name="Startup_SafeModeTooltip" xml:space="preserve"><value>The saved workspace is protected. Save new work to a file before exiting.</value></data>

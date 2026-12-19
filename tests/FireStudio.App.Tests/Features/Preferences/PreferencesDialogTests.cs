@@ -355,6 +355,34 @@ public sealed class PreferencesDialogTests : IDisposable
         ControlGalleryTests.Save(dialog, "preferences-appearance.png");
     }));
 
+    [Fact]
+    public void FollowWindowsThemeDisablesManualThemeControls()
+    {
+        var store = NewStore();
+        var messages = Sta.Run(() =>
+        {
+            using var errors = new BindingErrors();
+            Show(store, dialog =>
+            {
+                var follow = (CheckBox)dialog.FindName("FollowWindowsThemeBox");
+                var themes = (ListBox)dialog.FindName("ThemeTiles");
+                var custom = (Expander)dialog.FindName("CustomThemeSection");
+                Assert.True(themes.IsEnabled);
+                Assert.False(store.Current.FollowWindowsTheme);
+                follow.IsChecked = true;
+                Assert.True(store.Current.FollowWindowsTheme);
+                Assert.False(themes.IsEnabled);
+                Assert.False(custom.IsEnabled);
+                follow.IsChecked = false;
+                Assert.False(store.Current.FollowWindowsTheme);
+                Assert.True(themes.IsEnabled);
+                Assert.True(custom.IsEnabled);
+            });
+            return errors.Messages.ToList();
+        });
+        Assert.Empty(messages);
+    }
+
     // Known bug #11: the page scrolled with its scrollbar but not with the mouse wheel over the theme tiles,
     // because the list's own ScrollViewer marked the wheel event as handled. The wheel over a tile, a swatch or
     // the gap between groups now reaches the page.

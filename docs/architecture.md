@@ -736,9 +736,13 @@ a page that scrolls.
 
 Preferences > Appearance includes an expandable Make your own theme section before the built-in
 theme tiles. It uses the same palette library to preview and validate seven editable
-colours. It saves one custom palette and an activation flag in `settings.json`. `ThemeService`
-materializes the palette as WPF resources, restyles AvalonDock from those resources and falls back
+colours. It saves one custom palette and an activation flag in `settings.json`. `ThemeService` materializes the palette as WPF resources, restyles AvalonDock from those resources and falls back
 to the chosen built-in palette if saved custom colours fail validation.
+
+When **Follow Windows theme** (`AppSettings.FollowWindowsTheme`) is enabled, `WindowsThemeMonitor`
+reads Windows' `AppsUseLightTheme` registry value and listens to `SystemEvents.UserPreferenceChanged`,
+dispatching palette updates to the UI thread through `AppearanceSettings.ApplyPalette` to switch
+between `Forge` (dark) and `Ignition` (light) without overwriting the saved manual or custom theme.
 
 The theme is chosen in Preferences. To see another one for a single session without saving it, set
 `FIRESTUDIO_THEME=Merlot` (or `Linen`, or any `AppTheme` name) in the environment that starts it.
