@@ -133,6 +133,20 @@ public class TypographyTests
         Assert.Equal(12, header.FontSize);
     });
 
+    [Fact]
+    public void ParagraphLineHeightIsOptIn() => Sta.Run(() =>
+    {
+        var paragraph = new TextBlock { Text = "First line\nSecond line" };
+        var label = new TextBlock { Text = "Single line" };
+        var host = new StackPanel { Children = { paragraph, label } };
+        ControlGalleryTests.ApplyTheme(host.Resources, AppTheme.Forge);
+        paragraph.SetResourceReference(FrameworkElement.StyleProperty, "Text.Paragraph");
+        host.Measure(new Size(300, 150));
+        Assert.Equal(1.4 * paragraph.FontSize, paragraph.LineHeight, precision: 3);
+        Assert.Equal(TextWrapping.Wrap, paragraph.TextWrapping);
+        Assert.True(double.IsNaN(label.LineHeight));
+    });
+
     private static FontFamily Font(string key) => (FontFamily)new ResourceDictionary
     {
         Source = new Uri("/FireStudio;component/Theming/Typography.xaml", UriKind.Relative),

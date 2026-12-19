@@ -139,7 +139,7 @@ New screens get the later polish for free: the theme rule tests make them use th
 - [x] `design-tokens.json` as the single source, generating the `Theming/` XAML (`Palettes/*.xaml`, `Metrics.xaml`; `Typography.xaml` stays hand-written because of its pack-URI fonts) *[Done: `feature/design-tokens`]*; the website CSS writer comes with the website
 - [x] Merlot and Linen palettes, new surface/border/accent/tooltip keys, shape and size tokens
 - [x] Bundled fonts: Inter (Regular, Medium, SemiBold), Inter Display, JetBrains Mono, with their OFL licences in `third_party/`
-- [ ] Line height 1.4 for multi-line body text (a paragraph text style), when a screen first shows paragraphs; single-line text keeps the font's own line height so control heights do not change
+- [x] Line height 1.4 for multi-line body text (`codex/paragraph-typography`): the shared `Text.Paragraph` style with block line stacking is used by the first-launch welcome messages. Verified that single-line text keeps its natural line height.
 - [x] Icon system (`feature/fonts-icons`)
   - [x] Lucide SVGs converted to `Icons.xaml` geometries by `eng/generate-icons.ps1`, an `Icon` control, an icon sheet in the gallery
   - [x] Icons in use: explorer tree with object-type tints and folders, explorer context menus, buttons in the data grid bar and the dialogs (`ButtonIcon.Glyph`)

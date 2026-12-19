@@ -62,6 +62,10 @@ public sealed class StartupWelcomeWindowTests : IDisposable
             var spanish = Assert.IsAssignableFrom<TextBlock>(window.FindName("SpanishMessage"));
             Assert.Equal(Strings.StartupWelcome_MessageEn, english.Text);
             Assert.Equal(Strings.StartupWelcome_MessageEs, spanish.Text);
+            Assert.Equal(english.FontSize * 1.4, english.LineHeight, precision: 3);
+            Assert.Equal(spanish.FontSize * 1.4, spanish.LineHeight, precision: 3);
+            Assert.Equal(LineStackingStrategy.BlockLineHeight, english.LineStackingStrategy);
+            Assert.Equal(LineStackingStrategy.BlockLineHeight, spanish.LineStackingStrategy);
             Assert.Contains("contact@easystems.pro", english.Text, StringComparison.Ordinal);
             Assert.Contains("easystems.pro", english.Text, StringComparison.Ordinal);
             Assert.Contains("contact@easystems.pro", spanish.Text, StringComparison.Ordinal);
