@@ -398,6 +398,14 @@ Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model an
 | `Launcher` | Unified animated startup/launcher window (`720 × 460`, 16 px corners, `WindowStyle="None"` + `AllowsTransparency`): 280 px brand column with flame logo, `"Welcome to"` + `"FireStudio"` in red-to-yellow gradient (`Brush.Flame`), version, and trial badge; right column with `New connection`, `Open .fdb file`, and up to 8 recent connections (production chip, arrow/Enter/Escape navigation). Skipped when a file argument is passed or when `"Reopen last session instead"` is enabled in Preferences |
 | `Welcome` | `StartupWelcomeWindow` (shown once on first startup with the developer note in English and Spanish, tracked by `AppSettings.HasSeenWelcomeWindow`), `WelcomeView` (full start page opened via `View > Welcome` or the trial banner) and `EmptyWorkspaceView` (shown inside the empty document area when no tabs are open: `"Connect to a database"`, action buttons, recent connections dropdown, and a clickable red-to-yellow gradient trial banner) |
 
+`SqlMultiCursor` adds separate caret ranges to the shared editable `SqlTextEditor`, covering SQL
+and procedure/trigger bodies. Ctrl+Alt+click toggles a cursor, Ctrl+Alt+Up/Down adds one on an
+adjacent line, Ctrl+Shift+M extends to the next occurrence, and Ctrl+Shift+L selects all exact
+occurrences (matching identifier boundaries for names). Alt+drag retains AvalonEdit's rectangle
+selection. Each multi-cursor edit uses one document undo group; an external document edit clears
+the additional carets. The primary caret stays native, and SQL execution uses its statement while
+the status bar reports the cursor count. Completion resumes when the editor returns to one caret.
+
 ### Licensing
 
 Every installation gets a 14-day free trial (`LicensePolicy.TrialDays`) from the first time

@@ -38,6 +38,7 @@
   <data name="Status_Connection" xml:space="preserve"><value>{0} · {1} · ODS {2}.{3} · {4}</value></data>
   <data name="Status_Cursor" xml:space="preserve"><value>Lín {0:N0}, Col {1:N0}</value></data>
   <data name="Status_CursorSelection" xml:space="preserve"><value>Lín {0:N0}, Col {1:N0} ({2:N0} sel)</value></data>
+  <data name="Status_MultipleCursors" xml:space="preserve"><value>Lín {0:N0}, Col {1:N0} ({2:N0} cursores)</value></data>
 
   <data name="Explorer_Title" xml:space="preserve"><value>Explorador de base de datos</value></data>
   <data name="Explorer_NoConnections" xml:space="preserve"><value>Aún no hay bases de datos. Usa Archivo → Conectar a base de datos… para agregar una.</value></data>
@@ -1633,6 +1634,10 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="TableData_ReferencingRows" xml:space="preserve"><value>Filas que referencian</value></data>
   <data name="SqlEditor_GoToDefinition" xml:space="preserve"><value>Ir a la definición</value></data>
   <data name="SqlEditor_FindUsages" xml:space="preserve"><value>Buscar usos</value></data>
+  <data name="SqlEditor_SelectNextOccurrence" xml:space="preserve"><value>Seleccionar siguiente coincidencia</value></data>
+  <data name="SqlEditor_SelectAllOccurrences" xml:space="preserve"><value>Seleccionar todas las coincidencias</value></data>
+  <data name="SqlEditor_AddCursorAbove" xml:space="preserve"><value>Añadir cursor arriba</value></data>
+  <data name="SqlEditor_AddCursorBelow" xml:space="preserve"><value>Añadir cursor abajo</value></data>
   <data name="TableData_FilterByValue" xml:space="preserve"><value>Filtrar por este valor</value></data>
   <data name="TableData_FindPlaceholder" xml:space="preserve"><value>Buscar en filas cargadas…</value></data>
   <data name="TableData_FindPrevious" xml:space="preserve"><value>Coincidencia anterior (Mayús+F3)</value></data>

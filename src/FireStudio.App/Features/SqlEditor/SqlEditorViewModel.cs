@@ -379,8 +379,9 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     public int SelectionStart { get; set; }
 
     public int SelectionLength { get; set; }
+    private int _cursorCount = 1;
 
-    public void UpdateCursor(int caretOffset, int line, int column, int selectionStart, int selectionLength)
+    public void UpdateCursor(int caretOffset, int line, int column, int selectionStart, int selectionLength, int cursorCount = 1)
     {
         var previousSelection = SelectionLength;
         CaretOffset = caretOffset;
@@ -389,8 +390,9 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
         var normalizedLine = Math.Max(1, line);
         var normalizedColumn = Math.Max(1, column);
-        if (normalizedLine != CaretLine || normalizedColumn != CaretColumn || selectionLength != previousSelection)
+        if (normalizedLine != CaretLine || normalizedColumn != CaretColumn || selectionLength != previousSelection || cursorCount != _cursorCount)
         {
+            _cursorCount = cursorCount;
             CaretLine = normalizedLine;
             CaretColumn = normalizedColumn;
             OnPropertyChanged(nameof(CaretLine));
@@ -399,7 +401,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         }
     }
 
-    public override string? StatusCursorText => IsFileRun ? null : FormatCursorStatus(CaretLine, CaretColumn, SelectionLength);
+    public override string? StatusCursorText => IsFileRun ? null : FormatCursorStatus(CaretLine, CaretColumn, SelectionLength, _cursorCount);
 
     public override string? StatusQueryText => IsRunning ? (ProgressText ?? Strings.SqlEditor_Running) : Summary;
 

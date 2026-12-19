@@ -312,7 +312,7 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 - [x] Safety checks before Run: warn on UPDATE or DELETE without WHERE (with a preference to disable); stricter confirmation on production connections (`feature/sql-safety-and-params`)
 - [ ] Code folding for `BEGIN … END`, `CASE`, comments and multi-line statements
 - [ ] Auto-close brackets and quotes; optional live keyword casing as you type (today only Format applies it)
-- [ ] Multi-cursor and column/box selection
+- [x] Multi-cursor and column/box selection (`codex/multi-cursor`): independent cursors and occurrence selection in editable SQL and PSQL, simultaneous typing, paste, deletion, navigation, indentation and comments with one undo step per edit, cursor count in the status bar, and AvalonEdit's rectangular selection. SQL execution uses the primary caret while multiple cursors are active. Verified with the relevant editor and localization tests.
 - [ ] Line tools: duplicate, move up/down, join, sort, upper/lower case
 - [ ] Word wrap, show whitespace, and file encoding / line-ending indicators in the status bar
 - [ ] Pin a Results tab so the next Run does not replace it, and compare two result sets
@@ -409,15 +409,7 @@ What it takes to ship FireStudio to other people; needed for 1.0, and the first 
 
 ## After 1.0
 
-### FireStudio cli
-
-Where a CLI would be valuable is automation of what FireStudio does better than Firebird's own tools. You've already built most of it:
-
-Schema compare in a pipeline. firestudio diff --source dev.fdb --target prod.fdb --out sync.sql, with a non-zero exit code when they differ. That catches schema drift before a deploy. In an Azure DevOps pipeline like the ones you use at AFEX, it's a real reason for a company to pay.
-Run migration scripts with your script engine's error policies (stop, continue, ignore harmless errors) and a log file, which is nicer than isql in CI.
-Table data compare as a report, for example checking that a copied table matches.
-Documentation export (HTML/PDF) on every release, generated automatically.
-A health check with exit codes: gap between the oldest and newest transactions, sweep settings, forced writes, page usage. Monitoring tools like Zabbix or Nagios could call it. This is the "database status" idea, but useful because it gives a pass or fail, not a dashboard.
+- [ ] Follow Windows high contrast settings (see [Accessibility](#accessibility)).
 
 ## Explicitly out of scope for now
 
