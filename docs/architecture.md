@@ -742,10 +742,18 @@ template is a border around the items): the page scrolls, and a ScrollViewer ins
 swallows the mouse wheel over it (known-bugs #11). Keep that in mind for any list or editor placed inside
 a page that scrolls.
 
-Preferences > Appearance includes an expandable Make your own theme section before the built-in
-theme tiles. It uses the same palette library to preview and validate seven editable
-colours. It saves one custom palette and an activation flag in `settings.json`. `ThemeService` materializes the palette as WPF resources, restyles AvalonDock from those resources and falls back
-to the chosen built-in palette if saved custom colours fail validation.
+Preferences > Appearance opens `CustomThemeDialog`, a resizable visual editor with a hue/saturation
+wheel (`ColorWheel`), channel sliders, HEX/RGB fields, a clickable application sample and a real
+read-only `SqlTextEditor` showing sample SQL. `CustomThemeViewModel` owns the draft, original,
+undo history and validation. The seven seed colours and optional nine syntax overrides use
+`PaletteDeriver` and `ContrastRules`. Any built-in can be a starter; its hand-tuned overrides are
+retained for tokens whose seed-derived value has not changed. The samples receive their palette
+in a local resource dictionary, so they can preview even contrast failures and remain independent
+of the live app theme. Temporary application-wide preview uses `IThemeService` with a debounced
+valid draft and restores the previous applied palette on cancel, close or toggle-off. Apply saves
+the custom palette (including its optional starter and syntax overrides) and activation flag in
+`settings.json`. Earlier seven-seed settings still load. `ThemeService` restyles AvalonDock from
+these resources and falls back to the chosen built-in palette if saved custom colours fail validation.
 
 When **Follow Windows theme** (`AppSettings.FollowWindowsTheme`) is enabled, `WindowsThemeMonitor`
 reads Windows' `AppsUseLightTheme` registry value and listens to `SystemEvents.UserPreferenceChanged`,

@@ -11,11 +11,12 @@ using FireStudio.App.Features.SavedQueries;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Features.Welcome;
 using FireStudio.App.Resources;
+using FireStudio.App.Theming;
 using Microsoft.Win32;
 
 namespace FireStudio.App.Shell;
 
-public sealed class DialogService(IDatabaseConnector connector, ICredentialProtector protector) : IDialogService
+public sealed class DialogService(IDatabaseConnector connector, ICredentialProtector protector, IThemeService themes) : IDialogService
 {
     public ConnectResult? ShowConnectDialog(SavedConnection? prefill, string? error = null, bool prefillIsSaved = true)
     {
@@ -32,7 +33,7 @@ public sealed class DialogService(IDatabaseConnector connector, ICredentialProte
     }
 
     public void ShowPreferences(PreferencesViewModel preferences) =>
-        new PreferencesDialog(preferences) { Owner = Application.Current.MainWindow }.ShowDialog();
+        new PreferencesDialog(preferences, themes) { Owner = Application.Current.MainWindow }.ShowDialog();
 
     public bool ShowDebugLaunch(DebugLaunchViewModel launch) =>
         new DebugLaunchDialog(launch) { Owner = Application.Current.MainWindow }.ShowDialog() == true;
