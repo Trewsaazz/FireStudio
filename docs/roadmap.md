@@ -6,7 +6,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 
 **Release 1.0 = every item above [After 1.0](#after-10) done**, including the [Release](#release) items. Until then releases are previews (0.x).
 
-**Contents:** [Where things stand](#where-things-stand) · [Technical decisions](#technical-decisions) · [Phase 0 — Foundation](#phase-0--foundation) · [Phase 1 — Core Browsing & Data Editing](#phase-1--core-browsing--data-editing) · [Phase 2 — SQL & Development Tools](#phase-2--sql--development-tools) · [Design system & UI](#design-system--ui) · [Phase 3 — Schema & Metadata Tools](#phase-3--schema--metadata-tools) · [Phase 4 — Administration](#phase-4--administration) · [Phase 5 — Monitoring & Performance](#phase-5--monitoring--performance) · [Phase 6 — Import / Export / Reporting](#phase-6--import--export--reporting) · [Phase 7 — Quality of Life](#phase-7--quality-of-life) · [Release](#release) · [After 1.0](#after-10) · [Out of scope](#explicitly-out-of-scope-for-now) · [Architecture readiness audit](#appendix-architecture-readiness-audit-2026-12-07)
+**Contents:** [Where things stand](#where-things-stand) · [IMPORTANT](#important) · [Technical decisions](#technical-decisions) · [Phase 0 — Foundation](#phase-0--foundation) · [Phase 1 — Core Browsing & Data Editing](#phase-1--core-browsing--data-editing) · [Phase 2 — SQL & Development Tools](#phase-2--sql--development-tools) · [Design system & UI](#design-system--ui) · [Phase 3 — Schema & Metadata Tools](#phase-3--schema--metadata-tools) · [Phase 4 — Administration](#phase-4--administration) · [Phase 5 — Monitoring & Performance](#phase-5--monitoring--performance) · [Phase 6 — Import / Export / Reporting](#phase-6--import--export--reporting) · [Phase 7 — Quality of Life](#phase-7--quality-of-life) · [Release](#release) · [After 1.0](#after-10) · [Out of scope](#explicitly-out-of-scope-for-now) · [Architecture readiness audit](#appendix-architecture-readiness-audit-2026-12-07)
 
 ## Where things stand
 
@@ -15,6 +15,42 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 - **Beta 0.9.0:** fixes for the first-connect "unavailable database" (#13), the comparer script sections (#14) and settings that did not survive a restart (#15), plus three new settings (line numbers, wrapping of long lines, check for updates at startup). Released on the website with 0.8.0 kept as an earlier version.
 - **Known bugs:** every entry in [known-bugs.md](known-bugs.md) is closed (including #12 to #15). New bugs are fixed before new features.
   - [x] Fix known runtime bugs ([known-bugs.md](known-bugs.md)) before continuing (#4 was not a bug; #5, the results pane, in `fix/sql-results-pane`)
+
+## IMPORTANT
+
+High-priority DBA and Firebird administration features:
+
+- [ ] **SSH tunneling & wire encryption:** built-in SSH tunnel (bastion/jump host with key or password auth) and explicit `WireCrypt` / auth plugin settings per saved connection
+- [ ] **True Read-Only connection mode & connection organization:** client-enforced read-only toggle per saved connection (`isc_tpb_read`, blocking grid edits, DDL, and drops), connection folders/groups (e.g. Dev/Staging/Prod), and export/import of saved connections
+- [ ] **Per-query execution I/O stats & Firebird 5 `RDB$PROFILER`:** runtime execution statistics per SQL run (per-table indexed vs. natural reads, fetches, marks, inserts/updates/deletes, memory) and a Firebird 5 `RDB$PROFILER` UI for line-by-line PSQL timing inside procedures and triggers
+- [ ] **Live session control in Monitoring:** cancel a runaway statement (`DELETE FROM MON$STATEMENTS`), terminate a hung attachment (`DELETE FROM MON$ATTACHMENTS`), and highlight the oldest active transaction holding back garbage collection/sweep
+- [ ] **Data Pump & richer data formats:** transfer tables or query results between two open Firebird connections (Data Pump), plus JSON, `.xlsx`, and `INSERT` / `UPDATE OR INSERT` script export and import
+- [ ] **`nbackup` physical/incremental backup & lock/unlock UI:** level 0/1/2 incremental backups, lock/unlock for filesystem or VM snapshots, and fixup alongside `gbak`
+- [ ] **Visual editors for PSQL Functions and Packages:** `ObjectEditor` forms and live DDL preview for `CREATE OR ALTER FUNCTION` and `CREATE OR ALTER PACKAGE` (header + `PACKAGE BODY`)
+
+### Saved & Shared Queries Library (`feature/saved-queries-library`)
+
+A dedicated, searchable library of reusable SQL and DBA queries (distinct from chronological Query History), designed for both solo work and team sharing ([saved-queries-library.md](plans/saved-queries-library.md)):
+
+- [x] **Phase 1 — Core card library & quick actions**
+  - Dedicated menu item (`View > Saved Queries`) and Command Palette (`Ctrl+K`) lookup opening a scrollable card list
+  - Cards with inline-editable titles, editable multi-line descriptions, SQL preview/editor, tags, and scope badge (Global vs. connection-specific)
+  - Card actions: **Open in SQL Editor**, **Run** (using the existing `:param` prompt), **Copy SQL**, **Duplicate**, and **Delete**
+  - **Save to Library** action from SQL Editor tabs/selection and Query History entries
+  - Live search and filter across title, description, tags, and SQL body; portable-mode-aware persistence via `AppDataFolder`
+- [x] **Phase 2 — Organization, parameters & Firebird starter pack**
+  - Folders/collections and pinned/favorite cards at the top of the list
+  - Automatic `:param` detection with editable parameter descriptions, types, and default values
+  - Write/destructive query badge with extra `Production` confirmation on one-click Run
+  - Opt-in built-in Firebird 3–5 DBA starter pack behind a dedicated **Starter Pack** filter (kept out of the main list by default; verified against embedded Firebird 3 and 5) that users can run or clone
+- [x] **Phase 3 — Shared team libraries**
+  - External shared folder support (Git repo, OneDrive/SharePoint, network share) storing each query as a clean `.sql` file with lightweight header metadata (`-- @title:`, `-- @description:`, `-- @tags:`, `-- @param:`) so diffs stay readable
+  - File watcher for live reload (e.g. after `git pull`) with conflict-safe saving
+  - Import and export of folders or selected cards as `.json`/`.zip` bundles with duplicate handling
+- [x] **Phase 4 — Power workflows**
+  - Local-only usage metadata (last run, run count, "Recently/Most used" sort kept out of shared files so Git stays clean)
+  - Lightweight local revision history on card SQL edits
+  - Multi-database run: execute a read-only diagnostic card across multiple selected connections with per-database result tabs
 
 ## Technical decisions
 

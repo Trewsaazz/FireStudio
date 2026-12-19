@@ -7,6 +7,7 @@
 - **Go to line and bookmarks.** Press **Ctrl+G** to jump to a line, **Ctrl+F2** to bookmark the current line, **F2** to visit the next bookmark, or **Shift+F2** to go back. Bookmarks follow text edits and return with restored SQL tabs.
 - **Line editing tools.** Right-click an editable SQL or PSQL editor and open **Line Tools** to duplicate, move, join or sort lines, or convert selected text to upper or lower case. Use **Shift+Alt+Down** to duplicate lines, **Alt+Up/Down** to move them, and **Ctrl+J** to join them.
 - **Programming font ligatures.** Enable **Preferences → Editor → Font ligatures** with a supporting code font to display combined operator glyphs such as `>=` and `!=`. The underlying SQL text is preserved.
+- **Saved & shared queries library.** Open **View → Saved Queries** (`Ctrl+Alt+Q`) or search from the Command Palette (`Ctrl+K`) to manage reusable SQL cards with inline-editable titles, descriptions, tags, folders, and `:param` hints. Includes a dedicated **Starter Pack** of Firebird 3–5 diagnostic queries, folder-backed `.sql` team sharing with live reload, `.json`/`.zip` bundle import/export, local revision history, and concurrent **Multi-DB** read-only execution.
 
 ## Startup and recovery
 

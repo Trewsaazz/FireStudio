@@ -3,6 +3,7 @@ using FireStudio.App.Features.BlobEditor;
 using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.Metadata;
 using FireStudio.App.Features.Preferences;
+using FireStudio.App.Features.SavedQueries;
 using FireStudio.App.Features.SqlEditor;
 
 namespace FireStudio.App.Shell;
@@ -76,4 +77,15 @@ public interface IDialogService
 
     // Asks where to save a file, suggesting a name. Null if cancelled.
     string? PickFileToSave(string title, string suggestedName, string? filter = null);
+
+    // Asks the user to choose a folder. Null if cancelled.
+    string? PickFolder(string title, string? initialDirectory = null) => null;
+
+    SaveQueryResult? ShowSaveQuery(SaveQueryRequest request) => null;
+
+    bool ShowSharedLibraries(SharedLibrariesDialogViewModel model) => false;
+
+    SavedQueryRevision? ShowQueryRevisions(string title, string currentSql, IReadOnlyList<SavedQueryRevision> revisions) => null;
+
+    IReadOnlyList<ActiveConnection>? PickMultiDbConnections(string queryTitle, IReadOnlyList<ActiveConnection> connected) => null;
 }

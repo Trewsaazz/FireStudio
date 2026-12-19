@@ -3323,4 +3323,123 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="Tab_Pin" xml:space="preserve"><value>Pin Tab</value></data>
   <data name="Tab_Unpin" xml:space="preserve"><value>Unpin Tab</value></data>
   <data name="Tab_Pinned" xml:space="preserve"><value>Pinned tab</value></data>
+  <data name="Command_ViewSavedQueries" xml:space="preserve"><value>_Saved Queries</value></data>
+  <data name="Command_SqlSaveToLibrary" xml:space="preserve"><value>Save to _Library...</value></data>
+  <data name="CommandPalette_GroupSavedQueries" xml:space="preserve"><value>Saved Queries</value></data>
+  <data name="History_SaveToLibrary" xml:space="preserve"><value>Save to Library...</value></data>
+  <data name="SavedQueries_Title" xml:space="preserve"><value>Saved Queries</value></data>
+  <data name="SavedQueries_SaveDialogTitle" xml:space="preserve"><value>Save Query to Library</value></data>
+  <data name="SavedQueries_SaveAction" xml:space="preserve"><value>Save</value></data>
+  <data name="SavedQueries_FieldTitle" xml:space="preserve"><value>Title</value></data>
+  <data name="SavedQueries_TitlePlaceholder" xml:space="preserve"><value>Give this query a short name</value></data>
+  <data name="SavedQueries_TitleRequired" xml:space="preserve"><value>Title cannot be empty.</value></data>
+  <data name="SavedQueries_FieldDescription" xml:space="preserve"><value>Description</value></data>
+  <data name="SavedQueries_DescriptionPlaceholder" xml:space="preserve"><value>Add a description or usage notes...</value></data>
+  <data name="SavedQueries_FieldFolder" xml:space="preserve"><value>Folder</value></data>
+  <data name="SavedQueries_FolderPlaceholder" xml:space="preserve"><value>e.g. Diagnostics/Transactions</value></data>
+  <data name="SavedQueries_FieldTags" xml:space="preserve"><value>Tags</value></data>
+  <data name="SavedQueries_TagsPlaceholder" xml:space="preserve"><value>Comma-separated tags</value></data>
+  <data name="SavedQueries_FieldScope" xml:space="preserve"><value>Connection scope</value></data>
+  <data name="SavedQueries_FieldLibrary" xml:space="preserve"><value>Library</value></data>
+  <data name="SavedQueries_SharedLibrariesTitle" xml:space="preserve"><value>Shared Query Folders</value></data>
+  <data name="SavedQueries_SharedLibrariesHint" xml:space="preserve"><value>Attach local, Git-synced, or network folders containing .sql files. Edits keep clean header comments and leave local usage stats separate.</value></data>
+  <data name="SavedQueries_AddSharedFolder" xml:space="preserve"><value>Add Folder...</value></data>
+  <data name="SavedQueries_RemoveSharedFolder" xml:space="preserve"><value>Remove</value></data>
+  <data name="SavedQueries_PickSharedFolder" xml:space="preserve"><value>Choose Shared Queries Folder</value></data>
+  <data name="SavedQueries_NoSharedLibraries" xml:space="preserve"><value>No shared folders attached yet.</value></data>
+  <data name="SavedQueries_ReadOnly" xml:space="preserve"><value>Read-only</value></data>
+  <data name="SavedQueries_RevisionsTitle" xml:space="preserve"><value>Local SQL Revisions</value></data>
+  <data name="SavedQueries_RestoreRevision" xml:space="preserve"><value>Restore SQL</value></data>
+  <data name="SavedQueries_SelectedRevisionSql" xml:space="preserve"><value>Selected revision</value></data>
+  <data name="SavedQueries_CurrentSql" xml:space="preserve"><value>Current SQL</value></data>
+  <data name="SavedQueries_MultiDbTitle" xml:space="preserve"><value>Run on Multiple Databases</value></data>
+  <data name="SavedQueries_MultiDbHint" xml:space="preserve"><value>Runs this read-only query in a read-only snapshot on each selected connection.</value></data>
+  <data name="SavedQueries_SelectAll" xml:space="preserve"><value>Select All</value></data>
+  <data name="SavedQueries_SelectNone" xml:space="preserve"><value>Select None</value></data>
+  <data name="SavedQueries_MultiDbTabTitle" xml:space="preserve"><value>{0} (Multi-DB)</value></data>
+  <data name="SavedQueries_MultiDbCancelAll" xml:space="preserve"><value>Cancel All</value></data>
+  <data name="SavedQueries_MultiDbQueued" xml:space="preserve"><value>Queued</value></data>
+  <data name="SavedQueries_MultiDbRunning" xml:space="preserve"><value>Running...</value></data>
+  <data name="SavedQueries_MultiDbSucceeded" xml:space="preserve"><value>{0} rows · {1} ms</value></data>
+  <data name="SavedQueries_MultiDbFailed" xml:space="preserve"><value>Failed</value></data>
+  <data name="SavedQueries_MultiDbCancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="SavedQueries_MultiDbButton" xml:space="preserve"><value>Multi-DB</value></data>
+  <data name="SavedQueries_FoldersHeader" xml:space="preserve"><value>Collections</value></data>
+  <data name="SavedQueries_CreateFolder" xml:space="preserve"><value>Create folder</value></data>
+  <data name="SavedQueries_NewFolderPlaceholder" xml:space="preserve"><value>New folder name...</value></data>
+  <data name="SavedQueries_RenameFolder" xml:space="preserve"><value>Rename</value></data>
+  <data name="SavedQueries_DeleteFolder" xml:space="preserve"><value>Remove</value></data>
+  <data name="SavedQueries_DeleteFolderTitle" xml:space="preserve"><value>Remove Folder</value></data>
+  <data name="SavedQueries_DeleteFolderConfirm" xml:space="preserve"><value>Remove folder "{0}"? Queries inside it will be moved up without being deleted.</value></data>
+  <data name="SavedQueries_OfflineBadge" xml:space="preserve"><value>Offline</value></data>
+  <data name="SavedQueries_NewQuery" xml:space="preserve"><value>New Query</value></data>
+  <data name="SavedQueries_DefaultNewTitle" xml:space="preserve"><value>Untitled Query</value></data>
+  <data name="SavedQueries_SearchPlaceholder" xml:space="preserve"><value>Search title, description, tags, or SQL...</value></data>
+  <data name="SavedQueries_SortLabel" xml:space="preserve"><value>Sort order</value></data>
+  <data name="SavedQueries_SortTitle" xml:space="preserve"><value>Title (A–Z)</value></data>
+  <data name="SavedQueries_SortRecentlyUsed" xml:space="preserve"><value>Recently used</value></data>
+  <data name="SavedQueries_SortMostUsed" xml:space="preserve"><value>Most used</value></data>
+  <data name="SavedQueries_SortRecentlyUpdated" xml:space="preserve"><value>Recently updated</value></data>
+  <data name="SavedQueries_SharedFoldersButton" xml:space="preserve"><value>Shared Folders</value></data>
+  <data name="SavedQueries_ImportButton" xml:space="preserve"><value>Import</value></data>
+  <data name="SavedQueries_ExportButton" xml:space="preserve"><value>Export</value></data>
+  <data name="SavedQueries_RetryOffline" xml:space="preserve"><value>Retry</value></data>
+  <data name="SavedQueries_OfflineBanner" xml:space="preserve"><value>Offline shared folders: {0}</value></data>
+  <data name="SavedQueries_Empty" xml:space="preserve"><value>No saved queries here yet. Click New Query or save one from a SQL editor tab.</value></data>
+  <data name="SavedQueries_NoMatches" xml:space="preserve"><value>No saved queries match your current search or filter.</value></data>
+  <data name="SavedQueries_OpenInEditor" xml:space="preserve"><value>Open in Editor</value></data>
+  <data name="SavedQueries_CopySql" xml:space="preserve"><value>Copy</value></data>
+  <data name="SavedQueries_Duplicate" xml:space="preserve"><value>Duplicate</value></data>
+  <data name="SavedQueries_CopySuffix" xml:space="preserve"><value> (Copy)</value></data>
+  <data name="SavedQueries_RevisionsTooltip" xml:space="preserve"><value>Local SQL revision history</value></data>
+  <data name="SavedQueries_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="SavedQueries_DeleteTitle" xml:space="preserve"><value>Delete Saved Query</value></data>
+  <data name="SavedQueries_DeleteConfirm" xml:space="preserve"><value>Delete "{0}"?</value></data>
+  <data name="SavedQueries_AddTagPlaceholder" xml:space="preserve"><value>Add tag...</value></data>
+  <data name="SavedQueries_AddTagButton" xml:space="preserve"><value>Add</value></data>
+  <data name="SavedQueries_SaveSql" xml:space="preserve"><value>Save SQL</value></data>
+  <data name="SavedQueries_RevertSql" xml:space="preserve"><value>Revert</value></data>
+  <data name="SavedQueries_EditSql" xml:space="preserve"><value>Edit SQL</value></data>
+  <data name="SavedQueries_ViewSql" xml:space="preserve"><value>View SQL</value></data>
+  <data name="SavedQueries_HideSql" xml:space="preserve"><value>Hide SQL</value></data>
+  <data name="SavedQueries_ParamTypePlaceholder" xml:space="preserve"><value>Type</value></data>
+  <data name="SavedQueries_ParamDefaultPlaceholder" xml:space="preserve"><value>Default</value></data>
+  <data name="SavedQueries_ParamDescPlaceholder" xml:space="preserve"><value>Parameter description</value></data>
+  <data name="SavedQueries_Pin" xml:space="preserve"><value>Pin query</value></data>
+  <data name="SavedQueries_Unpin" xml:space="preserve"><value>Unpin query</value></data>
+  <data name="SavedQueries_SafetyWrite" xml:space="preserve"><value>Write</value></data>
+  <data name="SavedQueries_SafetyDestructive" xml:space="preserve"><value>Destructive</value></data>
+  <data name="SavedQueries_SourceStarterPack" xml:space="preserve"><value>Starter Pack</value></data>
+  <data name="SavedQueries_SourceShared" xml:space="preserve"><value>Shared</value></data>
+  <data name="SavedQueries_SourceLocal" xml:space="preserve"><value>My Queries</value></data>
+  <data name="SavedQueries_UsageSummary" xml:space="preserve"><value>Ran {0}x · {1}</value></data>
+  <data name="SavedQueries_NavAll" xml:space="preserve"><value>All Queries</value></data>
+  <data name="SavedQueries_NavPinned" xml:space="preserve"><value>Pinned</value></data>
+  <data name="SavedQueries_NavUnfiled" xml:space="preserve"><value>Unfiled</value></data>
+  <data name="SavedQueries_NavStarterPack" xml:space="preserve"><value>Starter Pack</value></data>
+  <data name="SavedQueries_ScopeAll" xml:space="preserve"><value>All connections</value></data>
+  <data name="SavedQueries_ScopeGlobal" xml:space="preserve"><value>Global</value></data>
+  <data name="SavedQueries_ScopeMissingConnection" xml:space="preserve"><value>Removed connection</value></data>
+  <data name="SavedQueries_ImportTitle" xml:space="preserve"><value>Import Saved Queries</value></data>
+  <data name="SavedQueries_ExportTitle" xml:space="preserve"><value>Export Saved Queries</value></data>
+  <data name="SavedQueries_BundleFilter" xml:space="preserve"><value>Query bundles (*.json;*.zip)|*.json;*.zip|JSON files (*.json)|*.json|ZIP archives (*.zip)|*.zip</value></data>
+  <data name="SavedQueries_ImportEmpty" xml:space="preserve"><value>No queries found in the selected bundle.</value></data>
+  <data name="SavedQueries_ExportEmpty" xml:space="preserve"><value>There are no user queries to export in the current view.</value></data>
+  <data name="SavedQueries_DuplicatePolicyTitle" xml:space="preserve"><value>Duplicate Queries Found</value></data>
+  <data name="SavedQueries_DuplicatePolicyMessage" xml:space="preserve"><value>Some imported queries already exist in your library. How should duplicates be handled?</value></data>
+  <data name="SavedQueries_DuplicateSkip" xml:space="preserve"><value>Skip Duplicates</value></data>
+  <data name="SavedQueries_DuplicateKeepBoth" xml:space="preserve"><value>Keep Both</value></data>
+  <data name="SavedQueries_DuplicateOverwrite" xml:space="preserve"><value>Overwrite</value></data>
+  <data name="SavedQueries_ImportSummary" xml:space="preserve"><value>Imported: {0} added, {1} updated, {2} skipped.</value></data>
+  <data name="SavedQueries_ExportSummary" xml:space="preserve"><value>Exported {0} queries.</value></data>
+  <data name="SavedQueries_ReloadedExternal" xml:space="preserve"><value>Reloaded external changes from disk.</value></data>
+  <data name="SavedQueries_ConflictTitle" xml:space="preserve"><value>File Changed Externally</value></data>
+  <data name="SavedQueries_ConflictMessage" xml:space="preserve"><value>"{0}" was modified outside FireStudio since it was loaded.</value></data>
+  <data name="SavedQueries_ConflictReload" xml:space="preserve"><value>Reload External</value></data>
+  <data name="SavedQueries_ConflictSaveCopy" xml:space="preserve"><value>Save as Copy</value></data>
+  <data name="SavedQueries_ConflictOverwrite" xml:space="preserve"><value>Overwrite</value></data>
+  <data name="SavedQueries_ProductionRunTitle" xml:space="preserve"><value>Production Connection</value></data>
+  <data name="SavedQueries_ProductionRunConfirm" xml:space="preserve"><value>Run "{0}" on production database "{1}"? This query may modify data or schema.</value></data>
+  <data name="SavedQueries_PickConnectionTitle" xml:space="preserve"><value>Select Connection</value></data>
+  <data name="SavedQueries_PickConnectionMessage" xml:space="preserve"><value>Multiple databases are connected. Choose which database to run this query on:</value></data>
 </root>

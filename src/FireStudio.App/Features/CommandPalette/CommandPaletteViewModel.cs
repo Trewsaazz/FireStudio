@@ -6,6 +6,7 @@ using FireStudio.App.Commands;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.Explorer;
 using FireStudio.App.Features.ObjectEditor;
+using FireStudio.App.Features.SavedQueries;
 using FireStudio.App.Resources;
 using FireStudio.Bridge;
 
@@ -28,6 +29,8 @@ public sealed partial class CommandPaletteViewModel : ObservableObject
     private readonly Action<DatabaseNodeViewModel> _focusDatabase;
     private readonly Action<SavedConnection> _openSaved;
     private readonly Action<RecentConnection> _openRecent;
+    private readonly Func<IReadOnlyList<SavedQueryEntry>>? _savedQueriesProvider;
+    private readonly Action<SavedQueryEntry>? _openSavedQuery;
     private CancellationTokenSource? _loadCts;
 
     public CommandPaletteViewModel(
@@ -39,7 +42,9 @@ public sealed partial class CommandPaletteViewModel : ObservableObject
         Action<DatabaseNodeViewModel, DatabaseObjectType, string> openObject,
         Action<DatabaseNodeViewModel> focusDatabase,
         Action<SavedConnection> openSaved,
-        Action<RecentConnection> openRecent)
+        Action<RecentConnection> openRecent,
+        Func<IReadOnlyList<SavedQueryEntry>>? savedQueriesProvider = null,
+        Action<SavedQueryEntry>? openSavedQuery = null)
     {
         _commands = commands;
         _explorer = explorer;
@@ -50,6 +55,8 @@ public sealed partial class CommandPaletteViewModel : ObservableObject
         _focusDatabase = focusDatabase;
         _openSaved = openSaved;
         _openRecent = openRecent;
+        _savedQueriesProvider = savedQueriesProvider;
+        _openSavedQuery = openSavedQuery;
 
         Results.CollectionChanged += (_, _) =>
         {
@@ -214,7 +221,10 @@ public sealed partial class CommandPaletteViewModel : ObservableObject
         var grouped = new List<(CommandPaletteItem Item, int Score)>();
 
         if (!objectsOnly)
+        {
             grouped.AddRange(BuildCommandItems(query, hasQuery ? MaxItemsPerGroupWithQuery : 12));
+            grouped.AddRange(BuildSavedQueryItems(query, hasQuery ? MaxItemsPerGroupWithQuery : 8));
+        }
 
         if (!commandsOnly)
             grouped.AddRange(BuildObjectItems(query, hasQuery ? MaxItemsPerGroupWithQuery : 15));
@@ -260,6 +270,37 @@ public sealed partial class CommandPaletteViewModel : ObservableObject
                     if (command.CanExecute(null))
                         command.Execute(null);
                 },
+            }, score));
+        }
+
+        return matches
+            .OrderByDescending(m => m.Score)
+            .ThenBy(m => m.Item.Title, StringComparer.CurrentCultureIgnoreCase)
+            .Take(limit);
+    }
+
+    private IEnumerable<(CommandPaletteItem Item, int Score)> BuildSavedQueryItems(string query, int limit)
+    {
+        if (_savedQueriesProvider is null || _openSavedQuery is null)
+            return [];
+
+        var matches = new List<(CommandPaletteItem Item, int Score)>();
+        foreach (var entry in _savedQueriesProvider())
+        {
+            var subtitle = string.IsNullOrWhiteSpace(entry.Query.Description)
+                ? string.Join(", ", entry.Query.Tags)
+                : entry.Query.Description;
+            if (FuzzyMatcher.Score(query, entry.Query.Title, subtitle) is not { } score)
+                continue;
+
+            matches.Add((new CommandPaletteItem
+            {
+                Group = CommandPaletteGroup.SavedQueries,
+                GroupLabel = Strings.CommandPalette_GroupSavedQueries,
+                Title = entry.Query.Title,
+                Subtitle = subtitle,
+                Icon = CommandPaletteIcon.SavedQuery,
+                Execute = () => _openSavedQuery(entry),
             }, score));
         }
 

@@ -16,7 +16,12 @@ public sealed record SqlSafetyCheckResult(SqlSafetyWarningKind Kind, string Stat
 
 public sealed record SqlParameterValue(string Value, bool IsNull);
 
-public sealed record SqlParameterInput(string Name, string InitialValue, bool InitialIsNull);
+public sealed record SqlParameterInput(
+    string Name,
+    string InitialValue,
+    bool InitialIsNull,
+    string Description = "",
+    string TypeHint = "");
 
 /// <summary>
 /// Inspects SQL statements before execution for unsafe DML/DROP and named (:param) placeholders.

@@ -689,6 +689,26 @@ public sealed class FakeDialogService : IDialogService
 
     public void ShowPreferences(PreferencesViewModel preferences) => PreferencesShown.Add(preferences);
 
+    public Func<string, string?, string?>? PickFolderHandler { get; set; }
+    public string? PickFolder(string title, string? initialDirectory = null) => PickFolderHandler?.Invoke(title, initialDirectory);
+
+    public Func<FireStudio.App.Features.SavedQueries.SaveQueryRequest, FireStudio.App.Features.SavedQueries.SaveQueryResult?>? SaveQueryHandler { get; set; }
+    public FireStudio.App.Features.SavedQueries.SaveQueryResult? ShowSaveQuery(FireStudio.App.Features.SavedQueries.SaveQueryRequest request) =>
+        SaveQueryHandler?.Invoke(request);
+
+    public Func<FireStudio.App.Features.SavedQueries.SharedLibrariesDialogViewModel, bool>? SharedLibrariesHandler { get; set; }
+    public bool ShowSharedLibraries(FireStudio.App.Features.SavedQueries.SharedLibrariesDialogViewModel model) =>
+        SharedLibrariesHandler?.Invoke(model) ?? false;
+
+    public Func<string, string, IReadOnlyList<FireStudio.App.Features.SavedQueries.SavedQueryRevision>, FireStudio.App.Features.SavedQueries.SavedQueryRevision?>? QueryRevisionsHandler { get; set; }
+    public FireStudio.App.Features.SavedQueries.SavedQueryRevision? ShowQueryRevisions(
+        string title, string currentSql, IReadOnlyList<FireStudio.App.Features.SavedQueries.SavedQueryRevision> revisions) =>
+        QueryRevisionsHandler?.Invoke(title, currentSql, revisions);
+
+    public Func<string, IReadOnlyList<ActiveConnection>, IReadOnlyList<ActiveConnection>?>? MultiDbHandler { get; set; }
+    public IReadOnlyList<ActiveConnection>? PickMultiDbConnections(string queryTitle, IReadOnlyList<ActiveConnection> connected) =>
+        MultiDbHandler?.Invoke(queryTitle, connected);
+
     public bool ShowBlobEditor(BlobEditorViewModel editor)
     {
         BlobEditorsShown.Add(editor);
