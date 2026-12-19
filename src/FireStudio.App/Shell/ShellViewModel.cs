@@ -1023,6 +1023,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             new RelayCommand(() => _dialogs.ShowPreferences(new PreferencesViewModel(_settings, new LicensePageViewModel(_license, _clock), Commands, _saved))),
             new KeyGesture(Key.OemComma, ModifierKeys.Control, Strings.Gesture_CtrlComma));
 
+        Commands.Register("tools.setupWizard", Strings.Command_SetupWizard,
+            new RelayCommand(() => _dialogs.ShowSetupWizard(_settings)));
+
         Commands.Register("view.welcome", Strings.Command_ViewWelcome,
             new RelayCommand(() => OpenDocument(_welcome)));
 

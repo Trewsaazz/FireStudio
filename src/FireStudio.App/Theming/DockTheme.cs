@@ -50,9 +50,9 @@ public sealed class DockTheme : DictionaryTheme
 
         // Floating windows and the window switcher (Ctrl+Tab)
         (ResourceKeys.FloatingDocumentWindowBackground, "Brush.Dock.Background"),
-        (ResourceKeys.FloatingDocumentWindowBorder, "Brush.Dock.Border"),
+        (ResourceKeys.FloatingDocumentWindowBorder, "Brush.Border.Default"),
         (ResourceKeys.FloatingToolWindowBackground, "Brush.Dock.Background"),
-        (ResourceKeys.FloatingToolWindowBorder, "Brush.Dock.Border"),
+        (ResourceKeys.FloatingToolWindowBorder, "Brush.Border.Default"),
         (ResourceKeys.NavigatorWindowBackground, "Brush.Dock.Background"),
         (ResourceKeys.NavigatorWindowSelectedBackground, "Brush.Accent"),
         (ResourceKeys.NavigatorWindowSelectedText, "Brush.Text.OnAccent"),

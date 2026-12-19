@@ -7,6 +7,7 @@ using FireStudio.App.Features.Metadata;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.SavedQueries;
 using FireStudio.App.Features.SqlEditor;
+using FireStudio.App.Features.Welcome;
 using FireStudio.App.Resources;
 using Microsoft.Win32;
 
@@ -108,6 +109,12 @@ public sealed class DialogService(IDatabaseConnector connector, ICredentialProte
     {
         var dialog = new MultiDbRunDialog(queryTitle, connected) { Owner = Application.Current?.MainWindow };
         return dialog.ShowDialog() == true ? dialog.SelectedConnections : null;
+    }
+
+    public void ShowSetupWizard(SettingsStore settings)
+    {
+        var wizard = new StartupWelcomeWindow(settings) { Owner = Application.Current?.MainWindow };
+        wizard.ShowDialog();
     }
 
     public int? Choose(string title, string message, params IReadOnlyList<DialogChoice> choices)

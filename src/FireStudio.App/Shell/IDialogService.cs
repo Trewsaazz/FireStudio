@@ -88,4 +88,6 @@ public interface IDialogService
     SavedQueryRevision? ShowQueryRevisions(string title, string currentSql, IReadOnlyList<SavedQueryRevision> revisions) => null;
 
     IReadOnlyList<ActiveConnection>? PickMultiDbConnections(string queryTitle, IReadOnlyList<ActiveConnection> connected) => null;
+
+    void ShowSetupWizard(SettingsStore settings) { }
 }

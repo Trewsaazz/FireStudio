@@ -457,6 +457,7 @@ public static class Keymaps
         new("debug.runToCursor", Strings.Command_DebugRunToCursor),
         new("view.debug", Strings.Command_ViewDebug),
         new("tools.preferences", Strings.Command_Preferences),
+        new("tools.setupWizard", Strings.Command_SetupWizard),
         new("view.welcome", Strings.Command_ViewWelcome),
         new("view.focusMode", Strings.Command_ViewFocusMode, Strings.Gesture_F11),
         new("shell.commandPalette", Strings.Command_CommandPalette),

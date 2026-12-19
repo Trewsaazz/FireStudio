@@ -1,60 +1,64 @@
-using System.ComponentModel;
 using System.Diagnostics;
+using System.IO;
 using System.Windows;
+using FireStudio.App.Features.Preferences;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FireStudio.App.Features.Welcome;
 
-// Shown once on first startup with a personal note from the developer in English and Spanish.
 public partial class StartupWelcomeWindow : Window
 {
-    internal const string ContactEmailUri = "mailto:contact@easystems.pro";
-    internal const string WebsiteUri = "https://easystems.pro";
-
     private readonly Action<string> _openUri;
 
-    public StartupWelcomeWindow()
-        : this(OpenExternalUri)
+    public const string ContactEmailUri = "mailto:contact@easystems.pro";
+    public const string WebsiteUri = "https://easystems.pro";
+
+    public StartupWelcomeWindow(SettingsStore store)
+        : this(store, OpenExternalUri)
     {
     }
 
     internal StartupWelcomeWindow(Action<string> openUri)
+        : this(new SettingsStore(Path.Combine(Path.GetTempPath(), $"firestudio-wizard-{Guid.NewGuid():N}.json"), NullLogger<SettingsStore>.Instance), openUri)
     {
-        _openUri = openUri;
-        InitializeComponent();
     }
 
-    private void OnLoaded(object sender, RoutedEventArgs e) => ContinueButton.Focus();
+    internal StartupWelcomeWindow(SettingsStore store, Action<string>? openUri = null)
+    {
+        _openUri = openUri ?? OpenExternalUri;
+        ViewModel = new SetupWizardViewModel(store);
+        ViewModel.Completed += OnWizardCompleted;
+
+        InitializeComponent();
+        DataContext = ViewModel;
+    }
+
+    public SetupWizardViewModel ViewModel { get; }
+
+    private void OnWizardCompleted(bool accepted)
+    {
+        try
+        {
+            DialogResult = accepted;
+        }
+        catch (InvalidOperationException)
+        {
+            // Shown non-modally (e.g. from unit tests); Close() below still dismisses it.
+        }
+
+        Close();
+    }
 
     private void OnEmailClick(object sender, RoutedEventArgs e) => _openUri(ContactEmailUri);
 
     private void OnWebsiteClick(object sender, RoutedEventArgs e) => _openUri(WebsiteUri);
 
-    private void OnContinueClick(object sender, RoutedEventArgs e)
-    {
-        if (IsVisible)
-        {
-            try
-            {
-                DialogResult = true;
-                return;
-            }
-            catch (InvalidOperationException)
-            {
-                // Shown modelessly (e.g. in tests).
-            }
-        }
-        Close();
-    }
-
     private static void OpenExternalUri(string uri)
     {
-        try
+        Process.Start(new ProcessStartInfo
         {
-            Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
-        }
-        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
-        {
-            // No default mail client or browser registered on this machine.
-        }
+            FileName = uri,
+            UseShellExecute = true,
+        });
     }
 }

@@ -27,6 +27,8 @@ High-priority DBA and Firebird administration features:
 - [ ] **Data Pump & richer data formats:** transfer tables or query results between two open Firebird connections (Data Pump), plus JSON, `.xlsx`, and `INSERT` / `UPDATE OR INSERT` script export and import
 - [ ] **`nbackup` physical/incremental backup & lock/unlock UI:** level 0/1/2 incremental backups, lock/unlock for filesystem or VM snapshots, and fixup alongside `gbak`
 - [ ] **Visual editors for PSQL Functions and Packages:** `ObjectEditor` forms and live DDL preview for `CREATE OR ALTER FUNCTION` and `CREATE OR ALTER PACKAGE` (header + `PACKAGE BODY`)
+- [x] **Polished detached / floating windows:** custom FireStudio chrome, 36 px title bar, flame mark, Windows-style caption buttons, and island canvas inset on detached AvalonDock document and tool windows (`LayoutDocumentFloatingWindowControl`, `LayoutAnchorableFloatingWindowControl`)
+- [x] **First-launch interactive setup wizard:** 5-step onboarding wizard (`Welcome & Language → Appearance & Density → Editor & Grid → Shortcuts → Startup & Multi-Monitor`) with **Skip setup**, **Use default** per step, Back/Next navigation, live previews, and `tools.setupWizard` Command Palette re-launch
 
 ### Saved & Shared Queries Library (`feature/saved-queries-library`)
 

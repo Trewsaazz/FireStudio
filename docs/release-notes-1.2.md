@@ -16,6 +16,9 @@
 - **Pin important tabs.** Right-click a document tab and choose **Pin Tab** to move it to the left of its pane. Pinned tabs stay open when you use **Close Others** or **Close to the Right**. SQL and query-builder pins return with your saved session.
 - **Alternating row colors.** Enable **Preferences → Appearance → Alternating row colors** to make every other grid row easier to distinguish. Selection and staged changes retain their own colors.
 - **Follow Windows theme.** Enable **Preferences → Appearance → Follow Windows theme** to switch automatically between Forge in dark mode and Ignition in light mode as Windows changes. Turning it off restores your previous built-in or custom theme.
+- **First-launch setup wizard.** First launch opens a 5-step setup wizard covering language, theme & density, editor font/ligatures & zebra rows, keymap preset, and startup behavior, with live previews, **Use default** per step, and **Skip setup**. Re-open it anytime via **Setup Wizard…** in the Command Palette (`Ctrl+K`).
+- **Polished floating windows.** Detached SQL editors, data grids, and tool windows now share FireStudio's 36 px title bar, flame mark, Windows-style caption buttons, and island canvas framing across monitors.
+- **No startup license gate flash.** During the active 14-day trial or when a valid license is already present, FireStudio resolves license standing before showing any license prompt.
 
 ## Database objects
 

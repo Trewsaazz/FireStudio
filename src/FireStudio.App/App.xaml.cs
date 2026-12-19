@@ -34,7 +34,7 @@ public partial class App : Application
     private ServiceProvider? _services;
     private WindowsThemeMonitor? _windowsThemeMonitor;
 
-    protected override void OnStartup(StartupEventArgs e)
+    protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
@@ -109,14 +109,33 @@ public partial class App : Application
         }
 
         // A copy whose trial or license is over gets nothing but a place to enter a key (LicenseLock).
+        // Check silently with the server before showing LicenseGateWindow so a first launch starting
+        // its 14-day trial never flashes the gate window for a split second.
         var license = _services.GetRequiredService<ILicenseService>();
-        if (!EnsureLicensed(license, owner: null))
+        var previousShutdownMode = ShutdownMode;
+        ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown;
+        bool allowed;
+        bool refreshedOnStartup;
+        try
+        {
+            using var startupLicenseCts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            (allowed, refreshedOnStartup) = await ResolveStartupLicenseAsync(
+                license,
+                logger,
+                () => EnsureLicensed(license, owner: null, checkOnLoad: false),
+                startupLicenseCts.Token);
+        }
+        finally
+        {
+            ShutdownMode = previousShutdownMode;
+        }
+        if (!allowed)
         {
             Shutdown(0);
             return;
         }
 
-        ShowStartupWelcomeIfFirstRun(settings, () => _services.GetRequiredService<StartupWelcomeWindow>());
+        ShowStartupWelcomeIfFirstRun(settings, () => _services.GetRequiredService<StartupWelcomeWindow>().ShowDialog());
 
         var safeMode = IsSafeModeRequested(e.Args);
         var startupFile = e.Args.FirstOrDefault(arg => !string.IsNullOrWhiteSpace(arg) && File.Exists(arg));
@@ -141,7 +160,8 @@ public partial class App : Application
         MainWindow = window;
         window.Show();
 
-        _ = RefreshLicenseAsync(license, logger);
+        if (!refreshedOnStartup)
+            _ = RefreshLicenseAsync(license, logger);
         license.Changed += (_, status) => Dispatcher.InvokeAsync(() =>
         {
             // A check-in found the license revoked or the trial over while FireStudio was open.
@@ -326,7 +346,23 @@ public partial class App : Application
     // is modal and also stops a second one from opening while it is up.
     private bool _gateOpen;
 
-    private bool EnsureLicensed(ILicenseService license, Window? owner)
+    internal static async Task<(bool Allowed, bool Refreshed)> ResolveStartupLicenseAsync(
+        ILicenseService license,
+        Microsoft.Extensions.Logging.ILogger logger,
+        Func<bool> showGate,
+        CancellationToken cancellationToken = default)
+    {
+        if (!LicenseLock.IsLocked(license))
+            return (true, false);
+
+        await RefreshLicenseAsync(license, logger, cancellationToken);
+        if (!LicenseLock.IsLocked(license))
+            return (true, true);
+
+        return (showGate(), true);
+    }
+
+    private bool EnsureLicensed(ILicenseService license, Window? owner, bool checkOnLoad = true)
     {
         if (!LicenseLock.IsLocked(license))
             return true;
@@ -339,7 +375,7 @@ public partial class App : Application
         try
         {
             var clock = _services!.GetRequiredService<TimeProvider>();
-            var gate = new LicenseGateWindow(new LicenseGateViewModel(license, new LicensePageViewModel(license, clock)));
+            var gate = new LicenseGateWindow(new LicenseGateViewModel(license, new LicensePageViewModel(license, clock)), checkOnLoad);
             if (owner is { IsVisible: true })
             {
                 gate.Owner = owner;
@@ -355,11 +391,14 @@ public partial class App : Application
     }
 
     // Starts the trial or renews the license in the background; the app is usable meanwhile.
-    private static async Task RefreshLicenseAsync(ILicenseService license, ILogger<App> logger)
+    private static async Task RefreshLicenseAsync(ILicenseService license, Microsoft.Extensions.Logging.ILogger logger, CancellationToken cancellationToken = default)
     {
         try
         {
-            await license.RefreshAsync();
+            await license.RefreshAsync(cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

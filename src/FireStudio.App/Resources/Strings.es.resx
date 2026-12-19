@@ -1567,7 +1567,6 @@ If something breaks, feels wrong or is missing, tell me. Your feedback decides w
 Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentarios deciden lo que construyo después. Escríbeme a contact@easystems.pro o visita easystems.pro. Tu prueba gratuita de 14 días cuenta desde la primera vez que abres la aplicación.</value></data>
   <data name="StartupWelcome_Email" xml:space="preserve"><value>contact@easystems.pro</value></data>
   <data name="StartupWelcome_Website" xml:space="preserve"><value>easystems.pro</value></data>
-  <data name="StartupWelcome_Continue" xml:space="preserve"><value>Continuar</value></data>
   <data name="Preferences_Shortcuts" xml:space="preserve"><value>Atajos</value></data>
   <data name="Preferences_KeymapPreset" xml:space="preserve"><value>Combinación de teclas</value></data>
   <data name="Preferences_PresetFireStudio" xml:space="preserve"><value>FireStudio (predeterminado)</value></data>
@@ -1828,4 +1827,41 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="SavedQueries_ProductionRunConfirm" xml:space="preserve"><value>¿Ejecutar "{0}" en la base de datos de producción "{1}"? Esta consulta puede modificar datos o esquema.</value></data>
   <data name="SavedQueries_PickConnectionTitle" xml:space="preserve"><value>Seleccionar conexión</value></data>
   <data name="SavedQueries_PickConnectionMessage" xml:space="preserve"><value>Hay varias bases de datos conectadas. Elige en cuál ejecutar esta consulta:</value></data>
+  <data name="Command_SetupWizard" xml:space="preserve"><value>Asistente de configuración…</value></data>
+  <data name="SetupWizard_Step0Short" xml:space="preserve"><value>1. Bienvenida</value></data>
+  <data name="SetupWizard_Step1Short" xml:space="preserve"><value>2. Tema</value></data>
+  <data name="SetupWizard_Step2Short" xml:space="preserve"><value>3. Editor</value></data>
+  <data name="SetupWizard_Step3Short" xml:space="preserve"><value>4. Atajos</value></data>
+  <data name="SetupWizard_Step4Short" xml:space="preserve"><value>5. Inicio</value></data>
+  <data name="SetupWizard_StepCounter" xml:space="preserve"><value>Paso {0} de {1}</value></data>
+  <data name="SetupWizard_Step0Title" xml:space="preserve"><value>Bienvenido a FireStudio</value></data>
+  <data name="SetupWizard_Step0Subtitle" xml:space="preserve"><value>Elige tu idioma u omite para comenzar con los valores predeterminados.</value></data>
+  <data name="SetupWizard_Step1Title" xml:space="preserve"><value>Apariencia y densidad</value></data>
+  <data name="SetupWizard_Step1Subtitle" xml:space="preserve"><value>Elige un tema, sigue el modo claro/oscuro de Windows y ajusta el espaciado.</value></data>
+  <data name="SetupWizard_Step2Title" xml:space="preserve"><value>Editor SQL y cuadrícula de resultados</value></data>
+  <data name="SetupWizard_Step2Subtitle" xml:space="preserve"><value>Configura la fuente de código, ligaduras y filas alternadas.</value></data>
+  <data name="SetupWizard_Step3Title" xml:space="preserve"><value>Atajos de teclado</value></data>
+  <data name="SetupWizard_Step3Subtitle" xml:space="preserve"><value>Elige el esquema de atajos que coincida con tu memoria muscular.</value></data>
+  <data name="SetupWizard_Step4Title" xml:space="preserve"><value>Inicio y múltiples monitores</value></data>
+  <data name="SetupWizard_Step4Subtitle" xml:space="preserve"><value>Decide qué se abre al iniciar y cómo organizar ventanas desacopladas.</value></data>
+  <data name="SetupWizard_Next" xml:space="preserve"><value>Siguiente</value></data>
+  <data name="SetupWizard_Finish" xml:space="preserve"><value>Finalizar</value></data>
+  <data name="SetupWizard_Back" xml:space="preserve"><value>Atrás</value></data>
+  <data name="SetupWizard_Skip" xml:space="preserve"><value>Omitir</value></data>
+  <data name="SetupWizard_UseDefault" xml:space="preserve"><value>Usar predeterminado</value></data>
+  <data name="SetupWizard_LanguageLabel" xml:space="preserve"><value>Idioma de la interfaz</value></data>
+  <data name="SetupWizard_LanguageHint" xml:space="preserve"><value>Los cambios de idioma se aplicarán la próxima vez que reinicies FireStudio.</value></data>
+  <data name="SetupWizard_FollowWindows" xml:space="preserve"><value>Seguir automáticamente el modo claro/oscuro de Windows</value></data>
+  <data name="SetupWizard_QuickThemesLabel" xml:space="preserve"><value>Temas populares</value></data>
+  <data name="SetupWizard_AllThemesLabel" xml:space="preserve"><value>Todos los temas</value></data>
+  <data name="SetupWizard_DensityLabel" xml:space="preserve"><value>Densidad de la interfaz</value></data>
+  <data name="SetupWizard_CodeFontLabel" xml:space="preserve"><value>Fuente del editor</value></data>
+  <data name="SetupWizard_FontSizeLabel" xml:space="preserve"><value>Tamaño de fuente</value></data>
+  <data name="SetupWizard_LigaturesLabel" xml:space="preserve"><value>Activar ligaduras tipográficas de programación</value></data>
+  <data name="SetupWizard_ZebraRowsLabel" xml:space="preserve"><value>Filas alternadas en las cuadrículas de resultados</value></data>
+  <data name="SetupWizard_PreviewLabel" xml:space="preserve"><value>Vista previa SQL en vivo</value></data>
+  <data name="SetupWizard_KeymapLabel" xml:space="preserve"><value>Esquema de atajos</value></data>
+  <data name="SetupWizard_StartupLabel" xml:space="preserve"><value>Al iniciar</value></data>
+  <data name="SetupWizard_FloatingTipTitle" xml:space="preserve"><value>Consejo multimonitor: desacopla cualquier pestaña o panel</value></data>
+  <data name="SetupWizard_FloatingTipBody" xml:space="preserve"><value>Arrastra cualquier pestaña de editor SQL, cuadrícula de datos o panel fuera de la ventana principal para moverlo a otro monitor. Las ventanas flotantes conservan la barra de título, el tema y el diseño de FireStudio.</value></data>
 </root>

@@ -150,6 +150,63 @@ public sealed class LicenseGateTests
         Assert.True(result);
     }
 
+    [Fact]
+    public async Task ResolveStartupLicense_WhenFirstLaunchStartsTrial_DoesNotShowGateWindow()
+    {
+        var license = new GateLicense(new LicenseStatus(LicenseState.Unverified))
+        {
+            OnRefresh = () => new LicenseStatus(LicenseState.Trial, TrialEndsOn: new DateOnly(2026, 12, 31)),
+        };
+        var gateCalls = 0;
+
+        var (allowed, refreshed) = await App.ResolveStartupLicenseAsync(
+            license,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance,
+            () => { gateCalls++; return true; },
+            TestContext.Current.CancellationToken);
+
+        Assert.True(allowed);
+        Assert.True(refreshed);
+        Assert.Equal(1, license.RefreshCalls);
+        Assert.Equal(0, gateCalls);
+    }
+
+    [Fact]
+    public async Task ResolveStartupLicense_WhenTrialEnded_ShowsGateWindow()
+    {
+        var license = new GateLicense(new LicenseStatus(LicenseState.TrialEnded));
+        var gateCalls = 0;
+
+        var (allowed, refreshed) = await App.ResolveStartupLicenseAsync(
+            license,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance,
+            () => { gateCalls++; return false; },
+            TestContext.Current.CancellationToken);
+
+        Assert.False(allowed);
+        Assert.True(refreshed);
+        Assert.Equal(1, license.RefreshCalls);
+        Assert.Equal(1, gateCalls);
+    }
+
+    [Fact]
+    public async Task ResolveStartupLicense_WhenTrialAlreadyActive_SkipsSyncRefreshAndGate()
+    {
+        var license = new GateLicense(new LicenseStatus(LicenseState.Trial));
+        var gateCalls = 0;
+
+        var (allowed, refreshed) = await App.ResolveStartupLicenseAsync(
+            license,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance,
+            () => { gateCalls++; return true; },
+            TestContext.Current.CancellationToken);
+
+        Assert.True(allowed);
+        Assert.False(refreshed);
+        Assert.Equal(0, license.RefreshCalls);
+        Assert.Equal(0, gateCalls);
+    }
+
     // A license service with a standing the test can move, that enforces like the server-backed one.
     private sealed class GateLicense(LicenseStatus current) : ILicenseService
     {
