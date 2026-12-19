@@ -50,6 +50,11 @@
                             theming:ButtonIcon.Glyph="{DynamicResource Icon.FolderOpen}"
                             Content="{x:Static res:Strings.Welcome_OpenFile}"
                             Command="{Binding OpenLocalFileCommand}" />
+                    <Button x:Name="SetupWizardButton" Style="{DynamicResource Button.Secondary}" Margin="{DynamicResource Gap.Left.3}"
+                            theming:ButtonIcon.Glyph="{DynamicResource Icon.Settings}"
+                            Content="{x:Static res:Strings.Welcome_SetupWizard}"
+                            Command="{Binding SetupWizardCommand}"
+                            Visibility="{Binding HasSetupWizardCommand, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
 
                 <!-- Saved connections -->
@@ -67,6 +72,15 @@
                                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="{DynamicResource Gap.Left.3}">
                                             <Border x:Name="LocalBadge" Style="{DynamicResource Border.Chip}" Margin="{DynamicResource Gap.Left.2}" Visibility="Collapsed">
                                                 <TextBlock Text="{x:Static res:Strings.Welcome_LocalBadge}" Style="{DynamicResource Text.Caption}" />
+                                            </Border>
+                                            <Border x:Name="ReadOnlyBadge" Style="{DynamicResource Border.Chip}" Margin="{DynamicResource Gap.Left.2}" Visibility="Collapsed">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Ellipse Width="6" Height="6" Margin="{DynamicResource Gap.Right.1}" VerticalAlignment="Center"
+                                                             Fill="{DynamicResource Brush.Accent.Indicator}" />
+                                                    <TextBlock Text="{x:Static res:Strings.Welcome_ReadOnlyBadge}"
+                                                               FontSize="{DynamicResource FontSize.Caption}"
+                                                               Foreground="{DynamicResource Brush.Accent.Indicator}" />
+                                                </StackPanel>
                                             </Border>
                                             <Border x:Name="ProductionBadge" Style="{DynamicResource Border.Chip}" Margin="{DynamicResource Gap.Left.2}" Visibility="Collapsed">
                                                 <StackPanel Orientation="Horizontal">
@@ -89,6 +103,9 @@
                                 <DataTemplate.Triggers>
                                     <DataTrigger Binding="{Binding IsLocal}" Value="True">
                                         <Setter TargetName="LocalBadge" Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsReadOnly}" Value="True">
+                                        <Setter TargetName="ReadOnlyBadge" Property="Visibility" Value="Visible" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding IsProduction}" Value="True">
                                         <Setter TargetName="ProductionBadge" Property="Visibility" Value="Visible" />

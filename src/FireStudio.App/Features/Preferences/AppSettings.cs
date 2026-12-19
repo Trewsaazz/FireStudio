@@ -155,6 +155,8 @@ public sealed record AppSettings
     // Whether FireStudio looks for a newer release when it starts (the update prompt still asks before installing).
     public bool CheckForUpdatesAtStartup { get; init; } = true;
 
+    public bool ShowToastNotifications { get; init; } = true;
+
     public AppInterfaceFont InterfaceFont { get; init; } = AppInterfaceFont.GoogleSansFlex;
 
     public AppCodeFont CodeFont { get; init; } = AppCodeFont.GoogleSansCode;

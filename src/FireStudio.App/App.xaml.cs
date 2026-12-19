@@ -287,6 +287,7 @@ public partial class App : Application
         services.AddSingleton<IThemeService>(_ => new ThemeService(Current.Resources));
         services.AddSingleton<CommandRegistry>();
         services.AddSingleton<IDialogService, DialogService>();
+        services.AddSingleton<IToastService, ToastService>();
         services.AddSingleton<ShellViewModel>();
         services.AddSingleton<MainWindow>();
         services.AddTransient(provider => new LauncherViewModel(

@@ -68,6 +68,8 @@ public partial class MainWindow : Window
                 SyncTaskbarProgress(shell);
         };
         shell.AttentionRequested += (_, _) => FlashIfInactive();
+        Activated += (_, _) => shell.IsWindowActive = true;
+        Deactivated += (_, _) => shell.IsWindowActive = false;
         SyncTaskbarProgress(shell);
 
         // Open transactions, uncommitted rows and unapplied object changes are not lost without

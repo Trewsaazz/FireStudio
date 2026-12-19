@@ -336,6 +336,9 @@
                                       DisplayMemberPath="Label"
                                       Width="320"
                                       HorizontalAlignment="Left" />
+                            <CheckBox Content="{x:Static res:Strings.SetupWizard_ToastNotificationsLabel}"
+                                      IsChecked="{Binding ShowToastNotifications}"
+                                      Margin="{DynamicResource Gap.Top.3}" />
                         </StackPanel>
                     </Border>
 

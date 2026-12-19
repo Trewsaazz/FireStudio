@@ -2003,4 +2003,12 @@ Si algo falla, no te convence o tienes alguna sugerencia, avisame. Tus comentari
   <data name="SqlCompare_SummaryFormat" xml:space="preserve"><value>+{0} añadidas, -{1} eliminadas, {2} sin cambios</value></data>
   <data name="SqlCompare_CopyDiff" xml:space="preserve"><value>Copiar diff</value></data>
   <data name="Command_CompareSqlTabs" xml:space="preserve"><value>Comparar pestañas SQL abiertas…</value></data>
+  <data name="Preferences_ShowToastNotifications" xml:space="preserve"><value>Mostrar notificaciones emergentes para eventos en segundo plano</value></data>
+  <data name="SetupWizard_ToastNotificationsLabel" xml:space="preserve"><value>Mostrar notificaciones para exportaciones, importaciones y ejecuciones largas</value></data>
+  <data name="Welcome_SetupWizard" xml:space="preserve"><value>Asistente de configuración…</value></data>
+  <data name="Welcome_ReadOnlyBadge" xml:space="preserve"><value>Solo lectura</value></data>
+  <data name="Toast_SqlAttentionMessage" xml:space="preserve"><value>El script se detuvo o requiere tu atención.</value></data>
+  <data name="Toast_SqlRunFinishedMessage" xml:space="preserve"><value>{0} terminó de ejecutarse.</value></data>
+  <data name="Command_ReopenClosedTab" xml:space="preserve"><value>Reabrir pestaña cerrada</value></data>
+  <data name="Command_MruTabSwitcher" xml:space="preserve"><value>Cambiar a la pestaña más reciente</value></data>
 </root>

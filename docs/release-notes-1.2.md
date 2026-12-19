@@ -28,6 +28,7 @@
 - **First-launch setup wizard.** First launch opens a 5-step setup wizard covering language, theme & density, editor font/ligatures & zebra rows, keymap preset, and startup behavior, with live previews, **Use default** per step, and **Skip setup**. Re-open it anytime via **Setup Wizard…** in the Command Palette (`Ctrl+K`).
 - **Polished floating windows.** Detached SQL editors, data grids, and tool windows now share FireStudio's 36 px title bar, flame mark, Windows-style caption buttons, and island canvas framing across monitors.
 - **No startup license gate flash.** During the active 14-day trial or when a valid license is already present, FireStudio resolves license standing before showing any license prompt.
+- **Toast notifications, reopen closed tab, and MRU tab switching.** Background completions (exports, imports, and long SQL runs while unfocused) surface non-blocking bottom-right toast notifications (configurable in Preferences and the Setup Wizard). Press **Ctrl+Shift+T** to reopen a closed tab, **Ctrl+Tab** to switch to the most recently used tab, or launch the **Setup Wizard…** directly from the Welcome page.
 
 ## Database objects
 

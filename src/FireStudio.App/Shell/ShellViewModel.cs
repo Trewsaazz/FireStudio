@@ -73,6 +73,13 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     private IRelayCommand? _watchedContinueScript;
     private DocumentViewModel? _watchedDocument;
     private readonly HashSet<(ActiveConnection Connection, DatabaseObjectType Type, string Name)> _pendingDrops = [];
+    private readonly List<DocumentViewModel> _mruDocuments = [];
+    private readonly List<ClosedTabEntry> _closedTabs = [];
+
+    private abstract record ClosedTabEntry;
+    private sealed record ClosedSqlTab(SqlEditorTarget Target, string Text, string? FilePath) : ClosedTabEntry;
+    private sealed record ClosedTableDataTab(Guid ConnectionId, string TableName, DatabaseObjectType ObjectType) : ClosedTabEntry;
+    private sealed record ClosedObjectEditorTab(Guid ConnectionId, string DatabaseName, DatabaseObjectType ObjectType, string ObjectName) : ClosedTabEntry;
 
     public ShellViewModel(
         CommandRegistry commands,
@@ -95,7 +102,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         IScriptDatabases? scriptDatabases = null,
         SavedQueryStore? savedQueries = null,
         SavedQueryLocalStateStore? savedQueryLocalState = null,
-        ObjectVersionHistoryStore? objectHistory = null)
+        ObjectVersionHistoryStore? objectHistory = null,
+        IToastService? toasts = null)
     {
         Commands = commands;
         _session = session;
@@ -105,6 +113,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         _savedQueries = savedQueries ?? new SavedQueryStore(null, Microsoft.Extensions.Logging.Abstractions.NullLogger<SavedQueryStore>.Instance);
         _savedQueryLocalState = savedQueryLocalState ?? new SavedQueryLocalStateStore(null, Microsoft.Extensions.Logging.Abstractions.NullLogger<SavedQueryLocalStateStore>.Instance);
         _objectHistory = objectHistory ?? new ObjectVersionHistoryStore();
+        Toasts = toasts ?? new ToastService(settings, clock, enableAutoDismissTimer: false);
         _license = license;
         _clock = clock;
         settings.Changed += (_, e) =>
@@ -265,11 +274,18 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             OpenLocalFileCommand,
             Commands,
             license,
-            clock);
+            clock,
+            Commands["tools.setupWizard"]);
         Documents.CollectionChanged += (_, _) =>
         {
+            for (var i = _mruDocuments.Count - 1; i >= 0; i--)
+            {
+                if (!Documents.Contains(_mruDocuments[i]))
+                    _mruDocuments.RemoveAt(i);
+            }
             OnPropertyChanged(nameof(HasNoOpenDocuments));
             CompareSqlTabsCommand.NotifyCanExecuteChanged();
+            SwitchRecentTabCommand.NotifyCanExecuteChanged();
             OnSessionChanged();
         };
 
@@ -283,6 +299,10 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     public CommandRegistry Commands { get; }
 
     public CommandPaletteViewModel CommandPalette { get; }
+
+    public IToastService Toasts { get; }
+
+    public bool IsWindowActive { get; set; } = true;
 
     // The Debug panel: the status bar and the Debug menu follow it.
     public DebuggerViewModel Debugger => _debugger;
@@ -418,6 +438,11 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
 
     partial void OnActiveDocumentChanged(DocumentViewModel? value)
     {
+        if (value is not null && Documents.Contains(value))
+        {
+            _mruDocuments.Remove(value);
+            _mruDocuments.Insert(0, value);
+        }
         OnSessionChanged();
         _debugger.NotifyActiveDocumentChanged();
         _history.CurrentTarget = (value as SqlEditorViewModel)?.Target;
@@ -768,10 +793,35 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             editor.Connection is { } current ? node.Active == current : node.Saved is { } saved && saved.Id == editor.Target.SavedConnectionId,
             () => ConnectAsync(node))).ToList();
         editor.StatementRan += (_, entry) => _history.History.Add(entry);
-        editor.ScriptAttentionRequested += (_, _) => AttentionRequested?.Invoke(this, EventArgs.Empty);
+        DateTimeOffset? runStartedAt = null;
+        editor.ScriptAttentionRequested += (_, _) =>
+        {
+            AttentionRequested?.Invoke(this, EventArgs.Empty);
+            if (!IsWindowActive)
+                Toasts.Show(editor.Title, Strings.Toast_SqlAttentionMessage, ToastSeverity.Warning);
+        };
         editor.OpenFileAtLineRequested += async (_, target) => await OpenSqlFileAtLineAsync(editor, target.FilePath, target.Line);
         editor.PropertyChanged += (_, e) =>
         {
+            if (e.PropertyName == nameof(SqlEditorViewModel.IsRunning))
+            {
+                if (editor.IsRunning)
+                {
+                    runStartedAt = _clock.GetUtcNow();
+                }
+                else if (runStartedAt is { } started)
+                {
+                    var elapsed = _clock.GetUtcNow() - started;
+                    runStartedAt = null;
+                    if (!IsWindowActive && elapsed >= TimeSpan.FromSeconds(2))
+                    {
+                        Toasts.Show(
+                            editor.Title,
+                            string.Format(CultureInfo.CurrentCulture, Strings.Toast_SqlRunFinishedMessage, editor.Title),
+                            ToastSeverity.Success);
+                    }
+                }
+            }
             if (e.PropertyName == nameof(SqlEditorViewModel.Target) && editor == ActiveDocument)
                 _history.CurrentTarget = editor.Target;
             if (e.PropertyName == nameof(SqlEditorViewModel.Connection))
@@ -1062,7 +1112,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
                 if (path is null)
                     return;
                 SavedConnectionsTransfer.ExportToFile(path, _saved.Items);
-                output.WriteLine(string.Format(CultureInfo.CurrentCulture, Strings.Connections_Exported, _saved.Items.Count, path));
+                var exportMessage = string.Format(CultureInfo.CurrentCulture, Strings.Connections_Exported, _saved.Items.Count, path);
+                output.WriteLine(exportMessage);
+                Toasts.Show(Strings.Command_ExportConnections, exportMessage, ToastSeverity.Success);
             }));
 
         Commands.Register("connections.import", Strings.Command_ImportConnections,
@@ -1074,12 +1126,14 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
                 if (path is null)
                     return;
                 var summary = SavedConnectionsTransfer.ImportFromFile(path, _saved);
-                output.WriteLine(string.Format(
+                var importMessage = string.Format(
                     CultureInfo.CurrentCulture,
                     Strings.Connections_Imported,
                     summary.Added,
                     summary.Skipped,
-                    summary.Renamed));
+                    summary.Renamed);
+                output.WriteLine(importMessage);
+                Toasts.Show(Strings.Command_ImportConnections, importMessage, ToastSeverity.Success);
             }));
 
         Commands.Register("view.welcome", Strings.Command_ViewWelcome,
@@ -1095,6 +1149,94 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         Commands.Register("shell.quickOpen", Strings.Command_QuickOpen,
             new RelayCommand(() => CommandPalette.Open(CommandPaletteMode.Objects)),
             new KeyGesture(Key.P, ModifierKeys.Control));
+
+        Commands.Register("shell.reopenClosedTab", Strings.Command_ReopenClosedTab,
+            ReopenClosedTabCommand,
+            new KeyGesture(Key.T, ModifierKeys.Control | ModifierKeys.Shift));
+
+        Commands.Register("shell.mruTabSwitcher", Strings.Command_MruTabSwitcher,
+            SwitchRecentTabCommand,
+            new KeyGesture(Key.Tab, ModifierKeys.Control));
+    }
+
+    [RelayCommand]
+    private void DismissToast(Guid id) => Toasts.Dismiss(id);
+
+    private bool CanReopenClosedTab() => _closedTabs.Count > 0;
+
+    [RelayCommand(CanExecute = nameof(CanReopenClosedTab))]
+    private void ReopenClosedTab()
+    {
+        while (_closedTabs.Count > 0)
+        {
+            var entry = _closedTabs[^1];
+            _closedTabs.RemoveAt(_closedTabs.Count - 1);
+            ReopenClosedTabCommand.NotifyCanExecuteChanged();
+
+            switch (entry)
+            {
+                case ClosedSqlTab sql:
+                    var editor = new SqlEditorViewModel(_connections, sql.Target, ++_lastSqlEditorNumber, _dialogs, _scriptDatabases)
+                    {
+                        Text = sql.Text,
+                    };
+                    if (!string.IsNullOrWhiteSpace(sql.FilePath))
+                        editor.SetRestoredFilePath(sql.FilePath);
+                    OpenDocument(editor);
+                    return;
+
+                case ClosedTableDataTab table:
+                    if (_explorer.Databases.FirstOrDefault(d => d.Active?.Id == table.ConnectionId) is { Active: { } conn } dbNode)
+                    {
+                        var doc = new TableDataViewModel(conn, dbNode.Name, table.TableName, _dialogs, table.ObjectType);
+                        doc.NavigateForeignKeyRequested += (_, target) => OpenForeignKeyTarget(dbNode, target);
+                        OpenDocument(doc);
+                        _ = doc.LoadAsync();
+                        return;
+                    }
+                    break;
+
+                case ClosedObjectEditorTab obj:
+                    if (_explorer.Databases.FirstOrDefault(d => d.Active?.Id == obj.ConnectionId) is { } objDb)
+                    {
+                        _ = ShowEditorAsync(objDb, obj.ObjectType, obj.ObjectName);
+                        return;
+                    }
+                    break;
+            }
+        }
+    }
+
+    private bool CanSwitchRecentTab() => Documents.Count >= 2;
+
+    [RelayCommand(CanExecute = nameof(CanSwitchRecentTab))]
+    private void SwitchRecentTab()
+    {
+        if (Documents.Count < 2)
+            return;
+
+        var next = _mruDocuments.FirstOrDefault(d => d != ActiveDocument && Documents.Contains(d))
+            ?? Documents.FirstOrDefault(d => d != ActiveDocument);
+        if (next is not null)
+            ActiveDocument = next;
+    }
+
+    private void RecordClosedTab(DocumentViewModel document)
+    {
+        ClosedTabEntry? entry = document switch
+        {
+            SqlEditorViewModel { IsFileRun: false } sql => new ClosedSqlTab(sql.Target, sql.Text, sql.FilePath),
+            TableDataViewModel table => new ClosedTableDataTab(table.Connection.Id, table.Table, table.ObjectType),
+            ObjectEditorViewModel { Name: { } objName } obj => new ClosedObjectEditorTab(obj.Connection.Id, obj.DatabaseName, obj.Type, objName),
+            _ => null,
+        };
+        if (entry is null)
+            return;
+
+        _closedTabs.Add(entry);
+        if (_closedTabs.Count > 20)
+            _closedTabs.RemoveAt(0);
+        ReopenClosedTabCommand.NotifyCanExecuteChanged();
     }
 
     private void OpenObjectFromPalette(DatabaseNodeViewModel database, DatabaseObjectType type, string name)
@@ -2233,6 +2375,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             await maintenance.StopAsync();
         }
 
+        RecordClosedTab(document);
         document.CloseRequested -= OnDocumentCloseRequested;
         Documents.Remove(document);
         if (document is IDebuggableDocument closed)

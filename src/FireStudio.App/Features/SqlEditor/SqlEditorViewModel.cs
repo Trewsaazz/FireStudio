@@ -425,6 +425,8 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     [NotifyPropertyChangedFor(nameof(Name))]
     public partial string? FilePath { get; private set; }
 
+    internal void SetRestoredFilePath(string path) => FilePath = path;
+
     // "SQL 1", or the file's name.
     public string Name => FilePath is null
         ? string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_Name, Number)
