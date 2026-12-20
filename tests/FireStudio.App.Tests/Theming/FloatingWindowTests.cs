@@ -51,6 +51,17 @@ public sealed class FloatingWindowTests
             Assert.True(buttons.TryGetValue(partName, out var button), $"Missing {partName} in floating window template");
             Assert.True(WindowChrome.GetIsHitTestVisibleInChrome(button));
         }
+
+        // Background must resolve from Brush.Surface.Window so detached windows follow light themes.
+        var bgSetter = Assert.Single(style.Setters.OfType<Setter>(), s => s.Property == Control.BackgroundProperty);
+        var host = new Border();
+        host.Resources.MergedDictionaries.Add(ThemePalettes.Load(AppTheme.Ignition));
+        host.Resources.MergedDictionaries.Add(dict);
+        var bgValue = bgSetter.Value is DynamicResourceExtension dyn
+            ? host.FindResource(dyn.ResourceKey)
+            : bgSetter.Value;
+        var brush = Assert.IsType<System.Windows.Media.SolidColorBrush>(bgValue);
+        Assert.Equal(((System.Windows.Media.SolidColorBrush)ThemePalettes.Load(AppTheme.Ignition)["Brush.Surface.Window"]).Color, brush.Color);
     });
 
     private static IEnumerable<T> FindLogicalDescendants<T>(DependencyObject root) where T : DependencyObject

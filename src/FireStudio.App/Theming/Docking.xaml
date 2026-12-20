@@ -575,7 +575,7 @@
         </Setter>
         <Style.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource Brush.Status.Error}" />
+                <Setter Property="Background" Value="{DynamicResource Brush.Window.CloseHover}" />
                 <Setter Property="Foreground" Value="{DynamicResource Brush.Window.CloseText}" />
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
@@ -586,7 +586,7 @@
     </Style>
 
     <Style TargetType="{x:Type avalonDockControls:LayoutDocumentFloatingWindowControl}">
-        <Setter Property="Background" Value="{DynamicResource Brush.Dock.Canvas}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Surface.Window}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -611,7 +611,7 @@
                                 <RowDefinition Height="36" />
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
-                            <Border Grid.Row="0" Background="{DynamicResource Brush.Dock.Canvas}">
+                            <Border Grid.Row="0" Background="{DynamicResource Brush.Surface.Window}">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
@@ -681,7 +681,7 @@
     </Style>
 
     <Style TargetType="{x:Type avalonDockControls:LayoutAnchorableFloatingWindowControl}">
-        <Setter Property="Background" Value="{DynamicResource Brush.Dock.Canvas}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Surface.Window}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
         <Setter Property="BorderThickness" Value="1" />
@@ -706,7 +706,7 @@
                                 <RowDefinition Height="36" />
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
-                            <Border Grid.Row="0" Background="{DynamicResource Brush.Dock.Canvas}">
+                            <Border Grid.Row="0" Background="{DynamicResource Brush.Surface.Window}">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
