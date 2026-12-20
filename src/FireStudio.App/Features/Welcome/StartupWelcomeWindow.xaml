@@ -7,61 +7,448 @@
         xmlns:theming="clr-namespace:FireStudio.App.Theming"
         mc:Ignorable="d"
         Title="{x:Static res:Strings.StartupWelcome_Title}"
-        Width="560" SizeToContent="Height"
-        ResizeMode="NoResize"
+        Width="700"
+        Height="580"
+        MinWidth="640"
+        MinHeight="520"
+        ResizeMode="CanResizeWithGrip"
         WindowStartupLocation="CenterScreen"
-        Style="{DynamicResource Window.Dialog}"
-        Loaded="OnLoaded">
-    <StackPanel Margin="{DynamicResource Inset.Dialog}">
-        <StackPanel Orientation="Horizontal" Margin="{DynamicResource Gap.Bottom.4}">
-            <Rectangle Fill="{DynamicResource Brush.Flame}" OpacityMask="{DynamicResource Brush.FireStudioLogoMask}" Width="28" Height="28"
-                   Margin="{DynamicResource Gap.Right.3}" VerticalAlignment="Center" />
-            <TextBlock Text="{x:Static res:Strings.StartupWelcome_Title}"
-                       Style="{DynamicResource Text.Title}" VerticalAlignment="Center" />
-        </StackPanel>
+        Style="{DynamicResource Window.Dialog}">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    </Window.Resources>
 
-        <Border Background="{DynamicResource Brush.Surface.Panel}"
-                BorderBrush="{DynamicResource Brush.Border.Subtle}"
-                BorderThickness="1"
-                CornerRadius="{DynamicResource Radius.Control}"
-                Padding="{DynamicResource Inset.All.4}"
-                Margin="{DynamicResource Gap.Bottom.3}">
-            <TextBlock x:Name="EnglishMessage"
-                       Text="{x:Static res:Strings.StartupWelcome_MessageEn}"
-                       TextWrapping="Wrap" />
-        </Border>
+    <Grid Margin="{DynamicResource Inset.Dialog}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
 
-        <Border Background="{DynamicResource Brush.Surface.Panel}"
-                BorderBrush="{DynamicResource Brush.Border.Subtle}"
-                BorderThickness="1"
-                CornerRadius="{DynamicResource Radius.Control}"
-                Padding="{DynamicResource Inset.All.4}"
-                Margin="{DynamicResource Gap.Bottom.4}">
-            <TextBlock x:Name="SpanishMessage"
-                       Text="{x:Static res:Strings.StartupWelcome_MessageEs}"
-                       TextWrapping="Wrap" />
-        </Border>
-
-        <DockPanel>
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <Button x:Name="EmailLinkButton"
-                        Style="{DynamicResource Button.Link}"
-                        Content="{x:Static res:Strings.StartupWelcome_Email}"
-                        Margin="{DynamicResource Gap.Right.4}"
-                        Click="OnEmailClick" />
-                <Button x:Name="WebsiteLinkButton"
-                        Style="{DynamicResource Button.Link}"
-                        Content="{x:Static res:Strings.StartupWelcome_Website}"
-                        Click="OnWebsiteClick" />
-            </StackPanel>
-            <Button x:Name="ContinueButton"
-                    DockPanel.Dock="Right"
+        <!-- Header: Flame mark, title, step counter -->
+        <DockPanel Grid.Row="0" Margin="{DynamicResource Gap.Bottom.3}">
+            <Border DockPanel.Dock="Right"
                     HorizontalAlignment="Right"
-                    MinWidth="110"
-                    IsDefault="True"
-                    IsCancel="True"
-                    Content="{x:Static res:Strings.StartupWelcome_Continue}"
-                    Click="OnContinueClick" />
+                    VerticalAlignment="Center"
+                    Background="{DynamicResource Brush.Surface.Panel}"
+                    BorderBrush="{DynamicResource Brush.Border.Subtle}"
+                    BorderThickness="1"
+                    CornerRadius="{DynamicResource Radius.Control}"
+                    Padding="{DynamicResource Inset.All.2}">
+                <TextBlock Text="{Binding StepCounterText}"
+                           Style="{DynamicResource Text.Caption}" />
+            </Border>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Rectangle Fill="{DynamicResource Brush.Flame}"
+                           OpacityMask="{DynamicResource Brush.FireStudioLogoMask}"
+                           Width="28" Height="28"
+                           Margin="{DynamicResource Gap.Right.3}"
+                           VerticalAlignment="Center" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding StepTitle}"
+                               Style="{DynamicResource Text.Title}" />
+                    <TextBlock Text="{Binding StepSubtitle}"
+                               Style="{DynamicResource Text.Muted}" />
+                </StackPanel>
+            </StackPanel>
         </DockPanel>
-    </StackPanel>
+
+        <!-- Step progress pills -->
+        <ItemsControl Grid.Row="1"
+                      ItemsSource="{Binding Steps}"
+                      Margin="{DynamicResource Gap.Bottom.4}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Rows="1" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border Background="{DynamicResource Brush.Surface.Panel}"
+                            BorderBrush="{DynamicResource Brush.Border.Subtle}"
+                            BorderThickness="1"
+                            CornerRadius="{DynamicResource Radius.Control}"
+                            Padding="{DynamicResource Inset.All.2}"
+                            Margin="{DynamicResource Gap.Right.2}">
+                        <TextBlock Text="{Binding Title}"
+                                   Style="{DynamicResource Text.Caption}"
+                                   HorizontalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" />
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- Step content area -->
+        <ScrollViewer Grid.Row="2"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+            <Grid>
+                <!-- Step 0: Bilingual Welcome + Language -->
+                <StackPanel Visibility="{Binding IsStep0, Converter={StaticResource BoolToVis}}">
+                    <Border Background="{DynamicResource Brush.Surface.Panel}"
+                            BorderBrush="{DynamicResource Brush.Border.Subtle}"
+                            BorderThickness="1"
+                            CornerRadius="{DynamicResource Radius.Control}"
+                            Padding="{DynamicResource Inset.All.4}"
+                            Margin="{DynamicResource Gap.Bottom.3}">
+                        <TextBlock x:Name="EnglishMessage"
+                                   Text="{x:Static res:Strings.StartupWelcome_MessageEn}"
+                                   Style="{DynamicResource Text.Paragraph}" />
+                    </Border>
+
+                    <Border Background="{DynamicResource Brush.Surface.Panel}"
+                            BorderBrush="{DynamicResource Brush.Border.Subtle}"
+                            BorderThickness="1"
+                            CornerRadius="{DynamicResource Radius.Control}"
+                            Padding="{DynamicResource Inset.All.4}"
+                            Margin="{DynamicResource Gap.Bottom.3}">
+                        <TextBlock x:Name="SpanishMessage"
+                                   Text="{x:Static res:Strings.StartupWelcome_MessageEs}"
+                                   Style="{DynamicResource Text.Paragraph}" />
+                    </Border>
+
+                    <Border Background="{DynamicResource Brush.Surface.Panel}"
+                            BorderBrush="{DynamicResource Brush.Border.Subtle}"
+                            BorderThickness="1"
+                            CornerRadius="{DynamicResource Radius.Control}"
+                            Padding="{DynamicResource Inset.All.4}"
+                            Margin="{DynamicResource Gap.Bottom.3}">
+                        <StackPanel>
+                            <TextBlock Text="{x:Static res:Strings.SetupWizard_LanguageLabel}"
+                                       Style="{DynamicResource Text.Subtitle}"
+                                       Margin="{DynamicResource Gap.Bottom.2}" />
+                            <ComboBox ItemsSource="{Binding Languages}"
+                                      SelectedItem="{Binding Language}"
+                                      DisplayMemberPath="Label"
+                                      Width="240"
+                                      HorizontalAlignment="Left" />
+                            <TextBlock Text="{x:Static res:Strings.SetupWizard_LanguageHint}"
+                                       Style="{DynamicResource Text.Muted}"
+                                       Margin="{DynamicResource Gap.Top.2}" />
+                        </StackPanel>
+                    </Border>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="EmailLinkButton"
+                                Style="{DynamicResource Button.Link}"
+                                Content="{x:Static res:Strings.StartupWelcome_Email}"
+                                Margin="{DynamicResource Gap.Right.4}"
+                                Click="OnEmailClick" />
+                        <Button x:Name="WebsiteLinkButton"
+                                Style="{DynamicResource Button.Link}"
+                                Content="{x:Static res:Strings.StartupWelcome_Website}"
+                                Click="OnWebsiteClick" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Step 1: Theme & Density -->
+                <StackPanel Visibility="{Binding IsStep1, Converter={StaticResource BoolToVis}}">
+                    <Border Background="{DynamicResource Brush.Surface.Panel}"
+                            BorderBrush="{DynamicResource Brush.Border.Subtle}"
+                            BorderThickness="1"
+                            CornerRadius="{DynamicResource Radius.Control}"
+                            Padding="{DynamicResource Inset.All.4}"
+                            Margin="{DynamicResource Gap.Bottom.3}">
+                        <StackPanel>
+                            <CheckBox Content="{x:Static res:Strings.SetupWizard_FollowWindows}"
+                                      IsChecked="{Binding FollowWindowsTheme}"
+                                      Margin="{DynamicResource Gap.Bottom.3}" />
+                            <TextBlock Text="{x:Static res:Strings.SetupWizard_QuickThemesLabel}"
+                                       Style="{DynamicResource Text.Subtitle}"
+                                       Margin="{DynamicResource Gap.Bottom.2}" />
+                            <ItemsControl ItemsSource="{Binding QuickThemes}"
+                                          Margin="{DynamicResource Gap.Bottom.3}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="3" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Margin="{DynamicResource Inset.Horizontal.1.Bottom.1}"
+                                                Padding="{DynamicResource Inset.All.2}"
+                                                Command="{Binding DataContext.SelectQuickThemeCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <theming:ThemeSwatch Theme="{Binding Value}"
+                                                                     Width="56" Height="36"
+                                                                     Margin="{DynamicResource Gap.Right.2}" />
+                                                <TextBlock Text="{Binding Label}"
+                                                           VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="{x:Static res:Strings.SetupWizard_AllThemesLabel}"
+                                       Style="{DynamicResource Text.Caption}"
+                                       Margin="{DynamicResource Gap.Bottom.2}" />
+                            <ComboBox ItemsSource="{Binding Themes}"
+                                      SelectedItem="{Binding Theme}"
+                                      DisplayMemberPath="Label"
+                                      Width="280"
+                                      HorizontalAlignment="Left" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Background="{DynamicResource Brush.Surface.Panel}"
+                            BorderBrush="{DynamicResource Brush.Border.Subtle}"
+                            BorderThickness="1"
+                            CornerRadius="{DynamicResource Radius.Control}"
+                            Padding="{DynamicResource Inset.All.4}">
+                        <StackPanel>
+                            <TextBlock Text="{x:Static res:Strings.SetupWizard_DensityLabel}"
+                                       Style="{DynamicResource Text.Subtitle}"
+                                       Margin="{DynamicResource Gap.Bottom.2}" />
+                            <ComboBox ItemsSource="{Binding Densities}"
+                                      SelectedItem="{Binding Density}"
+                                      DisplayMemberPath="Label"
+                                      Width="240"
+                                      HorizontalAlignment="Left" />
+                            <CheckBox Content="{x:Static res:Strings.SetupWizard_FoldMenuLabel}"
+                                      IsChecked="{Binding FoldMenu}"
+                                      Margin="{DynamicResource Gap.Top.3}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Step 2: Editor & Grid -->
+                <StackPanel Visibility="{Binding IsStep2, Converter={StaticResource BoolToVis}}">
+                    <Border Background="{DynamicResource Brush.Surface.Panel}"
+                            BorderBrush="{DynamicResource Brush.Border.Subtle}"
+                            BorderThickness="1"
+                            CornerRadius="{DynamicResource Radius.Control}"
+                            Padding="{DynamicResource Inset.All.4}"
+                            Margin="{DynamicResource Gap.Bottom.3}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="{DynamicResource Gap.Bottom.3}">
+                                <StackPanel Margin="{DynamicResource Gap.Right.4}">
+                                    <TextBlock Text="{x:Static res:Strings.SetupWizard_CodeFontLabel}"
+                                               Style="{DynamicResource Text.Caption}"
+                                               Margin="{DynamicResource Gap.Bottom.2}" />
+                                    <ComboBox ItemsSource="{Binding CodeFonts}"
+                                              SelectedItem="{Binding CodeFont}"
+                                              DisplayMemberPath="Label"
+                                              Width="240" />
+                                </StackPanel>
+                                <StackPanel Margin="{DynamicResource Gap.Right.4}">
+                                    <TextBlock Text="{x:Static res:Strings.SetupWizard_FontSizeLabel}"
+                                               Style="{DynamicResource Text.Caption}"
+                                               Margin="{DynamicResource Gap.Bottom.2}" />
+                                    <ComboBox ItemsSource="{Binding FontSizes}"
+                                              SelectedItem="{Binding EditorFontSize}"
+                                              Width="100" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="{x:Static res:Strings.Preferences_EditorTabSize}"
+                                               Style="{DynamicResource Text.Caption}"
+                                               Margin="{DynamicResource Gap.Bottom.2}" />
+                                    <ComboBox ItemsSource="{Binding TabSizeChoices}"
+                                              SelectedItem="{Binding EditorTabSize}"
+                                              Width="90" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <CheckBox Content="{x:Static res:Strings.SetupWizard_LigaturesLabel}"
+                                      IsChecked="{Binding CodeLigatures}"
+                                      Margin="{DynamicResource Gap.Bottom.2}" />
+                            <CheckBox Content="{x:Static res:Strings.SetupWizard_ZebraRowsLabel}"
+                                      IsChecked="{Binding ZebraRows}"
+                                      Margin="{DynamicResource Gap.Bottom.2}" />
+                            <CheckBox Content="{x:Static res:Strings.SetupWizard_ValueInspectorLabel}"
+                                      IsChecked="{Binding ShowValueInspector}"
+                                      Margin="{DynamicResource Gap.Bottom.2}" />
+                            <CheckBox Content="{x:Static res:Strings.SetupWizard_ObjectHistoryLabel}"
+                                      IsChecked="{Binding AutoSnapshotObjectHistory}"
+                                      Margin="{DynamicResource Gap.Bottom.2}" />
+                            <CheckBox Content="{x:Static res:Strings.SetupWizard_AutoCloseBracketsLabel}"
+                                      IsChecked="{Binding EditorAutoCloseBrackets}"
+                                      Margin="{DynamicResource Gap.Bottom.2}" />
+                            <CheckBox Content="{x:Static res:Strings.SetupWizard_LiveKeywordCasingLabel}"
+                                      IsChecked="{Binding EditorLiveKeywordCasing}"
+                                      Margin="{DynamicResource Gap.Bottom.2}" />
+                            <CheckBox Content="{x:Static res:Strings.SetupWizard_CodeFoldingLabel}"
+                                      IsChecked="{Binding EditorCodeFolding}"
+                                      Margin="{DynamicResource Gap.Bottom.2}" />
+                            <CheckBox Content="{x:Static res:Strings.Preferences_DefaultAutoCommit}"
+                                      IsChecked="{Binding DefaultAutoCommit}"
+                                      Margin="{DynamicResource Gap.Bottom.2}" />
+                            <CheckBox Content="{x:Static res:Strings.Preferences_GridUseThousands}"
+                                      IsChecked="{Binding GridUseThousandsSeparator}"
+                                      Margin="{DynamicResource Gap.Bottom.2}" />
+                            <CheckBox Content="{x:Static res:Strings.Preferences_RememberColumnLayout}"
+                                      IsChecked="{Binding RememberColumnLayout}"
+                                      Margin="{DynamicResource Gap.Bottom.3}" />
+                            <StackPanel Orientation="Horizontal">
+                                <StackPanel Margin="{DynamicResource Gap.Right.4}">
+                                    <TextBlock Text="{x:Static res:Strings.Preferences_GridDateFormat}"
+                                               Style="{DynamicResource Text.Caption}"
+                                               Margin="{DynamicResource Gap.Bottom.2}" />
+                                    <ComboBox ItemsSource="{Binding GridDateFormats}"
+                                              SelectedItem="{Binding GridDateFormat}"
+                                              DisplayMemberPath="Label"
+                                              Width="200" />
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="{x:Static res:Strings.Preferences_TablePageSize}"
+                                               Style="{DynamicResource Text.Caption}"
+                                               Margin="{DynamicResource Gap.Bottom.2}" />
+                                    <ComboBox ItemsSource="{Binding TablePageSizeChoices}"
+                                              SelectedItem="{Binding TablePageSize}"
+                                              Width="110" />
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Background="{DynamicResource Brush.Surface.Panel}"
+                            BorderBrush="{DynamicResource Brush.Border.Subtle}"
+                            BorderThickness="1"
+                            CornerRadius="{DynamicResource Radius.Control}"
+                            Padding="{DynamicResource Inset.All.4}">
+                        <StackPanel>
+                            <TextBlock Text="{x:Static res:Strings.SetupWizard_PreviewLabel}"
+                                       Style="{DynamicResource Text.Caption}"
+                                       Margin="{DynamicResource Gap.Bottom.2}" />
+                            <TextBlock Text="{Binding SampleSql}"
+                                       FontFamily="{DynamicResource Font.Code}"
+                                       FontSize="{Binding EditorFontSize}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Step 3: Shortcuts -->
+                <StackPanel Visibility="{Binding IsStep3, Converter={StaticResource BoolToVis}}">
+                    <Border Background="{DynamicResource Brush.Surface.Panel}"
+                            BorderBrush="{DynamicResource Brush.Border.Subtle}"
+                            BorderThickness="1"
+                            CornerRadius="{DynamicResource Radius.Control}"
+                            Padding="{DynamicResource Inset.All.4}"
+                            Margin="{DynamicResource Gap.Bottom.3}">
+                        <StackPanel>
+                            <TextBlock Text="{x:Static res:Strings.SetupWizard_KeymapLabel}"
+                                       Style="{DynamicResource Text.Subtitle}"
+                                       Margin="{DynamicResource Gap.Bottom.2}" />
+                            <ComboBox ItemsSource="{Binding KeymapPresets}"
+                                      SelectedItem="{Binding KeymapPreset}"
+                                      DisplayMemberPath="Label"
+                                      Width="260"
+                                      HorizontalAlignment="Left" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Background="{DynamicResource Brush.Surface.Panel}"
+                            BorderBrush="{DynamicResource Brush.Border.Subtle}"
+                            BorderThickness="1"
+                            CornerRadius="{DynamicResource Radius.Control}"
+                            Padding="{DynamicResource Inset.All.4}">
+                        <ItemsControl ItemsSource="{Binding ShortcutSamples}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="{DynamicResource Gap.Bottom.2}">
+                                        <Border DockPanel.Dock="Right"
+                                                HorizontalAlignment="Right"
+                                                Background="{DynamicResource Brush.Surface.Sunken}"
+                                                BorderBrush="{DynamicResource Brush.Border.Default}"
+                                                BorderThickness="1"
+                                                CornerRadius="{DynamicResource Radius.Control}"
+                                                Padding="{DynamicResource Inset.All.2}">
+                                            <TextBlock Text="{Binding Gesture}"
+                                                       Style="{DynamicResource Text.Caption}" />
+                                        </Border>
+                                        <TextBlock Text="{Binding Label}"
+                                                   VerticalAlignment="Center" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Border>
+                </StackPanel>
+
+                <!-- Step 4: Startup & Multi-Monitor -->
+                <StackPanel Visibility="{Binding IsStep4, Converter={StaticResource BoolToVis}}">
+                    <Border Background="{DynamicResource Brush.Surface.Panel}"
+                            BorderBrush="{DynamicResource Brush.Border.Subtle}"
+                            BorderThickness="1"
+                            CornerRadius="{DynamicResource Radius.Control}"
+                            Padding="{DynamicResource Inset.All.4}"
+                            Margin="{DynamicResource Gap.Bottom.3}">
+                        <StackPanel>
+                            <TextBlock Text="{x:Static res:Strings.SetupWizard_StartupLabel}"
+                                       Style="{DynamicResource Text.Subtitle}"
+                                       Margin="{DynamicResource Gap.Bottom.2}" />
+                            <ComboBox ItemsSource="{Binding StartupBehaviors}"
+                                      SelectedItem="{Binding StartupBehavior}"
+                                      DisplayMemberPath="Label"
+                                      Width="320"
+                                      HorizontalAlignment="Left" />
+                            <CheckBox Content="{x:Static res:Strings.SetupWizard_ToastNotificationsLabel}"
+                                      IsChecked="{Binding ShowToastNotifications}"
+                                      Margin="{DynamicResource Gap.Top.3}" />
+                            <CheckBox Content="{x:Static res:Strings.Preferences_SingleInstanceMode}"
+                                      IsChecked="{Binding SingleInstanceMode}"
+                                      Margin="{DynamicResource Gap.Top.2}" />
+                            <StackPanel Margin="{DynamicResource Gap.Top.3}">
+                                <TextBlock Text="{x:Static res:Strings.Preferences_LongRunNotifySeconds}"
+                                           Style="{DynamicResource Text.Caption}"
+                                           Margin="{DynamicResource Gap.Bottom.2}" />
+                                <ComboBox ItemsSource="{Binding LongRunNotifySecondsChoices}"
+                                          SelectedItem="{Binding LongRunNotifySeconds}"
+                                          IsEnabled="{Binding ShowToastNotifications}"
+                                          Width="120"
+                                          HorizontalAlignment="Left" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Background="{DynamicResource Brush.Surface.Panel}"
+                            BorderBrush="{DynamicResource Brush.Border.Subtle}"
+                            BorderThickness="1"
+                            CornerRadius="{DynamicResource Radius.Control}"
+                            Padding="{DynamicResource Inset.All.4}">
+                        <StackPanel>
+                            <TextBlock Text="{x:Static res:Strings.SetupWizard_FloatingTipTitle}"
+                                       Style="{DynamicResource Text.Subtitle}"
+                                       Margin="{DynamicResource Gap.Bottom.2}" />
+                            <TextBlock Text="{x:Static res:Strings.SetupWizard_FloatingTipBody}"
+                                       Style="{DynamicResource Text.Paragraph}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+
+        <!-- Footer: Skip, Use default, Back, Next/Finish -->
+        <DockPanel Grid.Row="3" Margin="{DynamicResource Gap.Top.4}">
+            <StackPanel DockPanel.Dock="Right"
+                        Orientation="Horizontal"
+                        HorizontalAlignment="Right">
+                <Button x:Name="BackButton"
+                        MinWidth="96"
+                        Margin="{DynamicResource Gap.Right.2}"
+                        Content="{x:Static res:Strings.SetupWizard_Back}"
+                        Command="{Binding BackCommand}" />
+                <Button x:Name="PrimaryActionButton"
+                        Style="{DynamicResource Button.Primary}"
+                        MinWidth="110"
+                        IsDefault="True"
+                        Content="{Binding NextOrFinishLabel}"
+                        Command="{Binding NextOrFinishCommand}" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="SkipButton"
+                        Style="{DynamicResource Button.Link}"
+                        Content="{x:Static res:Strings.SetupWizard_Skip}"
+                        IsCancel="True"
+                        Margin="{DynamicResource Gap.Right.4}"
+                        Command="{Binding SkipCommand}" />
+                <Button x:Name="UseDefaultButton"
+                        Content="{x:Static res:Strings.SetupWizard_UseDefault}"
+                        Command="{Binding UseDefaultCommand}" />
+            </StackPanel>
+        </DockPanel>
+    </Grid>
 </Window>

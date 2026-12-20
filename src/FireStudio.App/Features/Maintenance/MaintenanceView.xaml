@@ -79,6 +79,73 @@
                                 </StackPanel>
                             </ScrollViewer>
                         </TabItem>
+                        <TabItem Header="{x:Static res:Strings.Maintenance_NbackupTab}">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel Margin="{DynamicResource Inset.All.2}">
+                                    <StackPanel Visibility="{Binding HasDatabase, Converter={StaticResource MaintenanceVisibility}}">
+                                        <TextBlock Text="{x:Static res:Strings.Maintenance_NbackupBackup}" Style="{DynamicResource Text.Title}" />
+                                        <TextBlock Text="{x:Static res:Strings.Maintenance_NbackupHint}" TextWrapping="Wrap"
+                                                   Style="{DynamicResource Text.Muted}" Margin="{DynamicResource Gap.Bottom.2}" />
+                                        <StackPanel Orientation="Horizontal" Margin="{DynamicResource Gap.Bottom.2}">
+                                            <TextBlock Text="{x:Static res:Strings.Maintenance_NbackupLevel}" VerticalAlignment="Center"
+                                                       Margin="{DynamicResource Gap.Right.2}" />
+                                            <ComboBox ItemsSource="{Binding NbackupLevels}" SelectedItem="{Binding NbackupLevel}" Width="80" />
+                                        </StackPanel>
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.Maintenance_Browse}" Command="{Binding PickNbackupBackupCommand}"
+                                                    Margin="{DynamicResource Gap.Left.2}" />
+                                            <TextBox Text="{Binding NbackupBackupPath, UpdateSourceTrigger=PropertyChanged}"
+                                                     AutomationProperties.Name="{x:Static res:Strings.Maintenance_NbackupBackup}" />
+                                        </DockPanel>
+                                        <Button Content="{x:Static res:Strings.Maintenance_NbackupBackup}" Command="{Binding NbackupBackupCommand}"
+                                                HorizontalAlignment="Left" Margin="{DynamicResource Gap.Top.2}" />
+
+                                        <Separator Margin="{DynamicResource Gap.Top.4}" />
+                                        <TextBlock Text="{x:Static res:Strings.Maintenance_NbackupLockTitle}" Style="{DynamicResource Text.Title}" Margin="{DynamicResource Gap.Top.3}" />
+                                        <TextBlock Text="{x:Static res:Strings.Maintenance_NbackupLockHint}" TextWrapping="Wrap"
+                                                   Style="{DynamicResource Text.Muted}" Margin="{DynamicResource Gap.Bottom.2}" />
+                                        <WrapPanel>
+                                            <Button Content="{x:Static res:Strings.Maintenance_NbackupLock}" Command="{Binding NbackupLockCommand}"
+                                                    Margin="{DynamicResource Gap.Right.2}" />
+                                            <Button Content="{x:Static res:Strings.Maintenance_NbackupUnlock}" Command="{Binding NbackupUnlockCommand}" />
+                                        </WrapPanel>
+                                        <Separator Margin="{DynamicResource Gap.Top.4}" />
+                                    </StackPanel>
+
+                                    <TextBlock Text="{x:Static res:Strings.Maintenance_NbackupRestore}" Style="{DynamicResource Text.Title}" Margin="{DynamicResource Gap.Top.3}" />
+                                    <TextBlock Text="{x:Static res:Strings.Maintenance_NbackupRestoreFilesHint}" Style="{DynamicResource Text.Muted}"
+                                               Margin="{DynamicResource Gap.Top.1}" />
+                                    <WrapPanel Margin="{DynamicResource Gap.Top.2}">
+                                        <Button Content="{x:Static res:Strings.Maintenance_NbackupAddFile}" Command="{Binding AddNbackupRestoreFileCommand}"
+                                                Margin="{DynamicResource Gap.Right.2}" />
+                                        <Button Content="{x:Static res:Strings.Maintenance_NbackupClearFiles}" Command="{Binding ClearNbackupRestoreFilesCommand}" />
+                                    </WrapPanel>
+                                    <TextBox Text="{Binding NbackupRestoreFilesText, UpdateSourceTrigger=PropertyChanged}"
+                                             AcceptsReturn="True" MinHeight="64" Margin="{DynamicResource Gap.Top.2}"
+                                             AutomationProperties.Name="{x:Static res:Strings.Maintenance_NbackupRestore}" />
+                                    <TextBlock Text="{x:Static res:Strings.Maintenance_RestoreTarget}" Margin="{DynamicResource Gap.Top.2}" />
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.Maintenance_Browse}" Command="{Binding PickNbackupRestoreTargetCommand}"
+                                                Margin="{DynamicResource Gap.Left.2}" Visibility="{Binding IsLocal, Converter={StaticResource MaintenanceVisibility}}" />
+                                        <TextBox Text="{Binding NbackupRestoreTarget, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="{x:Static res:Strings.Maintenance_RestoreTarget}" />
+                                    </DockPanel>
+                                    <Button Content="{x:Static res:Strings.Maintenance_NbackupRestore}" Command="{Binding NbackupRestoreCommand}"
+                                            HorizontalAlignment="Left" Margin="{DynamicResource Gap.Top.2}" />
+
+                                    <Separator Margin="{DynamicResource Gap.Top.4}" />
+                                    <TextBlock Text="{x:Static res:Strings.Maintenance_NbackupFixup}" Style="{DynamicResource Text.Title}" Margin="{DynamicResource Gap.Top.3}" />
+                                    <DockPanel Margin="{DynamicResource Gap.Top.2}">
+                                        <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.Maintenance_Browse}" Command="{Binding PickNbackupFixupFileCommand}"
+                                                Margin="{DynamicResource Gap.Left.2}" />
+                                        <TextBox Text="{Binding NbackupFixupPath, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="{x:Static res:Strings.Maintenance_NbackupFixup}" />
+                                    </DockPanel>
+                                    <Button Content="{x:Static res:Strings.Maintenance_NbackupFixup}" Command="{Binding NbackupFixupCommand}"
+                                            HorizontalAlignment="Left" Margin="{DynamicResource Gap.Top.2}" />
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
                         <TabItem Header="{x:Static res:Strings.Maintenance_Health}" IsEnabled="{Binding HasDatabase}">
                             <StackPanel Margin="{DynamicResource Inset.All.2}">
                                 <TextBlock Text="{x:Static res:Strings.Maintenance_ValidateHint}" TextWrapping="Wrap" Style="{DynamicResource Text.Muted}" />

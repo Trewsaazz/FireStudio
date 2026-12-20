@@ -39,12 +39,14 @@ instead of a dozen greps. It is gitignored, so it may be missing on a fresh clon
 | [snapshots.md](snapshots.md) | How to render screens to PNG to review the design, and how to add a screen |
 | [roadmap.md](roadmap.md) | What is done, what is next, and the order of work |
 | [release-notes-1.1.md](release-notes-1.1.md) | User-facing changes merged for FireStudio 1.1 |
+| [release-notes-1.2.md](release-notes-1.2.md) | User-facing changes for FireStudio 1.2 |
 | [branding.md](branding.md) | FireStudio logo files for the app, installers, website and Microsoft Store |
 | [known-bugs.md](known-bugs.md) | Runtime bugs found while testing. Code comments cite them as "known-bugs #N" |
 | [plans/execution-plan-viewer.md](plans/execution-plan-viewer.md) | Implementation plan for debugger bug #12 and the estimated execution plan viewer |
 | [plans/design-spacing.md](plans/design-spacing.md) | Implementation plan for design roadmap D0.2 and D0.3 |
 | [plans/weightless-redesign.md](plans/weightless-redesign.md) | Phase gates and dependencies for the remaining Weightless and Phoenix redesign |
 | [plans/monitoring-performance.md](plans/monitoring-performance.md) | Phase 5 implementation plan, starting with the active transaction monitor |
+| [plans/saved-queries-library.md](plans/saved-queries-library.md) | Four-phase implementation plan for the Saved & Shared Queries Library |
 
 ## Quick jumps
 

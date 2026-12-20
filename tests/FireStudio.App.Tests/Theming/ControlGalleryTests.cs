@@ -21,7 +21,17 @@ public class ControlGalleryTests
 {
     private const double Scale = 1.5;
 
-    public static readonly TheoryData<AppTheme> Themes = [.. Enum.GetValues<AppTheme>()];
+    // Default: 1 flagship dark + 1 flagship light theme for fast, thorough UI checks.
+    // Set FIRESTUDIO_ALL_THEMES=1 to run view render tests against all 29 themes.
+    internal static IReadOnlyList<AppTheme> SelectedThemes { get; } =
+        Environment.GetEnvironmentVariable("FIRESTUDIO_ALL_THEMES") == "1"
+            ? Enum.GetValues<AppTheme>()
+            : [AppTheme.Forge, AppTheme.Ignition];
+
+    public static readonly TheoryData<AppTheme> Themes = [.. SelectedThemes];
+
+    private static readonly bool SaveGalleryImages =
+        Environment.GetEnvironmentVariable("FIRESTUDIO_SAVE_GALLERY") == "1";
 
     public static string OutputDirectory { get; } = Path.Combine(AppContext.BaseDirectory, "gallery");
 
@@ -128,18 +138,66 @@ public class ControlGalleryTests
         Assert.Empty(errors.Messages);
     });
 
+    [Fact]
+    public void FloatingWindowTemplates_UseFireStudioFlameLogo() => Sta.Run(() =>
+    {
+        var host = new Border();
+        ApplyTheme(host.Resources, AppTheme.Forge);
+        host.Resources.MergedDictionaries.Add(new ResourceDictionary
+        {
+            Source = new Uri("/FireStudio;component/Theming/Docking.xaml", UriKind.Relative),
+        });
+
+        foreach (var targetType in new[]
+        {
+            typeof(AvalonDock.Controls.LayoutDocumentFloatingWindowControl),
+            typeof(AvalonDock.Controls.LayoutAnchorableFloatingWindowControl),
+        })
+        {
+            var style = Assert.IsType<Style>(host.FindResource(targetType));
+            var templateSetter = Assert.Single(style.Setters.OfType<Setter>(), s => s.Property == Control.TemplateProperty);
+            var template = Assert.IsType<ControlTemplate>(templateSetter.Value);
+            var content = (DependencyObject)template.LoadContent();
+            var logo = FindLogo(content);
+            Assert.NotNull(logo);
+        }
+    });
+
+    private static System.Windows.Shapes.Rectangle? FindLogo(DependencyObject root)
+    {
+        if (root is System.Windows.Shapes.Rectangle rect && rect.Name == "FloatingLogo")
+            return rect;
+        if (root is Decorator { Child: { } child } && FindLogo(child) is { } foundInChild)
+            return foundInChild;
+        if (root is Panel panel)
+        {
+            foreach (UIElement item in panel.Children)
+            {
+                if (FindLogo(item) is { } foundInPanel)
+                    return foundInPanel;
+            }
+        }
+        return null;
+    }
+
+    private static ResourceDictionary? _sharedTheme;
+
     internal static void ApplyTheme(ResourceDictionary resources, AppTheme theme)
     {
         new ThemeService(resources).Apply(theme);
-        resources.MergedDictionaries.Add(new ResourceDictionary
+        _sharedTheme ??= new ResourceDictionary
         {
             Source = new Uri("/FireStudio;component/Theming/Theme.xaml", UriKind.Relative),
-        });
+        };
+        resources.MergedDictionaries.Add(_sharedTheme);
     }
 
     internal static void Save(FrameworkElement element, string fileName)
     {
         Layout(element);
+        if (!SaveGalleryImages)
+            return;
+
         var size = element.RenderSize;
         var bitmap = new RenderTargetBitmap((int)Math.Ceiling(size.Width * Scale), (int)Math.Ceiling(size.Height * Scale),
             96 * Scale, 96 * Scale, PixelFormats.Pbgra32);
@@ -155,20 +213,22 @@ public class ControlGalleryTests
         var palette = new ResourceDictionary();
         ApplyTheme(palette, theme);
 
+        foreach (var element in elements)
+        {
+            element.Resources.MergedDictionaries.Add(palette);
+            element.SetResourceReference(TextElement.FontFamilyProperty, "Font.UI");
+            element.SetResourceReference(TextElement.FontSizeProperty, "FontSize.Body");
+            Layout(element);
+        }
+
+        if (!SaveGalleryImages)
+            return;
+
         var drawing = new DrawingVisual();
         using (var context = drawing.RenderOpen())
         {
             var x = gap;
-            var height = 0.0;
-            foreach (var element in elements)
-            {
-                element.Resources.MergedDictionaries.Add(palette);
-                element.SetResourceReference(TextElement.FontFamilyProperty, "Font.UI");
-                element.SetResourceReference(TextElement.FontSizeProperty, "FontSize.Body");
-                Layout(element);
-                height = Math.Max(height, element.RenderSize.Height);
-            }
-
+            var height = elements.Max(e => e.RenderSize.Height);
             context.DrawRectangle((Brush)palette["Brush.Surface.Panel"], null,
                 new Rect(0, 0, gap + elements.Sum(e => e.RenderSize.Width + gap), height + 2 * gap));
             foreach (var element in elements)

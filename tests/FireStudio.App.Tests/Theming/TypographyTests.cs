@@ -133,6 +133,52 @@ public class TypographyTests
         Assert.Equal(12, header.FontSize);
     });
 
+    [Fact]
+    public void ParagraphLineHeightIsOptIn() => Sta.Run(() =>
+    {
+        var paragraph = new TextBlock { Text = "First line\nSecond line" };
+        var label = new TextBlock { Text = "Single line" };
+        var host = new StackPanel { Children = { paragraph, label } };
+        ControlGalleryTests.ApplyTheme(host.Resources, AppTheme.Forge);
+        paragraph.SetResourceReference(FrameworkElement.StyleProperty, "Text.Paragraph");
+        host.Measure(new Size(300, 150));
+        Assert.Equal(1.4 * paragraph.FontSize, paragraph.LineHeight, precision: 3);
+        Assert.Equal(TextWrapping.Wrap, paragraph.TextWrapping);
+        Assert.True(double.IsNaN(label.LineHeight));
+    });
+
+    [Fact]
+    public void CodeLigaturesChangeTheActualEditorGlyphsWithoutChangingText() => Sta.Run(() =>
+    {
+        const string text = "a >= b AND a != b";
+        var editor = new FireStudio.App.Features.SqlEditor.SqlTextEditor { Text = text };
+        var host = new Border { Child = editor };
+        ControlGalleryTests.ApplyTheme(host.Resources, AppTheme.Forge);
+        var defaults = new FireStudio.App.Features.Preferences.AppSettings();
+        var selected = defaults with { CodeFont = AppCodeFont.FiraCode };
+        AppearanceSettings.Apply(selected, defaults, new StubThemes(), host.Resources);
+        host.Measure(new Size(500, 200));
+        host.Arrange(new Rect(0, 0, 500, 200));
+        host.UpdateLayout();
+        ushort[] Glyphs()
+        {
+            var view = editor.TextArea.TextView;
+            view.EnsureVisualLines();
+            return view.VisualLines[0].TextLines.SelectMany(line => line.GetIndexedGlyphRuns())
+                .SelectMany(run => run.GlyphRun.GlyphIndices).ToArray();
+        }
+        var without = Glyphs();
+        var enabled = selected with { CodeLigatures = true };
+        AppearanceSettings.Apply(enabled, selected, new StubThemes(), host.Resources);
+        host.UpdateLayout();
+        Assert.True(editor.CodeLigatures);
+        Assert.False(without.SequenceEqual(Glyphs()));
+        Assert.Equal(text, editor.Text);
+        AppearanceSettings.Apply(selected, enabled, new StubThemes(), host.Resources);
+        host.UpdateLayout();
+        Assert.Equal(without, Glyphs());
+    });
+
     private static FontFamily Font(string key) => (FontFamily)new ResourceDictionary
     {
         Source = new Uri("/FireStudio;component/Theming/Typography.xaml", UriKind.Relative),

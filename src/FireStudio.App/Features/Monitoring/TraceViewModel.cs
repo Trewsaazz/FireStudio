@@ -111,7 +111,7 @@ public sealed partial class TraceViewModel : DocumentViewModel, IDatabaseDocumen
             config = Path.Combine(Path.GetTempPath(), $"firestudio-trace-{Guid.NewGuid():N}.conf");
             await File.WriteAllTextAsync(config, ConfigFor(path), run.Token);
             var output = new Progress<string>(Accept);
-            await new FirebirdMaintenance(Connection.Session.Settings, AppContext.BaseDirectory).TraceAsync(config, output, run.Token);
+            await new FirebirdMaintenance(Connection.Session.TransportSettings, AppContext.BaseDirectory).TraceAsync(config, output, run.Token);
             Status = Strings.Trace_Ended;
         }
         catch (OperationCanceledException)

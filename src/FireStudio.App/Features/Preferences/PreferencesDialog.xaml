@@ -58,7 +58,7 @@
         <!-- A page taller than the window scrolls (known-bugs #8); the hints keep wrapping. -->
         <ScrollViewer x:Name="PageScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <Grid Margin="{DynamicResource Gap.Right.2}">
-                <StackPanel x:Name="AppearancePage">
+                <StackPanel x:Name="AppearancePage" theming:Motion.PaneFadeIn="True">
                     <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="{DynamicResource Gap.Bottom.3}" Text="{x:Static res:Strings.Preferences_Appearance}" />
                     <Label Target="{Binding ElementName=LanguageBox}" Content="{x:Static res:Strings.Preferences_Language}" />
                     <ComboBox x:Name="LanguageBox" ItemsSource="{Binding Languages}" SelectedItem="{Binding Language}"
@@ -73,6 +73,59 @@
                     <ComboBox x:Name="DensityBox" ItemsSource="{Binding Densities}" SelectedValue="{Binding Density}"
                               SelectedValuePath="Value" DisplayMemberPath="Label" Width="220" HorizontalAlignment="Left"
                               Margin="{DynamicResource Gap.Bottom.2}" />
+                    <Label Target="{Binding ElementName=MotionLevelSlider}" Content="{x:Static res:Strings.Preferences_Motion}" />
+                    <Grid Width="360" HorizontalAlignment="Left">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="36" />
+                            <ColumnDefinition Width="288" />
+                            <ColumnDefinition Width="36" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Slider x:Name="MotionLevelSlider" Grid.Column="1" Style="{DynamicResource Slider.Stepped}" Minimum="0" Maximum="3"
+                                Value="{Binding MotionLevelIndex, Mode=TwoWay}"
+                                AutomationProperties.Name="{x:Static res:Strings.Preferences_Motion}" />
+                        <!-- Four equal cells: each label centres under its stop (the track is inset by half a cell). -->
+                        <ItemsControl Grid.Row="1" Grid.ColumnSpan="3" x:Name="MotionLevelLabels" ItemsSource="{Binding MotionLevelLabels}"
+                                      Focusable="False" Margin="{DynamicResource Gap.Top.1}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" HorizontalAlignment="Center" Margin="0" Style="{StaticResource Hint}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
+                    <TextBlock x:Name="MotionLevelHint" Style="{StaticResource Hint}" Margin="{DynamicResource Inset.Top.1.Bottom.2}"
+                               TextWrapping="Wrap" Text="{Binding MotionLevelDescription}" />
+                    <TextBlock x:Name="MotionWindowsOffNote" Style="{StaticResource Hint}" Margin="{DynamicResource Gap.Bottom.2}"
+                               TextWrapping="Wrap" Text="{x:Static res:Strings.Preferences_MotionWindowsOff}">
+                        <TextBlock.Visibility>
+                            <Binding Path="WindowsAnimationsOff">
+                                <Binding.Converter><BooleanToVisibilityConverter /></Binding.Converter>
+                            </Binding>
+                        </TextBlock.Visibility>
+                    </TextBlock>
+                    <CheckBox x:Name="ZebraRowsBox" Content="{x:Static res:Strings.Preferences_ZebraRows}"
+                              IsChecked="{Binding ZebraRows}" Margin="{DynamicResource Gap.Bottom.2}" />
+                    <CheckBox x:Name="ValueInspectorBox" Content="{x:Static res:Strings.Preferences_ShowValueInspector}"
+                              IsChecked="{Binding ShowValueInspector}" Margin="{DynamicResource Gap.Bottom.2}" />
+                    <CheckBox x:Name="FoldMenuBox" Content="{x:Static res:Strings.Preferences_FoldMenu}"
+                              IsChecked="{Binding FoldMenu}" Margin="{DynamicResource Gap.Bottom.2}" />
+                    <Label Target="{Binding ElementName=GridDateFormatBox}" Content="{x:Static res:Strings.Preferences_GridDateFormat}" />
+                    <ComboBox x:Name="GridDateFormatBox" Width="220" ItemsSource="{Binding GridDateFormats}"
+                              SelectedItem="{Binding GridDateFormat}" DisplayMemberPath="Label" Margin="{DynamicResource Gap.Bottom.2}" />
+                    <CheckBox x:Name="GridThousandsBox" Content="{x:Static res:Strings.Preferences_GridUseThousands}"
+                              IsChecked="{Binding GridUseThousandsSeparator}" Margin="{DynamicResource Gap.Bottom.2}" />
+                    <Label Target="{Binding ElementName=TablePageSizeBox}" Content="{x:Static res:Strings.Preferences_TablePageSize}" />
+                    <ComboBox x:Name="TablePageSizeBox" Width="120" ItemsSource="{Binding TablePageSizeChoices}"
+                              SelectedItem="{Binding TablePageSize}" Margin="{DynamicResource Gap.Bottom.2}" />
+                    <CheckBox x:Name="RememberColumnLayoutBox" Content="{x:Static res:Strings.Preferences_RememberColumnLayout}"
+                              IsChecked="{Binding RememberColumnLayout}" Margin="{DynamicResource Gap.Bottom.2}" />
                     <TextBlock Style="{DynamicResource Text.Lead}" Margin="{DynamicResource Inset.Top.3.Bottom.1}" Text="{x:Static res:Strings.Preferences_Startup}" />
                     <Label Target="{Binding ElementName=StartupBehaviorBox}" Content="{x:Static res:Strings.Preferences_StartupBehavior}" />
                     <ComboBox x:Name="StartupBehaviorBox" Width="280" ItemsSource="{Binding StartupBehaviors}"
@@ -106,50 +159,28 @@
                                    Visibility="{Binding HasSavedConnections, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}" />
                     </StackPanel>
                     <CheckBox x:Name="UpdatesCheck" IsChecked="{Binding CheckForUpdatesAtStartup}"
-                              Content="{x:Static res:Strings.Preferences_CheckForUpdates}" Margin="{DynamicResource Gap.Bottom.3}" />
-                    <Expander x:Name="CustomThemeSection" Header="{x:Static res:Strings.CustomTheme_Title}"
-                              IsExpanded="{Binding CustomTheme.IsActive, Mode=OneTime}"
-                              Margin="{DynamicResource Gap.Bottom.3}">
-                        <StackPanel DataContext="{Binding CustomTheme}" Margin="{DynamicResource Gap.Top.2}">
-                            <Label Target="{Binding ElementName=CustomThemeStarter}" Content="{x:Static res:Strings.CustomTheme_StartingColors}" />
-                            <WrapPanel Margin="{DynamicResource Gap.Bottom.2}">
-                                <ComboBox x:Name="CustomThemeStarter" Width="140" ItemsSource="{Binding Starters}"
-                                          SelectedItem="{Binding Starter}" DisplayMemberPath="Label"
-                                          Margin="{DynamicResource Gap.Right.2}" />
-                                <Button Content="{x:Static res:Strings.CustomTheme_ResetColors}" Command="{Binding ResetColorsCommand}" />
-                            </WrapPanel>
-                            <ItemsControl ItemsSource="{Binding Colors}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <DockPanel Margin="{DynamicResource Gap.Bottom.1}">
-                                            <TextBox x:Name="HexInput" DockPanel.Dock="Right" Width="105"
-                                                     Style="{DynamicResource TextBox.Code}"
-                                                     Text="{Binding Hex, UpdateSourceTrigger=PropertyChanged, Delay=150}"
-                                                     AutomationProperties.Name="{Binding Label}" />
-                                            <Label Target="{Binding ElementName=HexInput}" Content="{Binding Label}" />
-                                        </DockPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <Border Background="{Binding Preview.Canvas}" Style="{DynamicResource Border.Pane}"
-                                    Padding="{DynamicResource Inset.All.2}" Margin="{DynamicResource Inset.Vertical.2}"
-                                    Visibility="{Binding HasPreview, Converter={StaticResource BoolToVisibility}}">
-                                <Border Background="{Binding Preview.Panel}" Padding="{DynamicResource Inset.All.2}">
-                                    <StackPanel>
-                                        <TextBlock Text="{x:Static res:Strings.CustomTheme_Preview}" Foreground="{Binding Preview.Text}" />
-                                        <TextBlock FontFamily="{DynamicResource Font.Code}" Foreground="{Binding Preview.Keyword}"
-                                                   Text="{x:Static res:Strings.CustomTheme_PreviewSql}" />
-                                        <Border Background="{Binding Preview.Accent}" Height="{DynamicResource Height.StatusBar}"
-                                                Margin="{DynamicResource Gap.Top.2}" />
-                                    </StackPanel>
-                                </Border>
-                            </Border>
-                            <TextBlock Text="{Binding Error}" Style="{DynamicResource Text.Error}" TextWrapping="Wrap"
-                                       AutomationProperties.LiveSetting="Polite" Margin="{DynamicResource Gap.Bottom.2}"
-                                       Visibility="{Binding Error, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+                              Content="{x:Static res:Strings.Preferences_CheckForUpdates}" Margin="{DynamicResource Gap.Bottom.2}" />
+                    <CheckBox x:Name="ToastNotificationsCheck" IsChecked="{Binding ShowToastNotifications}"
+                              Content="{x:Static res:Strings.Preferences_ShowToastNotifications}" Margin="{DynamicResource Gap.Bottom.2}" />
+                    <Label Target="{Binding ElementName=LongRunNotifyBox}" Content="{x:Static res:Strings.Preferences_LongRunNotifySeconds}" />
+                    <ComboBox x:Name="LongRunNotifyBox" Width="120" ItemsSource="{Binding LongRunNotifySecondsChoices}"
+                              SelectedItem="{Binding LongRunNotifySeconds}"
+                              IsEnabled="{Binding ShowToastNotifications}" Margin="{DynamicResource Gap.Bottom.2}" />
+                    <CheckBox x:Name="SingleInstanceCheck" IsChecked="{Binding SingleInstanceMode}"
+                              Content="{x:Static res:Strings.Preferences_SingleInstanceMode}" Margin="{DynamicResource Gap.Bottom.3}" />
+                    <CheckBox x:Name="FollowWindowsThemeBox" IsChecked="{Binding FollowWindowsTheme}"
+                              Content="{x:Static res:Strings.Preferences_FollowWindowsTheme}"
+                              ToolTip="{x:Static res:Strings.Preferences_FollowWindowsThemeHint}"
+                              Margin="{DynamicResource Gap.Bottom.2}" />
+                    <Border x:Name="CustomThemeSection" Style="{DynamicResource Border.Pane}"
+                            IsEnabled="{Binding UseManualTheme}" Padding="{DynamicResource Inset.All.3}"
+                            Margin="{DynamicResource Gap.Bottom.3}">
+                        <StackPanel DataContext="{Binding CustomTheme}">
+                            <TextBlock Text="{x:Static res:Strings.CustomTheme_Title}" Style="{DynamicResource Text.Lead}"
+                                       Margin="{DynamicResource Gap.Bottom.1}" />
                             <WrapPanel>
-                                <Button x:Name="ApplyCustomThemeButton" Content="{x:Static res:Strings.CustomTheme_Apply}"
-                                        Command="{Binding ApplyCommand}" Style="{DynamicResource Button.Primary}" Margin="{DynamicResource Gap.Right.2}" />
+                                <Button x:Name="OpenCustomThemeButton" Content="{x:Static res:Strings.CustomTheme_Edit}"
+                                        Click="OnOpenCustomTheme" Style="{DynamicResource Button.Primary}" Margin="{DynamicResource Gap.Right.2}" />
                                 <Button x:Name="UseBuiltInThemeButton" Content="{x:Static res:Strings.CustomTheme_UseBuiltIn}"
                                         Command="{Binding UseBuiltInThemeCommand}" />
                             </WrapPanel>
@@ -157,10 +188,11 @@
                                        AutomationProperties.LiveSetting="Polite" Margin="{DynamicResource Gap.Top.2}"
                                        Visibility="{Binding IsActive, Converter={StaticResource BoolToVisibility}}" />
                         </StackPanel>
-                    </Expander>
+                    </Border>
                     <Label Target="{Binding ElementName=ThemeTiles}" Content="{x:Static res:Strings.Preferences_Theme}" />
                     <!-- Dark and Light groups of swatches; the dialog sets the grouped ItemsSource (PreferencesDialog.xaml.cs). -->
                     <ListBox x:Name="ThemeTiles" Style="{DynamicResource ListBox.ThemeTiles}" SelectedItem="{Binding Theme}"
+                             IsEnabled="{Binding UseManualTheme}"
                              SelectionMode="Single">
                         <!-- The groups stack, Dark above Light (GroupStyle.Panel lays out the groups); the tiles in a
                              group wrap (ItemsPanel lays out the items of each group). -->
@@ -194,35 +226,94 @@
                     </ListBox>
                 </StackPanel>
 
-                <StackPanel x:Name="EditorPage" Visibility="Collapsed">
+                <StackPanel x:Name="EditorPage" theming:Motion.PaneFadeIn="True" Visibility="Collapsed">
                     <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="{DynamicResource Gap.Bottom.3}" Text="{x:Static res:Strings.Preferences_Editor}" />
                     <Label Target="{Binding ElementName=CodeFontBox}" Content="{x:Static res:Strings.Preferences_CodeFont}" />
-                    <ComboBox x:Name="CodeFontBox" ItemsSource="{Binding CodeFonts}" SelectedValue="{Binding CodeFont}"
-                              SelectedValuePath="Value" DisplayMemberPath="Label" Width="240" HorizontalAlignment="Left"
-                              Margin="{DynamicResource Gap.Bottom.2}" />
-                    <Label Target="{Binding ElementName=FontSizeBox}" Content="{x:Static res:Strings.Preferences_FontSize}" />
-                    <ComboBox x:Name="FontSizeBox" ItemsSource="{Binding FontSizes}" SelectedItem="{Binding EditorFontSize}" Width="100" />
-                    <TextBlock Style="{StaticResource Hint}" Margin="{DynamicResource Inset.Top.1.Bottom.3}" Text="{x:Static res:Strings.Preferences_FontSizeHint}" />
+                    <StackPanel Orientation="Horizontal" Margin="{DynamicResource Gap.Bottom.2}">
+                        <ComboBox x:Name="CodeFontBox" ItemsSource="{Binding CodeFonts}" SelectedValue="{Binding CodeFont}"
+                                  SelectedValuePath="Value" DisplayMemberPath="Label" Width="240" />
+                        <CheckBox x:Name="CodeLigaturesBox" IsChecked="{Binding CodeLigatures}"
+                                  Content="{x:Static res:Strings.Preferences_CodeLigatures}"
+                                  VerticalAlignment="Center" Margin="{DynamicResource Gap.Left.3}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="{DynamicResource Gap.Bottom.2}">
+                        <StackPanel Margin="{DynamicResource Gap.Right.4}">
+                            <Label Target="{Binding ElementName=FontSizeBox}" Content="{x:Static res:Strings.Preferences_FontSize}" />
+                            <ComboBox x:Name="FontSizeBox" ItemsSource="{Binding FontSizes}" SelectedItem="{Binding EditorFontSize}"
+                                      Width="100" ToolTip="{x:Static res:Strings.Preferences_FontSizeHint}" />
+                        </StackPanel>
+                        <StackPanel>
+                            <Label Target="{Binding ElementName=TabSizeBox}" Content="{x:Static res:Strings.Preferences_EditorTabSize}" />
+                            <ComboBox x:Name="TabSizeBox" Width="100" ItemsSource="{Binding TabSizeChoices}"
+                                      SelectedItem="{Binding EditorTabSize}" />
+                        </StackPanel>
+                    </StackPanel>
 
-                    <CheckBox x:Name="CheckBox" Content="{x:Static res:Strings.Preferences_CheckAsYouType}" IsChecked="{Binding CheckSqlAsYouType}" />
-                    <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.Preferences_CheckAsYouTypeHint}" />
-
-                    <CheckBox x:Name="SuggestBox" Content="{x:Static res:Strings.Preferences_SuggestCompletions}" IsChecked="{Binding SuggestCompletions}" />
-                    <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.Preferences_SuggestCompletionsHint}" />
-
-                    <CheckBox x:Name="LineNumbersBox" Content="{x:Static res:Strings.Preferences_ShowLineNumbers}" IsChecked="{Binding EditorShowLineNumbers}"
+                    <UniformGrid Columns="2" Margin="{DynamicResource Gap.Bottom.1}">
+                        <CheckBox x:Name="CheckBox" Content="{x:Static res:Strings.Preferences_CheckAsYouType}"
+                                  IsChecked="{Binding CheckSqlAsYouType}" ToolTip="{x:Static res:Strings.Preferences_CheckAsYouTypeHint}" />
+                        <CheckBox x:Name="SuggestBox" Content="{x:Static res:Strings.Preferences_SuggestCompletions}"
+                                  IsChecked="{Binding SuggestCompletions}" ToolTip="{x:Static res:Strings.Preferences_SuggestCompletionsHint}" />
+                    </UniformGrid>
+                    <UniformGrid Columns="2" Margin="{DynamicResource Gap.Bottom.1}">
+                        <CheckBox x:Name="LineNumbersBox" Content="{x:Static res:Strings.Preferences_ShowLineNumbers}" IsChecked="{Binding EditorShowLineNumbers}" />
+                        <CheckBox x:Name="ShowWhitespaceBox" Content="{x:Static res:Strings.Preferences_ShowWhitespace}"
+                                  IsChecked="{Binding EditorShowWhitespace}" ToolTip="{x:Static res:Strings.Preferences_ShowWhitespaceHint}" />
+                    </UniformGrid>
+                    <UniformGrid Columns="2" Margin="{DynamicResource Gap.Bottom.1}">
+                        <CheckBox x:Name="WordWrapBox" Content="{x:Static res:Strings.Preferences_WordWrap}"
+                                  IsChecked="{Binding EditorWordWrap}" ToolTip="{x:Static res:Strings.Preferences_WordWrapHint}" />
+                        <CheckBox x:Name="WarnUnsafeDmlBox" Content="{x:Static res:Strings.Preferences_WarnUnsafeDml}"
+                                  IsChecked="{Binding WarnUnsafeDml}" ToolTip="{x:Static res:Strings.Preferences_WarnUnsafeDmlHint}" />
+                    </UniformGrid>
+                    <UniformGrid Columns="2" Margin="{DynamicResource Gap.Bottom.1}">
+                        <CheckBox x:Name="AutoCloseBracketsBox"
+                                  Content="{x:Static res:Strings.Preferences_AutoCloseBrackets}"
+                                  IsChecked="{Binding EditorAutoCloseBrackets}" />
+                        <CheckBox x:Name="LiveKeywordCasingBox"
+                                  Content="{x:Static res:Strings.Preferences_LiveKeywordCasing}"
+                                  IsChecked="{Binding EditorLiveKeywordCasing}"
+                                  IsEnabled="{Binding CanEnableLiveKeywordCasing}" />
+                    </UniformGrid>
+                    <UniformGrid Columns="2" Margin="{DynamicResource Gap.Bottom.1}">
+                        <CheckBox x:Name="CodeFoldingBox"
+                                  Content="{x:Static res:Strings.Preferences_CodeFolding}"
+                                  IsChecked="{Binding EditorCodeFolding}" />
+                        <CheckBox x:Name="InsertSpacesBox"
+                                  Content="{x:Static res:Strings.Preferences_EditorInsertSpaces}"
+                                  IsChecked="{Binding EditorInsertSpaces}" />
+                    </UniformGrid>
+                    <CheckBox x:Name="DefaultAutoCommitBox"
+                              Content="{x:Static res:Strings.Preferences_DefaultAutoCommit}"
+                              IsChecked="{Binding DefaultAutoCommit}"
                               Margin="{DynamicResource Gap.Bottom.1}" />
-                    <CheckBox x:Name="WordWrapBox" Content="{x:Static res:Strings.Preferences_WordWrap}" IsChecked="{Binding EditorWordWrap}" />
-                    <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.Preferences_WordWrapHint}" />
-
-                    <CheckBox x:Name="WarnUnsafeDmlBox" Content="{x:Static res:Strings.Preferences_WarnUnsafeDml}" IsChecked="{Binding WarnUnsafeDml}" />
-                    <TextBlock Style="{StaticResource Hint}" Text="{x:Static res:Strings.Preferences_WarnUnsafeDmlHint}" />
-
-                    <Label Target="{Binding ElementName=KeywordCaseBox}" Margin="{DynamicResource Gap.Top.1}" Content="{x:Static res:Strings.Preferences_KeywordCase}" />
-                    <ComboBox x:Name="KeywordCaseBox" ItemsSource="{Binding KeywordCases}" SelectedItem="{Binding KeywordCase}" DisplayMemberPath="Label" />
+                    <CheckBox x:Name="AutoSnapshotObjectHistoryBox"
+                              Content="{x:Static res:Strings.Preferences_AutoSnapshotObjectHistory}"
+                              IsChecked="{Binding AutoSnapshotObjectHistory}"
+                              Margin="{DynamicResource Gap.Bottom.2}" />
+                    <StackPanel Orientation="Horizontal">
+                        <StackPanel Margin="{DynamicResource Gap.Right.3}">
+                            <Label Target="{Binding ElementName=KeywordCaseBox}" Content="{x:Static res:Strings.Preferences_KeywordCase}" />
+                            <ComboBox x:Name="KeywordCaseBox" ItemsSource="{Binding KeywordCases}" SelectedItem="{Binding KeywordCase}"
+                                      DisplayMemberPath="Label" Width="140" />
+                        </StackPanel>
+                        <StackPanel Margin="{DynamicResource Gap.Right.3}">
+                            <Label Target="{Binding ElementName=DefaultIsolationBox}"
+                                   Content="{x:Static res:Strings.Preferences_DefaultTransactionIsolation}" />
+                            <ComboBox x:Name="DefaultIsolationBox" Width="210" ItemsSource="{Binding ScriptIsolations}"
+                                      SelectedItem="{Binding DefaultTransactionIsolation}" DisplayMemberPath="Label" />
+                        </StackPanel>
+                        <StackPanel>
+                            <Label Target="{Binding ElementName=ObjectHistoryMaxBox}"
+                                   Content="{x:Static res:Strings.Preferences_ObjectHistoryMaxVersions}" />
+                            <ComboBox x:Name="ObjectHistoryMaxBox" Width="90" ItemsSource="{Binding ObjectHistoryMaxVersionsChoices}"
+                                      SelectedItem="{Binding ObjectHistoryMaxVersions}"
+                                      IsEnabled="{Binding AutoSnapshotObjectHistory}" />
+                        </StackPanel>
+                    </StackPanel>
                 </StackPanel>
 
-                <StackPanel x:Name="ScriptsPage" Visibility="Collapsed">
+                <StackPanel x:Name="ScriptsPage" theming:Motion.PaneFadeIn="True" Visibility="Collapsed">
                     <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="{DynamicResource Gap.Bottom.3}" Text="{x:Static res:Strings.Preferences_Scripts}" />
                     <Label Target="{Binding ElementName=ScriptModeBox}" Content="{x:Static res:Strings.Preferences_ScriptMode}" />
                     <ComboBox x:Name="ScriptModeBox" Width="280" ItemsSource="{Binding ScriptModes}" SelectedItem="{Binding ScriptMode}" DisplayMemberPath="Label" />
@@ -254,7 +345,7 @@
                              Text="{Binding ScriptRowsPerResultText, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
 
-                <StackPanel x:Name="DebuggerPage" Visibility="Collapsed">
+                <StackPanel x:Name="DebuggerPage" theming:Motion.PaneFadeIn="True" Visibility="Collapsed">
                     <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="{DynamicResource Gap.Bottom.3}" Text="{x:Static res:Strings.Preferences_Debugger}" />
                     <TextBlock Style="{StaticResource Hint}" Margin="{DynamicResource Gap.Bottom.2}" Text="{x:Static res:Strings.Preferences_DebuggerHint}" />
 
@@ -292,7 +383,7 @@
                     <TextBlock Style="{StaticResource Hint}" Margin="{DynamicResource Gap.Top.1}" Text="{x:Static res:Strings.Preferences_DebugAutoStopIdleMinutesHint}" />
                 </StackPanel>
 
-                <StackPanel x:Name="ShortcutsPage" Visibility="Collapsed">
+                <StackPanel x:Name="ShortcutsPage" theming:Motion.PaneFadeIn="True" Visibility="Collapsed">
                     <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="{DynamicResource Gap.Bottom.3}" Text="{x:Static res:Strings.Preferences_Shortcuts}" />
                     <Label Target="{Binding ElementName=KeymapPresetBox}" Content="{x:Static res:Strings.Preferences_KeymapPreset}" />
                     <DockPanel LastChildFill="False">
@@ -323,11 +414,13 @@
                                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="{DynamicResource Gap.Left.2}">
                                             <Border x:Name="ConflictBadge" Style="{DynamicResource Border.Chip}" Margin="{DynamicResource Gap.Right.2}" Visibility="Collapsed">
                                                 <TextBlock Text="{x:Static res:Strings.Preferences_ShortcutConflictBadge}"
+                                                           VerticalAlignment="Center"
                                                            FontSize="{DynamicResource FontSize.Caption}"
                                                            Foreground="{DynamicResource Brush.Status.Warning}" />
                                             </Border>
                                             <Border x:Name="CustomBadge" Style="{DynamicResource Border.Chip}" Margin="{DynamicResource Gap.Right.2}" Visibility="Collapsed">
                                                 <TextBlock Text="{x:Static res:Strings.Preferences_ShortcutCustom}"
+                                                           VerticalAlignment="Center"
                                                            Style="{DynamicResource Text.Caption}" />
                                             </Border>
                                             <TextBlock x:Name="GestureLabel" Text="{Binding GestureText}"
@@ -387,7 +480,7 @@
                     </StackPanel>
                 </StackPanel>
 
-                <StackPanel x:Name="LicensePage" Visibility="Collapsed" DataContext="{Binding License}">
+                <StackPanel x:Name="LicensePage" theming:Motion.PaneFadeIn="True" Visibility="Collapsed" DataContext="{Binding License}">
                     <TextBlock Style="{DynamicResource Text.Subtitle}" Margin="{DynamicResource Gap.Bottom.3}" Text="{x:Static res:Strings.Preferences_License}" />
                     <TextBlock Style="{DynamicResource Text.Lead}" TextWrapping="Wrap" Text="{Binding Summary}" />
                     <TextBlock Style="{StaticResource Hint}" Margin="{DynamicResource Inset.Top.1.Bottom.3}" Text="{x:Static res:Strings.Preferences_LicenseHint}" />

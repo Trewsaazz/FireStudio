@@ -60,6 +60,7 @@
                     <ContextMenu>
                         <MenuItem Header="{x:Static res:Strings.History_Insert}" Command="{Binding InsertCommand}" />
                         <MenuItem Header="{x:Static res:Strings.History_Open}" Command="{Binding OpenCommand}" />
+                        <MenuItem Header="{x:Static res:Strings.History_SaveToLibrary}" Command="{Binding SaveToLibraryCommand}" />
                         <Separator />
                         <MenuItem Header="{x:Static res:Strings.History_Copy}" Command="{Binding CopyCommand}" />
                     </ContextMenu>

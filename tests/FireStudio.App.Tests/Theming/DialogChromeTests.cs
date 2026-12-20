@@ -36,7 +36,7 @@ public sealed class DialogChromeTests : IDisposable
         {
             var data = new TheoryData<string, AppTheme>();
             foreach (var name in new[] { "Choice", "ChoiceTyped", "Preferences", "Connect", "BlobEditor", "Breakpoint", "SetValue", "GeneratedSql" })
-                foreach (var theme in Enum.GetValues<AppTheme>())
+                foreach (var theme in ControlGalleryTests.SelectedThemes)
                     data.Add(name, theme);
             return data;
         }

@@ -49,7 +49,7 @@ public partial class WelcomeView : UserControl
 
     private void OnMotionChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(MotionSettings.IsEnabled))
+        if (e.PropertyName != nameof(MotionSettings.EffectiveLevel))
             return;
         if (Dispatcher.CheckAccess())
             UpdateGlow();
@@ -59,7 +59,7 @@ public partial class WelcomeView : UserControl
 
     private void UpdateGlow()
     {
-        if (MotionSettings.Current.IsEnabled)
+        if (MotionSettings.Current.Plays(MotionTier.Expressive))
             StartGlow();
         else
             StopGlow();

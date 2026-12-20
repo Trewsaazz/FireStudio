@@ -591,6 +591,17 @@ public sealed class FakeDialogService : IDialogService
         return ConnectResult;
     }
 
+    public Action<FireStudio.App.Features.Connect.ConnectionManagerViewModel>? ConnectionManagerHandler { get; set; }
+    public int ConnectionManagerOpenedCount { get; private set; }
+    public void ShowConnectionManager(FireStudio.App.Features.Connect.ConnectionManagerViewModel manager)
+    {
+        ConnectionManagerOpenedCount++;
+        if (ConnectionManagerHandler is not null)
+            ConnectionManagerHandler(manager);
+        else if (ConnectResult is { } result)
+            manager.AcceptConnection(result.Session, result.SavedAs);
+    }
+
     // The launch dialogs shown, and what each "does": the handler may edit the view model (type values, change options)
     // and returns whether the user chose Start. Without a handler the dialog is accepted as it opened.
     public List<DebugLaunchViewModel> DebugLaunches { get; } = [];
@@ -628,6 +639,13 @@ public sealed class FakeDialogService : IDialogService
     public Action<MetadataViewModel>? MetadataHandler { get; set; }
 
     public void ShowMetadata(MetadataViewModel preview) => MetadataHandler?.Invoke(preview);
+    public Action<string>? CopyTextHandler { get; set; }
+    public List<string> CopiedText { get; } = [];
+    public void CopyText(string text)
+    {
+        CopyTextHandler?.Invoke(text);
+        CopiedText.Add(text);
+    }
 
     public Action<MetadataSearchViewModel>? MetadataSearchHandler { get; set; }
 
@@ -681,6 +699,26 @@ public sealed class FakeDialogService : IDialogService
     public List<PreferencesViewModel> PreferencesShown { get; } = [];
 
     public void ShowPreferences(PreferencesViewModel preferences) => PreferencesShown.Add(preferences);
+
+    public Func<string, string?, string?>? PickFolderHandler { get; set; }
+    public string? PickFolder(string title, string? initialDirectory = null) => PickFolderHandler?.Invoke(title, initialDirectory);
+
+    public Func<FireStudio.App.Features.SavedQueries.SaveQueryRequest, FireStudio.App.Features.SavedQueries.SaveQueryResult?>? SaveQueryHandler { get; set; }
+    public FireStudio.App.Features.SavedQueries.SaveQueryResult? ShowSaveQuery(FireStudio.App.Features.SavedQueries.SaveQueryRequest request) =>
+        SaveQueryHandler?.Invoke(request);
+
+    public Func<FireStudio.App.Features.SavedQueries.SharedLibrariesDialogViewModel, bool>? SharedLibrariesHandler { get; set; }
+    public bool ShowSharedLibraries(FireStudio.App.Features.SavedQueries.SharedLibrariesDialogViewModel model) =>
+        SharedLibrariesHandler?.Invoke(model) ?? false;
+
+    public Func<string, string, IReadOnlyList<FireStudio.App.Features.SavedQueries.SavedQueryRevision>, FireStudio.App.Features.SavedQueries.SavedQueryRevision?>? QueryRevisionsHandler { get; set; }
+    public FireStudio.App.Features.SavedQueries.SavedQueryRevision? ShowQueryRevisions(
+        string title, string currentSql, IReadOnlyList<FireStudio.App.Features.SavedQueries.SavedQueryRevision> revisions) =>
+        QueryRevisionsHandler?.Invoke(title, currentSql, revisions);
+
+    public Func<string, IReadOnlyList<ActiveConnection>, IReadOnlyList<ActiveConnection>?>? MultiDbHandler { get; set; }
+    public IReadOnlyList<ActiveConnection>? PickMultiDbConnections(string queryTitle, IReadOnlyList<ActiveConnection> connected) =>
+        MultiDbHandler?.Invoke(queryTitle, connected);
 
     public bool ShowBlobEditor(BlobEditorViewModel editor)
     {

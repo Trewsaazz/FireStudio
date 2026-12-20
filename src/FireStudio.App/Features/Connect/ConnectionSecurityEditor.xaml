@@ -1,0 +1,62 @@
+<UserControl x:Class="FireStudio.App.Features.Connect.ConnectionSecurityEditor"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:FireStudio.App.Features.Connect"
+             xmlns:res="clr-namespace:FireStudio.App.Resources"
+             xmlns:theming="clr-namespace:FireStudio.App.Theming">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </UserControl.Resources>
+    <StackPanel IsEnabled="{Binding IsRemote}">
+        <TextBlock Text="{x:Static res:Strings.Connect_Security}" Style="{DynamicResource Text.Lead}"
+                   Margin="{DynamicResource Gap.Bottom.2}" />
+        <Label Target="{Binding ElementName=WireBox}" Content="{x:Static res:Strings.Connect_WireEncryption}" />
+        <ComboBox x:Name="WireBox" ItemsSource="{Binding WireModes}" SelectedValuePath="Value" DisplayMemberPath="Label"
+                  SelectedValue="{Binding WireEncryption}" Margin="{DynamicResource Gap.Bottom.2}" />
+        <Label Target="{Binding ElementName=AuthBox}" Content="{x:Static res:Strings.Connect_AuthClient}" />
+        <TextBox x:Name="AuthBox" Text="{Binding AuthClient, UpdateSourceTrigger=PropertyChanged}" theming:Placeholder.Text="Srp256, Srp"
+                 ToolTip="{x:Static res:Strings.Connect_AuthClientHint}" Margin="{DynamicResource Gap.Bottom.2}" />
+        <Label Target="{Binding ElementName=TimeoutBox}" Content="{x:Static res:Strings.Connect_Timeout}" />
+        <TextBox x:Name="TimeoutBox" Text="{Binding ConnectionTimeoutSeconds, UpdateSourceTrigger=PropertyChanged}"
+                 ToolTip="{x:Static res:Strings.Connect_TimeoutHint}" Margin="{DynamicResource Gap.Bottom.4}" />
+
+        <CheckBox Style="{DynamicResource CheckBox.Toggle}" Content="{x:Static res:Strings.Connect_SshEnabled}"
+                  IsChecked="{Binding SshEnabled}" Margin="{DynamicResource Gap.Bottom.2}" />
+        <StackPanel Visibility="{Binding SshEnabled, Converter={StaticResource BoolToVisibility}}">
+            <Grid Margin="{DynamicResource Gap.Bottom.2}">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="84"/></Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Margin="{DynamicResource Gap.Right.2}">
+                    <Label Target="{Binding ElementName=SshHostBox}" Content="{x:Static res:Strings.Connect_SshHost}" />
+                    <TextBox x:Name="SshHostBox" Text="{Binding SshHost, UpdateSourceTrigger=PropertyChanged}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1">
+                    <Label Target="{Binding ElementName=SshPortBox}" Content="{x:Static res:Strings.Connect_SshPort}" />
+                    <TextBox x:Name="SshPortBox" Text="{Binding SshPort, UpdateSourceTrigger=PropertyChanged}" />
+                </StackPanel>
+            </Grid>
+            <Label Target="{Binding ElementName=SshUserBox}" Content="{x:Static res:Strings.Connect_SshUser}" />
+            <TextBox x:Name="SshUserBox" Text="{Binding SshUser, UpdateSourceTrigger=PropertyChanged}" Margin="{DynamicResource Gap.Bottom.2}" />
+            <Label Target="{Binding ElementName=KeyFileBox}" Content="{x:Static res:Strings.Connect_SshKeyFile}" />
+            <DockPanel Margin="{DynamicResource Gap.Bottom.2}">
+                <Button DockPanel.Dock="Right" Content="{x:Static res:Strings.Connect_Browse}" Click="OnBrowseKey"
+                        theming:ButtonIcon.Glyph="{DynamicResource Icon.FolderOpen}" Margin="{DynamicResource Gap.Left.2}" />
+                <TextBox x:Name="KeyFileBox" Text="{Binding SshKeyFile, UpdateSourceTrigger=PropertyChanged}" />
+            </DockPanel>
+            <Label Target="{Binding ElementName=SshPasswordBox}" Content="{x:Static res:Strings.Connect_SshSecret}" />
+            <PasswordBox x:Name="SshPasswordBox" PasswordChanged="OnPasswordChanged" />
+            <CheckBox Content="{x:Static res:Strings.Connect_RememberSshSecret}" IsChecked="{Binding RememberSshSecret}"
+                      Margin="{DynamicResource Gap.Bottom.2}" />
+            <Label Target="{Binding ElementName=FingerprintBox}" Content="{x:Static res:Strings.Connect_SshFingerprint}" />
+            <TextBox x:Name="FingerprintBox" Text="{Binding SshFingerprint, UpdateSourceTrigger=PropertyChanged}"
+                     Style="{DynamicResource TextBox.Code}" />
+            <TextBlock Text="{x:Static res:Strings.Connect_SshFingerprintHint}" TextWrapping="Wrap" Style="{DynamicResource Text.Caption}"
+                       Margin="{DynamicResource Gap.Bottom.2}" />
+            <StackPanel Visibility="{Binding PresentedFingerprint, Converter={x:Static local:NotEmptyToVisibilityConverter.Instance}}">
+                <TextBox Text="{Binding PresentedFingerprint, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
+                         Style="{DynamicResource TextBox.Code}" AutomationProperties.Name="{x:Static res:Strings.Connect_SshFingerprint}" />
+                <Button Content="{x:Static res:Strings.Connect_TrustFingerprint}" Command="{Binding UseFingerprintCommand}"
+                        Margin="{DynamicResource Gap.Top.2}" />
+            </StackPanel>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

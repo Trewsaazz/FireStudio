@@ -177,6 +177,11 @@ generators (`[ObservableProperty]`, `[RelayCommand]`), dependency injection with
 On exit: disconnect every database (`ConnectionManager.Dispose`), detach the core log sink, then
 dispose the provider, which flushes the log files.
 
+`FireStudio.exe --safe-mode` opens the default workspace and bypasses the configured startup
+behavior. `ShellViewModel` disables workspace restoration and session writes for that process,
+including the timer and final save. The status bar indicates safe mode, and exiting asks before
+discarding new unsaved SQL or query builders. A later normal launch reads the original saved session.
+
 ### The shell
 
 - **`ShellViewModel`** owns the two pane collections AvalonDock binds to: `Tools` (Explorer,
@@ -186,6 +191,10 @@ dispose the provider, which flushes the log files.
   connected again. Closing a running or paused SQL tab stops its run before checking transactions/unsaved changes, and quitting asks first when a tab has unsaved, unapplied or uncommitted work. `WindowProgressState` and `WindowProgressValue` aggregate script progress across active or background SQL tabs for `MainWindow`'s `TaskbarItemInfo`, while `AttentionRequested` triggers Win32 `FlashWindowEx` when the window is inactive.
 - **`PaneViewModel` → `ToolViewModel` / `DocumentViewModel`**: base classes for anything docked.
   `ContentId` is the stable id AvalonDock uses for layouts; documents raise `CloseRequested` and expose `Icon` (`DocumentIcon`), `HasUnsavedChanges` (shown as a dirty dot in `Docking.xaml` instead of the close button), `StatusCursorText`, and `StatusQueryText`.
+  Documents also expose `IsPinned`. The shell keeps pinned documents at the start of its collection,
+  excludes them from bulk close, and saves the pin state with SQL and query-builder sessions.
+  `ToolLayoutStrategy` orders the actual AvalonDock tab models within each document pane, and
+  `Docking.xaml` renders the pin indicator.
 - **The title bar** is the app's own (`WindowChrome` in `MainWindow.xaml`): the logo, the menu,
   a search pill (`CommandPaletteButton`) that opens the command palette (`Ctrl+K` / `Ctrl+Shift+P`),
   a chip with `ShellViewModel.ActiveConnectionName` and the window buttons (`Button.Caption` in
@@ -295,6 +304,15 @@ ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDat
   document content ids.
 - **`ConnectionCoordinator`** holds the connect workflows shared by the menu, the explorer and
   the welcome page: ask for details, connect, remember the connection and (encrypted) password.
+- **Connection manager** (`ConnectionManagerDialog`/`ConnectionManagerViewModel`) is what the Connect menu,
+  welcome page and launcher open: searchable saved profiles with favorites, folders, environment tags,
+  connected/recent status, edit/duplicate/delete and connect/disconnect. Its profile editor is shared with
+  the credential prompt (`ConnectDialogViewModel`). **Test connection** attaches without adding a tab and
+  reports each stage, server version, elapsed time, and authentication and wire status when reported.
+  Profiles carry wire encryption, authentication plugins, connect timeout and an optional SSH jump host.
+  `ConnectionTransport` opens the forward and owns it for the session's lifetime. The logical connection
+  identity stays the configured host, not the forwarded local endpoint. A host key is pinned only after
+  the user verifies its fingerprint. Passwords stay DPAPI-protected, and export omits credentials.
 - **`IScriptDatabases`** backs the script engine's CONNECT, CREATE DATABASE and DROP DATABASE
   commands. It reuses open or saved connections, asks before creating or moving, and for a drop
   requires the database name to be typed, disconnects matching sessions, and restores the connection
@@ -315,7 +333,10 @@ ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDat
   are kept the same way in `query-builders.json` (`QueryBuilderSessionStore`): each as a
   `QueryBuilderState` with its number, `SqlEditorTarget`, whether it was active, and its query
   (`QueryModelState`: tables with their columns and positions, joins, output rows, DISTINCT and
-  FIRST), so a restored builder shows its query before its database is connected.
+  FIRST), so a restored builder shows its query before its database is connected. Table data grids
+  (with filter, sort and pin state) and named object editors are kept the same way in
+  `workspace-tabs.json` (`WorkspaceSessionStore`) and reopen as `PendingWorkspaceTabViewModel`
+  placeholders until their database connects.
 - **Preferences:** `settings.json` (`SettingsStore`) holds `AppSettings`: theme, editor font size,
   the density, the startup choices (launcher, reopen the last session, check for updates at startup, `HasSeenWelcomeWindow`), checking SQL as you type, suggesting completions as you type, line numbers and wrapping of long lines in the SQL editor, the formatter's keyword case, the active `KeymapPreset` and per-command `KeymapOverrides`, and the 7 default script options (`ScriptMode`, `ScriptOnError`, `ScriptIgnoreHarmlessErrors`, `ScriptAtEnd`, `ScriptCommitEvery`, `ScriptIsolation`, `ScriptRowsPerResult`). Each change is saved at once and
   raises `Changed`. `SettingsStore.Load` names every setting it reads; `SettingsStoreTests` fails for one that is missing. `App` applies the theme (`AppearanceSettings`) and the shell passes the rest to
@@ -375,12 +396,13 @@ Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model an
 | ------- | ---------- |
 | `Connect` | The Connect dialog (server or local file, save, remember password) |
 | `CommandPalette` | Command palette (`Ctrl+K` / `Ctrl+Shift+P`) and Quick Open (`Ctrl+P`): `FuzzyMatcher` scores commands, objects, saved connections and recent databases; `CommandPaletteObjectIndex` caches objects per `ActiveConnection` from `SchemaCache`, loaded Explorer folders and `ListObjectsAsync`, invalidating on `SchemaChanged` and disconnect. |
-| `Explorer` | The lazy database object tree with live name filtering (`FilterText`), statement template generation (`GenerateSqlRequested`), row counting (`Count rows`), and `Reveal in Explorer`. |
+| `Explorer` | The lazy database object tree with live name filtering (`FilterText`), per-database pinned objects and saved queries (`ExplorerFavouritesStore` in `explorer-favourites.json`), statement template generation (`GenerateSqlRequested`), row counting (`Count rows`), and `Reveal in Explorer`. |
+| `FindInTabs` | Bottom tool panel (`Ctrl+Shift+H`, `FindInTabsEngine` + `FindInTabsViewModel`/`View`) for regex/plain-text search and replacement across open SQL and PSQL document tabs with span reveal and read-only protection. |
 | `Metadata` | Extract Metadata previews and saves database or object DDL. Search in Metadata finds names, comments and definitions and reveals the matching object in Explorer. |
 | `TableData` | A document showing a table's rows: paging, server-side sort and filter (including "Filter by this value"), inline editing, in-grid find (`Ctrl+F` / `F3`), live selection aggregates (`SelectionAggregates` via `StatusCursorText`), and foreign-key navigation (`ForeignKeyNavigation`: jump to referenced parent rows via `F12`/context menu and open referencing child rows) |
 | `ObjectEditor` | A document per database object: a form (and PSQL `SqlTextEditor` via `PsqlBodyBinding` for procedures and triggers), the DDL it will run, Apply and Revert |
 | `BlobEditor` | The value viewer/editor dialog: text, image preview, hex dump, load/save files |
-| `SqlEditor` | SQL editor tabs: `SqlLexer` (Firebird SQL tokens), `SqlScript` (statements, as isql splits them, SET TERM included, plus `FindStartFromCaret`), `SqlSymbolResolver` (`F12`/`Ctrl+Click` Go to Definition and `Shift+F12` Find Usages across SQL and PSQL editors), `SqlTextEditor` (AvalonEdit with highlighting, bracket matching, indent guides, Ctrl+/, anchored `ScriptGutterMargin` marks and runtime failure `F8`/`Shift+F8` navigation), `SqlFormatter` (Format, Ctrl+Shift+F: lays out a statement from its tokens, keeps the text between statements, and refuses if the result would not lex to the same tokens), zoom per tab from the Preferences font size (Ctrl+wheel, Ctrl+Plus / Minus / 0), Run (`Ctrl+Enter`/`F9`), Run Script (`F5`), Run from Caret (`Shift+F5`), Continue (`Ctrl+F5`), Stop (`Ctrl+Break`), per-tab script options flyout (`ScriptOptionChoices`), `Results 1…N` tabs (`ScriptResultTab`) & virtualized `Log` tab (`ScriptLogRow`), Pause/Edit/Retry banner, and completion (`SqlCompletion` from `SchemaCache`) |
+| `SqlEditor` | SQL editor tabs: `SqlLexer` (Firebird SQL tokens), `SqlScript` (statements, as isql splits them, SET TERM included, plus `FindStartFromCaret`), `SqlSymbolResolver` (`F12`/`Ctrl+Click` Go to Definition and `Shift+F12` Find Usages across SQL and PSQL editors), `SqlTextEditor` (AvalonEdit with highlighting, bracket matching, indent guides, Ctrl+/, anchored `ScriptGutterMargin` marks and runtime failure `F8`/`Shift+F8` navigation), `SqlFormatter` (Format, Ctrl+Shift+F: lays out a statement from its tokens, keeps the text between statements, and refuses if the result would not lex to the same tokens), zoom per tab from the Preferences font size (Ctrl+wheel, Ctrl+Plus / Minus / 0), Run (`Ctrl+Enter`/`F9`), Run Script (`F5`), Run from Caret (`Shift+F5`), Continue (`Ctrl+F5`), Stop (`Ctrl+Break`), per-tab script options flyout (`ScriptOptionChoices`), `Results 1…N` tabs (`ScriptResultTab`) & virtualized `Log` tab (`ScriptLogRow`), Pause/Edit/Retry banner, completion (`SqlCompletion` from `SchemaCache`), and routine parameter info (`SqlParameterInfo` in `InsightWindow`) |
 | `Scripts` | UI-free `ScriptReader`, `ScriptAnalyzer`, `ScriptRunner`, `ScriptSummaryFormatter`, `ScriptLogExport`, isql command parsing and database location handling; adapters `IScriptConnection` / `IScriptHost`; session-backed runs for files and editor-backed runs for the SQL editor |
 | `QueryBuilder` | Query builder tabs (New Query Builder, Ctrl+Shift+N; Open in Query Builder on a table or view): `QueryModel` (tables on the canvas with unique aliases, joins added along foreign keys when a table comes in, output rows with aggregates, sort and criteria), `QuerySql` (the SELECT it makes: FROM follows the joins from the first table, CROSS JOIN for a table joined to none, GROUP BY and HAVING from the aggregates, laid out by `SqlFormatter`), `QueryCanvas` (fixed card geometry, so join ends and hit tests follow from positions alone), `JoinLayer` (draws the joins), and the view: cards moved by their header, a column dragged onto another joins them, tables dropped from the builder's list or the explorer (`DatabaseObjectDrag`, in-process). Run and Open in SQL Editor hand the SQL to a new SQL tab (`SqlRequested`), which runs it with its own grid |
 | `SchemaCompare` | Database schema comparer document (File > Compare Schemas, Explorer database menu): `DatabaseSchemaLoader` loads user metadata snapshots from two open databases; `SchemaObjectDdl` renders canonical Firebird DDL; `SchemaComparer` diffs all 11 object types with `INTEG_*` matching, options, and engine compatibility warnings; `SyncScriptGenerator` emits a 10-phase dependency-ordered sync script (`SET TERM`, stubs, `RECREATE PACKAGE BODY`, blocking FK drop/re-add) for copy, save, or opening in a SQL editor |
@@ -395,8 +417,36 @@ Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model an
 | `Preferences` | The Preferences dialog (the activity bar's gear, Ctrl+,): Appearance (with the startup choices), Editor (font, line numbers, wrapping, checking, completion, keyword case), Scripts, Debugger, Shortcuts (keymap presets, filterable command list, live key capture, conflict detection with atomic replace, clear/reset) and License pages (a page taller than the window scrolls, and the window can be resized); every change applies at once |
 | `Debugger` | The stored procedure, function, package and trigger debugger (docs/plans/procedure-trigger-debugger.md). Routines are parsed (`Psql/`: `PsqlParser`, `PsqlExpressions`, `PsqlScopes`, statement table), rewritten into an instrumented, selectable `EXECUTE BLOCK` (`Instrumentation/PsqlInstrumenter`: live T1 sub-procedure clones for procedures and single-call functions, recorded T2 sub-functions writing compact events to `USER_TRANSACTION` context variables drained without touching `ROW_COUNT`, `SourceMap` mapping positions back to user text, `SideEffectScanner` finding non-transactional side effects, written tables, active DB/table triggers and legacy UDFs) and run through `IDatabaseSession.StartDebugRunAsync` on a dedicated attachment in a transaction that is never committed (with `Context` reading `MON$CONTEXT_VARIABLES` from a fresh read-only transaction). `DebugSession` manages the state machine, conditional/hit-count/logpoint breakpoints, live step counts, error-path T2 drains, and ring-buffer mode; `DebugTrace` stores checkpoints every 4,096 events for fast time travel (`StateAt`/`StateAtStep`), and `TraceComparison` detects divergence on re-runs. `DebuggerService` allows one session at a time. `TriggerFiringPlanner` orders active DML triggers for "Fire all triggers" (inserting a `"Row write (skipped in emulated firing)"` marker) and parses `INSERT`/`UPDATE`/`DELETE` statements into `OLD`/`NEW` rows using `RDB$DB_KEY` for `UPDATE` and skipping identity/sequence defaults on `INSERT`. `DebugErrorExplainer` explains common GDS timeout, privilege and NOWAIT lock-conflict codes. UI: `DebuggerViewModel`/`DebuggerView` (Variables + collapsible Context variables, Watch with past-step `" (data as of now)"` and remote run-ahead labels, Call stack with `(recorded)` tags, Breakpoints, Output, Results, timeline slider, Step back `Ctrl+Shift+F11`, Re-run to here, Set value, Show generated SQL, trace budget ring-buffer prompt, elapsed timer and idle auto-stop), `ExpressionEvaluator` (SQL expressions evaluated in the paused transaction with injection guards), `DebugLaunchDialog`, `BreakpointDialog`, `SetValueDialog`, `GeneratedSqlDialog`, `BreakpointStore` (`breakpoints.json`, per saved connection, upgrading legacy `int[]` arrays), `PsqlSourceDocumentViewModel`/`PsqlSourceView` (read-only viewer for standalone functions and packages), and `IDebuggableDocument` on `ProcedureEditorViewModel`, `TriggerEditorViewModel` (DML, database and DDL triggers) and `PsqlSourceDocumentViewModel`. Exit, disconnect and close confirm before later SQL-transaction/discard prompts without stopping the run if cancelled. Shortcuts: F5/Shift+F5 locally in routine editors and source viewers, F9, F10, F11, Shift+F11, Ctrl+Shift+F11, Ctrl+F10, Ctrl+Shift+F5, Ctrl+Alt+B |
 | `History` | The Query History panel (`QueryHistoryViewModel`, Ctrl+Alt+H): search, this-database filter, insert into the active tab or open in a new one |
+| `SavedQueries` | The Saved & Shared Queries Library (`SavedQueriesViewModel`, Ctrl+Alt+Q): card-based reusable SQL library (`SavedQueryStore` in `saved-queries.json`) with inline-editable titles/descriptions/tags/SQL, folder collections, parameter metadata (`ParameterPromptDialog`), `ReadOnly`/`Write`/`Destructive` classification (`SavedQueryClassifier`), an opt-in Firebird 3–5 `BuiltInStarterQueries` pack, Git/folder-backed `.sql` sync (`SharedQueryLibrary`, `SharedQueryFileCodec`, `SharedLibraryWatcher`) + `.json`/`.zip` bundles (`QueryBundleSerializer`), local-only usage/revisions (`SavedQueryLocalStateStore` in `saved-queries-local.json`), and concurrent read-only `MultiDbQueryResultViewModel` execution |
 | `Launcher` | Unified animated startup/launcher window (`720 × 460`, 16 px corners, `WindowStyle="None"` + `AllowsTransparency`): 280 px brand column with flame logo, `"Welcome to"` + `"FireStudio"` in red-to-yellow gradient (`Brush.Flame`), version, and trial badge; right column with `New connection`, `Open .fdb file`, and up to 8 recent connections (production chip, arrow/Enter/Escape navigation). Skipped when a file argument is passed or when `"Reopen last session instead"` is enabled in Preferences |
-| `Welcome` | `StartupWelcomeWindow` (shown once on first startup with the developer note in English and Spanish, tracked by `AppSettings.HasSeenWelcomeWindow`), `WelcomeView` (full start page opened via `View > Welcome` or the trial banner) and `EmptyWorkspaceView` (shown inside the empty document area when no tabs are open: `"Connect to a database"`, action buttons, recent connections dropdown, and a clickable red-to-yellow gradient trial banner) |
+| `Welcome` | `StartupWelcomeWindow` + `SetupWizardViewModel` (shown once on first startup — tracked by `AppSettings.HasSeenWelcomeWindow` — and re-launchable via `tools.setupWizard`; 5-step onboarding wizard starting with the bilingual developer note and language picker, with Skip and per-step Use default), `WelcomeView` (full start page opened via `View > Welcome` or the trial banner) and `EmptyWorkspaceView` (shown inside the empty document area when no tabs are open: `"Connect to a database"`, action buttons, recent connections dropdown, and a clickable red-to-yellow gradient trial banner) |
+
+`SqlMultiCursor` adds separate caret ranges to the shared editable `SqlTextEditor`, covering SQL
+and procedure/trigger bodies. Ctrl+Alt+click toggles a cursor, Ctrl+Alt+Up/Down adds one on an
+adjacent line, Ctrl+Shift+M extends to the next occurrence, and Ctrl+Shift+L selects all exact
+occurrences (matching identifier boundaries for names). Alt+drag retains AvalonEdit's rectangle
+selection. Each multi-cursor edit uses one document undo group; an external document edit clears
+the additional carets. The primary caret stays native, and SQL execution uses its statement while
+the status bar reports the cursor count. Completion resumes when the editor returns to one caret.
+
+Preferences applies the Show whitespace setting to all `SqlTextEditor` controls through the
+`Editor.ShowWhitespace` appearance resource and AvalonEdit's space, tab and end-of-line options.
+The `Editor.CodeLigatures` resource also updates code typography. `SqlTextEditor` assigns the
+chosen typography to each text run and keeps neighboring operator tokens in the same run for shaping.
+SQL tabs expose `StatusFileFormatText` to the shell, reporting the save encoding including a BOM
+when present, plus the current document's detected line endings. The status changes on load, save
+and text edits without changing the existing file format.
+
+`GoToLineDialog` validates line numbers before moving the caret. `BookmarkMargin` shares
+document-local text anchors across editor view recreation, draws bookmarks in the gutter, and
+tracks their line numbers as text changes. SQL editors save the resulting line numbers in
+`SqlTabState` and restore them with the tab. The editor context menu exposes line navigation,
+bookmark toggling, forward/backward navigation and clearing bookmarks.
+
+`SqlLineTools` handles duplication, movement, joining, sorting and case conversion as single
+document edits and reports the resulting selection and bookmark locations to `SqlTextEditor`.
+The commands work in editable SQL and PSQL, preserving the existing line delimiters during line
+reordering and offering the most common operations as keyboard shortcuts.
 
 ### Licensing
 
@@ -456,6 +506,13 @@ A good tour of how the pieces fit:
   whether another page exists). Sorting and filtering happen on the server, so they apply to all
   rows, not just the loaded ones.
 - Rows are `TableRow` objects: the loaded values plus staged edits and new/deleted flags.
+- `TableDataViewModel` keeps column layout by exact column name, and `TableDataView` applies it to
+  WPF's column visibility, display order, widths and frozen prefix. The grid retains source column
+  indices for editing, sorting and foreign-key navigation. In-grid find searches visible columns.
+  `TableViewStateStore` persists layouts in `table-view-state.json` under the profile or portable
+  data folder, keyed by server, port, database and table. The shell shares the store across normal,
+  reopened and foreign-key table tabs. Remembering layouts is optional in Preferences and the
+  Setup Wizard. Reset clears the saved layout and restores the schema's column order and auto sizing.
 - `ValueFormatter` shows values in invariant, unambiguous text (`2026-09-23`, `1234.5`), and
   `ValueParser` turns typed text back into the column's type (empty text stays `''` for text
   columns and becomes `NULL` for non-text columns; `Ctrl+0` / "Set NULL" sets any editable cell
@@ -536,6 +593,10 @@ Every object editor derives from `ObjectEditorViewModel`, which does the shared 
   script on the clipboard, using the same text as Save As. Saving writes a temporary file beside
   the destination before replacing it. Closing the preview or disconnecting its database cancels
   the request and discards late results.
+- Dropping an object through its editor or the Explorer offers **Copy DDL and Drop**. The shell
+  loads the same object extraction and copies it through the dialog service before beginning the
+  drop transaction. Extraction and clipboard errors leave the object intact. A disconnect cancels
+  extraction, and simultaneous requests for the same object are prevented.
 
 #### Metadata search
 
@@ -639,13 +700,13 @@ switch between light and dark at runtime:
 | `ThemePalettes.cs`, `AppThemes.cs`, `ThemeSwatch.cs` | `ThemePalettes` loads a theme's palette file and tells which theme a palette is; `AppThemes.IsDark` says what kind a theme is without loading it; `ThemeSwatch` draws a miniature window from one theme's own palette (the Preferences picker's tiles) |
 | `Motion.xaml`, `MotionTokens.cs`, `CubicBezierEase.cs` | The motion tokens of [theme.md](theme.md#12-motion): `Motion.Micro` (90 ms), `Motion.Short` (150), `Motion.Medium` (200), `Motion.Long` (250), `Motion.Dialog` (220), `Motion.ActivityPass` (1400), `Motion.Shimmer`, `Motion.Glow`, and `Easing.Standard`, `Easing.EmphasizedDecelerate`, `Easing.EmphasizedAccelerate`, and `Easing.Exit` (alias). `MotionTokens` holds the values; `Motion.xaml` exposes them to XAML |
 | `ActivityLine.cs`, `Controls/ActivityLine.xaml` | Top-edge 2 px flame activity line (`ActivityLine` control and `Activity.IsRunning` attached property via `TopEdgeAdorner`), hidden from UI Automation and snapping to a static bar under reduced motion |
-| `MotionSettings.cs`, `MotionVisualStateManager.cs`, `Motion.cs` | Reduced motion and the transitions: `MotionSettings.Current.IsEnabled` follows Windows' animation setting live; `MotionVisualStateManager` drops visual state transitions while it is off; `Motion.DialogEntrance` (set by `Window.Dialog`) scales a dialog's content 0.97 → 1 and fades it in, and `Motion.RiseIn` is a page entrance |
+| `MotionSettings.cs`, `MotionVisualStateManager.cs`, `Motion.cs` | Reduced motion and the transitions: `MotionSettings.Current` combines the user's motion level (None, Low, Medium, High; see `MotionLevel.cs` and `Motion.Effects.cs`) with Windows' animation setting live, `Plays(MotionTier)` gates each animation and `IsEnabled` is true above None; `MotionVisualStateManager` drops visual state transitions while it is off; `Motion.DialogEntrance` (set by `Window.Dialog`) scales a dialog's content 0.97 → 1 and fades it in, and `Motion.RiseIn` is a page entrance |
 | `DialogChrome.cs` | What a dialog's own title bar (`Window.Dialog`) needs from code: its close button's command, and a re-measure for dialogs that size to their content |
 | `RoundedClip.cs` | `RoundedClip.IsEnabled`, an attached property for a `Border`: clips its child to the border's rounded inner edge (corner radius minus the frame), following resizes. `Border.Pane` sets it |
 | `Placeholder.cs` | `Placeholder.Text`, an attached property that shows grey hint text in an empty `TextBox` or `PasswordBox` (drawn by the input template) |
 | `Controls/*.xaml` | Control templates and base styles: `Base.xaml` (`Window.Base`, `Window.Dialog`, `Focus.Ring`, text styles `Text.Title`, `Text.Muted`, `Text.Caption`, `Text.Error`, …), `Buttons.xaml` (`Button.Primary`, `Button.PrimaryLarge`, `Button.SecondaryLarge`, `Button.Ghost`, `Button.Card`, `Button.Danger`, `Button.Link`), `Base.xaml` also holds `Border.Pane` (a framed card for a secondary area of a document) and `GridSplitter.Pane` (the splitter above or beside one, with an always-visible handle), `Inputs.xaml` (with `TextBox.CodeInPane`, code in a pane without a field of its own), `Choices.xaml` (`CheckBox.Toggle`), `SqlEditor.xaml` (the SQL editor's colours from `Brush.Syntax.*` and `Brush.Editor.*`, and its search panel), … |
 | `ThemeService.cs` | `IThemeService`: swaps the palette dictionary in the application resources |
-| `DockTheme.cs`, `Docking.xaml` | AvalonDock's theme: the VS2013 theme with our island templates for docked panes on top (`Dock.DocumentPane`, `Dock.ToolPane`, document tab and tool window header styles; adapted from AvalonDock, Ms-PL, see `third_party/avalondock`), its brushes taken from the palette |
+| `DockTheme.cs`, `Docking.xaml` | AvalonDock's theme: the VS2013 theme with our island templates for docked panes on top (`Dock.DocumentPane`, `Dock.ToolPane`, document tab and tool window header styles) and custom FireStudio chrome for floating document and tool windows (`LayoutDocumentFloatingWindowControl`, `LayoutAnchorableFloatingWindowControl`, 36 px title bar, Windows-style caption buttons, and canvas inset; adapted from AvalonDock, Ms-PL, see `third_party/avalondock`), its brushes taken from the palette |
 
 Rules:
 
@@ -694,11 +755,23 @@ template is a border around the items): the page scrolls, and a ScrollViewer ins
 swallows the mouse wheel over it (known-bugs #11). Keep that in mind for any list or editor placed inside
 a page that scrolls.
 
-Preferences > Appearance includes an expandable Make your own theme section before the built-in
-theme tiles. It uses the same palette library to preview and validate seven editable
-colours. It saves one custom palette and an activation flag in `settings.json`. `ThemeService`
-materializes the palette as WPF resources, restyles AvalonDock from those resources and falls back
-to the chosen built-in palette if saved custom colours fail validation.
+Preferences > Appearance opens `CustomThemeDialog`, a resizable visual editor with a hue/saturation
+wheel (`ColorWheel`), channel sliders, HEX/RGB fields, a clickable application sample and a real
+read-only `SqlTextEditor` showing sample SQL. `CustomThemeViewModel` owns the draft, original,
+undo history and validation. The seven seed colours and optional nine syntax overrides use
+`PaletteDeriver` and `ContrastRules`. Any built-in can be a starter; its hand-tuned overrides are
+retained for tokens whose seed-derived value has not changed. The samples receive their palette
+in a local resource dictionary, so they can preview even contrast failures and remain independent
+of the live app theme. Temporary application-wide preview uses `IThemeService` with a debounced
+valid draft and restores the previous applied palette on cancel, close or toggle-off. Apply saves
+the custom palette (including its optional starter and syntax overrides) and activation flag in
+`settings.json`. Earlier seven-seed settings still load. `ThemeService` restyles AvalonDock from
+these resources and falls back to the chosen built-in palette if saved custom colours fail validation.
+
+When **Follow Windows theme** (`AppSettings.FollowWindowsTheme`) is enabled, `WindowsThemeMonitor`
+reads Windows' `AppsUseLightTheme` registry value and listens to `SystemEvents.UserPreferenceChanged`,
+dispatching palette updates to the UI thread through `AppearanceSettings.ApplyPalette` to switch
+between `Forge` (dark) and `Ignition` (light) without overwriting the saved manual or custom theme.
 
 The theme is chosen in Preferences. To see another one for a single session without saving it, set
 `FIRESTUDIO_THEME=Merlot` (or `Linen`, or any `AppTheme` name) in the environment that starts it.

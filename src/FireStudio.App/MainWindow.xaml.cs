@@ -23,6 +23,7 @@ public partial class MainWindow : Window
     private const int HTMAXBUTTON = 9;
 
     private readonly CommandRegistry _commands;
+    private readonly System.Windows.Controls.MenuItem[] _topLevelMenus;
     private bool _exitConfirmed;
     private readonly DispatcherTimer _sessionSave;
 
@@ -30,6 +31,10 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = shell;
+        _topLevelMenus = [FileMenuItem, QueryMenuItem, ToolsMenuItem, ViewMenuItem];
+        SyncFoldedMenu(shell.FoldMenu);
+        TogglePinDocumentMenuItem.Command = shell.TogglePinDocumentCommand;
+        shell.DocumentPinChanged += (_, _) => ToolLayoutStrategy.OrderPinnedDocuments(Dock.Layout);
         CloseOtherDocumentsMenuItem.Command = shell.CloseOtherDocumentsCommand;
         CloseDocumentsToRightMenuItem.Command = shell.CloseDocumentsToRightCommand;
 
@@ -64,8 +69,12 @@ public partial class MainWindow : Window
         {
             if (e.PropertyName is nameof(ShellViewModel.WindowProgressState) or nameof(ShellViewModel.WindowProgressValue))
                 SyncTaskbarProgress(shell);
+            else if (e.PropertyName == nameof(ShellViewModel.FoldMenu))
+                SyncFoldedMenu(shell.FoldMenu);
         };
         shell.AttentionRequested += (_, _) => FlashIfInactive();
+        Activated += (_, _) => shell.IsWindowActive = true;
+        Deactivated += (_, _) => shell.IsWindowActive = false;
         SyncTaskbarProgress(shell);
 
         // Open transactions, uncommitted rows and unapplied object changes are not lost without
@@ -160,6 +169,32 @@ public partial class MainWindow : Window
         {
             if (command.Gesture is { } gesture)
                 InputBindings.Add(new KeyBinding(command, gesture));
+        }
+    }
+
+    private void SyncFoldedMenu(bool folded)
+    {
+        if (folded)
+        {
+            foreach (var item in _topLevelMenus)
+            {
+                if (MainMenu.Items.Contains(item))
+                    MainMenu.Items.Remove(item);
+                if (!FoldedMenuRoot.Items.Contains(item))
+                    FoldedMenuRoot.Items.Add(item);
+            }
+            FoldedMenuRoot.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            FoldedMenuRoot.Visibility = Visibility.Collapsed;
+            foreach (var item in _topLevelMenus)
+            {
+                if (FoldedMenuRoot.Items.Contains(item))
+                    FoldedMenuRoot.Items.Remove(item);
+                if (!MainMenu.Items.Contains(item))
+                    MainMenu.Items.Add(item);
+            }
         }
     }
 

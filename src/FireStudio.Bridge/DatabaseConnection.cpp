@@ -25,6 +25,8 @@ firestudio::core::ConnectionParameters ToNative(ConnectionSettings^ settings)
         throw gcnew System::ArgumentNullException("settings");
     if (settings->Port < 1 || settings->Port > 65535)
         throw gcnew System::ArgumentOutOfRangeException("settings", settings->Port, "Port must be between 1 and 65535.");
+    if (settings->Ssh != nullptr)
+        throw gcnew CoreException("Resolve the SSH tunnel before opening the database.", CoreErrorKind::InvalidArgument);
 
     firestudio::core::ConnectionParameters parameters;
     parameters.host = Interop::ToNative(settings->Host);
@@ -34,6 +36,10 @@ firestudio::core::ConnectionParameters ToNative(ConnectionSettings^ settings)
     parameters.password = Interop::ToNative(settings->Password);
     parameters.role = Interop::ToNative(settings->Role);
     parameters.charset = Interop::ToNative(settings->Charset);
+    parameters.read_only = settings->ReadOnly;
+    parameters.wire_encryption = static_cast<firestudio::core::WireEncryption>(static_cast<int>(settings->WireEncryption));
+    parameters.auth_client = Interop::ToNative(settings->AuthClient);
+    parameters.connection_timeout_seconds = settings->ConnectionTimeoutSeconds;
     return parameters;
 }
 

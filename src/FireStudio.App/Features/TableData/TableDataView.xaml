@@ -24,6 +24,47 @@
             <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
                     theming:ButtonIcon.Glyph="{DynamicResource Icon.Download}" Content="{x:Static res:Strings.Csv_Export}"
                     ToolTip="{x:Static res:Strings.Csv_TableHint}" Command="{Binding ExportCsvCommand}" />
+            <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
+                    Content="{x:Static res:Strings.ExportFormat_Button}"
+                    ToolTip="{x:Static res:Strings.ExportFormat_Title}" Command="{Binding ExportDataCommand}" />
+            <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
+                    Content="{x:Static res:Strings.ImportJson_Button}"
+                    ToolTip="{x:Static res:Strings.ImportJson_Title}" Command="{Binding ImportJsonCommand}" />
+            <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
+                    Content="{x:Static res:Strings.TableData_InspectorToggle}"
+                    Command="{Binding ToggleValueInspectorCommand}" />
+            <Button x:Name="ColumnsButton" DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
+                    Content="{x:Static res:Strings.TableData_ColumnsButton}" Click="OnColumnsClick" />
+            <Popup x:Name="ColumnsPopup" StaysOpen="False" AllowsTransparency="True"
+                   PlacementTarget="{Binding ElementName=ColumnsButton}" Placement="Bottom"
+                   DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                <Border Style="{DynamicResource Overlay.Panel}" Padding="{DynamicResource Inset.All.4}" Width="280">
+                    <StackPanel>
+                        <DockPanel Margin="{DynamicResource Gap.Bottom.3}">
+                            <Button DockPanel.Dock="Right" Style="{DynamicResource Button.Link}"
+                                    Content="{x:Static res:Strings.TableData_ColumnsReset}" Command="{Binding ResetColumnLayoutCommand}" />
+                            <TextBlock Style="{DynamicResource Text.Lead}" Text="{x:Static res:Strings.TableData_ColumnsButton}" />
+                        </DockPanel>
+                        <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto" Margin="{DynamicResource Gap.Bottom.3}">
+                            <ItemsControl ItemsSource="{Binding ColumnChoices}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type local:ColumnChoice}">
+                                        <CheckBox Content="{Binding Name}" IsChecked="{Binding IsVisible}" Margin="{DynamicResource Gap.Bottom.1}" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                        <TextBlock Style="{DynamicResource Text.Caption}" Text="{x:Static res:Strings.TableData_ColumnsFreeze}"
+                                   Margin="{DynamicResource Gap.Bottom.1}" />
+                        <ComboBox x:Name="FrozenColumnsBox" Width="100" HorizontalAlignment="Left" ItemsSource="{Binding FrozenColumnChoices}"
+                                  SelectedItem="{Binding FrozenColumnCount}"
+                                  AutomationProperties.Name="{x:Static res:Strings.TableData_ColumnsFreeze}" />
+                    </StackPanel>
+                </Border>
+            </Popup>
+            <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
+                    Content="{x:Static res:Strings.TableData_FormToggle}"
+                    Command="{Binding ToggleFormViewCommand}" />
             <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}" Content="{x:Static res:Strings.Common_Cancel}"
                     Command="{Binding ExportCsvCancelCommand}"
                     Visibility="{Binding ExportCsvCommand.IsRunning, Converter={StaticResource BoolToVisibility}}" />
@@ -54,6 +95,14 @@
                 <Button Margin="{DynamicResource Gap.Left.2}" theming:ButtonIcon.Glyph="{DynamicResource Icon.Trash}" Content="{x:Static res:Strings.TableData_DeleteRows}"
                         ToolTip="{x:Static res:Strings.TableData_DeleteRowsHint}"
                         Command="{Binding DeleteRowsCommand}" Click="OnDeleteRowsClick" />
+                <Button Margin="{DynamicResource Gap.Left.2}" Content="{x:Static res:Strings.TableData_DuplicateRow}"
+                        Command="{Binding DuplicateRowCommand}" />
+                <Button Margin="{DynamicResource Gap.Left.2}" Content="{x:Static res:Strings.TableData_PasteTsv}"
+                        Command="{Binding PasteTsvCommand}" />
+                <Button Margin="{DynamicResource Gap.Left.2}" Content="{x:Static res:Strings.TableData_Undo}"
+                        Command="{Binding UndoEditCommand}" />
+                <Button Margin="{DynamicResource Gap.Left.2}" Content="{x:Static res:Strings.TableData_Redo}"
+                        Command="{Binding RedoEditCommand}" />
                 <Separator Margin="{DynamicResource Inset.Horizontal.2.Vertical.1}" Style="{StaticResource {x:Static ToolBar.SeparatorStyleKey}}" />
                 <Button Style="{DynamicResource Button.Primary}" theming:ButtonIcon.Glyph="{DynamicResource Icon.Check}" Content="{x:Static res:Strings.TableData_Commit}"
                         ToolTip="{x:Static res:Strings.TableData_CommitHint}"
@@ -117,9 +166,17 @@
         </DockPanel>
 
         <!-- Columns are created in code from the result (see TableDataView.xaml.cs). -->
-        <DataGrid x:Name="Grid"
-                  ItemsSource="{Binding Rows}"
-                  AutoGenerateColumns="False"
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <DataGrid x:Name="Grid"
+                      ItemsSource="{Binding Rows}"
+                      SelectedItem="{Binding SelectedRow}"
+                      Visibility="{Binding IsGridView, Converter={StaticResource BoolToVisibility}}"
+                      AutoGenerateColumns="False"
                   IsReadOnly="True"
                   CanUserAddRows="False"
                   CanUserDeleteRows="False"
@@ -163,5 +220,87 @@
                 </Style>
             </DataGrid.RowStyle>
         </DataGrid>
+
+            <!-- Record (form) view for wide tables -->
+            <Border Grid.Column="0"
+                    Style="{DynamicResource Border.Pane}"
+                    Padding="{DynamicResource Inset.All.3}"
+                    Visibility="{Binding IsFormView, Converter={StaticResource BoolToVisibility}}">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Bottom.3}">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button Style="{DynamicResource Button.Ghost}"
+                                    Margin="{DynamicResource Gap.Right.2}"
+                                    theming:ButtonIcon.Glyph="{DynamicResource Icon.ChevronUp}"
+                                    Content="{x:Static res:Strings.TableData_FormPrevious}"
+                                    Command="{Binding PreviousRecordCommand}" />
+                            <Button Style="{DynamicResource Button.Ghost}"
+                                    theming:ButtonIcon.Glyph="{DynamicResource Icon.ChevronDown}"
+                                    Content="{x:Static res:Strings.TableData_FormNext}"
+                                    Command="{Binding NextRecordCommand}" />
+                        </StackPanel>
+                        <TextBlock Text="{Binding FormRecordPositionText}"
+                                   Style="{DynamicResource Text.Subtitle}"
+                                   VerticalAlignment="Center" />
+                    </DockPanel>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding FormFields}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type local:RecordFormField}">
+                                    <Grid Margin="{DynamicResource Gap.Bottom.2}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="220" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding ColumnName}"
+                                                       FontWeight="{DynamicResource FontWeight.Medium}"
+                                                       TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding TypeName}"
+                                                       Style="{DynamicResource Text.Caption}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBox Text="{Binding ValueText, UpdateSourceTrigger=LostFocus}"
+                                                     IsReadOnly="{Binding IsEditable, Converter={x:Static connect:InverseBooleanConverter.Instance}}"
+                                                     theming:Placeholder.Text="{x:Static res:Strings.TableData_Null}" />
+                                            <TextBlock Text="{Binding ErrorText}"
+                                                       Style="{DynamicResource Text.Error}"
+                                                       Visibility="{Binding ErrorText, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+                                        </StackPanel>
+                                        <Button Grid.Column="3"
+                                                Style="{DynamicResource Button.Ghost}"
+                                                Margin="{DynamicResource Gap.Left.2}"
+                                                VerticalAlignment="Top"
+                                                Content="{x:Static res:Strings.TableData_FormNull}"
+                                                Command="{Binding SetNullCommand}"
+                                                Visibility="{Binding IsEditable, Converter={StaticResource BoolToVisibility}}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <Border Grid.Column="1" Width="300" Style="{DynamicResource Border.Pane}"
+                    Margin="{DynamicResource Gap.Left.2}" Padding="{DynamicResource Inset.All.3}"
+                    Visibility="{Binding ShowValueInspector, Converter={StaticResource BoolToVisibility}}">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Bottom.2}">
+                        <TextBlock Text="{x:Static res:Strings.TableData_InspectorTitle}" Style="{DynamicResource Text.Subtitle}" />
+                        <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                   Text="{Binding InspectedCell.FormatLabel}" Style="{DynamicResource Text.Caption}" />
+                    </DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding InspectedCell.ColumnName}"
+                               Style="{DynamicResource Text.Caption}" Margin="{DynamicResource Gap.Bottom.2}" />
+                    <TextBox IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                             FontFamily="{DynamicResource Font.Code}"
+                             Text="{Binding InspectedCell.FormattedText, Mode=OneWay}"
+                             theming:Placeholder.Text="{x:Static res:Strings.TableData_InspectorEmpty}" />
+                </DockPanel>
+            </Border>
+        </Grid>
     </DockPanel>
 </UserControl>

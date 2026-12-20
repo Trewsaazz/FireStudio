@@ -129,7 +129,7 @@ public sealed partial class DatabaseStatisticsViewModel : MonitorViewModel
         ReportStatus = Strings.Stat_ReportRunning;
         try
         {
-            await new FirebirdMaintenance(Connection.Session.Settings, AppContext.BaseDirectory)
+            await new FirebirdMaintenance(Connection.Session.TransportSettings, AppContext.BaseDirectory)
                 .StatisticsAsync(output, report.Token);
             var lines = output.Lines();
             (Tables, Indexes) = GstatReport.Parse(lines);

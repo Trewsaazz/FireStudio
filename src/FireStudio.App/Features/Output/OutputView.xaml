@@ -4,6 +4,8 @@
     <ListBox ItemsSource="{Binding Lines}"
              BorderThickness="0"
              FontFamily="{DynamicResource Font.Code}"
-             Typography.ContextualAlternates="False"
+             Typography.ContextualAlternates="{DynamicResource Editor.CodeLigatures}"
+             Typography.StandardLigatures="{DynamicResource Editor.CodeLigatures}"
+             Typography.ContextualLigatures="{DynamicResource Editor.CodeLigatures}"
              FontSize="{DynamicResource FontSize.Grid}" />
 </UserControl>

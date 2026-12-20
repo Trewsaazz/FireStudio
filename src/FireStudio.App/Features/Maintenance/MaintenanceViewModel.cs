@@ -31,6 +31,17 @@ public sealed partial class MaintenanceViewModel(string contentId, string name, 
     [ObservableProperty]
     public partial string? BackupPath { get; set; }
     [ObservableProperty]
+    public partial int NbackupLevel { get; set; }
+    public IReadOnlyList<int> NbackupLevels { get; } = [0, 1, 2];
+    [ObservableProperty]
+    public partial string? NbackupBackupPath { get; set; }
+    [ObservableProperty]
+    public partial string NbackupRestoreFilesText { get; set; } = string.Empty;
+    [ObservableProperty]
+    public partial string? NbackupRestoreTarget { get; set; }
+    [ObservableProperty]
+    public partial string? NbackupFixupPath { get; set; }
+    [ObservableProperty]
     public partial string? RestoreBackup { get; set; }
     [ObservableProperty]
     public partial string? RestoreDatabase { get; set; }
@@ -63,6 +74,90 @@ public sealed partial class MaintenanceViewModel(string contentId, string name, 
     private void PickBackup()
     {
         BackupPath = dialogs.PickFileToSave(Strings.Maintenance_Backup, name + ".fbk", Strings.Maintenance_BackupFilter) ?? BackupPath;
+    }
+
+    [RelayCommand]
+    private void PickNbackupBackup()
+    {
+        NbackupBackupPath = dialogs.PickFileToSave(
+            Strings.Maintenance_NbackupBackup,
+            $"{name}-L{NbackupLevel}.nbk",
+            Strings.Maintenance_NbackupFilter) ?? NbackupBackupPath;
+    }
+
+    [RelayCommand]
+    private void AddNbackupRestoreFile()
+    {
+        var picked = dialogs.PickFileToOpen(Strings.Maintenance_NbackupRestore, Strings.Maintenance_NbackupFilter);
+        if (picked is null)
+            return;
+        NbackupRestoreFilesText = string.IsNullOrWhiteSpace(NbackupRestoreFilesText)
+            ? picked
+            : NbackupRestoreFilesText.TrimEnd() + Environment.NewLine + picked;
+    }
+
+    [RelayCommand]
+    private void ClearNbackupRestoreFiles() => NbackupRestoreFilesText = string.Empty;
+
+    [RelayCommand]
+    private void PickNbackupRestoreTarget()
+    {
+        if (IsLocal)
+            NbackupRestoreTarget = dialogs.PickFileToSave(
+                Strings.Maintenance_RestoreTarget,
+                name + "-nbackup-restored.fdb",
+                Strings.Maintenance_DatabaseFilter) ?? NbackupRestoreTarget;
+    }
+
+    [RelayCommand]
+    private void PickNbackupFixupFile()
+    {
+        NbackupFixupPath = dialogs.PickFileToOpen(Strings.Maintenance_NbackupFixup, Strings.Maintenance_DatabaseFilter) ?? NbackupFixupPath;
+    }
+
+    [RelayCommand]
+    private Task NbackupBackupAsync()
+    {
+        if (string.IsNullOrWhiteSpace(NbackupBackupPath))
+            return SetError(Strings.Maintenance_BackupRequired);
+        var path = NbackupBackupPath;
+        var level = NbackupLevel;
+        return RunAsync((tool, output, token) => tool.NbackupBackupAsync(level, path, output, token));
+    }
+
+    [RelayCommand]
+    private Task NbackupRestoreAsync()
+    {
+        var files = NbackupRestoreFilesText
+            .Split(['\r', '\n', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .ToArray();
+        if (files.Length == 0 || string.IsNullOrWhiteSpace(NbackupRestoreTarget))
+            return SetError(Strings.Maintenance_RestoreRequired);
+        var target = NbackupRestoreTarget;
+        return RunAsync((tool, output, token) => tool.NbackupRestoreAsync(target, files, output, token));
+    }
+
+    [RelayCommand]
+    private Task NbackupLockAsync()
+    {
+        if (!dialogs.Confirm(Strings.Maintenance_NbackupLock, Strings.Maintenance_NbackupLockPrompt))
+            return Task.CompletedTask;
+        return RunAsync((tool, output, token) => tool.NbackupLockAsync(output, token));
+    }
+
+    [RelayCommand]
+    private Task NbackupUnlockAsync() =>
+        RunAsync((tool, output, token) => tool.NbackupUnlockAsync(output, token));
+
+    [RelayCommand]
+    private Task NbackupFixupAsync()
+    {
+        if (string.IsNullOrWhiteSpace(NbackupFixupPath))
+            return SetError(Strings.Maintenance_InvalidFile);
+        var file = NbackupFixupPath;
+        if (!dialogs.Confirm(Strings.Maintenance_NbackupFixup, string.Format(CultureInfo.CurrentCulture, Strings.Maintenance_NbackupFixupPrompt, file)))
+            return Task.CompletedTask;
+        return RunAsync((tool, output, token) => tool.NbackupFixupAsync(file, output, token));
     }
 
     [RelayCommand]
@@ -234,7 +329,8 @@ public sealed partial class MaintenanceViewModel(string contentId, string name, 
         try
         {
             var target = current()?.Session.Settings ?? settings;
-            await action(new FirebirdMaintenance(target, AppContext.BaseDirectory), progress, operation.Token);
+            using var transport = await ConnectionTransport.OpenAsync(target, operation.Token);
+            await action(new FirebirdMaintenance(transport.Effective, AppContext.BaseDirectory), progress, operation.Token);
             Status = Strings.Maintenance_Finished;
         }
         catch (OperationCanceledException) { Status = Strings.Maintenance_Cancelled; }

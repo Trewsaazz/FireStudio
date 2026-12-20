@@ -174,4 +174,36 @@ public sealed class TableComparisonDatabaseTests : IDisposable
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             TableComparison.CompareAsync(session, session, "T_LEFT", "T_RIGHT", shape, ["ID"], new CancellationToken(true)));
     }
+
+    [Fact]
+    public async Task StreamingComparison_HandlesLargeDataWithinSmallMemoryBudget()
+    {
+        using var session = await OpenAsync("streaming.fdb");
+        await ExecuteAsync(session,
+            "create table T_LEFT (ID integer not null primary key, PAYLOAD varchar(250))",
+            "create table T_RIGHT (ID integer not null primary key, PAYLOAD varchar(250))",
+            """
+            execute block as
+                declare I integer = 1;
+                declare PAD varchar(200);
+            begin
+                PAD = lpad('x', 200, 'x');
+                while (I <= 1500) do
+                begin
+                    insert into T_LEFT values (:I, :PAD);
+                    if (I <> 1200) then
+                        insert into T_RIGHT values (:I, case when :I = 750 then 'changed' else :PAD end);
+                    I = I + 1;
+                end
+            end
+            """);
+
+        var shape = await ShapeAsync(session, session, "T_LEFT", "T_RIGHT");
+        // Scanned data is > 1 MB, while a 16 KB retained-memory budget is plenty for 2 differences.
+        var result = await TableComparison.CompareAsync(session, session, "T_LEFT", "T_RIGHT", shape, shape.DefaultKey, Token, maxBytes: 16_384);
+
+        Assert.Equal((1, 0, 1, 1498), (result.LeftOnly, result.RightOnly, result.Changed, result.Equal));
+        Assert.Contains(result.Differences, d => d.Kind == RowDifferenceKind.Changed && Equals(d.Left![0], 750L));
+        Assert.Contains(result.Differences, d => d.Kind == RowDifferenceKind.LeftOnly && Equals(d.Left![0], 1200L));
+    }
 }

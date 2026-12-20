@@ -15,6 +15,8 @@ public sealed class EditorConnection(IDatabaseSession main) : IDisposable
     private bool _isDisposed;
     private Task _released = Task.CompletedTask;
 
+    public bool SupportsExecutionStats => main.SupportsExecutionStats;
+
     // Completes once the editor session is closed (at once unless a statement was running at Dispose).
     public Task Closed { get; private set; } = Task.CompletedTask;
 

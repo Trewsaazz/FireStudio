@@ -31,10 +31,14 @@ public sealed class ResultOutputTab : SqlResultsTabItem
         {
             if (e.PropertyName == nameof(ScriptResultTab.Header))
                 Header = result.Header;
+            else if (e.PropertyName == nameof(ScriptResultTab.IsPinned))
+                OnPropertyChanged(nameof(IsPinned));
         };
     }
 
     public ScriptResultTab Result { get; }
+
+    public bool IsPinned => Result.IsPinned;
 
     public override bool IsLog => false;
 }
@@ -63,4 +67,30 @@ public sealed class LogOutputTab : SqlResultsTabItem
             _ => string.Format(CultureInfo.CurrentCulture, Strings.Script_LogTabCountErrors, total, errors),
         };
     }
+}
+
+public sealed class StatsOutputTab : SqlResultsTabItem
+{
+    public StatsOutputTab(QueryExecutionStatsData stats)
+        : base(Strings.SqlEditor_StatsTab, null)
+    {
+        Stats = stats;
+    }
+
+    public QueryExecutionStatsData Stats { get; }
+
+    public override bool IsLog => false;
+}
+
+public sealed class ProfilerOutputTab : SqlResultsTabItem
+{
+    public ProfilerOutputTab(ProfilerReportData report)
+        : base(Strings.SqlEditor_ProfilerTab, report.Summary)
+    {
+        Report = report;
+    }
+
+    public ProfilerReportData Report { get; }
+
+    public override bool IsLog => false;
 }

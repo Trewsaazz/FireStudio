@@ -29,6 +29,13 @@ public sealed partial class ScriptResultTab : ObservableObject
     public int QueryNumber { get; }
 
     [ObservableProperty]
+    public partial bool IsPinned { get; set; }
+
+    public QueryExecutionStatsData? ExecutionStats { get; set; }
+
+    public TimeSpan? Elapsed { get; set; }
+
+    [ObservableProperty]
     public partial string Header { get; set; }
 
     public string? ToolTip { get; }

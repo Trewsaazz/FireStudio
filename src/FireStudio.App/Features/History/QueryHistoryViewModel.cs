@@ -36,7 +36,7 @@ public sealed partial class QueryHistoryViewModel : ToolViewModel
     public partial SqlEditorTarget? CurrentTarget { get; set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(InsertCommand), nameof(OpenCommand), nameof(CopyCommand))]
+    [NotifyCanExecuteChangedFor(nameof(InsertCommand), nameof(OpenCommand), nameof(CopyCommand), nameof(SaveToLibraryCommand))]
     public partial QueryHistoryEntry? SelectedEntry { get; set; }
 
     public bool IsEmpty => Shown.Count == 0;
@@ -57,6 +57,8 @@ public sealed partial class QueryHistoryViewModel : ToolViewModel
     public event EventHandler<QueryHistoryEntry>? InsertRequested;
 
     public event EventHandler<QueryHistoryEntry>? OpenRequested;
+
+    public event EventHandler<QueryHistoryEntry>? SaveToLibraryRequested;
 
     // Raised to put an entry's SQL on the clipboard (the view does it).
     public event EventHandler<string>? CopyRequested;
@@ -82,6 +84,13 @@ public sealed partial class QueryHistoryViewModel : ToolViewModel
     {
         if ((entry ?? SelectedEntry) is { } chosen)
             CopyRequested?.Invoke(this, chosen.Sql);
+    }
+
+    [RelayCommand(CanExecute = nameof(HasEntry))]
+    private void SaveToLibrary(QueryHistoryEntry? entry)
+    {
+        if ((entry ?? SelectedEntry) is { } chosen)
+            SaveToLibraryRequested?.Invoke(this, chosen);
     }
 
     private void Refresh()

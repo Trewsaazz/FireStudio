@@ -47,18 +47,22 @@ public sealed class PreferencesViewModelTests : IDisposable
         var preferences = FireStudio.App.Tests.Licensing.PreferencesFactory.Create(_store);
         Assert.True(preferences.EditorShowLineNumbers);
         Assert.False(preferences.EditorWordWrap);
+        Assert.False(preferences.EditorShowWhitespace);
         Assert.True(preferences.CheckForUpdatesAtStartup);
 
         preferences.EditorShowLineNumbers = false;
         preferences.EditorWordWrap = true;
+        preferences.EditorShowWhitespace = true;
         preferences.CheckForUpdatesAtStartup = false;
 
         Assert.False(_store.Current.EditorShowLineNumbers);
         Assert.True(_store.Current.EditorWordWrap);
+        Assert.True(_store.Current.EditorShowWhitespace);
         Assert.False(_store.Current.CheckForUpdatesAtStartup);
         var reopened = FireStudio.App.Tests.Licensing.PreferencesFactory.Create(_store);
         Assert.False(reopened.EditorShowLineNumbers);
         Assert.True(reopened.EditorWordWrap);
+        Assert.True(reopened.EditorShowWhitespace);
         Assert.False(reopened.CheckForUpdatesAtStartup);
     }
 
@@ -146,6 +150,155 @@ public sealed class PreferencesViewModelTests : IDisposable
         Assert.Same(originalUi, ui.FontFamily);
         Assert.Same(originalDisplay, display.FontFamily);
         Assert.Same(originalCode, code.FontFamily);
+    });
+
+    [Fact]
+    public void ShowWhitespaceUpdatesEveryOpenCodeEditor() => Sta.Run(() =>
+    {
+        var editor = new FireStudio.App.Features.SqlEditor.SqlTextEditor { Text = "select\t1;\n" };
+        var host = new StackPanel { Children = { editor } };
+        ControlGalleryTests.ApplyTheme(host.Resources, AppTheme.Forge);
+        var defaults = new AppSettings();
+        var changed = defaults with { EditorShowWhitespace = true };
+        var themes = new RecordingThemes();
+        host.Measure(new Size(400, 200));
+        Assert.False(editor.Options.ShowSpaces);
+        AppearanceSettings.Apply(changed, defaults, themes, host.Resources);
+        Assert.True(editor.Options.ShowSpaces);
+        Assert.True(editor.Options.ShowTabs);
+        Assert.True(editor.Options.ShowEndOfLine);
+        Assert.Equal("select\t1;\n", editor.Text);
+        AppearanceSettings.Apply(defaults, changed, themes, host.Resources);
+        Assert.False(editor.Options.ShowSpaces);
+        Assert.False(editor.Options.ShowTabs);
+        Assert.False(editor.Options.ShowEndOfLine);
+    });
+
+    [Fact]
+    public void ZebraRowsUpdateLiveAndPreserveSelectionAndStagedEditColors() => Sta.Run(() =>
+    {
+        var grid = new DataGrid
+        {
+            ItemsSource = new[] { "one", "two", "three" },
+            AutoGenerateColumns = false,
+            SelectionUnit = DataGridSelectionUnit.FullRow,
+        };
+        grid.Columns.Add(new DataGridTextColumn { Binding = new System.Windows.Data.Binding() });
+        var host = new Border { Child = grid };
+        ControlGalleryTests.ApplyTheme(host.Resources, AppTheme.Forge);
+        var defaults = new AppSettings();
+        var changed = defaults with { ZebraRows = true };
+        var themes = new RecordingThemes();
+        host.Measure(new Size(400, 200));
+        host.Arrange(new Rect(0, 0, 400, 200));
+        host.UpdateLayout();
+        var first = Assert.IsType<DataGridRow>(grid.ItemContainerGenerator.ContainerFromIndex(0));
+        var second = Assert.IsType<DataGridRow>(grid.ItemContainerGenerator.ContainerFromIndex(1));
+        Assert.Equal(0, grid.AlternationCount);
+        AppearanceSettings.Apply(changed, defaults, themes, host.Resources);
+        host.UpdateLayout();
+        Assert.Equal(2, grid.AlternationCount);
+        Assert.NotSame(host.FindResource("Brush.Grid.RowAlternate"), first.Background);
+        Assert.Same(host.FindResource("Brush.Grid.RowAlternate"), second.Background);
+        grid.SelectedIndex = 1;
+        Assert.Same(host.FindResource("Brush.Surface.Selection"), second.Background);
+        GridRow.SetState(second, RowEditState.Modified);
+        Assert.Same(host.FindResource("Brush.Row.Modified"), second.Background);
+        grid.SelectedIndex = -1;
+        GridRow.SetState(second, RowEditState.None);
+        AppearanceSettings.Apply(defaults, changed, themes, host.Resources);
+        Assert.Equal(0, grid.AlternationCount);
+        Assert.NotSame(host.FindResource("Brush.Grid.RowAlternate"), second.Background);
+    });
+
+    [Fact]
+    public void ZebraRowsPreferencePersists()
+    {
+        var preferences = FireStudio.App.Tests.Licensing.PreferencesFactory.Create(_store);
+        Assert.False(preferences.ZebraRows);
+        preferences.ZebraRows = true;
+        Assert.True(_store.Current.ZebraRows);
+        Assert.True(FireStudio.App.Tests.Licensing.PreferencesFactory.Create(_store).ZebraRows);
+    }
+
+    [Fact]
+    public void CodeLigaturesPreferencePersists()
+    {
+        var preferences = FireStudio.App.Tests.Licensing.PreferencesFactory.Create(_store);
+        Assert.False(preferences.CodeLigatures);
+        preferences.CodeLigatures = true;
+        Assert.True(_store.Current.CodeLigatures);
+        Assert.True(FireStudio.App.Tests.Licensing.PreferencesFactory.Create(_store).CodeLigatures);
+    }
+
+    [Fact]
+    public void FollowingWindowsTemporarilyOverridesTheManualTheme()
+    {
+        _store.Update(settings => settings with
+        {
+            Theme = AppTheme.Merlot,
+            UseCustomTheme = true,
+            CustomTheme = CustomThemeColors.Starter(isDark: true),
+        });
+        var preferences = FireStudio.App.Tests.Licensing.PreferencesFactory.Create(_store);
+        Assert.True(preferences.UseManualTheme);
+        Assert.True(preferences.CustomTheme.IsActive);
+        preferences.FollowWindowsTheme = true;
+        Assert.False(preferences.UseManualTheme);
+        Assert.False(preferences.CustomTheme.IsActive);
+        Assert.False(preferences.CustomTheme.ApplyCommand.CanExecute(null));
+        Assert.Equal(AppTheme.Merlot, _store.Current.Theme);
+        Assert.True(_store.Current.UseCustomTheme);
+        var reopened = FireStudio.App.Tests.Licensing.PreferencesFactory.Create(_store);
+        Assert.True(reopened.FollowWindowsTheme);
+        reopened.FollowWindowsTheme = false;
+        Assert.True(reopened.UseManualTheme);
+        Assert.True(reopened.CustomTheme.IsActive);
+    }
+
+    [Fact]
+    public void WindowsThemeMonitorAppliesSystemChangesOnlyWhenFollowing() => Sta.Run(() =>
+    {
+        var settings = new AppSettings { Theme = AppTheme.Merlot, FollowWindowsTheme = true };
+        var light = true;
+        var resources = new ResourceDictionary();
+        var themes = new ThemeService(resources);
+        using var monitor = new WindowsThemeMonitor(System.Windows.Threading.Dispatcher.CurrentDispatcher,
+            () => settings, themes, () => light);
+        monitor.Refresh();
+        Assert.Equal(AppTheme.Ignition, themes.Current);
+        light = false;
+        monitor.Refresh();
+        Assert.Equal(AppTheme.Forge, themes.Current);
+
+        settings = settings with { FollowWindowsTheme = false };
+        AppearanceSettings.ApplyPalette(settings, themes, () => light);
+        Assert.Equal(AppTheme.Merlot, themes.Current);
+        light = true;
+        monitor.Refresh();
+        Assert.Equal(AppTheme.Merlot, themes.Current);
+
+        var custom = CustomThemeColors.Starter(isDark: false);
+        settings = settings with { Theme = AppTheme.Forge, UseCustomTheme = true, CustomTheme = custom, FollowWindowsTheme = false };
+        AppearanceSettings.ApplyPalette(settings, themes, () => light);
+        var customAccent = Assert.IsType<SolidColorBrush>(resources["Brush.Accent"]).Color;
+        Assert.Equal(custom.Accent, $"#{customAccent.R:X2}{customAccent.G:X2}{customAccent.B:X2}");
+
+        settings = settings with { FollowWindowsTheme = true };
+        light = false;
+        AppearanceSettings.ApplyPalette(settings, themes, () => light);
+        Assert.Equal(AppTheme.Forge, themes.Current);
+        Assert.NotEqual(customAccent, Assert.IsType<SolidColorBrush>(resources["Brush.Accent"]).Color);
+
+        settings = settings with { FollowWindowsTheme = false };
+        AppearanceSettings.ApplyPalette(settings, themes, () => light);
+        Assert.Equal(customAccent, Assert.IsType<SolidColorBrush>(resources["Brush.Accent"]).Color);
+
+        monitor.Dispose();
+        settings = settings with { FollowWindowsTheme = true };
+        light = true;
+        monitor.Refresh();
+        Assert.Equal(AppTheme.Forge, themes.Current);
     });
 
     [Fact]

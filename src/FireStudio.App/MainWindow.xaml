@@ -61,7 +61,15 @@
                 <Rectangle Fill="{DynamicResource Brush.Flame}" OpacityMask="{DynamicResource Brush.FireStudioLogoMask}" Width="18" Height="18"
                        Margin="{DynamicResource Inset.Left.4.Right.2}" />
                 <Menu x:Name="MainMenu" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
-                    <MenuItem Header="{x:Static res:Strings.Menu_File}">
+                    <MenuItem x:Name="FoldedMenuRoot" Visibility="Collapsed" ToolTip="{x:Static res:Strings.MainWindow_MenuTooltip}">
+                        <MenuItem.Header>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{x:Static res:Strings.MainWindow_MenuLabel}" VerticalAlignment="Center" />
+                                <theming:Icon Glyph="{DynamicResource Icon.ChevronDown}" Size="12" Margin="{DynamicResource Gap.Left.1}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </MenuItem.Header>
+                    </MenuItem>
+                    <MenuItem x:Name="FileMenuItem" Header="{x:Static res:Strings.Menu_File}">
                         <MenuItem Command="{Binding Commands[sql.new]}" />
                 <MenuItem Command="{Binding Commands[query.newBuilder]}" />
                         <MenuItem Command="{Binding Commands[file.open]}" />
@@ -95,7 +103,7 @@
                         <Separator />
                         <MenuItem Command="{Binding Commands[file.exit]}" />
                     </MenuItem>
-                    <MenuItem Header="{x:Static res:Strings.Menu_Query}">
+                    <MenuItem x:Name="QueryMenuItem" Header="{x:Static res:Strings.Menu_Query}">
                         <MenuItem Command="{Binding Commands[sql.run]}" />
                         <MenuItem Command="{Binding Commands[sql.runScript]}" />
                         <MenuItem Command="{Binding Commands[sql.runScriptFile]}" />
@@ -104,8 +112,12 @@
                         <Separator />
                         <MenuItem Command="{Binding Commands[sql.explainPlan]}" />
                         <MenuItem Command="{Binding Commands[sql.format]}" />
+                        <MenuItem Command="{Binding Commands[sql.compareTabs]}" />
+                        <MenuItem Command="{Binding Commands[edit.findInTabs]}" />
+                        <Separator />
+                        <MenuItem Command="{Binding Commands[sql.saveToLibrary]}" />
                     </MenuItem>
-                    <MenuItem Header="{x:Static res:Strings.Menu_Tools}">
+                    <MenuItem x:Name="ToolsMenuItem" Header="{x:Static res:Strings.Menu_Tools}">
                         <MenuItem Command="{Binding Commands[database.compare]}" />
                         <MenuItem Command="{Binding Commands[table.compare]}" />
                         <MenuItem Command="{Binding Commands[database.designer]}" />
@@ -141,13 +153,16 @@
                         <Separator />
                         <MenuItem Command="{Binding Commands[tools.preferences]}" />
                     </MenuItem>
-                    <MenuItem Header="{x:Static res:Strings.Menu_View}">
+                    <MenuItem x:Name="ViewMenuItem" Header="{x:Static res:Strings.Menu_View}">
                         <MenuItem Command="{Binding Commands[view.explorer]}" />
                         <MenuItem Command="{Binding Commands[view.revealObject]}" />
                         <MenuItem Command="{Binding Commands[view.output]}" />
                         <MenuItem Command="{Binding Commands[view.history]}" />
+                        <MenuItem Command="{Binding Commands[view.savedQueries]}" />
                         <Separator />
                         <MenuItem Command="{Binding Commands[view.welcome]}" />
+                        <MenuItem Command="{Binding Commands[shell.reopenClosedTab]}" />
+                        <MenuItem Command="{Binding Commands[shell.mruTabSwitcher]}" />
                         <MenuItem Command="{Binding Commands[view.focusMode]}" IsCheckable="True" IsChecked="{Binding IsFocusMode, Mode=OneWay}" />
                     </MenuItem>
                 </Menu>
@@ -243,14 +258,19 @@
                             </Style>
                         </Ellipse.Style>
                     </Ellipse>
-                    <TextBlock Text="{Binding StatusText}" />
+                    <TextBlock Text="{Binding StatusText}" theming:Motion.ChangeFade="True" />
                 </StackPanel>
+            </StatusBarItem>
+            <StatusBarItem Visibility="{Binding IsSafeMode, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="{x:Static res:Strings.Startup_SafeMode}"
+                           ToolTip="{x:Static res:Strings.Startup_SafeModeTooltip}"
+                           Foreground="{DynamicResource Brush.Status.Warning}" />
             </StatusBarItem>
             <StatusBarItem Visibility="{Binding Debugger.IsSessionActive, Converter={StaticResource BoolToVisibility}}">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="{DynamicResource Gap.Left.4}">
                     <Ellipse Width="7" Height="7" Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Center"
                              Fill="{DynamicResource Brush.Accent.Indicator}" />
-                    <TextBlock Text="{Binding Debugger.StatusText}" />
+                    <TextBlock Text="{Binding Debugger.StatusText}" theming:Motion.ChangeFade="True" />
                     <TextBlock Margin="{DynamicResource Gap.Left.2}" Text="{Binding Debugger.ElapsedText}" Typography.NumeralAlignment="Tabular"
                                Visibility="{Binding Debugger.ElapsedText, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
                 </StackPanel>
@@ -275,6 +295,10 @@
                                Typography.NumeralAlignment="Tabular"
                                Margin="{DynamicResource Gap.Right.4}"
                                Visibility="{Binding StatusCursorText, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+                    <TextBlock x:Name="StatusFileFormatText" Text="{Binding StatusFileFormatText}"
+                               ToolTip="{x:Static res:Strings.Status_FileFormatTooltip}"
+                               Margin="{DynamicResource Gap.Right.4}"
+                               Visibility="{Binding StatusFileFormatText, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
                     <TextBlock Text="{Binding AppVersion, StringFormat={x:Static res:Strings.App_Version}}" />
                 </StackPanel>
             </StatusBarItem>
@@ -314,6 +338,9 @@
                                             <DataTrigger Binding="{Binding ContentId}" Value="debug">
                                                 <Setter Property="Glyph" Value="{DynamicResource Icon.Bug}" />
                                             </DataTrigger>
+                                            <DataTrigger Binding="{Binding ContentId}" Value="find-in-tabs">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.Search}" />
+                                            </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </theming:Icon.Style>
@@ -339,6 +366,8 @@
 
             <avalonDock:DockingManager.DocumentContextMenu>
                 <ContextMenu>
+                    <MenuItem x:Name="TogglePinDocumentMenuItem" Header="{Binding Model.PinActionText}"
+                              CommandParameter="{Binding Model}" />
                     <MenuItem Header="{x:Static res:Strings.Tab_Close}" Command="{Binding CloseCommand}" />
                     <MenuItem x:Name="CloseOtherDocumentsMenuItem"
                               Header="{x:Static res:Strings.Tab_CloseOthers}"
@@ -383,6 +412,70 @@
             </avalonDock:LayoutRoot>
         </avalonDock:DockingManager>
         </DockPanel>
+        <!-- Bottom-right toast notification stack above the status bar -->
+        <ItemsControl x:Name="ToastOverlay"
+                      ItemsSource="{Binding Toasts.ActiveToasts}"
+                      HorizontalAlignment="Right"
+                      VerticalAlignment="Bottom"
+                      Margin="{DynamicResource Inset.Dialog}"
+                      Panel.ZIndex="90"
+                      IsHitTestVisible="True">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type shell:ToastNotification}">
+                    <Border MaxWidth="360"
+                            theming:Motion.Appear="Slide"
+                            Margin="{DynamicResource Gap.Bottom.2}"
+                            Padding="{DynamicResource Inset.All.3}"
+                            Background="{DynamicResource Brush.Surface.Panel}"
+                            BorderBrush="{DynamicResource Brush.Border.Default}"
+                            BorderThickness="1"
+                            CornerRadius="{DynamicResource Radius.Control}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right"
+                                    Style="{DynamicResource Button.Ghost}"
+                                    theming:ButtonIcon.Glyph="{DynamicResource Icon.X}"
+                                    ToolTip="{x:Static res:Strings.Dialog_Close}"
+                                    VerticalAlignment="Top"
+                                    Command="{Binding DataContext.DismissToastCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    CommandParameter="{Binding Id}" />
+                            <theming:Icon DockPanel.Dock="Left"
+                                          Size="16"
+                                          VerticalAlignment="Top"
+                                          Margin="{DynamicResource Gap.Right.2}">
+                                <theming:Icon.Style>
+                                    <Style TargetType="theming:Icon">
+                                        <Setter Property="Glyph" Value="{DynamicResource Icon.Info}" />
+                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Info}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsSuccess}" Value="True">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.ShieldCheck}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Success}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsWarning}" Value="True">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.TriangleExclamationPoint}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Warning}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsError}" Value="True">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.CircleExclamationPoint}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Error}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </theming:Icon.Style>
+                            </theming:Icon>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Title}"
+                                           FontWeight="{DynamicResource FontWeight.Medium}"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Message}"
+                                           Style="{DynamicResource Text.Caption}"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
         <palette:CommandPaletteView x:Name="CommandPaletteOverlay"
                                     DataContext="{Binding CommandPalette}"
                                     Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}"

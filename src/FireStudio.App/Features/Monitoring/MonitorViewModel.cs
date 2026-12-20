@@ -56,6 +56,12 @@ public abstract partial class MonitorViewModel : DocumentViewModel, IDatabaseDoc
     // Reads the monitoring tables through the snapshot and stores the rows. Throws CoreException on failure.
     protected abstract Task CaptureAsync(IDatabaseTransaction snapshot, CancellationToken cancellationToken);
 
+    internal TimeSpan PollInterval
+    {
+        get => _pollTimer.Interval;
+        set => _pollTimer.Interval = value;
+    }
+
     internal void SetSelected(bool selected)
     {
         _selected = selected;
@@ -108,6 +114,39 @@ public abstract partial class MonitorViewModel : DocumentViewModel, IDatabaseDoc
             IsBusy = false;
             if (_disposed)
                 ReleaseResources();
+        }
+    }
+
+    protected Task RefreshNowAsync() => RefreshCommand.ExecuteAsync(null);
+
+    protected async Task<bool> ExecuteControlStatementAsync(
+        string sql,
+        IReadOnlyList<object?> parameters,
+        CancellationToken cancellationToken = default)
+    {
+        if (_disposed)
+            return false;
+
+        try
+        {
+            _attachment ??= await Connection.Session.OpenAnotherAsync(cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            await _attachment.ExecuteAsync(sql, parameters: parameters, cancellationToken: cancellationToken);
+            Error = null;
+            return true;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            return false;
+        }
+        catch (CoreException error)
+        {
+            if (!_disposed)
+            {
+                Error = error.Message;
+                CloseAttachment();
+            }
+            return false;
         }
     }
 

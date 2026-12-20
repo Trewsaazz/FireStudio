@@ -65,7 +65,8 @@ have shipped in the app.
 - Preferences: a picker of swatches, Dark themes above Light ones (each swatch is a miniature window
   drawn from that theme's own palette). Phoenix leads the Dark group. New installations use Phoenix
   after the rollout and saved choices are preserved. Burgundy stays the brand colour. Each theme
-  carries its own accent.
+  carries its own accent. **Follow Windows theme** switches between Forge (dark) and Ignition
+  (light) as Windows' app mode changes while preserving the saved manual or custom theme.
 - Neutrals are tinted with the accent hue at very low saturation (4–8 %).
 - Solid window background (no Mica). The app ignores the Windows accent colour.
 - **Accessibility:** WCAG AA is mandatory: 4.5:1 for normal text, 3:1 for control boundaries,
@@ -95,10 +96,13 @@ have shipped in the app.
 committed and carries a "GENERATED" header; a test fails if it differs from what the JSON generates.
 `Typography.xaml` stays hand-written, because its font families are pack URIs.
 
-Preferences > Appearance > Make your own theme starts from Graphite or Champagne and lets the user edit those same
-seven colours. Both the preview and applied palette use the shared `FireStudio.Palettes` library.
-The app validates the result against the same rules as the built-in palettes and keeps the selected
-custom colours in the user's settings.
+Preferences > Appearance > Make your own theme opens a resizable visual editor. The user can start
+from any built-in theme and edit the seven seed colours and SQL syntax colours with a colour wheel,
+saturation and brightness, HEX or RGB. A local application sample and SQL editor reflect draft
+changes, with click-to-edit roles, before/after comparison, undo and reset. The user may temporarily
+preview a valid draft in the running application. Both the preview and applied palette use the
+shared `FireStudio.Palettes` library, with contrast validation before saving. The custom colours
+are kept in the user's settings.
 
 | Seed | Dark theme | Light theme |
 | --- | --- | --- |
@@ -319,8 +323,13 @@ and grids and logs use 12 px. Interface and code font changes apply to open view
 | `FontSize.Title` | 22 | 500 | Page and dialog titles |
 | `FontSize.Display` | 40 | 500 | Launcher title |
 
+Code font ligatures are off by default and can be enabled in Preferences. The shared editor uses
+the font's standard and contextual ligatures, including contextual alternates for multi-character
+operators.
+
 Use Primary text for values and section titles, Secondary text for labels and grid headers, and
-Muted text for captions. Multi-line paragraphs use a line height near 1.4 with block line stacking.
+Muted text for captions. Multi-line paragraphs use `Text.Paragraph`, which sets `LineHeight.Body`
+to 18.2 px (1.4 times the 13 px body font) with block line stacking.
 Single-line controls use the face's normal height. Numbers, dates, counts and durations use
 `Typography.NumeralAlignment="Tabular"`. Numeric columns align right.
 
@@ -392,7 +401,8 @@ Single-line controls use the face's normal height. Numbers, dates, counts and du
   uses a hover state layer, no indicator bar) is pinned at the bottom, like VS Code's, with
   the tooltip "Preferences (Ctrl+,)". Preferences is not in the menu.
 - **Docking:** docked panels are drawn as islands. Own docking indicators (drop zone with the
-  accent at 16 % and an accent border), shown only while dragging.
+  accent at 16 % and an accent border, rounded cards with Lucide-style glyphs and a rounded centre plate;
+  `Docking.xaml` replaces AvalonDock's overlay window template), shown only while dragging.
 - **Document tabs:** editor style inside the documents island. Inactive: no background,
   `Text.Secondary`. Active: `Text.Primary` + 2 px accent line at the bottom. Hover:
   a state layer with `Radius.Control`. Document-type icon on the left. Close button on hover and on the
@@ -442,7 +452,7 @@ Single-line controls use the face's normal height. Numbers, dates, counts and du
 
 ## 10. Data grid
 
-- Rows 28 px (24 compact). Horizontal lines only, very subtle (`Grid.Line`), no zebra (optional
+- Rows 28 px (24 compact). Horizontal lines only, very subtle (`Grid.Line`), no zebra by default (optional
   in Preferences). Vertical lines only in the header, for resizing.
 - **Header:** type icon + name on `Surface.Panel`, 12 px Medium 500, `Text.Secondary`; full type in
   the tooltip; key icon on the primary key, link icon on foreign keys. Option: type as a second
@@ -502,6 +512,29 @@ gives the duration and curve for each interaction.
 | `Easing.Standard` | cubic-bezier(0.2, 0, 0, 1) | Standard state changes |
 | `Easing.EmphasizedDecelerate` | cubic-bezier(0.05, 0.7, 0.1, 1) | Entrances and activity completion |
 | `Easing.EmphasizedAccelerate` | cubic-bezier(0.3, 0, 0.8, 0.15) | Exits, also available as `Easing.Exit` |
+
+### Motion levels
+
+Preferences > Appearance has an **Animations** slider with four stops: **None, Low, Medium and High
+(default)**, stored as `AppSettings.MotionLevel`. Windows' own animation setting caps it: with Windows
+effects off the level is None and the slider says so. `MotionSettings.Current` exposes `Level` (the
+choice), `EffectiveLevel` (what plays), `Plays(MotionTier)` and `Scaled(duration)`. Every animation belongs
+to one tier and plays at that level or above:
+
+| Tier | Plays at | Examples |
+| --- | --- | --- |
+| Feedback | Low, Medium, High | Hover and press state layers, button press scale, toggle knob (with overshoot), tab indicator |
+| Entrance | Medium, High | Dialogs, menus and tooltips, toasts, tabs popping in, Preferences page fade, status text changes, result blocks, route nodes and diagnostics in the connection manager |
+| Expressive | High | Staggered list reveal, tree node reveal, card hover lift, tab content rise, smooth wheel scrolling in the Explorer, the welcome page's ambient glow |
+
+Durations that come from code are scaled by the level (Low 0.7, Medium 0.85, High 1). Template
+transitions use the unscaled tokens and simply drop at None. At None everything snaps to its end state.
+
+The attached behaviours are in `Motion.Effects.cs`: `PressScale`, `HoverLift`, `Appear` (with
+`AppearDelay`), `ItemReveal` (the first 12 rows of a list that fills or refills after a pause, 24 ms
+apart, never on scrolling), `ExpandReveal`, `ChangeFade` and `SmoothScroll`. They only animate `Opacity` and
+`RenderTransform`, release the property when they finish, and never touch data, text input or colour.
+`Easing.Overshoot` (a frozen back-ease) is the one new curve.
 
 Animate visual layers and transforms on chrome. Brush, data and layout changes stay instant.
 The activity line is 2 px high at the working island's top edge. A flame-coloured segment travels

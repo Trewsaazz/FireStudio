@@ -136,6 +136,9 @@
             <Button x:Name="FormatButton" DockPanel.Dock="Left" Style="{DynamicResource Button.Ghost}" Focusable="False"
                     Margin="{DynamicResource Gap.Left.2}" Content="{x:Static res:Strings.SqlEditor_Format}"
                     ToolTip="{x:Static res:Strings.SqlEditor_FormatTip}" Command="{Binding FormatCommand}" />
+            <Button x:Name="ProfileButton" DockPanel.Dock="Left" Style="{DynamicResource Button.Ghost}" Focusable="False"
+                    Margin="{DynamicResource Gap.Left.2}" Content="{x:Static res:Strings.SqlEditor_Profile}"
+                    ToolTip="{x:Static res:Strings.SqlEditor_ProfileTip}" Command="{Binding ProfileCommand}" />
             <!-- The database the tab runs on; a click lists the explorer's databases to move it to. -->
             <Button x:Name="DatabasePicker" DockPanel.Dock="Left" Style="{DynamicResource Button.Ghost}" Margin="{DynamicResource Gap.Left.2}"
                     Focusable="False" Click="OnDatabasePickerClick" IsEnabled="{Binding CanMove}"
@@ -182,6 +185,14 @@
                 <StackPanel Orientation="Horizontal">
                     <Ellipse Width="7" Height="7" Fill="{DynamicResource Brush.Status.Warning}" Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Center" />
                     <TextBlock Text="{x:Static res:Strings.SqlEditor_Production}" Foreground="{DynamicResource Brush.Status.Warning}" />
+                </StackPanel>
+            </Border>
+            <Border x:Name="ReadOnlyChip" DockPanel.Dock="Left" Style="{DynamicResource Border.Chip}" Margin="{DynamicResource Gap.Left.2}"
+                    ToolTip="{x:Static res:Strings.Connect_ReadOnlyHint}"
+                    Visibility="{Binding IsReadOnly, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" Fill="{DynamicResource Brush.Accent.Indicator}" Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Center" />
+                    <TextBlock Text="{x:Static res:Strings.SqlEditor_ReadOnlyChip}" Foreground="{DynamicResource Brush.Accent.Indicator}" />
                 </StackPanel>
             </Border>
 
@@ -346,7 +357,24 @@
                                     Visibility="{Binding ShowsResultsPlaceholder, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}">
                             <TabControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type local:SqlResultsTabItem}">
-                                    <TextBlock Text="{Binding Header}" ToolTip="{Binding ToolTip}" />
+                                    <StackPanel Orientation="Horizontal"
+                                                Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TabControl}}">
+                                        <StackPanel.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem Header="{x:Static res:Strings.SqlEditor_PinResult}"
+                                                          Command="{Binding PlacementTarget.Tag.TogglePinResultCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                          CommandParameter="{Binding}" />
+                                                <MenuItem Header="{x:Static res:Strings.SqlEditor_CloseResultTab}"
+                                                          Command="{Binding PlacementTarget.Tag.CloseResultTabCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                                                          CommandParameter="{Binding}" />
+                                            </ContextMenu>
+                                        </StackPanel.ContextMenu>
+                                        <theming:Icon Glyph="{DynamicResource Icon.Pin}" Size="12"
+                                                      Margin="{DynamicResource Gap.Right.1}"
+                                                      VerticalAlignment="Center"
+                                                      Visibility="{Binding IsPinned, FallbackValue=Collapsed, Converter={StaticResource BoolToVisibility}}" />
+                                        <TextBlock Text="{Binding Header}" ToolTip="{Binding ToolTip}" VerticalAlignment="Center" />
+                                    </StackPanel>
                                 </DataTemplate>
                             </TabControl.ItemTemplate>
                             <TabControl.ContentTemplate>
@@ -355,7 +383,7 @@
                         </TabControl>
 
                         <!-- Active Result panel (shared across Result tabs; preserves Grid/FilterBox/etc. names). -->
-                        <DockPanel Visibility="{Binding IsLogTabSelected, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}">
+                        <DockPanel Visibility="{Binding IsResultPanelVisible, Converter={StaticResource BoolToVisibility}}">
                             <!-- Filter the loaded rows, and load more of them while the query has more. Shown once
                                  there is a result. -->
                             <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Inset.Horizontal.3.Bottom.2}" LastChildFill="False">
@@ -380,6 +408,16 @@
                                 <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
                                         theming:ButtonIcon.Glyph="{DynamicResource Icon.Download}" Content="{x:Static res:Strings.Csv_ExportShown}"
                                         ToolTip="{x:Static res:Strings.Csv_ResultHint}" Command="{Binding ExportCsvCommand}" />
+                                <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
+                                        Content="{x:Static res:Strings.ExportFormat_Button}"
+                                        ToolTip="{x:Static res:Strings.ExportFormat_Title}" Command="{Binding ExportResultDataCommand}" />
+                                <Button x:Name="PinResultButton" DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
+                                        theming:ButtonIcon.Glyph="{DynamicResource Icon.Pin}" Content="{x:Static res:Strings.SqlEditor_PinResult}"
+                                        ToolTip="{x:Static res:Strings.SqlEditor_PinResultTip}" Command="{Binding TogglePinResultCommand}" />
+                                <Button x:Name="CompareResultsButton" DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}"
+                                        Content="{x:Static res:Strings.SqlEditor_CompareResults}"
+                                        ToolTip="{x:Static res:Strings.SqlEditor_CompareResultsTip}" Command="{Binding CompareResultsCommand}"
+                                        Visibility="{Binding CanCompareResults, Converter={StaticResource BoolToVisibility}}" />
                                 <Button DockPanel.Dock="Right" Margin="{DynamicResource Gap.Left.2}" Content="{x:Static res:Strings.Common_Cancel}"
                                         Command="{Binding ExportCsvCancelCommand}"
                                         Visibility="{Binding ExportCsvCommand.IsRunning, Converter={StaticResource BoolToVisibility}}" />
@@ -570,6 +608,94 @@
                                             </Style>
                                         </DataGridTextColumn.ElementStyle>
                                     </DataGridTextColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+
+                        <!-- Per-query Execution I/O Stats panel -->
+                        <DockPanel x:Name="StatsPanel"
+                                   Margin="{DynamicResource Inset.Horizontal.3.Bottom.2}"
+                                   Visibility="{Binding IsStatsTabSelected, Converter={StaticResource BoolToVisibility}}">
+                            <WrapPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Bottom.2}">
+                                <TextBlock Style="{DynamicResource Text.Caption}" Margin="{DynamicResource Gap.Right.4}">
+                                    <Run Text="{x:Static res:Strings.SqlEditor_StatsFetches}" />
+                                    <Run Text=": " />
+                                    <Run Text="{Binding SelectedExecutionStats.PageFetches, Mode=OneWay}" />
+                                </TextBlock>
+                                <TextBlock Style="{DynamicResource Text.Caption}" Margin="{DynamicResource Gap.Right.4}">
+                                    <Run Text="{x:Static res:Strings.SqlEditor_StatsReads}" />
+                                    <Run Text=": " />
+                                    <Run Text="{Binding SelectedExecutionStats.PageReads, Mode=OneWay}" />
+                                </TextBlock>
+                                <TextBlock Style="{DynamicResource Text.Caption}" Margin="{DynamicResource Gap.Right.4}">
+                                    <Run Text="{x:Static res:Strings.SqlEditor_StatsWrites}" />
+                                    <Run Text=": " />
+                                    <Run Text="{Binding SelectedExecutionStats.PageWrites, Mode=OneWay}" />
+                                </TextBlock>
+                                <TextBlock Style="{DynamicResource Text.Caption}" Margin="{DynamicResource Gap.Right.4}">
+                                    <Run Text="{x:Static res:Strings.SqlEditor_StatsMarks}" />
+                                    <Run Text=": " />
+                                    <Run Text="{Binding SelectedExecutionStats.PageMarks, Mode=OneWay}" />
+                                </TextBlock>
+                                <TextBlock Style="{DynamicResource Text.Caption}" Margin="{DynamicResource Gap.Right.4}">
+                                    <Run Text="{x:Static res:Strings.SqlEditor_StatsIndexed}" />
+                                    <Run Text=": " />
+                                    <Run Text="{Binding SelectedExecutionStats.TotalIndexedReads, Mode=OneWay}" />
+                                </TextBlock>
+                                <TextBlock Style="{DynamicResource Text.Caption}" Margin="{DynamicResource Gap.Right.4}">
+                                    <Run Text="{x:Static res:Strings.SqlEditor_StatsNatural}" />
+                                    <Run Text=": " />
+                                    <Run Text="{Binding SelectedExecutionStats.TotalNaturalReads, Mode=OneWay}" />
+                                </TextBlock>
+                                <TextBlock Style="{DynamicResource Text.Caption}">
+                                    <Run Text="{x:Static res:Strings.SqlEditor_StatsMemory}" />
+                                    <Run Text=": " />
+                                    <Run Text="{Binding SelectedExecutionStats.MemoryDeltaDisplay, Mode=OneWay}" />
+                                </TextBlock>
+                            </WrapPanel>
+                            <DataGrid x:Name="StatsGrid"
+                                      ItemsSource="{Binding SelectedExecutionStats.Tables}"
+                                      AutoGenerateColumns="False"
+                                      IsReadOnly="True"
+                                      CanUserAddRows="False"
+                                      CanUserDeleteRows="False"
+                                      EnableRowVirtualization="True"
+                                      HeadersVisibility="Column">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="{x:Static res:Strings.SqlEditor_StatsColTable}" Binding="{Binding TableName}" Width="*" MinWidth="160" />
+                                    <DataGridTextColumn Header="{x:Static res:Strings.SqlEditor_StatsIndexed}" Binding="{Binding IndexedReads}" Width="Auto" />
+                                    <DataGridTextColumn Header="{x:Static res:Strings.SqlEditor_StatsNatural}" Binding="{Binding NaturalReads}" Width="Auto" />
+                                    <DataGridTextColumn Header="{x:Static res:Strings.Stat_Inserts}" Binding="{Binding Inserts}" Width="Auto" />
+                                    <DataGridTextColumn Header="{x:Static res:Strings.Stat_Updates}" Binding="{Binding Updates}" Width="Auto" />
+                                    <DataGridTextColumn Header="{x:Static res:Strings.Stat_Deletes}" Binding="{Binding Deletes}" Width="Auto" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+
+                        <!-- Firebird 5 RDB$PROFILER panel -->
+                        <DockPanel x:Name="ProfilerPanel"
+                                   Margin="{DynamicResource Inset.Horizontal.3.Bottom.2}"
+                                   Visibility="{Binding IsProfilerTabSelected, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock DockPanel.Dock="Top"
+                                       Style="{DynamicResource Text.Caption}"
+                                       Margin="{DynamicResource Gap.Bottom.2}"
+                                       Text="{Binding SelectedProfilerReport.Summary}" />
+                            <DataGrid x:Name="ProfilerGrid"
+                                      ItemsSource="{Binding SelectedProfilerReport.Lines}"
+                                      AutoGenerateColumns="False"
+                                      IsReadOnly="True"
+                                      CanUserAddRows="False"
+                                      CanUserDeleteRows="False"
+                                      EnableRowVirtualization="True"
+                                      HeadersVisibility="Column">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="{x:Static res:Strings.SqlEditor_ProfilerColRoutine}" Binding="{Binding RoutineName}" Width="*" MinWidth="160" />
+                                    <DataGridTextColumn Header="{x:Static res:Strings.SqlEditor_ProfilerColType}" Binding="{Binding RoutineType}" Width="Auto" />
+                                    <DataGridTextColumn Header="{x:Static res:Strings.SqlEditor_ProfilerColLine}" Binding="{Binding LineNumber}" Width="Auto" />
+                                    <DataGridTextColumn Header="{x:Static res:Strings.SqlEditor_ProfilerColCalls}" Binding="{Binding Counter}" Width="Auto" />
+                                    <DataGridTextColumn Header="{x:Static res:Strings.SqlEditor_ProfilerColTotalMs}" Binding="{Binding TotalElapsedMs, StringFormat=F3}" Width="Auto" />
+                                    <DataGridTextColumn Header="{x:Static res:Strings.SqlEditor_ProfilerColAvgMs}" Binding="{Binding AvgElapsedMs, StringFormat=F3}" Width="Auto" />
+                                    <DataGridTextColumn Header="{x:Static res:Strings.SqlEditor_ProfilerColMaxMs}" Binding="{Binding MaxElapsedMs, StringFormat=F3}" Width="Auto" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </DockPanel>

@@ -6,7 +6,7 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 
 **Release 1.0 = every item above [After 1.0](#after-10) done**, including the [Release](#release) items. Until then releases are previews (0.x).
 
-**Contents:** [Where things stand](#where-things-stand) · [Technical decisions](#technical-decisions) · [Phase 0 — Foundation](#phase-0--foundation) · [Phase 1 — Core Browsing & Data Editing](#phase-1--core-browsing--data-editing) · [Phase 2 — SQL & Development Tools](#phase-2--sql--development-tools) · [Design system & UI](#design-system--ui) · [Phase 3 — Schema & Metadata Tools](#phase-3--schema--metadata-tools) · [Phase 4 — Administration](#phase-4--administration) · [Phase 5 — Monitoring & Performance](#phase-5--monitoring--performance) · [Phase 6 — Import / Export / Reporting](#phase-6--import--export--reporting) · [Phase 7 — Quality of Life](#phase-7--quality-of-life) · [Release](#release) · [After 1.0](#after-10) · [Out of scope](#explicitly-out-of-scope-for-now) · [Architecture readiness audit](#appendix-architecture-readiness-audit-2026-12-07)
+**Contents:** [Where things stand](#where-things-stand) · [IMPORTANT](#important) · [Technical decisions](#technical-decisions) · [Phase 0 — Foundation](#phase-0--foundation) · [Phase 1 — Core Browsing & Data Editing](#phase-1--core-browsing--data-editing) · [Phase 2 — SQL & Development Tools](#phase-2--sql--development-tools) · [Design system & UI](#design-system--ui) · [Phase 3 — Schema & Metadata Tools](#phase-3--schema--metadata-tools) · [Phase 4 — Administration](#phase-4--administration) · [Phase 5 — Monitoring & Performance](#phase-5--monitoring--performance) · [Phase 6 — Import / Export / Reporting](#phase-6--import--export--reporting) · [Phase 7 — Quality of Life](#phase-7--quality-of-life) · [Release](#release) · [After 1.0](#after-10) · [Out of scope](#explicitly-out-of-scope-for-now) · [Architecture readiness audit](#appendix-architecture-readiness-audit-2026-12-07)
 
 ## Where things stand
 
@@ -15,6 +15,44 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 - **Beta 0.9.0:** fixes for the first-connect "unavailable database" (#13), the comparer script sections (#14) and settings that did not survive a restart (#15), plus three new settings (line numbers, wrapping of long lines, check for updates at startup). Released on the website with 0.8.0 kept as an earlier version.
 - **Known bugs:** every entry in [known-bugs.md](known-bugs.md) is closed (including #12 to #15). New bugs are fixed before new features.
   - [x] Fix known runtime bugs ([known-bugs.md](known-bugs.md)) before continuing (#4 was not a bug; #5, the results pane, in `fix/sql-results-pane`)
+
+## IMPORTANT
+
+High-priority DBA and Firebird administration features:
+
+- [x] **SSH tunneling & wire encryption:** built-in SSH tunnel (bastion/jump host with key or password auth) and explicit `WireCrypt` / auth plugin settings per saved connection (loopback SSH end-to-end tests still to be run)
+- [x] **True Read-Only connection mode & connection organization:** client-enforced read-only toggle per saved connection (`isc_tpb_read`, blocking grid edits, DDL, and drops), connection folders/groups (e.g. Dev/Staging/Prod), and export/import of saved connections
+- [x] **Per-query execution I/O stats & Firebird 5 `RDB$PROFILER`:** runtime execution statistics per SQL run (per-table indexed vs. natural reads, fetches, marks, inserts/updates/deletes, memory) and a Firebird 5 `RDB$PROFILER` UI for line-by-line PSQL timing inside procedures and triggers
+- [x] **Live session control in Monitoring:** cancel a runaway statement (`DELETE FROM MON$STATEMENTS`), terminate a hung attachment (`DELETE FROM MON$ATTACHMENTS`), and highlight the oldest active transaction holding back garbage collection/sweep
+- [x] **Data Pump & richer data formats:** transfer tables or query results between two open Firebird connections (Data Pump), plus JSON, `.xlsx`, and `INSERT` / `UPDATE OR INSERT` script export and import
+- [x] **`nbackup` physical/incremental backup & lock/unlock UI:** level 0/1/2 incremental backups, lock/unlock for filesystem or VM snapshots, and fixup alongside `gbak`
+- [x] **Visual editors for PSQL Functions and Packages:** `ObjectEditor` forms and live DDL preview for `CREATE OR ALTER FUNCTION` and `CREATE OR ALTER PACKAGE` (header + `PACKAGE BODY`)
+- [x] **Polished detached / floating windows:** custom FireStudio chrome, 36 px title bar, flame mark, Windows-style caption buttons, and island canvas inset on detached AvalonDock document and tool windows (`LayoutDocumentFloatingWindowControl`, `LayoutAnchorableFloatingWindowControl`)
+- [x] **First-launch interactive setup wizard:** 5-step onboarding wizard (`Welcome & Language → Appearance & Density → Editor & Grid → Shortcuts → Startup & Multi-Monitor`) with **Skip setup**, **Use default** per step, Back/Next navigation, live previews, and `tools.setupWizard` Command Palette re-launch
+
+### Saved & Shared Queries Library (`feature/saved-queries-library`)
+
+A dedicated, searchable library of reusable SQL and DBA queries (distinct from chronological Query History), designed for both solo work and team sharing ([saved-queries-library.md](plans/saved-queries-library.md)):
+
+- [x] **Phase 1 — Core card library & quick actions**
+  - Dedicated menu item (`View > Saved Queries`) and Command Palette (`Ctrl+K`) lookup opening a scrollable card list
+  - Cards with inline-editable titles, editable multi-line descriptions, SQL preview/editor, tags, and scope badge (Global vs. connection-specific)
+  - Card actions: **Open in SQL Editor**, **Run** (using the existing `:param` prompt), **Copy SQL**, **Duplicate**, and **Delete**
+  - **Save to Library** action from SQL Editor tabs/selection and Query History entries
+  - Live search and filter across title, description, tags, and SQL body; portable-mode-aware persistence via `AppDataFolder`
+- [x] **Phase 2 — Organization, parameters & Firebird starter pack**
+  - Folders/collections and pinned/favorite cards at the top of the list
+  - Automatic `:param` detection with editable parameter descriptions, types, and default values
+  - Write/destructive query badge with extra `Production` confirmation on one-click Run
+  - Opt-in built-in Firebird 3–5 DBA starter pack behind a dedicated **Starter Pack** filter (kept out of the main list by default; verified against embedded Firebird 3 and 5) that users can run or clone
+- [x] **Phase 3 — Shared team libraries**
+  - External shared folder support (Git repo, OneDrive/SharePoint, network share) storing each query as a clean `.sql` file with lightweight header metadata (`-- @title:`, `-- @description:`, `-- @tags:`, `-- @param:`) so diffs stay readable
+  - File watcher for live reload (e.g. after `git pull`) with conflict-safe saving
+  - Import and export of folders or selected cards as `.json`/`.zip` bundles with duplicate handling
+- [x] **Phase 4 — Power workflows**
+  - Local-only usage metadata (last run, run count, "Recently/Most used" sort kept out of shared files so Git stays clean)
+  - Lightweight local revision history on card SQL edits
+  - Multi-database run: execute a read-only diagnostic card across multiple selected connections with per-database result tabs
 
 ## Technical decisions
 
@@ -139,7 +177,7 @@ New screens get the later polish for free: the theme rule tests make them use th
 - [x] `design-tokens.json` as the single source, generating the `Theming/` XAML (`Palettes/*.xaml`, `Metrics.xaml`; `Typography.xaml` stays hand-written because of its pack-URI fonts) *[Done: `feature/design-tokens`]*; the website CSS writer comes with the website
 - [x] Merlot and Linen palettes, new surface/border/accent/tooltip keys, shape and size tokens
 - [x] Bundled fonts: Inter (Regular, Medium, SemiBold), Inter Display, JetBrains Mono, with their OFL licences in `third_party/`
-- [ ] Line height 1.4 for multi-line body text (a paragraph text style), when a screen first shows paragraphs; single-line text keeps the font's own line height so control heights do not change
+- [x] Line height 1.4 for multi-line body text (`codex/paragraph-typography`): the shared `Text.Paragraph` style with block line stacking is used by the first-launch welcome messages. Verified that single-line text keeps its natural line height.
 - [x] Icon system (`feature/fonts-icons`)
   - [x] Lucide SVGs converted to `Icons.xaml` geometries by `eng/generate-icons.ps1`, an `Icon` control, an icon sheet in the gallery
   - [x] Icons in use: explorer tree with object-type tints and folders, explorer context menus, buttons in the data grid bar and the dialogs (`ButtonIcon.Glyph`)
@@ -192,6 +230,8 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 
 ### Shell
 
+- [x] Motion levels: an Animations slider (None, Low, Medium, High) with press scale, toggle overshoot, toast, tab and page entrances, staggered list and tree reveals, card hover lift and smooth Explorer scrolling, all tiered and tested (`feat/motion-levels`)
+  - [ ] Not done yet: a sliding list-selection highlight, skeleton loaders while the Explorer loads, toast exit and re-stack animation, and a hands-on check of the motion in the running app
 - [x] Island docking and the custom title bar (`feature/islands-titlebar`)
   - [x] Theme preview for development: `FIRESTUDIO_THEME=Merlot` (or `Linen`) picks the palette at startup; since Preferences exist it shows a theme for that session only, without saving it
   - [x] Custom title bar (`WindowChrome`, 40 px): logo, integrated menu, active connection chip, window buttons with Windows 11 Snap Layouts; resizing, maximising and DPI as with the standard frame
@@ -204,12 +244,13 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 - [x] Themed confirmations: route `DialogService.Confirm` through `ChoiceDialog` instead of OS `MessageBox.Show`
 - [x] Panes and splitters: a secondary area of a document (SQL results, the object editor's DDL preview, the query builder's lower tabs) is a framed card under a splitter with an always-visible handle (known-bugs #5, `fix/sql-results-pane`)
 - [x] Document tabs: an icon for the document type, and a dot instead of the close button while the document has unsaved changes (e.g. staged edits in the data grid)
-- [ ] Own shapes for the docking indicators (rounded, Lucide-style), and a check by hand while dragging a panel
+- [x] Own shapes for the docking indicators (rounded cards with Lucide-style glyphs and a rounded centre plate, `Docking.xaml`); rendered and template-tested
+  - [ ] Check by hand while dragging a panel
 - [x] Status bar with connection, transaction and query information (incremental: active connection + open transaction state first; cursor/query telemetry later)
   - [x] Active connection and open transaction state in the status bar
   - [x] Cursor and query telemetry
 - [x] Command palette (Ctrl+K, Ctrl+Shift+P) over the command registry, with fuzzy search of commands, objects, saved connections and recent databases; brings the search pill in the centre of the title bar (`feature/command-palette`)
-- [ ] Toast notifications (`IToastService` + bottom-right overlay stack above status bar, max 3 stacked, 5 s auto-dismiss except errors) for background events
+- [x] Toast notifications (`IToastService` + bottom-right overlay stack above status bar, max 3 stacked, 5 s auto-dismiss except errors) for background events (`feature/shell-toasts-mru-tabs`)
 - [ ] Overlay dialogs for short dialogs (scrim + scale/fade in `MainWindow` overlay host)
 
 ### Screens and dialogs
@@ -223,9 +264,12 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 
 ### Preferences
 
-- [ ] Settings store and Preferences — theme (Merlot / Linen / Follow Windows), ligatures, zebra rows, folded menu
+- [x] Settings store and Preferences — theme (Merlot / Linen / Follow Windows), ligatures, zebra rows, folded menu
   - [x] `settings.json` (`SettingsStore`) and the Preferences dialog (opened from the activity bar's gear, or Ctrl+,): theme (Merlot / Linen), SQL editor font size, check SQL as you type, keyword case for Format; every change applies at once (`feature/preferences`)
-  - [ ] Follow Windows, ligatures, zebra rows, folded menu
+  - [x] Zebra rows (`codex/zebra-rows`): optional alternating row colors in Preferences, applied live to themed grids while preserving selection and staged-edit colors.
+  - [x] Ligatures (`codex/code-ligatures`): Preferences enables font ligatures in code editors and code-font controls. The SQL editor applies typography to rendered runs and keeps adjacent operator characters together. Verified actual Fira Code glyph changes, unchanged source text, and live toggling.
+  - [x] Follow Windows theme (`codex/follow-windows-theme`): Preferences follows Windows' app light/dark setting live (Forge in dark mode, Ignition in light mode), disables manual and custom theme controls while active, and restores the saved built-in or custom theme when turned off.
+  - [x] Folded menu (`feature/quick-wins-pack`)
 
 ## Phase 3 — Schema & Metadata Tools
 
@@ -263,7 +307,6 @@ Each step maps the collection's values onto the real keys (docs/theme.md section
 - [x] Trace/audit log viewer (via Firebird's trace API) (`feature/phase-5-monitoring-trace`): Tools > Trace Viewer and the Explorer database menu open one tab per connection that starts a user trace of that database through the bundled `fbsvcmgr` (`action_trace_start`; statement start and finish with plans, and errors), lists the events in a list bounded to 2,000 with a filter and the raw text of the selected one, and stops by ending the utility, which releases the session on the server (also on closing the tab, disconnecting and quitting). Events the parser does not understand keep their raw text; nothing from a trace is written to the application log. `fbtrace.dll` now ships in `plugins\`. Verified on embedded Firebird 5: a known statement on a second connection is captured with its start, finish, duration and plan
   - Known limits, shown in the tab: local ODS 12.0 files (opened by the bundled Firebird 3.0 engine) produce no statement events with either version's trace plugin, and a connection that was already open when the trace started can show only part of its first statement
   - [x] Verified on isolated Firebird 3 and 5 servers. SYSDBA saw both users' statements, the regular login saw its own statements, and Firebird rejected an attempt by the regular login to stop SYSDBA's trace. The tests also caught and verified a fix for hyphens in the trace database filter.
-  - [ ] Audit files configured privately on the server need a separately verified retrieval path; not attempted
   - [x] The SQL Monitor's Live events tab uses the same trace controls, bounded event list and detail view.
 
 ## Phase 6 — Import / Export / Reporting release 1.1
@@ -278,69 +321,70 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 
 ### Planned from the start release 1.1
 
-- [x] Custom theme maker — Preferences previews and saves one custom palette using seven editable colours and the built-in contrast checks (`codex/custom-theme-maker`).
+- [x] Custom theme maker — Preferences opens a visual editor with live application and SQL previews, a colour wheel, HEX/RGB and channel sliders, seven editable seed colours plus nine SQL syntax roles, any built-in starter, undo, reset, comparison and temporary application-wide preview. Built-in contrast checks gate saving.
 - [x] UI localization support (`feature/spanish-localization`): `Strings.resx` is the English text and `Strings.es.resx` the Spanish one (a satellite assembly, same 1,528 keys). `AppLocalization.Apply` sets the culture and `Strings.Culture` at startup and when the language setting changes. `LocalizationTests` fail on a key missing from either file, a key only in one, different `{0}` placeholders, an empty Spanish text, a key no code uses, and check that the Spanish satellite loads. Removed 12 strings nothing used. Open: the language applies to windows opened after the change (a restart makes all of them follow), strings built in C# outside `Strings` were not hunted down, and a native speaker has not reviewed the Spanish. Original goal: Spanish first, to prove the pipeline; dates, numbers and sorting follow the culture; a test that fails on a missing or unused key
 
 ### Finding and moving around
 
 - [x] Explorer filter box: type to narrow the tree by object name, keeping matching parents expanded (`feature/explorer-filter-generate-hover`)
-- [ ] Favourites: pin objects and saved queries at the top of the explorer, per database
+- [x] Favourites: pin objects and saved queries at the top of the explorer, per database (`feature/param-info-favourites-session-restore`: `ExplorerFavouritesStore` in `explorer-favourites.json`, `FavouritesFolderNode` / `FavouriteQueryNode`, pin/unpin context menus, Open/Run on target database, filter support; verified by `ExplorerFavouritesTests`)
 - [x] Quick open (Ctrl+P): jump to any table, view, procedure or other object in connected databases, sharing its index with the command palette (`feature/command-palette`)
 - [ ] Recently opened objects (explorer and welcome page)
 - [x] Reveal in Explorer — select the object shown in the active editor, data grid, PSQL source viewer or ER diagram.
 - [x] Go to definition (Ctrl+click, F12) on a table, view, procedure or function name in the SQL and PSQL editors opens its editor (`feature/sql-symbol-navigation`)
 - [x] Find usages: show what references the object under the caret (reusing the Dependencies data; `Shift+F12` or editor context menu, `feature/sql-symbol-navigation`)
 - [x] Hover info in editors: column types, routine signatures, domain definitions (`SqlHoverInfo` for tables, views, procedures, functions and packages, `feature/explorer-filter-generate-hover`)
-- [ ] Parameter info popup while typing a routine call
+- [x] Parameter info popup while typing a routine call (`feature/param-info-favourites-session-restore`: `SqlParameterInfo` + themed `InsightWindow` triggered on `(`, `,`, auto-closed `(`, and `Ctrl+Shift+Space`, highlighting the active parameter; verified by `SqlParameterInfoTests`)
 - [ ] Outline panel for long scripts and PSQL bodies (declarations, blocks, labels); depends on the PSQL parser from the debugger
-- [ ] Go to line (Ctrl+G) and editor bookmarks (Ctrl+F2, F2)
-- [ ] Find and replace across all open tabs, with regular expressions
+- [x] Go to line (Ctrl+G) and editor bookmarks (`codex/editor-navigation`): Ctrl+F2 toggles a visible line bookmark, F2/Shift+F2 navigate forwards/backwards with wraparound, and the SQL editor session restores bookmarks. Verified line validation, edit tracking, view recreation and session restoration.
+- [x] Find and replace across all open tabs, with regular expressions (`feature/param-info-favourites-session-restore`: `FindInTabsEngine` + bottom `FindInTabsViewModel`/`FindInTabsView` (`Ctrl+Shift+H`) across open SQL tabs, PSQL procedure/trigger/function/package/view editors, and read-only PSQL source tabs, with match-case, whole-word, regex capture groups, jump-to-span, single replace, and confirmed replace-all; verified by `FindInTabsTests`)
 
 ### Tabs and windows
 
-- [ ] Reopen closed tab (Ctrl+Shift+T) and most-recently-used tab switcher (Ctrl+Tab)
-- [ ] Pin tabs; Close Others and Close to the Right (`Close Others` and `Close to the Right` in the document tab context menu, `feature/shell-polish-colors-drop-tabs`; `Pin tabs` remains)
-- [ ] Restore object editors and table data grids after a restart, as SQL and query builder tabs already are
+- [x] Reopen closed tab (Ctrl+Shift+T) and most-recently-used tab switcher (Ctrl+Tab) (`feature/shell-toasts-mru-tabs`)
+- [x] Pin tabs; Close Others and Close to the Right (`codex/pinned-tabs`): pin/unpin from the tab context menu, move pinned tabs left within their pane, show a pin glyph and protect pinned documents during bulk close. SQL and query-builder pin states survive session restoration. The existing bulk-close actions remain available.
+- [x] Restore object editors and table data grids after a restart, as SQL and query builder tabs already are (`feature/param-info-favourites-session-restore`: `WorkspaceSessionStore` in `workspace-tabs.json` and `PendingWorkspaceTabViewModel` placeholders that reattach when their database connects, preserving filter/sort/pin and `--safe-mode`; verified by `WorkspaceSessionRestoreTests`)
 - [ ] Floating documents on a second monitor, restored with the layout (verify AvalonDock support)
 - [x] Focus mode: maximize the active document, hiding side/bottom panels (F11), and restore (`view.focusMode`)
-- [ ] Open files dropped on the window (`.sql`, `.fdb`) and passed on the command line (`FireStudio.exe file.fdb`); file associations come with the installer (`.sql`/`.fdb` window drop and `.fdb` startup argument done; `.sql` startup argument and installer associations remain)
-- [ ] Single-instance mode: opening a file while FireStudio is already running opens it in the existing window
+- [x] Open files dropped on the window (`.sql`, `.fdb`) and passed on the command line (`FireStudio.exe file.fdb`), with optional `.fdb` and `.sql` file associations in the installer (`eng/installer/FireStudio.iss`; the script compiles)
+  - [ ] Install once and double-click a `.fdb` and a `.sql` file to check the associations; the MSIX package has none yet
+- [x] Single-instance mode: opening a file while FireStudio is already running opens it in the existing window (`feature/editor-shell-grid-polish`)
 
 ### SQL editor
 
 - [x] Prompt for `:name` parameters when a statement has them, remembering the last values (`feature/sql-safety-and-params`)
 - [x] Safety checks before Run: warn on UPDATE or DELETE without WHERE (with a preference to disable); stricter confirmation on production connections (`feature/sql-safety-and-params`)
-- [ ] Code folding for `BEGIN … END`, `CASE`, comments and multi-line statements
-- [ ] Auto-close brackets and quotes; optional live keyword casing as you type (today only Format applies it)
-- [ ] Multi-cursor and column/box selection
-- [ ] Line tools: duplicate, move up/down, join, sort, upper/lower case
-- [ ] Word wrap, show whitespace, and file encoding / line-ending indicators in the status bar
-- [ ] Pin a Results tab so the next Run does not replace it, and compare two result sets
-- [ ] Drag a table or column from the explorer into the editor to insert its name (the query builder already supports explorer drags)
+- [x] Code folding for `BEGIN … END`, `CASE`, comments and multi-line statements (`feature/editor-shell-grid-polish`)
+- [x] Auto-close brackets and quotes (`feature/quick-wins-pack`); optional live keyword casing as you type (`feature/editor-shell-grid-polish`)
+- [x] Multi-cursor and column/box selection (`codex/multi-cursor`): independent cursors and occurrence selection in editable SQL and PSQL, simultaneous typing, paste, deletion, navigation, indentation and comments with one undo step per edit, cursor count in the status bar, and AvalonEdit's rectangular selection. SQL execution uses the primary caret while multiple cursors are active. Verified with the relevant editor and localization tests.
+- [x] Line tools (`codex/editor-line-tools`): duplicate, move up/down, join, sort, uppercase and lowercase from the shared editor context menu. Commands preserve line delimiters and update bookmarks, with each text change undoable in one step. Verified with focused editor tests.
+- [x] Word wrap, show whitespace, and file encoding / line-ending indicators in the status bar (`codex/editor-display-options`): Preferences controls wrapping and visible spaces, tabs and line breaks. SQL tabs report the current encoding, byte order mark and CRLF, LF, CR, mixed or absent line endings. Settings persistence, live updates and status binding are verified.
+- [x] Pin a Results tab so the next Run does not replace it, and compare two result sets
+- [x] Drag a table or object from the explorer into the editor to insert its name (`feature/quick-wins-pack`)
 - [x] Generate statements from an object: `SELECT`, `INSERT`, `UPDATE`, `DELETE` and `EXECUTE PROCEDURE` templates from the explorer context menu into a new tab (`feature/explorer-filter-generate-hover`)
 - [ ] User-configurable templates for new objects (starter bodies, naming conventions)
-- [ ] Compare / diff two open SQL tabs or object definitions side by side
+- [x] Compare / diff two open SQL tabs or object definitions side by side (`feature/object-history-sql-diff`)
 
 ### Data grid
 
-- [ ] Show/hide, reorder and freeze columns; column widths remembered per table
+- [x] Show/hide, reorder and freeze columns; column widths remembered per table
 - [x] Find in grid (Ctrl+F) and "filter by this value" from a cell's context menu (`feature/data-grid-find-filter-aggregates`)
-- [ ] Record (form) view for wide tables
-- [ ] Inline value inspector / quick preview pane (pretty-printed JSON, XML, long text) without opening the modal BLOB dialog
+- [x] Record (form) view for wide tables (`feature/editor-shell-grid-polish`)
+- [x] Inline value inspector / quick preview pane (pretty-printed JSON, XML, long text) without opening the modal BLOB dialog
 - [x] Follow a foreign key: jump to the referenced row (`F12` or cell context menu), and list rows referencing the current row (`Referencing rows` submenu) (`feature/follow-foreign-key`)
 - [x] Live selection aggregates (sum, average, min, max, count) in the status bar (`feature/data-grid-find-filter-aggregates`)
-- [ ] Paste rows copied from a spreadsheet (TSV) as new staged rows
-- [ ] Duplicate a row; undo and redo of staged edits
-- [ ] Display formats in Preferences (dates, decimal and thousands separators)
+- [x] Paste rows copied from a spreadsheet (TSV) as new staged rows
+- [x] Duplicate a row; undo and redo of staged edits
+- [x] Display formats in Preferences (dates, decimal and thousands separators) (`feature/dba-settings-pack`)
 - [x] On-demand table row count — Count rows in the Explorer table menu writes a fresh count to Output.
 
 ### Safety nets
 
-- [ ] Local object version history: snapshot a procedure, trigger or view source on every Apply, with diff and restore
-- [ ] Drop safety: save the object's DDL to local history (or offer copy to clipboard) before dropping
+- [x] Local object version history: snapshot a procedure, trigger or view source on every Apply, with diff and restore (`feature/object-history-sql-diff`)
+- [x] Drop safety (`codex/drop-ddl-safety`): object drop confirmation offers Copy DDL and Drop, using the existing single-object metadata extractor. Extraction or clipboard failure leaves the object intact. Cancel, concurrent requests and disconnect during extraction are covered by tests.
 - [x] Extra confirmation for `DROP` and bulk `DELETE` on production connections, beyond the existing commit confirmation (`feature/sql-safety-and-params`)
-- [ ] Notify when a long run finishes while the window is unfocused (taskbar flash exists; pair with a toast once toasts exist)
-- [ ] Safe-mode startup flag (`--safe-mode`) to skip session/layout restore if a corrupted layout or tab prevents startup
+- [x] Notify when a long run finishes while the window is unfocused (taskbar flash exists; pair with a toast once toasts exist) (`feature/shell-toasts-mru-tabs`)
+- [x] Safe-mode startup flag (`--safe-mode`, `codex/safe-mode`): opens the default workspace without restoring tabs or auto-reconnecting, protects the saved SQL and query-builder sessions from being overwritten, and prompts before discarding new unsaved work. The status bar indicates safe mode.
 
 ### Settings and personalisation Release 1.1
 
@@ -409,20 +453,13 @@ What it takes to ship FireStudio to other people; needed for 1.0, and the first 
 
 ## After 1.0
 
-### FireStudio cli
-
-Where a CLI would be valuable is automation of what FireStudio does better than Firebird's own tools. You've already built most of it:
-
-Schema compare in a pipeline. firestudio diff --source dev.fdb --target prod.fdb --out sync.sql, with a non-zero exit code when they differ. That catches schema drift before a deploy. In an Azure DevOps pipeline like the ones you use at AFEX, it's a real reason for a company to pay.
-Run migration scripts with your script engine's error policies (stop, continue, ignore harmless errors) and a log file, which is nicer than isql in CI.
-Table data compare as a report, for example checking that a copied table matches.
-Documentation export (HTML/PDF) on every release, generated automatically.
-A health check with exit codes: gap between the oldest and newest transactions, sweep settings, forced writes, page usage. Monitoring tools like Zabbix or Nagios could call it. This is the "database status" idea, but useful because it gives a pass or fail, not a dashboard.
+- [ ] Follow Windows high contrast settings (see [Accessibility](#accessibility)).
 
 ## Explicitly out of scope for now
 
 - OLAP / cross-classified table tools (look into when we get into the more advanced stages and see how much effort this will take)
 - Legacy InterBase-only quirks IBExpert still carries for backward compatibility but that don't apply to modern Firebird versions
+- Reading system audit files configured privately on the server (`AuditTraceConfigFile`): Firebird has no remote way to fetch them, and the Trace Viewer starts its own user traces instead
 
 ## Appendix: Architecture readiness audit (2026-12-07)
 

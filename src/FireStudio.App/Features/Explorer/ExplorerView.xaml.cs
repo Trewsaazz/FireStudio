@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using FireStudio.App.Features.ObjectEditor;
 
 namespace FireStudio.App.Features.Explorer;
 
@@ -39,10 +40,13 @@ public partial class ExplorerView : UserControl
             DragDrop.DoDragDrop(Tree, data, DragDropEffects.Copy);
     }
 
-    // What dragging this item carries: a table or view of a connected database; null for anything else.
+    // What dragging this item carries: any database object's SQL identifier, plus DatabaseObjectDrag
+    // for tables and views so the query builder can drop them onto its canvas.
     public static DataObject? DragData(object? item) =>
-        item is ObjectNode { HasData: true, Database.Active: { } connection } node
-            ? new DatabaseObjectDrag(connection, node.Name).ToData()
+        item is ObjectNode { Database.Active: { } connection } node
+            ? DatabaseObjectDrag.CreateIdentifierData(
+                Ddl.TypedName(node.Name),
+                node.HasData ? new DatabaseObjectDrag(connection, node.Name) : null)
             : null;
 
     private ExplorerViewModel? ViewModel => DataContext as ExplorerViewModel;
@@ -56,7 +60,7 @@ public partial class ExplorerView : UserControl
 
     private void OnTreeItemSelected(object sender, RoutedEventArgs e)
     {
-        if (ReferenceEquals(sender, e.OriginalSource) && sender is TreeViewItem { DataContext: ObjectNode } item)
+        if (ReferenceEquals(sender, e.OriginalSource) && sender is TreeViewItem { DataContext: ObjectNode or FavouriteQueryNode } item)
             item.BringIntoView();
     }
 
@@ -70,6 +74,12 @@ public partial class ExplorerView : UserControl
     // Enter does the same as double-click (elsewhere it keeps its usual meaning).
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Delete && Tree.SelectedItem is FavouriteQueryNode favQuery && DataContext is ExplorerViewModel favExplorer)
+        {
+            favExplorer.UnpinFavouriteQueryCommand.Execute(favQuery);
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.Delete && Tree.SelectedItem is ObjectNode { CanEdit: true } node && DataContext is ExplorerViewModel explorer)
         {
             explorer.DropObjectCommand.Execute(node);
@@ -89,6 +99,9 @@ public partial class ExplorerView : UserControl
         {
             case DatabaseNodeViewModel { IsConnected: false } database when viewModel.ConnectCommand.CanExecute(database):
                 viewModel.ConnectCommand.Execute(database);
+                return true;
+            case FavouriteQueryNode query:
+                viewModel.OpenFavouriteQueryCommand.Execute(query);
                 return true;
             case ObjectNode { HasData: true } node:
                 viewModel.OpenDataCommand.Execute(node);

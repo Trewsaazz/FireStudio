@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 namespace FireStudio.App.Connections;
 
 // An open session, and the saved connection it was opened from (if any).
-public sealed partial class ActiveConnection(IDatabaseSession session, Guid? savedConnectionId, bool isProduction = false, string? colorTag = null) : ObservableObject
+public sealed partial class ActiveConnection(IDatabaseSession session, Guid? savedConnectionId, bool isProduction = false, string? colorTag = null, bool isReadOnly = false) : ObservableObject
 {
     // Identifies this connection while it is open, e.g. to find its document tabs.
     public Guid Id { get; } = Guid.NewGuid();
@@ -46,6 +46,9 @@ public sealed partial class ActiveConnection(IDatabaseSession session, Guid? sav
 
     [ObservableProperty]
     public partial string? ColorTag { get; set; } = colorTag;
+
+    [ObservableProperty]
+    public partial bool IsReadOnly { get; set; } = isReadOnly || session.Settings.ReadOnly;
 }
 
 // Owns every open database session. Several databases can be open at the same time.
@@ -66,9 +69,9 @@ public sealed class ConnectionManager(ILogger<ConnectionManager> logger) : IDisp
     public ActiveConnection? FindBySavedConnection(Guid savedConnectionId) =>
         _connections.FirstOrDefault(c => c.SavedConnectionId == savedConnectionId);
 
-    public ActiveConnection Add(IDatabaseSession session, Guid? savedConnectionId = null, bool isProduction = false, string? colorTag = null)
+    public ActiveConnection Add(IDatabaseSession session, Guid? savedConnectionId = null, bool isProduction = false, string? colorTag = null, bool isReadOnly = false)
     {
-        var connection = new ActiveConnection(session, savedConnectionId, isProduction, colorTag);
+        var connection = new ActiveConnection(session, savedConnectionId, isProduction, colorTag, isReadOnly);
         _connections.Add(connection);
         logger.LogInformation("Connected to {Database} ({Server})",
             session.Settings.Database, session.Details.ServerVersion);

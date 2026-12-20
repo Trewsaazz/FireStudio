@@ -23,5 +23,6 @@
     <x:Static x:Key="Easing.EmphasizedDecelerate" Member="theming:MotionTokens.EmphasizedDecelerate" />
     <x:Static x:Key="Easing.EmphasizedAccelerate" Member="theming:MotionTokens.EmphasizedAccelerate" />
     <x:Static x:Key="Easing.Exit" Member="theming:MotionTokens.Exit" />
+    <x:Static x:Key="Easing.Overshoot" Member="theming:MotionTokens.Overshoot" />
 
 </ResourceDictionary>

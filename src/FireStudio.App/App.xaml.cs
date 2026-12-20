@@ -14,7 +14,9 @@ using FireStudio.App.Features.LicenseGate;
 using FireStudio.App.Features.Output;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.QueryBuilder;
+using FireStudio.App.Features.SavedQueries;
 using FireStudio.App.Features.SqlEditor;
+using FireStudio.App.Features.TableData;
 using FireStudio.App.Features.Welcome;
 using FireStudio.App.Licensing;
 using FireStudio.App.Resources;
@@ -31,8 +33,10 @@ namespace FireStudio.App;
 public partial class App : Application
 {
     private ServiceProvider? _services;
+    private WindowsThemeMonitor? _windowsThemeMonitor;
+    private SingleInstanceCoordinator? _singleInstance;
 
-    protected override void OnStartup(StartupEventArgs e)
+    protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
@@ -47,6 +51,20 @@ public partial class App : Application
                 var message = string.Format(System.Globalization.CultureInfo.CurrentCulture, Strings.Startup_PortableFolderError, portablePath, ex.Message);
                 MessageBox.Show(message, Strings.Error_Title, MessageBoxButton.OK, MessageBoxImage.Error);
                 Shutdown(1);
+                return;
+            }
+        }
+
+        var safeMode = IsSafeModeRequested(e.Args);
+        if (!safeMode
+            && !e.Args.Any(a => string.Equals(a, "--allow-multiple", StringComparison.OrdinalIgnoreCase))
+            && SettingsStore.ReadSingleInstanceMode(SettingsStore.DefaultPath))
+        {
+            _singleInstance = new SingleInstanceCoordinator();
+            if (!_singleInstance.IsPrimaryInstance)
+            {
+                SingleInstanceCoordinator.TryForwardArguments(_singleInstance.ChannelName, e.Args);
+                Shutdown(0);
                 return;
             }
         }
@@ -91,6 +109,7 @@ public partial class App : Application
         AppLocalization.Apply(settings.Current.Language);
         var themes = _services.GetRequiredService<IThemeService>();
         AppearanceSettings.Apply(settings.Current, previous: null, themes, Resources);
+        _windowsThemeMonitor = new WindowsThemeMonitor(Dispatcher, () => settings.Current, themes);
         settings.Changed += (_, e) =>
         {
             if (e.Current.Language != e.Previous.Language)
@@ -106,17 +125,36 @@ public partial class App : Application
         }
 
         // A copy whose trial or license is over gets nothing but a place to enter a key (LicenseLock).
+        // Check silently with the server before showing LicenseGateWindow so a first launch starting
+        // its 14-day trial never flashes the gate window for a split second.
         var license = _services.GetRequiredService<ILicenseService>();
-        if (!EnsureLicensed(license, owner: null))
+        var previousShutdownMode = ShutdownMode;
+        ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown;
+        bool allowed;
+        bool refreshedOnStartup;
+        try
+        {
+            using var startupLicenseCts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            (allowed, refreshedOnStartup) = await ResolveStartupLicenseAsync(
+                license,
+                logger,
+                () => EnsureLicensed(license, owner: null, checkOnLoad: false),
+                startupLicenseCts.Token);
+        }
+        finally
+        {
+            ShutdownMode = previousShutdownMode;
+        }
+        if (!allowed)
         {
             Shutdown(0);
             return;
         }
 
-        ShowStartupWelcomeIfFirstRun(settings, () => _services.GetRequiredService<StartupWelcomeWindow>());
+        ShowStartupWelcomeIfFirstRun(settings, () => _services.GetRequiredService<StartupWelcomeWindow>().ShowDialog());
 
         var startupFile = e.Args.FirstOrDefault(arg => !string.IsNullOrWhiteSpace(arg) && File.Exists(arg));
-        var startupBehavior = settings.Current.StartupBehavior;
+        var startupBehavior = safeMode ? StartupBehavior.OpenWelcomePage : settings.Current.StartupBehavior;
         LauncherResult? launcherResult = null;
         if (startupFile is null && startupBehavior == StartupBehavior.ShowLauncher)
         {
@@ -127,12 +165,19 @@ public partial class App : Application
             ShutdownMode = System.Windows.ShutdownMode.OnMainWindowClose;
         }
 
-        var window = _services.GetRequiredService<MainWindow>();
         var shell = _services.GetRequiredService<ShellViewModel>();
+        if (safeMode)
+        {
+            shell.EnterSafeMode();
+            logger.LogInformation("Safe mode: saved workspace restoration and session writes are disabled");
+        }
+        var window = _services.GetRequiredService<MainWindow>();
         MainWindow = window;
         window.Show();
+        _singleInstance?.StartListening(args => Dispatcher.InvokeAsync(() => HandleForwardedArguments(shell, window, args)));
 
-        _ = RefreshLicenseAsync(license, logger);
+        if (!refreshedOnStartup)
+            _ = RefreshLicenseAsync(license, logger);
         license.Changed += (_, status) => Dispatcher.InvokeAsync(() =>
         {
             // A check-in found the license revoked or the trial over while FireStudio was open.
@@ -146,7 +191,7 @@ public partial class App : Application
 
         if (startupFile is not null)
         {
-            shell.OpenLocalFilePath(startupFile);
+            OpenStartupFile(shell, startupFile);
         }
         else
         {
@@ -179,8 +224,39 @@ public partial class App : Application
         }
     }
 
+    internal static void OpenStartupFile(ShellViewModel shell, string path)
+    {
+        if (Path.GetExtension(path).Equals(".sql", StringComparison.OrdinalIgnoreCase))
+            shell.OpenSqlFilePath(path);
+        else
+            shell.OpenLocalFilePath(path);
+    }
+
+    internal static void HandleForwardedArguments(ShellViewModel shell, MainWindow window, IReadOnlyList<string> args)
+    {
+        foreach (var arg in args)
+        {
+            if (!string.IsNullOrWhiteSpace(arg) && File.Exists(arg))
+                OpenStartupFile(shell, arg);
+        }
+
+        if (window.WindowState == WindowState.Minimized)
+            window.WindowState = WindowState.Normal;
+        window.Activate();
+    }
+
+    internal static bool IsSafeModeRequested(IEnumerable<string> args) =>
+        args.Any(arg => string.Equals(arg, "--safe-mode", StringComparison.OrdinalIgnoreCase));
+
     protected override void OnExit(ExitEventArgs e)
     {
+        _windowsThemeMonitor?.Dispose();
+        _singleInstance?.Dispose();
+        if (_services?.GetService<ShellViewModel>() is { } shell)
+        {
+            foreach (var doc in shell.Documents.OfType<IDisposable>().ToList())
+                doc.Dispose();
+        }
         // Stop any debug run and disconnect while the core can still log, then detach the log sink.
         _services?.GetService<DebuggerViewModel>()?.Dispose();
         _services?.GetService<DebuggerService>()?.Dispose();
@@ -225,7 +301,16 @@ public partial class App : Application
             new SqlSessionStore(SqlSessionStore.DefaultPath, provider.GetRequiredService<ILogger<SqlSessionStore>>()));
         services.AddSingleton(provider =>
             new QueryBuilderSessionStore(QueryBuilderSessionStore.DefaultPath, provider.GetRequiredService<ILogger<QueryBuilderSessionStore>>()));
+        services.AddSingleton(provider =>
+            new WorkspaceSessionStore(WorkspaceSessionStore.DefaultPath, provider.GetRequiredService<ILogger<WorkspaceSessionStore>>()));
+        services.AddSingleton(provider =>
+            new SavedQueryStore(SavedQueryStore.DefaultPath, provider.GetRequiredService<ILogger<SavedQueryStore>>()));
+        services.AddSingleton(provider =>
+            new ExplorerFavouritesStore(ExplorerFavouritesStore.DefaultPath, provider.GetRequiredService<ILogger<ExplorerFavouritesStore>>()));
+        services.AddSingleton(provider =>
+            new SavedQueryLocalStateStore(SavedQueryLocalStateStore.DefaultPath, provider.GetRequiredService<ILogger<SavedQueryLocalStateStore>>()));
         services.AddSingleton(provider => new SettingsStore(SettingsStore.DefaultPath, provider.GetRequiredService<ILogger<SettingsStore>>()));
+        services.AddSingleton(_ => new TableViewStateStore());
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<ConnectionCoordinator>();
         services.AddSingleton<IScriptDatabases, ScriptDatabases>();
@@ -245,6 +330,7 @@ public partial class App : Application
         services.AddSingleton<IThemeService>(_ => new ThemeService(Current.Resources));
         services.AddSingleton<CommandRegistry>();
         services.AddSingleton<IDialogService, DialogService>();
+        services.AddSingleton<IToastService, ToastService>();
         services.AddSingleton<ShellViewModel>();
         services.AddSingleton<MainWindow>();
         services.AddTransient(provider => new LauncherViewModel(
@@ -304,7 +390,23 @@ public partial class App : Application
     // is modal and also stops a second one from opening while it is up.
     private bool _gateOpen;
 
-    private bool EnsureLicensed(ILicenseService license, Window? owner)
+    internal static async Task<(bool Allowed, bool Refreshed)> ResolveStartupLicenseAsync(
+        ILicenseService license,
+        Microsoft.Extensions.Logging.ILogger logger,
+        Func<bool> showGate,
+        CancellationToken cancellationToken = default)
+    {
+        if (!LicenseLock.IsLocked(license))
+            return (true, false);
+
+        await RefreshLicenseAsync(license, logger, cancellationToken);
+        if (!LicenseLock.IsLocked(license))
+            return (true, true);
+
+        return (showGate(), true);
+    }
+
+    private bool EnsureLicensed(ILicenseService license, Window? owner, bool checkOnLoad = true)
     {
         if (!LicenseLock.IsLocked(license))
             return true;
@@ -317,7 +419,7 @@ public partial class App : Application
         try
         {
             var clock = _services!.GetRequiredService<TimeProvider>();
-            var gate = new LicenseGateWindow(new LicenseGateViewModel(license, new LicensePageViewModel(license, clock)));
+            var gate = new LicenseGateWindow(new LicenseGateViewModel(license, new LicensePageViewModel(license, clock)), checkOnLoad);
             if (owner is { IsVisible: true })
             {
                 gate.Owner = owner;
@@ -333,11 +435,14 @@ public partial class App : Application
     }
 
     // Starts the trial or renews the license in the background; the app is usable meanwhile.
-    private static async Task RefreshLicenseAsync(ILicenseService license, ILogger<App> logger)
+    private static async Task RefreshLicenseAsync(ILicenseService license, Microsoft.Extensions.Logging.ILogger logger, CancellationToken cancellationToken = default)
     {
         try
         {
-            await license.RefreshAsync();
+            await license.RefreshAsync(cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

@@ -6,8 +6,12 @@ namespace FireStudio.App.Connections;
 public interface IDatabaseSession : IDisposable
 {
     ConnectionSettings Settings { get; }
+    // The local forwarded endpoint when an SSH transport is active, for native utilities only.
+    ConnectionSettings TransportSettings => Settings;
 
     DatabaseDetails Details { get; }
+
+    bool SupportsExecutionStats => false;
 
     // Lists the objects of one type without blocking the UI. Throws CoreException on failure.
     Task<IReadOnlyList<DatabaseObjectInfo>> ListObjectsAsync(

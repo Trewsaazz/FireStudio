@@ -10,6 +10,7 @@
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance local:GeneratorEditorViewModel}">
     <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
         <!-- The form of each kind of object. -->
         <DataTemplate DataType="{x:Type local:GeneratorEditorViewModel}">
             <local:GeneratorForm />
@@ -32,6 +33,12 @@
         <DataTemplate DataType="{x:Type local:ProcedureEditorViewModel}">
             <local:ProcedureForm />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type local:FunctionEditorViewModel}">
+            <local:FunctionForm />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type local:PackageEditorViewModel}">
+            <local:PackageForm />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type local:TriggerEditorViewModel}">
             <local:TriggerForm />
         </DataTemplate>
@@ -46,6 +53,10 @@
                         theming:ButtonIcon.Glyph="{DynamicResource Icon.Trash}" Content="{x:Static res:Strings.Editor_Drop}"
                         ToolTip="{x:Static res:Strings.Editor_DropHint}" Command="{Binding DropCommand}"
                         Visibility="{Binding IsNew, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}" />
+                <Button Style="{DynamicResource Button.Ghost}" Margin="{DynamicResource Gap.Right.2}"
+                        theming:ButtonIcon.Glyph="{DynamicResource Icon.Clock}" Content="{x:Static res:Strings.ObjectHistory_Button}"
+                        Command="{Binding ViewHistoryCommand}"
+                        Visibility="{Binding SupportsVersionHistory, Converter={StaticResource BoolToVis}}" />
                 <Button Style="{DynamicResource Button.Ghost}" Margin="{DynamicResource Gap.Right.2}"
                         theming:ButtonIcon.Glyph="{DynamicResource Icon.Undo2}" Content="{x:Static res:Strings.Editor_Revert}"
                         ToolTip="{x:Static res:Strings.Editor_RevertHint}" Command="{Binding RevertCommand}" />

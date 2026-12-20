@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 using FireStudio.App.Features.Preferences;
+using FireStudio.App.Features.TableData;
 
 namespace FireStudio.App.Theming;
 
@@ -48,12 +49,24 @@ public static class AppearanceSettings
     // changed, so FIRESTUDIO_THEME's choice for this session stays while other settings change.
     public static void Apply(AppSettings settings, AppSettings? previous, IThemeService themes, ResourceDictionary resources)
     {
-        if (previous is null || previous.Theme != settings.Theme || previous.UseCustomTheme != settings.UseCustomTheme ||
+        if (previous is null || previous.FollowWindowsTheme != settings.FollowWindowsTheme
+            || previous.Theme != settings.Theme || previous.UseCustomTheme != settings.UseCustomTheme ||
             settings.UseCustomTheme && previous.CustomTheme != settings.CustomTheme)
-            themes.Apply(settings.Theme, settings.UseCustomTheme ? settings.CustomTheme : null);
+            ApplyPalette(settings, themes, WindowsThemeMonitor.ReadLightMode);
         if (previous is null || previous.Density != settings.Density)
             ApplyDensity(resources, settings.Density);
+        MotionSettings.Current.Level = settings.MotionLevel;
         resources[CodeFontSizeKey] = (double)settings.EditorFontSize;
+        resources["Editor.ShowWhitespace"] = settings.EditorShowWhitespace;
+        resources["Editor.CodeLigatures"] = settings.CodeLigatures;
+        resources["Editor.AutoCloseBrackets"] = settings.EditorAutoCloseBrackets;
+        resources["Editor.LiveKeywordCasing"] = settings.EditorLiveKeywordCasing;
+        resources["Editor.KeywordCase"] = settings.KeywordCase;
+        resources["Editor.CodeFolding"] = settings.EditorCodeFolding;
+        resources["Editor.TabSize"] = settings.EditorTabSize;
+        resources["Editor.InsertSpaces"] = settings.EditorInsertSpaces;
+        resources["Grid.AlternationCount"] = settings.ZebraRows ? 2 : 0;
+        ValueFormatter.CurrentDisplayOptions = new GridDisplayOptions(settings.GridDateFormat, settings.GridUseThousandsSeparator);
 
         if (previous is null || previous.InterfaceFont != settings.InterfaceFont)
         {
@@ -80,6 +93,14 @@ public static class AppearanceSettings
             };
             SetFont(resources, "Font.Code", font);
         }
+    }
+
+    internal static void ApplyPalette(AppSettings settings, IThemeService themes, Func<bool> isWindowsLight)
+    {
+        if (settings.FollowWindowsTheme)
+            themes.Apply(isWindowsLight() ? AppTheme.Ignition : AppTheme.Forge);
+        else
+            themes.Apply(settings.Theme, settings.UseCustomTheme ? settings.CustomTheme : null);
     }
 
     public static void ApplyDensity(ResourceDictionary resources, AppDensity density)

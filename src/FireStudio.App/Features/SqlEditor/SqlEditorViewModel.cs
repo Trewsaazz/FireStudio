@@ -7,6 +7,7 @@ using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FireStudio.App.Connections;
+using FireStudio.App.Features.DataTransfer;
 using FireStudio.App.Features.History;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Features.Scripts;
@@ -45,6 +46,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     private string _savedText = string.Empty;
     private CancellationTokenSource? _stop;
     private Encoding _fileEncoding = new UTF8Encoding(false, true);
+    private string? _lineEnding;
     private EditorConnection? _fileConnection;
     // Disposing a script-file session can wait behind a cursor or transaction release.
     internal Task WhenFileConnectionClosed { get; private set; } = Task.CompletedTask;
@@ -67,6 +69,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         ScriptOnError = FireStudio.App.Features.Scripts.ScriptOnError.Stop;
         OnPropertyChanged(nameof(Icon));
         OnPropertyChanged(nameof(StatusCursorText));
+        OnPropertyChanged(nameof(StatusFileFormatText));
         UpdateTitle();
     }
     private bool _isDisposed;
@@ -142,15 +145,17 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
     // The open session statements run on; null while its database is disconnected.
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsConnected), nameof(StatusText), nameof(IsProduction), nameof(CanContinue))]
+    [NotifyPropertyChangedFor(nameof(IsConnected), nameof(StatusText), nameof(IsProduction), nameof(IsReadOnly), nameof(CanContinue))]
     [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(RunScriptCommand), nameof(RunFromCaretCommand),
-        nameof(ContinueCommand), nameof(LoadMoreCommand), nameof(LoadAllCommand), nameof(ExplainPlanCommand))]
+        nameof(ContinueCommand), nameof(LoadMoreCommand), nameof(LoadAllCommand), nameof(ExplainPlanCommand), nameof(ProfileCommand))]
     public partial ActiveConnection? Connection { get; private set; }
 
     public bool IsConnected => Connection is not null;
 
     // The database is marked as production: committing asks first.
     public bool IsProduction => Connection?.IsProduction == true;
+
+    public bool IsReadOnly => Connection?.IsReadOnly == true;
 
     partial void OnConnectionChanged(ActiveConnection? oldValue, ActiveConnection? newValue)
     {
@@ -168,6 +173,8 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     {
         if (e.PropertyName == nameof(ActiveConnection.IsProduction))
             OnPropertyChanged(nameof(IsProduction));
+        else if (e.PropertyName == nameof(ActiveConnection.IsReadOnly))
+            OnPropertyChanged(nameof(IsReadOnly));
     }
 
     // ---- Transactions ----
@@ -369,6 +376,9 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     // the docking manager builds the view again. Opaque to the view model.
     public object? EditorState { get; set; }
 
+    [ObservableProperty]
+    public partial IReadOnlyList<int> BookmarkLines { get; set; } = [];
+
     // Where the caret and selection are, as the view reports them.
     public int CaretOffset { get; set; }
 
@@ -379,8 +389,9 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     public int SelectionStart { get; set; }
 
     public int SelectionLength { get; set; }
+    private int _cursorCount = 1;
 
-    public void UpdateCursor(int caretOffset, int line, int column, int selectionStart, int selectionLength)
+    public void UpdateCursor(int caretOffset, int line, int column, int selectionStart, int selectionLength, int cursorCount = 1)
     {
         var previousSelection = SelectionLength;
         CaretOffset = caretOffset;
@@ -389,8 +400,9 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
 
         var normalizedLine = Math.Max(1, line);
         var normalizedColumn = Math.Max(1, column);
-        if (normalizedLine != CaretLine || normalizedColumn != CaretColumn || selectionLength != previousSelection)
+        if (normalizedLine != CaretLine || normalizedColumn != CaretColumn || selectionLength != previousSelection || cursorCount != _cursorCount)
         {
+            _cursorCount = cursorCount;
             CaretLine = normalizedLine;
             CaretColumn = normalizedColumn;
             OnPropertyChanged(nameof(CaretLine));
@@ -399,7 +411,12 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         }
     }
 
-    public override string? StatusCursorText => IsFileRun ? null : FormatCursorStatus(CaretLine, CaretColumn, SelectionLength);
+    public override string? StatusCursorText => IsFileRun ? null : FormatCursorStatus(CaretLine, CaretColumn, SelectionLength, _cursorCount);
+
+    public override string? StatusFileFormatText => IsFileRun ? null : string.Format(CultureInfo.CurrentCulture,
+        Strings.Status_FileFormat,
+        _fileEncoding.WebName.ToUpperInvariant() + (_fileEncoding.Preamble.IsEmpty ? "" : " BOM"),
+        _lineEnding switch { null => Strings.Status_NoLineEndings, "mixed" => Strings.Status_MixedLineEndings, _ => _lineEnding });
 
     public override string? StatusQueryText => IsRunning ? (ProgressText ?? Strings.SqlEditor_Running) : Summary;
 
@@ -407,6 +424,8 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Name))]
     public partial string? FilePath { get; private set; }
+
+    internal void SetRestoredFilePath(string path) => FilePath = path;
 
     // "SQL 1", or the file's name.
     public string Name => FilePath is null
@@ -420,7 +439,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     [NotifyPropertyChangedFor(nameof(StatusText), nameof(StatusQueryText), nameof(ShowsResultsPlaceholder), nameof(IsEditorReadOnly), nameof(CanContinue))]
     [NotifyCanExecuteChangedFor(nameof(RunCommand), nameof(RunScriptCommand), nameof(RunFromCaretCommand),
         nameof(ContinueCommand), nameof(StopCommand), nameof(LoadMoreCommand), nameof(LoadAllCommand),
-        nameof(CommitCommand), nameof(RollbackCommand), nameof(FormatCommand), nameof(ExplainPlanCommand), nameof(ExportCsvCommand))]
+        nameof(CommitCommand), nameof(RollbackCommand), nameof(FormatCommand), nameof(ExplainPlanCommand), nameof(ProfileCommand), nameof(ExportCsvCommand))]
     public partial bool IsRunning { get; private set; }
 
     partial void OnIsRunningChanged(bool value) => MoveChanged();
@@ -470,11 +489,14 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     public ObservableCollection<SqlResultsTabItem> OutputTabs { get; } = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsLogTabSelected), nameof(HasResultTabSelected),
+    [NotifyPropertyChangedFor(nameof(IsLogTabSelected), nameof(IsStatsTabSelected), nameof(IsProfilerTabSelected),
+        nameof(IsResultPanelVisible), nameof(HasResultTabSelected), nameof(IsSelectedResultPinned),
+        nameof(SelectedExecutionStats), nameof(SelectedProfilerReport),
         nameof(ResultColumns), nameof(ResultRows), nameof(HasMoreRows),
         nameof(FilterText), nameof(FilterStatus), nameof(SortColumn), nameof(SortDirection),
         nameof(ShowsResultsPlaceholder))]
-    [NotifyCanExecuteChangedFor(nameof(LoadMoreCommand), nameof(LoadAllCommand), nameof(ExportCsvCommand))]
+    [NotifyCanExecuteChangedFor(nameof(LoadMoreCommand), nameof(LoadAllCommand), nameof(ExportCsvCommand),
+        nameof(ExportResultDataCommand), nameof(TogglePinResultCommand), nameof(CompareResultsCommand))]
     public partial SqlResultsTabItem? SelectedOutputTab { get; set; }
 
     private ScriptResultTab? SelectedResultTab => (SelectedOutputTab as ResultOutputTab)?.Result;
@@ -514,12 +536,79 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
             case nameof(ScriptResultTab.SortDirection):
                 OnPropertyChanged(nameof(SortDirection));
                 break;
+            case nameof(ScriptResultTab.IsPinned):
+                OnPropertyChanged(nameof(IsSelectedResultPinned));
+                break;
         }
     }
 
     public bool IsLogTabSelected => SelectedOutputTab?.IsLog == true;
 
+    public bool IsStatsTabSelected => SelectedOutputTab is StatsOutputTab;
+
+    public bool IsProfilerTabSelected => SelectedOutputTab is ProfilerOutputTab;
+
+    public bool IsResultPanelVisible => SelectedOutputTab is null or ResultOutputTab;
+
     public bool HasResultTabSelected => SelectedOutputTab is ResultOutputTab;
+
+    public bool IsSelectedResultPinned => SelectedResultTab?.IsPinned == true;
+
+    public bool CanCompareResults => OutputTabs.OfType<ResultOutputTab>().Count() >= 2;
+
+    [RelayCommand(CanExecute = nameof(HasResultTabSelected))]
+    private void TogglePinResult(ResultOutputTab? tab = null)
+    {
+        var target = tab?.Result ?? SelectedResultTab;
+        if (target is null)
+            return;
+
+        target.IsPinned = !target.IsPinned;
+        OnPropertyChanged(nameof(IsSelectedResultPinned));
+        OnPropertyChanged(nameof(CanCompareResults));
+        CompareResultsCommand.NotifyCanExecuteChanged();
+    }
+
+    [RelayCommand]
+    private void CloseResultTab(ResultOutputTab? tab)
+    {
+        if (tab is null || !OutputTabs.Contains(tab))
+            return;
+
+        var wasSelected = ReferenceEquals(SelectedOutputTab, tab);
+        var idx = OutputTabs.IndexOf(tab);
+        OutputTabs.Remove(tab);
+        if (wasSelected)
+        {
+            var next = OutputTabs.Count == 0
+                ? null
+                : OutputTabs[Math.Min(idx, OutputTabs.Count - 1)];
+            SelectOutputTab(next);
+        }
+
+        OnPropertyChanged(nameof(CanCompareResults));
+        OnPropertyChanged(nameof(ShowsResultsPlaceholder));
+        CompareResultsCommand.NotifyCanExecuteChanged();
+    }
+
+    [RelayCommand(CanExecute = nameof(CanCompareResults))]
+    private void CompareResults()
+    {
+        var tabs = OutputTabs.OfType<ResultOutputTab>().Select(t => t.Result).ToList();
+        if (tabs.Count < 2)
+            return;
+
+        var left = tabs.FirstOrDefault(t => t.IsPinned) ?? tabs[0];
+        var right = SelectedResultTab is { } selected && !ReferenceEquals(selected, left)
+            ? selected
+            : tabs.Last(t => !ReferenceEquals(t, left));
+
+        _dialogs.ShowResultSetCompare(tabs, left, right);
+    }
+
+    public QueryExecutionStatsData? SelectedExecutionStats => (SelectedOutputTab as StatsOutputTab)?.Stats;
+
+    public ProfilerReportData? SelectedProfilerReport => (SelectedOutputTab as ProfilerOutputTab)?.Report;
 
     // The columns and rows of the selected result tab; empty for none.
     public IReadOnlyList<ResultColumn> ResultColumns => SelectedResultTab?.Columns ?? [];
@@ -600,6 +689,42 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     [RelayCommand]
     private void SetLogFilter(ScriptLogFilter filter) => LogFilter = filter;
 
+    [RelayCommand(CanExecute = nameof(CanExportCsv))]
+    private async Task ExportResultDataAsync()
+    {
+        var path = _dialogs.PickFileToSave(
+            Strings.ExportFormat_Title,
+            "query-result.json",
+            Strings.ExportFormat_Filter);
+        if (path is null)
+            return;
+
+        var cols = ResultColumns;
+        var rows = ResultRows.ToList();
+        try
+        {
+            await using var stream = File.Create(path);
+            var ext = Path.GetExtension(path);
+            if (string.Equals(ext, ".xlsx", StringComparison.OrdinalIgnoreCase))
+            {
+                DataFormats.WriteXlsx(stream, "Results", cols, rows);
+            }
+            else if (string.Equals(ext, ".sql", StringComparison.OrdinalIgnoreCase))
+            {
+                await using var writer = new StreamWriter(stream, Encoding.UTF8);
+                DataFormats.WriteSqlScript(writer, "RESULTS", cols, rows, updateOrInsert: false);
+            }
+            else
+            {
+                DataFormats.WriteJson(stream, cols, rows);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ErrorMessage = string.Format(CultureInfo.CurrentCulture, Strings.Csv_ExportFailed, ex.Message);
+        }
+    }
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowsResultsPlaceholder), nameof(LogFilterAllLabel))]
     [NotifyCanExecuteChangedFor(nameof(SaveLogCommand))]
@@ -678,6 +803,18 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         CaretMoveRequested?.Invoke(this, CaretOffset);
     }
 
+    public event EventHandler<(int Start, int Length)>? SelectionRevealRequested;
+
+    public void RevealSpan(int start, int length)
+    {
+        var clampedStart = Math.Clamp(start, 0, Text.Length);
+        var clampedLength = Math.Clamp(length, 0, Text.Length - clampedStart);
+        SelectionStart = clampedStart;
+        SelectionLength = clampedLength;
+        CaretOffset = clampedStart + clampedLength;
+        SelectionRevealRequested?.Invoke(this, (clampedStart, clampedLength));
+    }
+
     // What the last run did ("12 rows · 8 ms", "3 rows affected · 2 ms").
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StatusText), nameof(StatusQueryText), nameof(ShowsResultsPlaceholder))]
@@ -724,7 +861,28 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
     partial void OnTextChanged(string value)
     {
         UpdateTitle();
+        var ending = DetectLineEnding(value.AsSpan());
+        if (_lineEnding != ending)
+        {
+            _lineEnding = ending;
+            OnPropertyChanged(nameof(StatusFileFormatText));
+        }
         ScheduleCheck();
+    }
+
+    private static string? DetectLineEnding(ReadOnlySpan<char> text)
+    {
+        string? ending = null;
+        for (var index = text.IndexOfAny('\r', '\n'); index >= 0; index = text.IndexOfAny('\r', '\n'))
+        {
+            var pair = text[index] == '\r' && index + 1 < text.Length && text[index + 1] == '\n';
+            var next = pair ? "CRLF" : text[index] == '\r' ? "CR" : "LF";
+            if (ending is not null && next != ending)
+                return "mixed";
+            ending = next;
+            text = text[(index + (pair ? 2 : 1))..];
+        }
+        return ending;
     }
 
     partial void OnFilePathChanged(string? value) => UpdateTitle();
@@ -821,11 +979,18 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         ResetOutputTabs();
         if (result is not null)
         {
-            var tab = new ScriptResultTab(1, Strings.SqlEditor_Results, null, result);
+            var pinnedCount = OutputTabs.OfType<ResultOutputTab>().Count();
+            var nextNumber = pinnedCount == 0
+                ? 1
+                : OutputTabs.OfType<ResultOutputTab>().Max(t => t.Result.QueryNumber) + 1;
+            var header = pinnedCount == 0
+                ? Strings.SqlEditor_Results
+                : string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_ResultsNumbered, nextNumber);
+            var tab = new ScriptResultTab(nextNumber, header, null, result);
             if (!string.IsNullOrEmpty(previousFilter))
                 tab.FilterText = previousFilter;
             var outputTab = new ResultOutputTab(tab);
-            OutputTabs.Insert(0, outputTab);
+            OutputTabs.Insert(pinnedCount, outputTab);
             SelectOutputTab(outputTab);
         }
         else
@@ -836,6 +1001,27 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         OnPropertyChanged(nameof(ResultColumns));
         OnPropertyChanged(nameof(ResultRows));
         OnPropertyChanged(nameof(ShowsResultsPlaceholder));
+        OnPropertyChanged(nameof(CanCompareResults));
+        CompareResultsCommand.NotifyCanExecuteChanged();
+    }
+
+    private void AttachStatsTab(QueryExecutionStatsData? stats)
+    {
+        if (stats is null)
+            return;
+
+        var tab = new StatsOutputTab(stats);
+        OutputTabs.Add(tab);
+        OnPropertyChanged(nameof(ShowsResultsPlaceholder));
+    }
+
+    private void ShowProfilerResult(QueryResultData? result, ProfilerReportData report)
+    {
+        ShowSingleResult(result);
+        var profilerTab = new ProfilerOutputTab(report);
+        OutputTabs.Add(profilerTab);
+        SelectOutputTab(profilerTab);
+        OnPropertyChanged(nameof(ShowsResultsPlaceholder));
     }
 
     private void ResetOutputTabs()
@@ -843,13 +1029,18 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         _suppressOutputTabPick = true;
         try
         {
+            var pinned = OutputTabs.OfType<ResultOutputTab>().Where(t => t.IsPinned).ToList();
             SelectedOutputTab = null;
             OutputTabs.Clear();
+            foreach (var tab in pinned)
+                OutputTabs.Add(tab);
         }
         finally
         {
             _suppressOutputTabPick = false;
         }
+        OnPropertyChanged(nameof(CanCompareResults));
+        CompareResultsCommand.NotifyCanExecuteChanged();
     }
 
     private void SelectOutputTab(SqlResultsTabItem? tab)
@@ -940,6 +1131,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
                 reader.CurrentEncoding.WebName));
         }
         _fileEncoding = reader.CurrentEncoding;
+        OnPropertyChanged(nameof(StatusFileFormatText));
         _savedText = content;
         Text = _savedText;
         FilePath = path;
@@ -987,6 +1179,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
                 File.Delete(temporary);
             }
             _fileEncoding = encoding;
+            OnPropertyChanged(nameof(StatusFileFormatText));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -1441,12 +1634,14 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         FilePath = FilePath,
         Draft = FilePath is null ? (Text.Length == 0 ? null : Text) : (HasChanges ? Text : null),
         CaretOffset = CaretOffset,
+        BookmarkLines = [.. BookmarkLines],
         Target = Target,
         AutoCommit = AutoCommit,
         Isolation = Isolation,
         Zoom = Zoom,
         ScriptOptions = _scriptOptionsCustomized ? ScriptTabOptions.From(BuildScriptOptions()) : null,
         IsActive = isActive,
+        IsPinned = IsPinned,
     };
 
     // A tab as it was saved: disconnected until its database is connected. A file that cannot be
@@ -1474,12 +1669,14 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         if (state.Draft is { } draft)
             editor.Text = draft;
         editor.CaretOffset = Math.Clamp(state.CaretOffset, 0, editor.Text.Length);
+        editor.BookmarkLines = (state.BookmarkLines ?? []).Where(line => line > 0).Distinct().Order().ToArray();
         editor.AutoCommit = state.AutoCommit;
         editor.Isolation = state.Isolation;
         editor.Zoom = state.Zoom > 0 ? state.Zoom : 1.0; // Sessions saved before zoom have none.
         if (state.ScriptOptions is { } scriptOptions)
             editor.ApplyScriptOptionsCore(scriptOptions.ToScriptOptions(), customized: true);
         editor.ErrorMessage = error;
+        editor.IsPinned = state.IsPinned;
         editor.UpdateTitle();
         return editor;
     }

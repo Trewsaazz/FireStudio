@@ -14,12 +14,18 @@ public partial class TableDataView : UserControl
 {
     private TableDataViewModel? _viewModel;
     private readonly List<MenuItem> _dynamicFkMenuItems = [];
+    private readonly DispatcherTimer _layoutTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
+    private bool _applyingLayout;
 
     public TableDataView()
     {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
         PreviewKeyDown += OnViewPreviewKeyDown;
+        Grid.ColumnDisplayIndexChanged += (_, _) => RecordLayout();
+        Grid.ColumnReordered += (_, _) => ApplyColumnVisibility();
+        _layoutTimer.Tick += (_, _) => FlushLayout();
+        Unloaded += (_, _) => FlushLayout();
 
         // Row numbers. Rows are only ever appended (new rows, more pages) or all reloaded, so a
         // row keeps its number while shown; recycled rows get theirs again here.
@@ -28,19 +34,79 @@ public partial class TableDataView : UserControl
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
+        FlushLayout();
+        ColumnsPopup.IsOpen = false;
         if (_viewModel is not null)
         {
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _viewModel.RevealCellRequested -= OnRevealCellRequested;
+            _viewModel.LayoutChanged -= OnLayoutChanged;
+            _viewModel.LayoutReset -= OnLayoutReset;
         }
 
         _viewModel = e.NewValue as TableDataViewModel;
+        if (_viewModel is not null)
+        {
+            _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+            _viewModel.RevealCellRequested += OnRevealCellRequested;
+            _viewModel.LayoutChanged += OnLayoutChanged;
+            _viewModel.LayoutReset += OnLayoutReset;
+        }
+        BuildColumns();
+    }
+
+    private void OnColumnsClick(object sender, RoutedEventArgs e) => ColumnsPopup.IsOpen = !ColumnsPopup.IsOpen;
+
+    private void OnLayoutChanged(object? sender, EventArgs e) => ApplyColumnVisibility();
+
+    private void OnLayoutReset(object? sender, EventArgs e)
+    {
+        _layoutTimer.Stop();
+        BuildColumns();
+    }
+
+    // Hidden columns stay in the grid (cells are bound by position) but collapsed; the frozen count
+    // only counts the columns that show.
+    private void ApplyColumnVisibility()
+    {
         if (_viewModel is null)
             return;
 
-        _viewModel.PropertyChanged += OnViewModelPropertyChanged;
-        _viewModel.RevealCellRequested += OnRevealCellRequested;
-        BuildColumns();
+        var wasApplying = _applyingLayout;
+        _applyingLayout = true;
+        try
+        {
+            var hidden = _viewModel.ColumnChoices.Where(c => !c.IsVisible).Select(c => c.Name).ToHashSet(StringComparer.Ordinal);
+            foreach (var column in Grid.Columns)
+                column.Visibility = hidden.Contains(column.SortMemberPath) ? Visibility.Collapsed : Visibility.Visible;
+            // WPF's frozen prefix includes collapsed columns. End it at the last requested visible column.
+            Grid.FrozenColumnCount = Grid.Columns.OrderBy(c => c.DisplayIndex)
+                .Where(c => c.Visibility == Visibility.Visible)
+                .Take(_viewModel.FrozenColumnCount)
+                .Select(c => c.DisplayIndex + 1)
+                .LastOrDefault();
+        }
+        finally
+        {
+            _applyingLayout = wasApplying;
+        }
+    }
+
+    private void RecordLayout()
+    {
+        if (_applyingLayout || _viewModel is null || !_viewModel.RecordColumnLayout(Grid.Columns.Select(c =>
+            (c.SortMemberPath, c.Width.IsAbsolute ? (double?)c.Width.Value : null, c.DisplayIndex))))
+            return;
+        _layoutTimer.Stop();
+        _layoutTimer.Start();
+    }
+
+    private void FlushLayout()
+    {
+        if (!_layoutTimer.IsEnabled)
+            return;
+        _layoutTimer.Stop();
+        _viewModel?.PersistLayout();
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -55,26 +121,57 @@ public partial class TableDataView : UserControl
     // columns parse what is typed back into the column's type; a bad value marks the cell invalid.
     private void BuildColumns()
     {
+        _applyingLayout = true;
+        try
+        {
+            BuildColumnsCore();
+        }
+        finally
+        {
+            _applyingLayout = false;
+        }
+    }
+
+    private void BuildColumnsCore()
+    {
+        Grid.FrozenColumnCount = 0;
+        foreach (var column in Grid.Columns.OfType<ValueColumn>())
+            column.WidthChanged -= OnColumnWidthChanged;
         Grid.Columns.Clear();
         if (_viewModel is null)
             return;
 
         Grid.IsReadOnly = !_viewModel.IsEditable;
         var cellEditor = TryFindResource("TextBox.Cell") as Style;
-
         for (var i = 0; i < _viewModel.Columns.Count; i++)
         {
             var column = _viewModel.Columns[i];
-            Grid.Columns.Add(new ValueColumn(i, column.Kind, _viewModel.IsColumnEditable(i))
+            var valueColumn = new ValueColumn(i, column.Kind, _viewModel.IsColumnEditable(i))
             {
                 Header = ColumnHeader.Create(column, _viewModel.PrimaryKey.Contains(column.Name), _viewModel.ForeignKeyColumns.Contains(column.Name)),
                 SortMemberPath = column.Name,
                 EditingElementStyle = cellEditor,
-            });
+            };
+            if (_viewModel.SavedColumnStates.TryGetValue(column.Name, out var saved) && saved.Width is > 0)
+                valueColumn.Width = new DataGridLength(saved.Width.Value);
+            valueColumn.WidthChanged += OnColumnWidthChanged;
+            Grid.Columns.Add(valueColumn);
         }
 
+        // Positions are set once every column exists, in the saved order, so none is out of range.
+        foreach (var column in Grid.Columns
+            .Where(c => _viewModel.SavedColumnStates.ContainsKey(c.SortMemberPath))
+            .OrderBy(c => _viewModel.SavedColumnStates[c.SortMemberPath].DisplayIndex)
+            .ToList())
+        {
+            column.DisplayIndex = _viewModel.SavedColumnStates[column.SortMemberPath].DisplayIndex;
+        }
+
+        ApplyColumnVisibility();
         ShowSortGlyph();
     }
+
+    private void OnColumnWidthChanged(object? sender, EventArgs e) => RecordLayout();
 
     private void ShowSortGlyph()
     {
@@ -119,7 +216,8 @@ public partial class TableDataView : UserControl
             if (_viewModel?.Rows.LastOrDefault() is not { IsNew: true } row)
                 return;
 
-            var column = Grid.Columns.FirstOrDefault(c => !c.IsReadOnly);
+            var column = Grid.Columns.Where(c => !c.IsReadOnly && c.Visibility == Visibility.Visible)
+                .OrderBy(c => c.DisplayIndex).FirstOrDefault();
             Grid.ScrollIntoView(row, column);
             if (column is null)
                 return;
@@ -255,6 +353,8 @@ public partial class TableDataView : UserControl
 
         var item = Grid.Items[position.RowIndex];
         var column = Grid.Columns[position.ColumnIndex];
+        if (column.Visibility != Visibility.Visible)
+            return;
         Grid.ScrollIntoView(item, column);
         var cell = new DataGridCellInfo(item, column);
         Grid.CurrentCell = cell;
@@ -266,6 +366,11 @@ public partial class TableDataView : UserControl
     {
         if (_viewModel is null)
             return;
+
+        if (Grid.CurrentCell is { Item: TableRow currentRow, Column: { } currentColumn })
+            _viewModel.InspectCell(currentRow, Grid.Columns.IndexOf(currentColumn));
+        else if (Grid.SelectedCells.Count > 0 && Grid.SelectedCells[0] is { Item: TableRow firstRow, Column: { } firstColumn })
+            _viewModel.InspectCell(firstRow, Grid.Columns.IndexOf(firstColumn));
 
         var seen = new HashSet<(TableRow, int)>();
         var cells = new List<(object? Value, ResultColumnKind Kind)>();

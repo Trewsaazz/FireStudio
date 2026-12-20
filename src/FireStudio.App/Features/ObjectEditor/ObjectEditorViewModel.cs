@@ -33,7 +33,9 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
 
     public DatabaseObjectType Type { get; }
 
-    public override DocumentIcon Icon => Type switch
+    public override DocumentIcon Icon => IconFor(Type);
+
+    internal static DocumentIcon IconFor(DatabaseObjectType type) => type switch
     {
         DatabaseObjectType.Table => DocumentIcon.Table,
         DatabaseObjectType.View => DocumentIcon.View,
@@ -120,6 +122,10 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
 
     public void Reveal(int offset) => RevealRequested?.Invoke(this, offset);
 
+    public event EventHandler<(int Start, int Length)>? SpanRevealRequested;
+
+    public void RevealSpan(int start, int length) => SpanRevealRequested?.Invoke(this, (start, length));
+
     // A debug run's marks arrived or left: the body is read-only while they show.
     protected virtual void OnDebugPresentationChanged()
     {
@@ -127,10 +133,10 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
 
     partial void OnPresentationChanged(DebugPresentation? value) => OnDebugPresentationChanged();
 
-    internal void UpdateCursor(int line, int column, int selectionLength)
+    internal void UpdateCursor(int line, int column, int selectionLength, int cursorCount = 1)
     {
         CaretLine = Math.Max(1, line);
-        var next = FormatCursorStatus(Math.Max(1, line), Math.Max(1, column), Math.Max(0, selectionLength));
+        var next = FormatCursorStatus(Math.Max(1, line), Math.Max(1, column), Math.Max(0, selectionLength), cursorCount);
         if (_cursorStatus == next)
             return;
         _cursorStatus = next;
@@ -139,11 +145,13 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
 
     // The object's stored name; null until a new object has been created.
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsNew), nameof(HeaderName))]
-    [NotifyCanExecuteChangedFor(nameof(DropCommand))]
+    [NotifyPropertyChangedFor(nameof(IsNew), nameof(HeaderName), nameof(SupportsVersionHistory))]
+    [NotifyCanExecuteChangedFor(nameof(DropCommand), nameof(ViewHistoryCommand))]
     public partial string? Name { get; private set; }
 
     public bool IsNew => Name is null;
+
+    public bool SupportsVersionHistory => !IsNew && ObjectVersionHistoryStore.IsTrackedObjectType(Type);
 
     // The header above the form: the object's name, or "New generator".
     public string HeaderName => Name ?? string.Format(CultureInfo.CurrentCulture, Strings.Editor_NewHeader, KindName(Type));
@@ -171,6 +179,10 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
 
     // Raised after Apply succeeded, so the explorer can show the new or changed object.
     public event EventHandler? Applied;
+
+    public event EventHandler<string>? AppliedScript;
+
+    public event EventHandler? HistoryRequested;
 
     // Whether the editor's form fills the viewport height (code-heavy editors) instead of
     // scrolling in a fixed-width form column.
@@ -204,7 +216,7 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
         _ => type.ToString().ToLowerInvariant(),
     };
 
-    private static string TitleFor(string databaseName, DatabaseObjectType type, string? name) =>
+    internal static string TitleFor(string databaseName, DatabaseObjectType type, string? name) =>
         name is null
             ? string.Format(CultureInfo.CurrentCulture, Strings.Editor_NewTitle, KindName(type), databaseName)
             : $"{name} ({databaseName})";
@@ -243,7 +255,7 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
     [RelayCommand(CanExecute = nameof(CanDrop))]
     private void Drop() => DropRequested?.Invoke(this, EventArgs.Empty);
 
-    private bool CanDrop() => !IsNew && !IsBusy;
+    private bool CanDrop() => !IsNew && !IsBusy && !Connection.IsReadOnly;
 
     // Shows an error that happened outside the editor, such as a refused drop.
     public void ShowError(string message) => ErrorMessage = message;
@@ -275,7 +287,7 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
             StatusText = _lastApplied = null;
     }
 
-    private bool CanApply() => !IsBusy && HasChanges;
+    private bool CanApply() => !IsBusy && HasChanges && !Connection.IsReadOnly;
 
     // Runs the DDL in one transaction: all of it or none. Then reloads the object from the database,
     // so the form shows what was stored.
@@ -283,6 +295,7 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
     private async Task ApplyAsync()
     {
         var statements = BuildStatements();
+        var appliedDdl = string.Join(Environment.NewLine + Environment.NewLine, statements);
         var name = Name ?? NewObjectName;
         IsBusy = true;
         ErrorMessage = null;
@@ -312,7 +325,13 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
         await LoadAsync();
         StatusText = _lastApplied = string.Format(CultureInfo.CurrentCulture, Strings.Editor_Applied, statements.Count);
         Applied?.Invoke(this, EventArgs.Empty);
+        AppliedScript?.Invoke(this, appliedDdl);
     }
+
+    private bool CanViewHistory() => SupportsVersionHistory;
+
+    [RelayCommand(CanExecute = nameof(CanViewHistory))]
+    private void ViewHistory() => HistoryRequested?.Invoke(this, EventArgs.Empty);
 
     private bool CanRevert() => !IsBusy && HasChanges;
 

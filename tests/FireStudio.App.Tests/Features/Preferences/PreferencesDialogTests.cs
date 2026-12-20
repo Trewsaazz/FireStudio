@@ -69,7 +69,7 @@ public sealed class PreferencesDialogTests : IDisposable
     private static readonly string[] EditorSettings = ["CodeFontBox", "FontSizeBox", "CheckBox", "SuggestBox", "KeywordCaseBox"];
 
     [Fact]
-    public void Appearance_CustomThemeSectionCanApplyAndRestoreTheBuiltInPalette()
+    public void Appearance_CustomThemeEditorCanOpenApplyAndRestoreTheBuiltInPalette()
     {
         var store = NewStore();
         Sta.Run(() => Show(store, dialog =>
@@ -79,24 +79,29 @@ public sealed class PreferencesDialogTests : IDisposable
             dialog.UpdateLayout();
             var pages = Assert.IsType<ListBox>(dialog.FindName("Pages"));
             Assert.Equal(6, pages.Items.Count);
-            var section = Assert.IsType<Expander>(dialog.FindName("CustomThemeSection"));
+            var section = Assert.IsType<Border>(dialog.FindName("CustomThemeSection"));
             Assert.True(section.IsVisible);
-            Assert.False(section.IsExpanded);
             section.BringIntoView();
-            section.IsExpanded = true;
             dialog.UpdateLayout();
-
-            var apply = Assert.IsType<Button>(dialog.FindName("ApplyCustomThemeButton"));
-            Assert.True(apply.IsEnabled);
-            apply.BringIntoView();
-            dialog.UpdateLayout();
-            apply.Command.Execute(null);
+            var open = Assert.IsType<Button>(dialog.FindName("OpenCustomThemeButton"));
+            dialog.Dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+            {
+                var editor = Assert.Single(dialog.OwnedWindows.OfType<CustomThemeDialog>());
+                try
+                {
+                    ControlGalleryTests.ApplyTheme(editor.Resources, AppTheme.Merlot);
+                    var apply = Assert.IsType<Button>(editor.FindName("ApplyButton"));
+                    Assert.True(apply.Command.CanExecute(null));
+                    apply.Command.Execute(null);
+                }
+                finally { if (editor.IsVisible) editor.Close(); }
+            });
+            open.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.True(store.Current.UseCustomTheme);
             dialog.ShowPage(1);
             Assert.False(section.IsVisible);
             dialog.ShowPage(0);
             Assert.True(section.IsVisible);
-            Assert.True(section.IsExpanded);
             var builtIn = Assert.IsType<Button>(dialog.FindName("UseBuiltInThemeButton"));
             Assert.True(builtIn.IsEnabled);
             builtIn.Command.Execute(null);
@@ -106,7 +111,7 @@ public sealed class PreferencesDialogTests : IDisposable
     }
 
     [Fact]
-    public void Appearance_ActiveCustomThemeReopensExpanded_AndControlsFitTheSmallWindow()
+    public void Appearance_ActiveCustomThemeControlsFitTheSmallWindow()
     {
         var store = NewStore();
         store.Update(settings => settings with { UseCustomTheme = true, CustomTheme = CustomThemeColors.Starter(isDark: true) });
@@ -115,10 +120,8 @@ public sealed class PreferencesDialogTests : IDisposable
             dialog.Width = dialog.MinWidth;
             dialog.Height = dialog.MinHeight;
             dialog.UpdateLayout();
-            var section = Assert.IsType<Expander>(dialog.FindName("CustomThemeSection"));
-            Assert.True(section.IsExpanded);
             var scroller = Assert.IsType<ScrollViewer>(dialog.FindName("PageScroller"));
-            foreach (var name in new[] { "CustomThemeStarter", "ApplyCustomThemeButton", "UseBuiltInThemeButton" })
+            foreach (var name in new[] { "OpenCustomThemeButton", "UseBuiltInThemeButton" })
             {
                 var control = Assert.IsAssignableFrom<FrameworkElement>(dialog.FindName(name));
                 control.BringIntoView();
@@ -155,11 +158,13 @@ public sealed class PreferencesDialogTests : IDisposable
             ((ComboBox)dialog.FindName("KeywordCaseBox")).SelectedIndex = 1;
             ((ComboBox)dialog.FindName("FontSizeBox")).SelectedItem = 18;
             ((CheckBox)dialog.FindName("SuggestBox")).IsChecked = false;
+            ((CheckBox)dialog.FindName("ShowWhitespaceBox")).IsChecked = true;
         }));
 
         Assert.Equal(KeywordCase.Lower, store.Current.KeywordCase);
         Assert.Equal(18, store.Current.EditorFontSize);
         Assert.False(store.Current.SuggestCompletions);
+        Assert.True(store.Current.EditorShowWhitespace);
     }
 
     // The Editor page fits the default window. The Appearance page grows with the number of themes, so it may
@@ -352,6 +357,34 @@ public sealed class PreferencesDialogTests : IDisposable
 
         ControlGalleryTests.Save(dialog, "preferences-appearance.png");
     }));
+
+    [Fact]
+    public void FollowWindowsThemeDisablesManualThemeControls()
+    {
+        var store = NewStore();
+        var messages = Sta.Run(() =>
+        {
+            using var errors = new BindingErrors();
+            Show(store, dialog =>
+            {
+                var follow = (CheckBox)dialog.FindName("FollowWindowsThemeBox");
+                var themes = (ListBox)dialog.FindName("ThemeTiles");
+                var custom = (FrameworkElement)dialog.FindName("CustomThemeSection");
+                Assert.True(themes.IsEnabled);
+                Assert.False(store.Current.FollowWindowsTheme);
+                follow.IsChecked = true;
+                Assert.True(store.Current.FollowWindowsTheme);
+                Assert.False(themes.IsEnabled);
+                Assert.False(custom.IsEnabled);
+                follow.IsChecked = false;
+                Assert.False(store.Current.FollowWindowsTheme);
+                Assert.True(themes.IsEnabled);
+                Assert.True(custom.IsEnabled);
+            });
+            return errors.Messages.ToList();
+        });
+        Assert.Empty(messages);
+    }
 
     // Known bug #11: the page scrolled with its scrollbar but not with the mouse wheel over the theme tiles,
     // because the list's own ScrollViewer marked the wheel event as handled. The wheel over a tile, a swatch or

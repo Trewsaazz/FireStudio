@@ -11,6 +11,7 @@ public enum CommandPaletteMode
 public enum CommandPaletteGroup
 {
     Commands,
+    SavedQueries,
     Objects,
     Connections,
     Recent,
@@ -19,6 +20,7 @@ public enum CommandPaletteGroup
 public enum CommandPaletteIcon
 {
     Command,
+    SavedQuery,
     Object,
     DatabaseConnected,
     DatabaseSaved,

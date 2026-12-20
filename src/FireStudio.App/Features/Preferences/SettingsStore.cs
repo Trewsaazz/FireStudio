@@ -35,6 +35,26 @@ public sealed class SettingsStore
 
     public static string DefaultPath => Path.Combine(AppDataFolder.Path, "settings.json");
 
+    public static bool ReadSingleInstanceMode(string filePath)
+    {
+        if (!File.Exists(filePath))
+            return true;
+
+        try
+        {
+            if (JsonNode.Parse(File.ReadAllText(filePath)) is JsonObject root
+                && root["singleInstanceMode"] is { } node)
+            {
+                return node.Deserialize<bool>(JsonOptions);
+            }
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException or InvalidOperationException)
+        {
+            // Fall back to default single-instance behavior.
+        }
+        return true;
+    }
+
     public string FilePath { get; }
 
     public AppSettings Current { get; private set; }
@@ -85,19 +105,42 @@ public sealed class SettingsStore
             Theme = Read(root, "theme", defaults.Theme),
             CustomTheme = Read(root, "customTheme", defaults.CustomTheme),
             UseCustomTheme = Read(root, "useCustomTheme", defaults.UseCustomTheme),
+            FollowWindowsTheme = Read(root, "followWindowsTheme", defaults.FollowWindowsTheme),
             Language = Read(root, "language", defaults.Language),
             Density = Read(root, "density", defaults.Density),
+            MotionLevel = Read(root, "motionLevel", defaults.MotionLevel),
+            ZebraRows = Read(root, "zebraRows", defaults.ZebraRows),
+            ShowValueInspector = Read(root, "showValueInspector", defaults.ShowValueInspector),
+            FoldMenu = Read(root, "foldMenu", defaults.FoldMenu),
             StartupBehavior = ReadStartupBehavior(root, defaults.StartupBehavior),
             AutoReconnectConnectionIds = Read(root, "autoReconnectConnectionIds", defaults.AutoReconnectConnectionIds),
             HasSeenWelcomeWindow = Read(root, "hasSeenWelcomeWindow", defaults.HasSeenWelcomeWindow),
             CheckForUpdatesAtStartup = Read(root, "checkForUpdatesAtStartup", defaults.CheckForUpdatesAtStartup),
+            ShowToastNotifications = Read(root, "showToastNotifications", defaults.ShowToastNotifications),
+            SingleInstanceMode = Read(root, "singleInstanceMode", defaults.SingleInstanceMode),
+            LongRunNotifySeconds = Read(root, "longRunNotifySeconds", defaults.LongRunNotifySeconds),
+            GridDateFormat = Read(root, "gridDateFormat", defaults.GridDateFormat),
+            GridUseThousandsSeparator = Read(root, "gridUseThousandsSeparator", defaults.GridUseThousandsSeparator),
+            TablePageSize = Read(root, "tablePageSize", defaults.TablePageSize),
+            RememberColumnLayout = Read(root, "rememberColumnLayout", defaults.RememberColumnLayout),
             InterfaceFont = Read(root, "interfaceFont", defaults.InterfaceFont),
             CodeFont = Read(root, "codeFont", defaults.CodeFont),
+            CodeLigatures = Read(root, "codeLigatures", defaults.CodeLigatures),
             EditorFontSize = Read(root, "editorFontSize", defaults.EditorFontSize),
             CheckSqlAsYouType = Read(root, "checkSqlAsYouType", defaults.CheckSqlAsYouType),
             SuggestCompletions = Read(root, "suggestCompletions", defaults.SuggestCompletions),
             EditorShowLineNumbers = Read(root, "editorShowLineNumbers", defaults.EditorShowLineNumbers),
             EditorWordWrap = Read(root, "editorWordWrap", defaults.EditorWordWrap),
+            EditorShowWhitespace = Read(root, "editorShowWhitespace", defaults.EditorShowWhitespace),
+            EditorAutoCloseBrackets = Read(root, "editorAutoCloseBrackets", defaults.EditorAutoCloseBrackets),
+            EditorLiveKeywordCasing = Read(root, "editorLiveKeywordCasing", defaults.EditorLiveKeywordCasing),
+            EditorCodeFolding = Read(root, "editorCodeFolding", defaults.EditorCodeFolding),
+            EditorTabSize = Read(root, "editorTabSize", defaults.EditorTabSize),
+            EditorInsertSpaces = Read(root, "editorInsertSpaces", defaults.EditorInsertSpaces),
+            DefaultAutoCommit = Read(root, "defaultAutoCommit", defaults.DefaultAutoCommit),
+            DefaultTransactionIsolation = Read(root, "defaultTransactionIsolation", defaults.DefaultTransactionIsolation),
+            AutoSnapshotObjectHistory = Read(root, "autoSnapshotObjectHistory", defaults.AutoSnapshotObjectHistory),
+            ObjectHistoryMaxVersions = Read(root, "objectHistoryMaxVersions", defaults.ObjectHistoryMaxVersions),
             WarnUnsafeDml = Read(root, "warnUnsafeDml", defaults.WarnUnsafeDml),
             KeywordCase = Read(root, "keywordCase", defaults.KeywordCase),
             KeymapPreset = Read(root, "keymapPreset", defaults.KeymapPreset),

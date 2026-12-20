@@ -76,6 +76,96 @@ public sealed class ShellViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task PinnedTabsStayToTheLeftAndSurviveBulkClose()
+    {
+        _connections.Add(ShopSession());
+        _commands["sql.new"].Execute(null);
+        _commands["sql.new"].Execute(null);
+        _commands["sql.new"].Execute(null);
+        var first = _shell.Documents[0];
+        var second = _shell.Documents[1];
+        var third = _shell.Documents[2];
+
+        _shell.TogglePinDocumentCommand.Execute(third);
+        _shell.TogglePinDocumentCommand.Execute(second);
+        Assert.Equal([third, second, first], _shell.Documents);
+        Assert.True(third.IsPinned);
+        Assert.Same(third, _shell.ActiveDocument);
+        await _shell.CloseOtherDocumentsCommand.ExecuteAsync(first);
+        Assert.Equal([third, second, first], _shell.Documents);
+        await _shell.CloseDocumentsToRightCommand.ExecuteAsync(third);
+        Assert.Equal([third, second], _shell.Documents);
+
+        _shell.TogglePinDocumentCommand.Execute(third);
+        Assert.False(third.IsPinned);
+        Assert.Equal([second, third], _shell.Documents);
+        await _shell.CloseDocumentAsync(second);
+        Assert.Equal([third], _shell.Documents);
+    }
+
+    [Fact]
+    public void PinnedSqlAndQueryBuilderTabsRestoreTheirPinState()
+    {
+        _connections.Add(ShopSession());
+        _commands["sql.new"].Execute(null);
+        _commands["sql.new"].Execute(null);
+        var sql = (SqlEditorViewModel)_shell.ActiveDocument!;
+        _shell.TogglePinDocumentCommand.Execute(sql);
+        _commands["query.newBuilder"].Execute(null);
+        _shell.TogglePinDocumentCommand.Execute(_shell.ActiveDocument);
+        _shell.SaveSession();
+
+        var restored = NewShell(new CommandRegistry(), restoreSession: true);
+        Assert.True(restored.Documents[0].IsPinned);
+        Assert.True(restored.Documents[1].IsPinned);
+        Assert.False(restored.Documents[2].IsPinned);
+        Assert.Equal(sql.Number, Assert.IsType<SqlEditorViewModel>(restored.Documents[0]).Number);
+        Assert.IsType<QueryBuilderViewModel>(restored.Documents[1]);
+    }
+
+    [Theory]
+    [InlineData("--safe-mode", true)]
+    [InlineData("--SAFE-MODE", true)]
+    [InlineData("example--safe-mode.fdb", false)]
+    public void Startup_RecognizesOnlyTheSafeModeSwitch(string argument, bool expected) =>
+        Assert.Equal(expected, App.IsSafeModeRequested(["example.fdb", argument]));
+
+    [Fact]
+    public async Task SafeMode_SkipsRestoreAndPreservesSavedWorkspaceWhenExiting()
+    {
+        _connections.Add(ShopSession());
+        _commands["sql.new"].Execute(null);
+        ((SqlEditorViewModel)_shell.ActiveDocument!).Text = "select 1";
+        _commands["query.newBuilder"].Execute(null);
+        await ((QueryBuilderViewModel)_shell.ActiveDocument!).AddTableAsync("CUSTOMERS", 40, 60);
+        _shell.SaveSession();
+        var savedSql = System.IO.File.ReadAllText(_temp.Session.FilePath);
+        var savedBuilders = System.IO.File.ReadAllText(_temp.Builders.FilePath);
+
+        var safe = NewShell(new CommandRegistry());
+        safe.EnterSafeMode();
+        safe.RestoreSession();
+        Assert.Empty(safe.Documents);
+        safe.SaveSession();
+        Assert.Equal(savedSql, System.IO.File.ReadAllText(_temp.Session.FilePath));
+        Assert.Equal(savedBuilders, System.IO.File.ReadAllText(_temp.Builders.FilePath));
+
+        safe.Commands["sql.new"].Execute(null);
+        ((SqlEditorViewModel)safe.ActiveDocument!).Text = "select 2";
+        _dialogs.ConfirmAnswer = false;
+        Assert.False(await safe.ConfirmExitAsync());
+        _dialogs.ConfirmAnswer = true;
+        Assert.True(await safe.ConfirmExitAsync());
+        safe.SaveSession();
+        Assert.Equal(savedSql, System.IO.File.ReadAllText(_temp.Session.FilePath));
+        Assert.Equal(savedBuilders, System.IO.File.ReadAllText(_temp.Builders.FilePath));
+
+        var normal = NewShell(new CommandRegistry(), restoreSession: true);
+        Assert.Equal("select 1", Assert.Single(normal.Documents.OfType<SqlEditorViewModel>()).Text);
+        Assert.Single(normal.Documents.OfType<QueryBuilderViewModel>());
+    }
+
+    [Fact]
     public void Startup_ReadsVersionFromNativeCore()
     {
         Assert.Matches(@"^\d+\.\d+\.\d+$", _shell.CoreVersion);
@@ -91,7 +181,7 @@ public sealed class ShellViewModelTests : IDisposable
     [Fact]
     public void Startup_HostsExplorerOutputDependenciesHistoryAndDebugPanels()
     {
-        Assert.Equal(new ToolViewModel[] { _explorer, _output, _dependencies, _temp.History, _shell.Debugger }, _shell.Tools);
+        Assert.Equal(new ToolViewModel[] { _explorer, _output, _dependencies, _temp.History, _shell.Debugger, _shell.FindInTabs }, _shell.Tools);
         Assert.False(_shell.Debugger.IsVisible);
     }
 
@@ -188,7 +278,7 @@ public sealed class ShellViewModelTests : IDisposable
     {
         _commands["file.connect"].Execute(null);
 
-        Assert.Single(_dialogs.ConnectDialogPrefills);
+        Assert.Equal(1, _dialogs.ConnectionManagerOpenedCount);
         Assert.Empty(_connections.Connections);
     }
 
@@ -420,11 +510,13 @@ public sealed class ShellViewModelTests : IDisposable
     {
         var node = ConnectWithGenerator("ORDER_NUMBERS", out var session);
         _explorer.EditObjectCommand.Execute(node);
-        _dialogs.ConfirmAnswer = true;
+        _dialogs.ChooseAnswers.Enqueue("Drop");
 
         _explorer.DropObjectCommand.Execute(node);
 
-        Assert.Equal("Drop the generator ORDER_NUMBERS? This cannot be undone.", Assert.Single(_dialogs.ConfirmMessages));
+        var choice = Assert.Single(_dialogs.Chosen);
+        Assert.Equal("Drop the generator ORDER_NUMBERS? This cannot be undone.", choice.Message);
+        Assert.Equal(["Copy DDL and Drop", "Drop"], choice.Choices);
         var transaction = Assert.IsType<FakeTransaction>(session.LastTransaction);
         Assert.Equal(["drop sequence \"ORDER_NUMBERS\""], transaction.ExecutedSql);
         Assert.True(transaction.Committed);
@@ -435,7 +527,7 @@ public sealed class ShellViewModelTests : IDisposable
     public void DropDeclined_DoesNothing()
     {
         var node = ConnectWithGenerator("ORDER_NUMBERS", out var session);
-        _dialogs.ConfirmAnswer = false;
+        _dialogs.ChooseAnswers.Enqueue(null);
 
         _explorer.DropObjectCommand.Execute(node);
 
@@ -447,7 +539,7 @@ public sealed class ShellViewModelTests : IDisposable
     {
         _explorer.EditObjectCommand.Execute(ConnectWithGenerator("ORDER_NUMBERS"));
         var editor = _shell.Documents.OfType<GeneratorEditorViewModel>().Single();
-        _dialogs.ConfirmAnswer = true;
+        _dialogs.ChooseAnswers.Enqueue("Drop");
 
         editor.DropCommand.Execute(null);
 
@@ -459,13 +551,80 @@ public sealed class ShellViewModelTests : IDisposable
     {
         var node = ConnectWithGenerator("ORDER_NUMBERS", out var session);
         session.TransactionFailure = new CoreException("ORDER_NUMBERS is in use by SET_ORDER_NO", CoreErrorKind.Database);
-        _dialogs.ConfirmAnswer = true;
+        _dialogs.ChooseAnswers.Enqueue("Drop");
 
         _explorer.DropObjectCommand.Execute(node);
 
         var editor = Assert.Single(_shell.Documents.OfType<GeneratorEditorViewModel>());
         Assert.Same(editor, _shell.ActiveDocument);
         Assert.Equal("ORDER_NUMBERS is in use by SET_ORDER_NO", editor.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task DropWithCopy_PreservesOnlyThatObjectsDefinitionBeforeDropping()
+    {
+        var node = ConnectWithGenerator("ORDER_NUMBERS", out var session);
+        session.ExtractMetadata = _ => Task.FromResult("CREATE SEQUENCE ORDER_NUMBERS;\nCREATE SEQUENCE OTHER_SEQUENCE;");
+        _dialogs.ChooseAnswers.Enqueue("Copy DDL and Drop");
+        _dialogs.CopyTextHandler = _ => Assert.Null(session.LastTransaction);
+
+        await _shell.DropObjectAsync(node.Database, node.Type, node.Name);
+
+        var copied = Assert.Single(_dialogs.CopiedText);
+        Assert.Contains("CREATE SEQUENCE ORDER_NUMBERS;", copied);
+        Assert.DoesNotContain("OTHER_SEQUENCE", copied);
+        Assert.True(Assert.IsType<FakeTransaction>(session.LastTransaction).Committed);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DropWithCopyFailure_LeavesObjectIntact(bool clipboardFails)
+    {
+        var node = ConnectWithGenerator("ORDER_NUMBERS", out var session);
+        session.ExtractMetadata = _ => Task.FromResult(clipboardFails ? "CREATE SEQUENCE ORDER_NUMBERS;" : "CREATE SEQUENCE OTHER_SEQUENCE;");
+        _dialogs.CopyTextHandler = _ => throw new System.Runtime.InteropServices.ExternalException("Clipboard busy");
+        _dialogs.ChooseAnswers.Enqueue("Copy DDL and Drop");
+
+        await _shell.DropObjectAsync(node.Database, node.Type, node.Name);
+
+        Assert.Null(session.LastTransaction);
+        Assert.Empty(_dialogs.CopiedText);
+        var editor = Assert.Single(_shell.Documents.OfType<GeneratorEditorViewModel>());
+        Assert.Contains("object was not dropped", editor.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task DropWithCopy_RejectsConcurrentDropOfTheSameObject()
+    {
+        var node = ConnectWithGenerator("ORDER_NUMBERS", out var session);
+        var metadata = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        session.ExtractMetadata = _ => metadata.Task;
+        _dialogs.ChooseAnswers.Enqueue("Copy DDL and Drop");
+        var pending = _shell.DropObjectAsync(node.Database, node.Type, node.Name);
+        await _shell.DropObjectAsync(node.Database, node.Type, node.Name);
+        Assert.Single(_dialogs.Chosen);
+        Assert.Null(session.LastTransaction);
+        metadata.SetResult("CREATE SEQUENCE ORDER_NUMBERS;");
+        await pending;
+        Assert.True(Assert.IsType<FakeTransaction>(session.LastTransaction).Committed);
+    }
+
+    [Fact]
+    public async Task DropWithCopy_DisconnectCancelsTheExtractionBeforeDrop()
+    {
+        var node = ConnectWithGenerator("ORDER_NUMBERS", out var session);
+        session.ExtractMetadata = async token =>
+        {
+            await Task.Delay(Timeout.InfiniteTimeSpan, token);
+            return "CREATE SEQUENCE ORDER_NUMBERS;";
+        };
+        _dialogs.ChooseAnswers.Enqueue("Copy DDL and Drop");
+        var pending = _shell.DropObjectAsync(node.Database, node.Type, node.Name);
+        _connections.Disconnect(node.Database.Active!);
+        await pending;
+        Assert.Null(session.LastTransaction);
+        Assert.Empty(_dialogs.CopiedText);
     }
 
     [Fact]
@@ -547,6 +706,36 @@ public sealed class ShellViewModelTests : IDisposable
         var document = Assert.Single(_shell.Documents.OfType<TableDataViewModel>());
         Assert.Equal("CUSTOMERS", document.Table);
         Assert.Same(document, _shell.ActiveDocument);
+    }
+
+    [Fact]
+    public async Task TableData_RemembersLayoutOnReopenAndRespectsPreferences()
+    {
+        var session = new FakeSession
+        {
+            Query = (_, _) => new QueryResultData
+            {
+                Columns = [new() { Name = "ID", Kind = ResultColumnKind.Integer }],
+                Rows = [[1L]],
+            },
+        };
+        var node = ConnectWithTable(session, "CUSTOMERS");
+        _explorer.OpenDataCommand.Execute(node);
+        var table = Assert.IsType<TableDataViewModel>(_shell.ActiveDocument);
+        Assert.NotNull(table.ViewStateStore);
+        table.ColumnChoices[0].IsVisible = false;
+        await _shell.CloseDocumentAsync(table);
+
+        _shell.ReopenClosedTabCommand.Execute(null);
+        var reopened = Assert.IsType<TableDataViewModel>(_shell.ActiveDocument);
+        Assert.False(reopened.ColumnChoices[0].IsVisible);
+
+        _temp.Settings.Update(s => s with { RememberColumnLayout = false });
+        Assert.False(reopened.RememberColumnLayout);
+        await _shell.CloseDocumentAsync(reopened);
+        _explorer.OpenDataCommand.Execute(node);
+        var fresh = Assert.IsType<TableDataViewModel>(_shell.ActiveDocument);
+        Assert.True(fresh.ColumnChoices[0].IsVisible);
     }
 
     [Fact]

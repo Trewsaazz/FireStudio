@@ -1,0 +1,80 @@
+<UserControl x:Class="FireStudio.App.Features.SavedQueries.MultiDbQueryResultView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:local="clr-namespace:FireStudio.App.Features.SavedQueries"
+             xmlns:connect="clr-namespace:FireStudio.App.Features.Connect"
+             xmlns:theming="clr-namespace:FireStudio.App.Theming"
+             xmlns:res="clr-namespace:FireStudio.App.Resources"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance local:MultiDbQueryResultViewModel}">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </UserControl.Resources>
+
+    <DockPanel Margin="{DynamicResource Inset.All.3}">
+        <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Bottom.2}" LastChildFill="False">
+            <theming:ActivityLine DockPanel.Dock="Top" IsRunning="{Binding IsRunning}" Margin="{DynamicResource Gap.Bottom.2}" />
+            <Button DockPanel.Dock="Right" Style="{DynamicResource Button.Danger}"
+                    Content="{x:Static res:Strings.SavedQueries_MultiDbCancelAll}"
+                    Command="{Binding CancelAllCommand}"
+                    Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}" />
+            <TextBlock DockPanel.Dock="Left" Style="{DynamicResource Text.Lead}" VerticalAlignment="Center"
+                       Text="{Binding Title}" />
+        </DockPanel>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="230" MinWidth="180" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Background="{DynamicResource Brush.Surface.Panel}"
+                    BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="1"
+                    CornerRadius="{DynamicResource Radius.Control}">
+                <ListBox ItemsSource="{Binding Targets}" SelectedItem="{Binding SelectedTarget}"
+                         BorderThickness="0" Padding="{DynamicResource Inset.All.2}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="{x:Type local:MultiDbTargetResultViewModel}">
+                            <DockPanel Margin="{DynamicResource Inset.Vertical.1}">
+                                <Button DockPanel.Dock="Right" Style="{DynamicResource Button.Ghost}"
+                                        Content="{x:Static res:Strings.Common_Cancel}"
+                                        Command="{Binding CancelCommand}"
+                                        Visibility="{Binding CanCancel, Converter={StaticResource BoolToVisibility}}" />
+                                <StackPanel>
+                                    <TextBlock Text="{Binding ConnectionName}" FontWeight="{DynamicResource FontWeight.Strong}" />
+                                    <TextBlock Style="{DynamicResource Text.Caption}" Text="{Binding StatusText}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Border>
+
+            <GridSplitter Grid.Column="1" Style="{DynamicResource GridSplitter.Pane}" ResizeDirection="Columns" />
+
+            <DockPanel Grid.Column="2" DataContext="{Binding SelectedTarget}" Margin="{DynamicResource Gap.Left.2}">
+                <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource Gap.Bottom.2}" LastChildFill="False">
+                    <Button DockPanel.Dock="Right" theming:ButtonIcon.Glyph="{DynamicResource Icon.Download}"
+                            Content="{x:Static res:Strings.Csv_Export}"
+                            Command="{Binding ExportCsvCommand}" />
+                    <TextBlock DockPanel.Dock="Left" Style="{DynamicResource Text.Lead}" VerticalAlignment="Center"
+                               Text="{Binding ConnectionName}" />
+                    <TextBlock DockPanel.Dock="Left" Style="{DynamicResource Text.Caption}" VerticalAlignment="Center"
+                               Margin="{DynamicResource Gap.Left.3}" Text="{Binding StatusText}" />
+                </DockPanel>
+
+                <TextBlock DockPanel.Dock="Top" Style="{DynamicResource Text.Error}" TextWrapping="Wrap"
+                           Margin="{DynamicResource Gap.Bottom.2}"
+                           Text="{Binding ErrorMessage}"
+                           Visibility="{Binding ErrorMessage, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+
+                <DataGrid x:Name="ResultsGrid" ItemsSource="{Binding DisplayRows}"
+                          AutoGenerateColumns="False" IsReadOnly="True"
+                          HeadersVisibility="Column" />
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</UserControl>

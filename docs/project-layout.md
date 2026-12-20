@@ -123,6 +123,7 @@ FireStudio.App/
 │   ├── CheckerConnection.cs        Shared attachment for SQL checks, estimated plans and metadata searches
 │   ├── SchemaCache.cs              A database's schema outline for SQL completion, kept until DDL
 │   ├── ConnectionCoordinator.cs    Connect workflows (new, saved, recent, a local .fdb file)
+│   ├── ConnectionTransport.cs      Optional SSH jump-host forward (pinned host key) that owns the tunnel for a session
 │   ├── SavedConnection(s).cs       Saved connections list
 │   ├── RecentConnections.cs        Recently used list
 │   ├── ConnectionStore.cs, JsonListFile.cs   JSON files under %APPDATA%\FireStudio
@@ -132,14 +133,15 @@ FireStudio.App/
 ├── Diagnostics/                    ErrorHandler, LogFiles, CoreLogForwarder, OutputPanelLoggerProvider
 ├── Features/                       One folder per feature: view + view model + helpers
 │   ├── BlobEditor/                 Value viewer/editor dialog: BlobContent (image detection, hex dump)
-│   ├── Connect/                    Connect dialog (+ shared converters)
+│   ├── Connect/                    Connection manager window (profiles, search, test, route view), shared profile editor and Connect dialog (+ shared converters)
 │   ├── DatabaseProperties/         Read-only properties document of an open database (Alt+Enter)
 │   ├── DatabaseDocumentation/      Schema report renderer, document view and model, WebView2 preview and PDF export
 │   ├── DatabaseDesigner/           ER document and inspector, schema graph layout and drawing surface
 │   ├── Security/                   Account and role editor, permission catalog, access diagram and grant/revoke SQL
 │   ├── Maintenance/                Firebird utility runner, offline maintenance, secondary files and Windows instances
 │   ├── Monitoring/                 MonitorViewModel (read-only snapshots and polling), Active Transactions, SQL Monitor, Database Statistics, GstatReport, IndexUsageEvidence, Code Analyzer, and the trace viewer shared by SQL Monitor and the standalone Trace Viewer
-│   ├── SqlEditor/                  SQL editor tabs: lexer, statement splitter, AvalonEdit control, ScriptGutterMargin, completion, SqlEditorViewModel.Run.cs adapter, ScriptOptionChoices, ScriptResultTab, ScriptLogRow, SqlResultsTabItem, ScriptEditorEvents, the Run Script File document, and ExecutionPlanViewModel/Dialog
+│   ├── SqlEditor/                  SQL editor tabs: lexer, statement splitter, AvalonEdit control, SqlMultiCursor, SqlLineTools, BookmarkMargin, GoToLineDialog, ScriptGutterMargin, completion, SqlParameterInfo, SqlEditorViewModel.Run.cs adapter, ScriptOptionChoices, ScriptResultTab, ScriptLogRow, SqlResultsTabItem, ScriptEditorEvents, the Run Script File document, and ExecutionPlanViewModel/Dialog
+│   ├── SavedQueries/               Saved & Shared Queries Library: SavedQueryStore, SavedQueryLocalStateStore, SavedQueryClassifier, BuiltInStarterQueries, SharedQueryFileCodec, SharedQueryLibrary, SharedLibraryWatcher, QueryBundleSerializer, SavedQueriesViewModel/View, MultiDbQueryResultViewModel/View, and Save/Shared/Revision/MultiDb dialogs
 │   ├── Scripts/                    UI-free engine: DatabaseLocation, HarmlessErrors, ScriptAnalyzer, ScriptCommand(s), ScriptFileEncoding (BOM / strict UTF-8 / SET NAMES / ANSI detection), ScriptLogEntry, ScriptLogExport, ScriptOptions, ScriptOutput (OUTPUT CSV writer), ScriptOutputFile (checkpointed output file), ScriptReader, ScriptRunFiles (held input handles and revisions), ScriptRunOutcome, ScriptRunner, ScriptSource, ScriptStatement, ScriptSummaryFormatter, SessionScriptConnection, StatementFeed and IScriptHost/IScriptConnection
 │   ├── QueryBuilder/               Query builder tabs: QueryModel, QuerySql, the canvas (QueryCanvas, JoinLayer), session store
 │   ├── SchemaCompare/              Schema comparer document: DatabaseSchemaSnapshot, DatabaseSchemaLoader, SchemaObjectDdl, SchemaCompareModels, SchemaComparer, SyncScriptGenerator, DatabaseCompareViewModel/View
@@ -147,17 +149,19 @@ FireStudio.App/
 │   ├── Debugger/                   Stored procedure, function, package & trigger debugger: Psql/ (PsqlParser, PsqlAst, PsqlExpressions, PsqlScopes), Instrumentation/ (PsqlInstrumenter, RoutineSource, TypeResolver, SideEffectScanner, SourceMap, InstrumentedBlock), Trace/ (DebugTrace, DebugValue, TraceEvent, TraceComparison), Triggers/ (TriggerFiringPlanner), DebugSession, DebuggerService, DebuggerViewModel/View, DebugTarget, DebugErrorExplainer, ExpressionEvaluator, DebugLaunchViewModel/Dialog, BreakpointDialog, SetValueDialog, GeneratedSqlDialog, BreakpointStore/Resolver/Margin, PsqlSourceDocumentViewModel/PsqlSourceView, IDebuggableDocument
 │   ├── Dependencies/               Bottom panel: what the selected object uses and what uses it
 │   ├── CommandPalette/             Command palette (`Ctrl+K`) and Quick Open (`Ctrl+P`): FuzzyMatcher, CommandPaletteObjectIndex, overlay view
-│   ├── Explorer/                   Database tree: DatabaseNode, ObjectFolderNode, ObjectNode
+│   ├── Explorer/                   Database tree: DatabaseNode, ObjectFolderNode, ObjectNode, FavouritesFolderNode, FavouriteQueryNode, ExplorerFavouritesStore
+│   ├── FindInTabs/                 Find and replace across all open SQL/PSQL tabs (FindInTabsEngine, FindInTabsViewModel/View)
 │   ├── Metadata/                   DDL extraction, clipboard and file export, metadata search and result navigation
 │   ├── ObjectEditor/               Object editors: ObjectEditorViewModel (base), one view model + form per type (including ProcedureEditorViewModel/ProcedureForm, TriggerEditorViewModel/TriggerForm, PsqlBodyBinding), Ddl
-│   ├── TableData/                  Table grid, snapshot CSV export and transactional CSV import
+│   ├── TableData/                  Table grid, per-table column layout (TableViewStateStore), snapshot CSV export and transactional CSV import
+│   ├── Preferences/                Settings, PreferencesDialog, CustomThemeViewModel and visual CustomThemeDialog
 │   ├── Launcher/                   Unified animated startup/launcher window (LauncherViewModel, LauncherWindow)
 │   ├── Output/                     Log panel
 │   └── Welcome/                    StartupWelcomeWindow (first-run developer note), WelcomeView (full start page) and EmptyWorkspaceView (shown when no tabs are open)
 ├── Licensing/                      ILicenseService (trial, license standing, activation) and LocalLicenseService (license.json) until the backend exists
 ├── Resources/Strings.resx          Every UI string (English)
 ├── Resources/Strings.es.resx       The same strings in Spanish (satellite assembly)
-├── Shell/                          ShellViewModel, WindowProgressState, pane base classes, dialogs, pane templates
+├── Shell/                          ShellViewModel, WorkspaceSessionStore, PendingWorkspaceTabViewModel/View, WindowProgressState, pane base classes, dialogs, pane templates
 ├── Updates/                        UpdateService and UpdateCoordinator (the check against latest.json) and AppPackage (is this the Store package? then the Store updates it and the check is off)
 └── Theming/                        Colours, fonts and base styles (see architecture.md#theming)
     ├── design-tokens.json          The single source of the look: themes (seed colours, overrides) and shared sizes
@@ -168,9 +172,10 @@ FireStudio.App/
     ├── AppThemes.cs, ThemePalettes.cs   What a theme is (dark or light), where its palette file is, which theme a palette is
     ├── ThemeSwatch.cs              A miniature window drawn from one theme's palette (the Preferences picker's tiles)
     ├── Motion.xaml, MotionTokens.cs, CubicBezierEase.cs   Motion durations and easing curves
-    ├── MotionSettings.cs           Reduced motion (Windows' animation setting), live
+    ├── MotionSettings.cs, MotionLevel.cs   The motion level (None, Low, Medium, High) and its tiers, capped by Windows' animation setting, live
     ├── MotionVisualStateManager.cs Visual state transitions that snap with reduced motion
     ├── Motion.cs                   Dialog entrance, popup entrance, tab cross-fade, pane fade-in, and result rise-in from code
+    ├── Motion.Effects.cs           Press scale, hover lift, Appear, staggered item reveal, tree reveal, text change fade and smooth scrolling
     ├── ActivityLine.cs             2 px top-edge flame activity line and Activity.IsRunning adorner
     ├── DialogChrome.cs             Dialog title bar support: the close command, re-measure of self-sizing dialogs
     ├── RoundedClip.cs              RoundedClip.IsEnabled: clips a border's child to its rounded inner edge (panes)
@@ -179,7 +184,9 @@ FireStudio.App/
     ├── Controls/                   Control templates: Base (windows, dialogs, focus, text), StateLayer, Buttons, Inputs, Choices, Disclosure (Expander), SqlEditor, QueryBuilder, …
     ├── Theme.xaml                  Merges the dictionaries above (App.xaml adds the palette)
     ├── ThemeService.cs             IThemeService, AppTheme
-    ├── CustomThemeColors.cs        Custom theme seeds and the adapter from shared palette values to WPF resources
+    ├── CustomThemeColors.cs        Custom theme seeds, built-in starters, SQL syntax overrides and the WPF palette adapter
+    ├── ColorWheel.cs               Interactive hue/saturation wheel and HSV/RGB conversion for the custom theme editor
+    ├── WindowsThemeMonitor.cs      Follows Windows' AppsUseLightTheme preference live
     └── DockTheme.cs                AvalonDock theme fed by the palette
 ```
 
@@ -235,8 +242,10 @@ tests/
     ├── Theming/PaneAssert.cs         What a pane and a pane splitter must look like, shared by the view tests
     ├── Theming/DialogChromeTests.cs  Every dialog draws a title bar in the palette, closes from it, follows a theme swap and shows all its content
     ├── Theming/TemplateMotionTests.cs  Templates show their first state at once, transition later changes, snap with reduced motion
+    ├── Theming/MotionLevelTests.cs     Which tiers each level plays, scaled durations, and each effect's start, end state and gating
     ├── Features/Scripts/            Reader, analyzer, command, formatter, log export, runner and real-engine tests
     ├── Features/SqlEditor/          SqlScript, Run Script, Explain Plan, gutter/F8 navigation, view and database tests
+    ├── Features/SavedQueries/       Store, classifier, codec, shared watcher, bundles, local state, VM/STA views, multi-DB runner, and FB3/FB5 starter tests
     ├── Features/Metadata/           DDL round trips, search, cancellation, preview and save tests
     ├── Features/SchemaCompare/      Schema comparer, sync script generator, view model, STA view, and real FB3/FB5 round-trip tests
     ├── Features/DatabaseDocumentation/   FB3/FB5 schema, view model, STA bindings, and WebView2 PDF export tests

@@ -7,6 +7,7 @@ using System.Windows.Shell;
 using System.Windows.Threading;
 using AvalonDock;
 using AvalonDock.Controls;
+using AvalonDock.Layout;
 using FireStudio.App.Commands;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.DatabaseDocumentation;
@@ -142,7 +143,7 @@ public sealed class MainWindowTests
         using var errors = new BindingErrors();
         using var harness = new Harness();
         var explorer = harness.Shell.Tools.OfType<ExplorerViewModel>().Single();
-        var toolsMenu = (MenuItem)((Menu)harness.Window.FindName("MainMenu")).Items[2];
+        var toolsMenu = (MenuItem)harness.Window.FindName("ToolsMenuItem");
         var item = Assert.Single(toolsMenu.Items.OfType<MenuItem>(), menu => menu.Command is AppCommand { Id: "database.documentation" });
         Assert.False(item.Command.CanExecute(null));
 
@@ -171,8 +172,7 @@ public sealed class MainWindowTests
         var explorer = harness.Shell.Tools.OfType<ExplorerViewModel>().Single();
         var active = harness.Connections.Add(TableDataCompareViewModelTests.Database("one.fdb", "A"));
         var database = Assert.Single(explorer.Databases);
-        var mainMenu = (Menu)harness.Window.FindName("MainMenu");
-        var toolsMenu = (MenuItem)mainMenu.Items[2];
+        var toolsMenu = (MenuItem)harness.Window.FindName("ToolsMenuItem");
         var command = Assert.Single(toolsMenu.Items.OfType<MenuItem>(), item => item.Command is AppCommand { Id: "table.compare" });
         command.Command.Execute(null);
         var fromFile = Assert.IsType<TableDataCompareViewModel>(harness.Shell.ActiveDocument);
@@ -208,8 +208,7 @@ public sealed class MainWindowTests
         connections.Add(new FakeSession("C:/data/one.fdb"));
 
         harness.Render();
-        var mainMenu = (Menu)window.FindName("MainMenu");
-        var fileMenu = (MenuItem)mainMenu.Items[0];
+        var fileMenu = (MenuItem)window.FindName("FileMenuItem");
         fileMenu.ApplyTemplate();
         if (fileMenu.Template.FindName("PART_Popup", fileMenu) is System.Windows.Controls.Primitives.Popup filePopup)
         {
@@ -333,8 +332,7 @@ public sealed class MainWindowTests
     {
         using var errors = new BindingErrors();
         using var harness = new Harness();
-        var menu = (Menu)harness.Window.FindName("MainMenu");
-        var queryMenu = menu.Items.OfType<MenuItem>().ElementAt(1);
+        var queryMenu = (MenuItem)harness.Window.FindName("QueryMenuItem");
         queryMenu.IsSubmenuOpen = true;
         harness.Render();
 
@@ -475,8 +473,11 @@ public sealed class MainWindowTests
 
         var cursorText = Assert.IsType<TextBlock>(harness.Window.FindName("StatusCursorText"));
         var queryText = Assert.IsType<TextBlock>(harness.Window.FindName("StatusQueryText"));
+        var formatText = Assert.IsType<TextBlock>(harness.Window.FindName("StatusFileFormatText"));
         Assert.Equal(Visibility.Visible, cursorText.Visibility);
         Assert.Equal("Ln 3, Col 7", cursorText.Text);
+        Assert.Equal(Visibility.Visible, formatText.Visibility);
+        Assert.Equal("UTF-8 · No EOL", formatText.Text);
         Assert.Equal(Visibility.Visible, queryText.Visibility);
         Assert.Contains("2 rows", queryText.Text);
 
@@ -484,11 +485,16 @@ public sealed class MainWindowTests
         harness.Window.UpdateLayout();
         Assert.Equal("Ln 3, Col 7 (5 sel)", cursorText.Text);
 
+        sql.Text += "\r\n";
+        harness.Window.UpdateLayout();
+        Assert.Equal("UTF-8 · CRLF", formatText.Text);
+
         // Switching to Welcome clears telemetry.
         harness.Shell.ActiveDocument = harness.Shell.Documents[0];
         harness.Window.UpdateLayout();
         Assert.Equal(Visibility.Collapsed, cursorText.Visibility);
         Assert.Equal(Visibility.Collapsed, queryText.Visibility);
+        Assert.Equal(Visibility.Collapsed, formatText.Visibility);
         Assert.Empty(errors.Messages);
     });
 
@@ -606,6 +612,32 @@ public sealed class MainWindowTests
 
         Assert.Contains(items, item => ReferenceEquals(item.Command, harness.Shell.CloseOtherDocumentsCommand));
         Assert.Contains(items, item => ReferenceEquals(item.Command, harness.Shell.CloseDocumentsToRightCommand));
+        Assert.Contains(items, item => ReferenceEquals(item.Command, harness.Shell.TogglePinDocumentCommand));
+    });
+
+    [Fact]
+    public void PinningMovesTheDocumentTabAndShowsItsPinGlyph() => Sta.Run(() =>
+    {
+        using var errors = new BindingErrors();
+        using var harness = new Harness();
+        harness.Connections.Add(new FakeSession());
+        harness.Shell.Commands["sql.new"].Execute(null);
+        var first = harness.Shell.ActiveDocument!;
+        harness.Shell.Commands["sql.new"].Execute(null);
+        var second = harness.Shell.ActiveDocument!;
+        harness.Render();
+        harness.Shell.TogglePinDocumentCommand.Execute(second);
+        harness.Window.UpdateLayout();
+        var dock = harness.Window.Dock;
+        var pane = Assert.IsType<LayoutDocumentPane>(FindVisualChildren<LayoutDocumentPaneControl>(dock).First().Model);
+        Assert.Equal([second, first], pane.Children.Select(item => item.Content));
+        var tab = FindVisualChildren<LayoutDocumentTabItem>(dock).Single(item => ReferenceEquals(item.Model.Content, second));
+        var glyph = Assert.IsType<Icon>(tab.Template.FindName("PinIcon", tab));
+        Assert.Equal(Visibility.Visible, glyph.Visibility);
+        harness.Shell.TogglePinDocumentCommand.Execute(second);
+        harness.Window.UpdateLayout();
+        Assert.Equal(Visibility.Collapsed, glyph.Visibility);
+        Assert.Empty(errors.Messages);
     });
 
     private static IEnumerable<T> FindVisualChildren<T>(DependencyObject root) where T : DependencyObject

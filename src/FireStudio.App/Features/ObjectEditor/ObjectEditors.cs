@@ -10,7 +10,7 @@ public static class ObjectEditors
 {
     public static bool Supports(DatabaseObjectType type) => type is DatabaseObjectType.Generator or DatabaseObjectType.Exception or DatabaseObjectType.Domain
         or DatabaseObjectType.Index or DatabaseObjectType.View or DatabaseObjectType.Table
-        or DatabaseObjectType.Procedure or DatabaseObjectType.Trigger;
+        or DatabaseObjectType.Procedure or DatabaseObjectType.Function or DatabaseObjectType.Package or DatabaseObjectType.Trigger;
 
     // An editor for an existing object (name) or a new one (name null).
     public static ObjectEditorViewModel Create(ActiveConnection connection, string databaseName, DatabaseObjectType type, string? name) =>
@@ -23,6 +23,8 @@ public static class ObjectEditors
             DatabaseObjectType.View => new ViewEditorViewModel(connection, databaseName, name),
             DatabaseObjectType.Table => new TableEditorViewModel(connection, databaseName, name),
             DatabaseObjectType.Procedure => new ProcedureEditorViewModel(connection, databaseName, name),
+            DatabaseObjectType.Function => new FunctionEditorViewModel(connection, databaseName, name),
+            DatabaseObjectType.Package => new PackageEditorViewModel(connection, databaseName, name),
             DatabaseObjectType.Trigger => new TriggerEditorViewModel(connection, databaseName, name),
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, "No editor for this object type."),
         };
@@ -39,6 +41,8 @@ public static class ObjectEditors
             DatabaseObjectType.Exception => "exception",
             DatabaseObjectType.Generator => "sequence",
             DatabaseObjectType.Procedure => "procedure",
+            DatabaseObjectType.Function => "function",
+            DatabaseObjectType.Package => "package",
             DatabaseObjectType.Trigger => "trigger",
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Cannot drop this object type."),
         };

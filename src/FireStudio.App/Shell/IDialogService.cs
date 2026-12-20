@@ -1,8 +1,12 @@
 using FireStudio.App.Connections;
 using FireStudio.App.Features.BlobEditor;
+using FireStudio.App.Features.Connect;
+using FireStudio.App.Features.DataTransfer;
 using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.Metadata;
+using FireStudio.App.Features.ObjectEditor;
 using FireStudio.App.Features.Preferences;
+using FireStudio.App.Features.SavedQueries;
 using FireStudio.App.Features.SqlEditor;
 
 namespace FireStudio.App.Shell;
@@ -29,6 +33,8 @@ public interface IDialogService
     // form starts with its details: as that saved connection (prefillIsSaved), or as a template for a
     // new one. Returns null if the user cancelled.
     ConnectResult? ShowConnectDialog(SavedConnection? prefill, string? error = null, bool prefillIsSaved = true);
+
+    void ShowConnectionManager(ConnectionManagerViewModel manager);
 
     // Asks a yes/no question, e.g. before discarding unsaved changes. True means yes.
     bool Confirm(string title, string message);
@@ -63,6 +69,8 @@ public interface IDialogService
 
     void ShowMetadata(MetadataViewModel preview);
 
+    void CopyText(string text);
+
     void ShowMetadataSearch(MetadataSearchViewModel search);
 
     // Shows the blob viewer/editor. True when closed with OK after a change.
@@ -74,4 +82,25 @@ public interface IDialogService
 
     // Asks where to save a file, suggesting a name. Null if cancelled.
     string? PickFileToSave(string title, string suggestedName, string? filter = null);
+
+    // Asks the user to choose a folder. Null if cancelled.
+    string? PickFolder(string title, string? initialDirectory = null) => null;
+
+    SaveQueryResult? ShowSaveQuery(SaveQueryRequest request) => null;
+
+    bool ShowSharedLibraries(SharedLibrariesDialogViewModel model) => false;
+
+    SavedQueryRevision? ShowQueryRevisions(string title, string currentSql, IReadOnlyList<SavedQueryRevision> revisions) => null;
+
+    IReadOnlyList<ActiveConnection>? PickMultiDbConnections(string queryTitle, IReadOnlyList<ActiveConnection> connected) => null;
+
+    void ShowSetupWizard(SettingsStore settings) { }
+
+    void ShowResultSetCompare(IReadOnlyList<ScriptResultTab> tabs, ScriptResultTab? left = null, ScriptResultTab? right = null) { }
+
+    void ShowDataPump(DataPumpViewModel model) { }
+
+    void ShowObjectHistory(ObjectHistoryViewModel history) { }
+
+    void ShowSqlCompare(SqlTextCompareViewModel compare) { }
 }

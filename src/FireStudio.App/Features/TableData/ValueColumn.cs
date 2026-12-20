@@ -16,6 +16,15 @@ namespace FireStudio.App.Features.TableData;
 // editable cell to NULL, and entering and leaving an unmodified NULL text cell keeps it NULL).
 public sealed class ValueColumn : DataGridTextColumn
 {
+    public event EventHandler? WidthChanged;
+
+    protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.Property == WidthProperty)
+            WidthChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     private readonly int _index;
     private readonly string _path;
     private readonly ResultColumnKind _kind;
@@ -145,7 +154,7 @@ public sealed class ValueColumn : DataGridTextColumn
             byte[] bytes => string.Format(CultureInfo.CurrentCulture, Strings.TableData_BlobChip,
                 ValueFormatter.FormatSize(bytes.LongLength, CultureInfo.CurrentCulture)),
             string text => ValueFormatter.SingleLine(text),
-            _ => ValueFormatter.Format(value),
+            _ => ValueFormatter.FormatDisplay(value),
         };
 
         public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>

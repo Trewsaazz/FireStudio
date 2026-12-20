@@ -2,7 +2,7 @@
     Island docking (docs/theme.md, sections 6 and 8). DockTheme merges this over AvalonDock's VS2013
     theme, so the styles here win: docked panes become rounded islands on the canvas, separated by
     8 px of canvas; document tabs are editor style; tool windows get a quiet header.
-    Floating windows, the navigator and auto-hidden panes keep the VS2013 templates with our colours.
+    The docking indicators have their own shapes. Floating windows, the navigator and auto-hidden panes keep the VS2013 templates with our colours.
 
     Adapted from the VS2013 theme of AvalonDock 5.0.0 (Ms-PL, third_party/avalondock/LICENSE).
 -->
@@ -13,8 +13,11 @@
                     xmlns:avalonDockConverters="clr-namespace:AvalonDock.Converters;assembly=AvalonDock"
                     xmlns:avalonDockProperties="clr-namespace:AvalonDock.Properties;assembly=AvalonDock"
                     xmlns:shell="clr-namespace:FireStudio.App.Shell"
+                    xmlns:res="clr-namespace:FireStudio.App.Resources"
                     xmlns:welcome="clr-namespace:FireStudio.App.Features.Welcome"
-                    xmlns:theming="clr-namespace:FireStudio.App.Theming">
+                    xmlns:theming="clr-namespace:FireStudio.App.Theming"
+                    xmlns:mws="clr-namespace:Microsoft.Windows.Shell;assembly=AvalonDock"
+                    xmlns:reskeys="clr-namespace:AvalonDock.Themes.VS2013.Themes;assembly=AvalonDock.Themes.VS2013">
 
     <!-- Small icon buttons in pane headers: close a tab, pin, the pane menu. -->
     <Style x:Key="Dock.IconButton" TargetType="ButtonBase">
@@ -174,10 +177,11 @@
                         DropDownContextMenu="{Binding Root.Manager.DocumentContextMenu}"
                         DropDownContextMenuDataContext="{Binding LayoutItem, RelativeSource={RelativeSource TemplatedParent}}"
                         Style="{DynamicResource DropDownControlArea}">
-                        <Grid Background="Transparent">
+                        <Grid Background="Transparent" theming:Motion.Appear="Pop">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <Rectangle x:Name="WelcomeLogo" Grid.Column="0" Fill="{DynamicResource Brush.Flame}" OpacityMask="{DynamicResource Brush.FireStudioLogoMask}"
@@ -268,7 +272,11 @@
                                               ContentTemplate="{Binding DocumentHeaderTemplate, RelativeSource={RelativeSource AncestorType=avalonDock:DockingManager}}"
                                               ContentTemplateSelector="{Binding DocumentHeaderTemplateSelector, RelativeSource={RelativeSource AncestorType=avalonDock:DockingManager}}"
                                               TextBlock.Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
-                            <Grid x:Name="CloseArea" Grid.Column="2" Margin="6,0,0,0" Width="18" Height="18">
+                            <theming:Icon x:Name="PinIcon" Grid.Column="2" Margin="{DynamicResource Gap.Left.1}"
+                                          Glyph="{DynamicResource Icon.Pin}" Size="12" VerticalAlignment="Center"
+                                          Foreground="{DynamicResource Brush.Accent.Indicator}" Visibility="Collapsed"
+                                          ToolTip="{x:Static res:Strings.Tab_Pinned}" />
+                            <Grid x:Name="CloseArea" Grid.Column="3" Margin="6,0,0,0" Width="18" Height="18">
                                 <Ellipse x:Name="DirtyDot" Width="7" Height="7" HorizontalAlignment="Center" VerticalAlignment="Center"
                                          Fill="{DynamicResource Brush.Accent.Indicator}" Visibility="Collapsed" IsHitTestVisible="False" />
                                 <Button x:Name="CloseButton" Width="18" Height="18"
@@ -283,6 +291,9 @@
                     <ControlTemplate.Triggers>
                         <DataTrigger Binding="{Binding IsSelected}" Value="True">
                             <Setter TargetName="CloseButton" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Content.IsPinned, FallbackValue=False, TargetNullValue=False}" Value="True">
+                            <Setter TargetName="PinIcon" Property="Visibility" Value="Visible" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding Content.HasUnsavedChanges, FallbackValue=False, TargetNullValue=False}" Value="True">
                             <Setter TargetName="DirtyDot" Property="Visibility" Value="Visible" />
@@ -509,5 +520,839 @@
             </Setter.Value>
         </Setter>
     </Style>
+
+    <!-- Floating (detached) document and tool windows: match the main shell's 36 px title bar,
+         FireStudio flame mark, Windows-style caption buttons, and island canvas inset. -->
+    <Style x:Key="Dock.FloatingCaptionButton" TargetType="Button">
+        <Setter Property="Width" Value="46" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+        <Setter Property="FontFamily" Value="{DynamicResource Font.Symbols}" />
+        <Setter Property="FontSize" Value="10" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="mws:WindowChrome.IsHitTestVisibleInChrome" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
+                        <Grid>
+                            <theming:StateLayer x:Name="StateLayer" Background="{TemplateBinding Foreground}" />
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="StateLayer" Property="State" Value="Hover" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="StateLayer" Property="State" Value="Active" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType=Window}}" Value="False">
+                <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Muted}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="Dock.FloatingCloseButton" TargetType="Button" BasedOn="{StaticResource Dock.FloatingCaptionButton}">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
+                        <Grid>
+                            <theming:StateLayer x:Name="StateLayer" Background="{TemplateBinding Foreground}" />
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource Brush.Status.Error}" />
+                <Setter Property="Foreground" Value="{DynamicResource Brush.Window.CloseText}" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter Property="Background" Value="{DynamicResource Brush.Window.ClosePressed}" />
+                <Setter Property="Foreground" Value="{DynamicResource Brush.Window.CloseText}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style TargetType="{x:Type avalonDockControls:LayoutDocumentFloatingWindowControl}">
+        <Setter Property="Background" Value="{DynamicResource Brush.Dock.Canvas}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="mws:WindowChrome.WindowChrome">
+            <Setter.Value>
+                <mws:WindowChrome CaptionHeight="36"
+                                  CornerRadius="0"
+                                  GlassFrameThickness="0"
+                                  ResizeBorderThickness="6" />
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type avalonDockControls:LayoutDocumentFloatingWindowControl}">
+                    <Border x:Name="WindowBorder"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            SnapsToDevicePixels="True">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="36" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <Border Grid.Row="0" Background="{DynamicResource Brush.Dock.Canvas}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Rectangle x:Name="FloatingLogo" Grid.Column="0"
+                                               Width="16" Height="16"
+                                               Margin="{DynamicResource Inset.Left.4.Right.2}"
+                                               VerticalAlignment="Center"
+                                               Fill="{DynamicResource Brush.Flame}"
+                                               OpacityMask="{DynamicResource Brush.FireStudioLogoMask}" />
+                                    <TextBlock x:Name="TitleText" Grid.Column="1"
+                                               VerticalAlignment="Center"
+                                               FontFamily="{DynamicResource Font.UI}"
+                                               FontSize="{DynamicResource FontSize.Body}"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource Brush.Text.Primary}"
+                                               TextTrimming="CharacterEllipsis">
+                                        <TextBlock.Text>
+                                            <Binding Path="Model.ActiveContent.Title"
+                                                     RelativeSource="{RelativeSource TemplatedParent}"
+                                                     FallbackValue="FireStudio" />
+                                        </TextBlock.Text>
+                                    </TextBlock>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                        <Button x:Name="PART_PinMinimize"
+                                                Style="{StaticResource Dock.FloatingCaptionButton}"
+                                                Command="{x:Static SystemCommands.MinimizeWindowCommand}"
+                                                Content="&#xE921;"
+                                                Visibility="{Binding AllowMinimize, RelativeSource={RelativeSource TemplatedParent}, Converter={avalonDockConverters:BoolToVisibilityConverter}}" />
+                                        <Button x:Name="PART_PinMaximize"
+                                                Style="{StaticResource Dock.FloatingCaptionButton}"
+                                                Command="{x:Static SystemCommands.MaximizeWindowCommand}"
+                                                Content="&#xE922;" />
+                                        <Button x:Name="PART_PinRestore"
+                                                Style="{StaticResource Dock.FloatingCaptionButton}"
+                                                Command="{x:Static SystemCommands.RestoreWindowCommand}"
+                                                Content="&#xE923;"
+                                                Visibility="Collapsed" />
+                                        <Button x:Name="PART_PinClose"
+                                                Style="{StaticResource Dock.FloatingCloseButton}"
+                                                Command="{Binding CloseWindowCommand, RelativeSource={RelativeSource TemplatedParent}}"
+                                                Content="&#xE8BB;" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                            <Border Grid.Row="1" Margin="8,0,8,8">
+                                <ContentPresenter Content="{TemplateBinding Content}" />
+                            </Border>
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsActive" Value="False">
+                            <Setter TargetName="TitleText" Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+                        </Trigger>
+                        <Trigger Property="IsMaximized" Value="True">
+                            <Setter TargetName="WindowBorder" Property="Padding" Value="7" />
+                            <Setter TargetName="WindowBorder" Property="BorderThickness" Value="0" />
+                            <Setter TargetName="PART_PinMaximize" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="PART_PinRestore" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="{x:Type avalonDockControls:LayoutAnchorableFloatingWindowControl}">
+        <Setter Property="Background" Value="{DynamicResource Brush.Dock.Canvas}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border.Default}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="mws:WindowChrome.WindowChrome">
+            <Setter.Value>
+                <mws:WindowChrome CaptionHeight="36"
+                                  CornerRadius="0"
+                                  GlassFrameThickness="0"
+                                  ResizeBorderThickness="6" />
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type avalonDockControls:LayoutAnchorableFloatingWindowControl}">
+                    <Border x:Name="WindowBorder"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            SnapsToDevicePixels="True">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="36" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <Border Grid.Row="0" Background="{DynamicResource Brush.Dock.Canvas}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Rectangle x:Name="FloatingLogo" Grid.Column="0"
+                                               Width="16" Height="16"
+                                               Margin="{DynamicResource Inset.Left.4.Right.2}"
+                                               VerticalAlignment="Center"
+                                               Fill="{DynamicResource Brush.Flame}"
+                                               OpacityMask="{DynamicResource Brush.FireStudioLogoMask}" />
+                                    <TextBlock x:Name="TitleText" Grid.Column="1"
+                                               VerticalAlignment="Center"
+                                               FontFamily="{DynamicResource Font.UI}"
+                                               FontSize="{DynamicResource FontSize.Body}"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource Brush.Text.Primary}"
+                                               TextTrimming="CharacterEllipsis">
+                                        <TextBlock.Text>
+                                            <Binding Path="SingleContentLayoutItem.Title"
+                                                     RelativeSource="{RelativeSource TemplatedParent}"
+                                                     FallbackValue="FireStudio" />
+                                        </TextBlock.Text>
+                                    </TextBlock>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                        <Button x:Name="PART_PinMinimize"
+                                                Style="{StaticResource Dock.FloatingCaptionButton}"
+                                                Command="{x:Static SystemCommands.MinimizeWindowCommand}"
+                                                Content="&#xE921;"
+                                                Visibility="{Binding AllowMinimize, RelativeSource={RelativeSource TemplatedParent}, Converter={avalonDockConverters:BoolToVisibilityConverter}}" />
+                                        <Button x:Name="PART_PinMaximize"
+                                                Style="{StaticResource Dock.FloatingCaptionButton}"
+                                                Command="{x:Static SystemCommands.MaximizeWindowCommand}"
+                                                Content="&#xE922;" />
+                                        <Button x:Name="PART_PinRestore"
+                                                Style="{StaticResource Dock.FloatingCaptionButton}"
+                                                Command="{x:Static SystemCommands.RestoreWindowCommand}"
+                                                Content="&#xE923;"
+                                                Visibility="Collapsed" />
+                                        <Button x:Name="PART_PinClose"
+                                                Style="{StaticResource Dock.FloatingCloseButton}"
+                                                Command="{Binding HideWindowCommand, RelativeSource={RelativeSource TemplatedParent}}"
+                                                Content="&#xE8BB;" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                            <Border Grid.Row="1" Margin="8,0,8,8">
+                                <ContentPresenter Content="{TemplateBinding Content}" />
+                            </Border>
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsActive" Value="False">
+                            <Setter TargetName="TitleText" Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+                        </Trigger>
+                        <Trigger Property="IsMaximized" Value="True">
+                            <Setter TargetName="WindowBorder" Property="Padding" Value="7" />
+                            <Setter TargetName="WindowBorder" Property="BorderThickness" Value="0" />
+                            <Setter TargetName="PART_PinMaximize" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="PART_PinRestore" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--
+        Docking indicators shown while a panel is dragged: rounded cards with a Lucide-style glyph on a
+        24 px grid (2 px round strokes). The accent fill is where the panel would land. These replace the
+        VS2013 theme's boxes and arrows, so the overlay window below is its template with our shapes.
+    -->
+    <Style x:Key="Dock.DropGlyph" TargetType="Path">
+        <Setter Property="Stroke" Value="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonForegroundArrowBrushKey}}" />
+        <Setter Property="StrokeThickness" Value="1.75" />
+        <Setter Property="StrokeStartLineCap" Value="Round" />
+        <Setter Property="StrokeEndLineCap" Value="Round" />
+        <Setter Property="StrokeLineJoin" Value="Round" />
+        <Setter Property="Fill" Value="{x:Null}" />
+    </Style>
+
+    <Geometry x:Key="DockPaneEmpty">M 13.888 0 H 18.112 Q 21.612 0 21.612 3.5 V 6.888 Q 21.612 10.388 25.112 10.388 H 28.5 Q 32 10.388 32 13.888 V 18.112 Q 32 21.612 28.5 21.612 H 25.112 Q 21.612 21.612 21.612 25.112 V 28.5 Q 21.612 32 18.112 32 H 13.888 Q 10.388 32 10.388 28.5 V 25.112 Q 10.388 21.612 6.888 21.612 H 3.5 Q 0 21.612 0 18.112 V 13.888 Q 0 10.388 3.5 10.388 H 6.888 Q 10.388 10.388 10.388 6.888 V 3.5 Q 10.388 0 13.888 0 Z</Geometry>
+
+    <!-- Dock to the left edge of the window -->
+    <Viewbox x:Key="DockAnchorableLeft" x:Shared="false" Stretch="Uniform">
+        <Border Width="40" Height="40" Padding="8" CornerRadius="8" Background="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBackgroundBrushKey}}"
+                BorderBrush="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBorderBrushKey}}" BorderThickness="1">
+            <Canvas Width="24" Height="24">
+                <Path Data="M 3 3 H 9.0 V 21 H 3 Z" Fill="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonForegroundBrushKey}}" Opacity="0.55" Stroke="{x:Null}">
+                    <Path.Clip><PathGeometry Figures="M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z" /></Path.Clip>
+                </Path>
+                <Path Data="M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z" Style="{StaticResource Dock.DropGlyph}" />
+                <Path Data="M 9.0 3 V 21" Style="{StaticResource Dock.DropGlyph}" />
+            </Canvas>
+        </Border>
+    </Viewbox>
+
+    <!-- Dock to the right edge of the window -->
+    <Viewbox x:Key="DockAnchorableRight" x:Shared="false" Stretch="Uniform">
+        <Border Width="40" Height="40" Padding="8" CornerRadius="8" Background="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBackgroundBrushKey}}"
+                BorderBrush="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBorderBrushKey}}" BorderThickness="1">
+            <Canvas Width="24" Height="24">
+                <Path Data="M 15.0 3 H 21 V 21 H 15.0 Z" Fill="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonForegroundBrushKey}}" Opacity="0.55" Stroke="{x:Null}">
+                    <Path.Clip><PathGeometry Figures="M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z" /></Path.Clip>
+                </Path>
+                <Path Data="M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z" Style="{StaticResource Dock.DropGlyph}" />
+                <Path Data="M 15.0 3 V 21" Style="{StaticResource Dock.DropGlyph}" />
+            </Canvas>
+        </Border>
+    </Viewbox>
+
+    <!-- Dock to the top edge of the window -->
+    <Viewbox x:Key="DockAnchorableTop" x:Shared="false" Stretch="Uniform">
+        <Border Width="40" Height="40" Padding="8" CornerRadius="8" Background="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBackgroundBrushKey}}"
+                BorderBrush="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBorderBrushKey}}" BorderThickness="1">
+            <Canvas Width="24" Height="24">
+                <Path Data="M 3 3 H 21 V 9.0 H 3 Z" Fill="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonForegroundBrushKey}}" Opacity="0.55" Stroke="{x:Null}">
+                    <Path.Clip><PathGeometry Figures="M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z" /></Path.Clip>
+                </Path>
+                <Path Data="M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z" Style="{StaticResource Dock.DropGlyph}" />
+                <Path Data="M 3 9.0 H 21" Style="{StaticResource Dock.DropGlyph}" />
+            </Canvas>
+        </Border>
+    </Viewbox>
+
+    <!-- Dock to the bottom edge of the window -->
+    <Viewbox x:Key="DockAnchorableBottom" x:Shared="false" Stretch="Uniform">
+        <Border Width="40" Height="40" Padding="8" CornerRadius="8" Background="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBackgroundBrushKey}}"
+                BorderBrush="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBorderBrushKey}}" BorderThickness="1">
+            <Canvas Width="24" Height="24">
+                <Path Data="M 3 15.0 H 21 V 21 H 3 Z" Fill="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonForegroundBrushKey}}" Opacity="0.55" Stroke="{x:Null}">
+                    <Path.Clip><PathGeometry Figures="M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z" /></Path.Clip>
+                </Path>
+                <Path Data="M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z" Style="{StaticResource Dock.DropGlyph}" />
+                <Path Data="M 3 15.0 H 21" Style="{StaticResource Dock.DropGlyph}" />
+            </Canvas>
+        </Border>
+    </Viewbox>
+
+    <!-- Split the document pane: new half on the left -->
+    <Viewbox x:Key="DockDocumentLeft" x:Shared="false" Stretch="Uniform">
+        <Border Width="40" Height="40" Padding="8" CornerRadius="8" Background="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBackgroundBrushKey}}"
+                BorderBrush="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBorderBrushKey}}" BorderThickness="1">
+            <Canvas Width="24" Height="24">
+                <Path Data="M 3 3 H 12.0 V 21 H 3 Z" Fill="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonForegroundBrushKey}}" Opacity="0.55" Stroke="{x:Null}">
+                    <Path.Clip><PathGeometry Figures="M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z" /></Path.Clip>
+                </Path>
+                <Path Data="M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z" Style="{StaticResource Dock.DropGlyph}" />
+                <Path Data="M 12.0 3 V 21" Style="{StaticResource Dock.DropGlyph}" />
+            </Canvas>
+        </Border>
+    </Viewbox>
+
+    <!-- Split the document pane: new half on the right -->
+    <Viewbox x:Key="DockDocumentRight" x:Shared="false" Stretch="Uniform">
+        <Border Width="40" Height="40" Padding="8" CornerRadius="8" Background="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBackgroundBrushKey}}"
+                BorderBrush="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBorderBrushKey}}" BorderThickness="1">
+            <Canvas Width="24" Height="24">
+                <Path Data="M 12.0 3 H 21 V 21 H 12.0 Z" Fill="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonForegroundBrushKey}}" Opacity="0.55" Stroke="{x:Null}">
+                    <Path.Clip><PathGeometry Figures="M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z" /></Path.Clip>
+                </Path>
+                <Path Data="M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z" Style="{StaticResource Dock.DropGlyph}" />
+                <Path Data="M 12.0 3 V 21" Style="{StaticResource Dock.DropGlyph}" />
+            </Canvas>
+        </Border>
+    </Viewbox>
+
+    <!-- Split the document pane: new half on the top -->
+    <Viewbox x:Key="DockDocumentTop" x:Shared="false" Stretch="Uniform">
+        <Border Width="40" Height="40" Padding="8" CornerRadius="8" Background="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBackgroundBrushKey}}"
+                BorderBrush="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBorderBrushKey}}" BorderThickness="1">
+            <Canvas Width="24" Height="24">
+                <Path Data="M 3 3 H 21 V 12.0 H 3 Z" Fill="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonForegroundBrushKey}}" Opacity="0.55" Stroke="{x:Null}">
+                    <Path.Clip><PathGeometry Figures="M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z" /></Path.Clip>
+                </Path>
+                <Path Data="M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z" Style="{StaticResource Dock.DropGlyph}" />
+                <Path Data="M 3 12.0 H 21" Style="{StaticResource Dock.DropGlyph}" />
+            </Canvas>
+        </Border>
+    </Viewbox>
+
+    <!-- Split the document pane: new half on the bottom -->
+    <Viewbox x:Key="DockDocumentBottom" x:Shared="false" Stretch="Uniform">
+        <Border Width="40" Height="40" Padding="8" CornerRadius="8" Background="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBackgroundBrushKey}}"
+                BorderBrush="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBorderBrushKey}}" BorderThickness="1">
+            <Canvas Width="24" Height="24">
+                <Path Data="M 3 12.0 H 21 V 21 H 3 Z" Fill="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonForegroundBrushKey}}" Opacity="0.55" Stroke="{x:Null}">
+                    <Path.Clip><PathGeometry Figures="M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z" /></Path.Clip>
+                </Path>
+                <Path Data="M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z" Style="{StaticResource Dock.DropGlyph}" />
+                <Path Data="M 3 12.0 H 21" Style="{StaticResource Dock.DropGlyph}" />
+            </Canvas>
+        </Border>
+    </Viewbox>
+
+    <!-- Dock the tool window on the left of the document pane -->
+    <Viewbox x:Key="DockDocumentAsAnchorableLeft" x:Shared="false" Stretch="Uniform">
+        <Border Width="40" Height="40" Padding="8" CornerRadius="8" Background="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBackgroundBrushKey}}"
+                BorderBrush="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBorderBrushKey}}" BorderThickness="1">
+            <Canvas Width="24" Height="24">
+                <Path Data="M 3 3 H 9.0 V 21 H 3 Z" Fill="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonForegroundBrushKey}}" Opacity="0.55" Stroke="{x:Null}">
+                    <Path.Clip><PathGeometry Figures="M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z" /></Path.Clip>
+                </Path>
+                <Path Data="M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z" Style="{StaticResource Dock.DropGlyph}" />
+                <Path Data="M 9.0 3 V 21" Style="{StaticResource Dock.DropGlyph}" />
+            </Canvas>
+        </Border>
+    </Viewbox>
+
+    <!-- Dock the tool window on the right of the document pane -->
+    <Viewbox x:Key="DockDocumentAsAnchorableRight" x:Shared="false" Stretch="Uniform">
+        <Border Width="40" Height="40" Padding="8" CornerRadius="8" Background="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBackgroundBrushKey}}"
+                BorderBrush="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBorderBrushKey}}" BorderThickness="1">
+            <Canvas Width="24" Height="24">
+                <Path Data="M 15.0 3 H 21 V 21 H 15.0 Z" Fill="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonForegroundBrushKey}}" Opacity="0.55" Stroke="{x:Null}">
+                    <Path.Clip><PathGeometry Figures="M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z" /></Path.Clip>
+                </Path>
+                <Path Data="M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z" Style="{StaticResource Dock.DropGlyph}" />
+                <Path Data="M 15.0 3 V 21" Style="{StaticResource Dock.DropGlyph}" />
+            </Canvas>
+        </Border>
+    </Viewbox>
+
+    <!-- Dock the tool window on the top of the document pane -->
+    <Viewbox x:Key="DockDocumentAsAnchorableTop" x:Shared="false" Stretch="Uniform">
+        <Border Width="40" Height="40" Padding="8" CornerRadius="8" Background="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBackgroundBrushKey}}"
+                BorderBrush="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBorderBrushKey}}" BorderThickness="1">
+            <Canvas Width="24" Height="24">
+                <Path Data="M 3 3 H 21 V 9.0 H 3 Z" Fill="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonForegroundBrushKey}}" Opacity="0.55" Stroke="{x:Null}">
+                    <Path.Clip><PathGeometry Figures="M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z" /></Path.Clip>
+                </Path>
+                <Path Data="M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z" Style="{StaticResource Dock.DropGlyph}" />
+                <Path Data="M 3 9.0 H 21" Style="{StaticResource Dock.DropGlyph}" />
+            </Canvas>
+        </Border>
+    </Viewbox>
+
+    <!-- Dock the tool window on the bottom of the document pane -->
+    <Viewbox x:Key="DockDocumentAsAnchorableBottom" x:Shared="false" Stretch="Uniform">
+        <Border Width="40" Height="40" Padding="8" CornerRadius="8" Background="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBackgroundBrushKey}}"
+                BorderBrush="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBorderBrushKey}}" BorderThickness="1">
+            <Canvas Width="24" Height="24">
+                <Path Data="M 3 15.0 H 21 V 21 H 3 Z" Fill="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonForegroundBrushKey}}" Opacity="0.55" Stroke="{x:Null}">
+                    <Path.Clip><PathGeometry Figures="M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z" /></Path.Clip>
+                </Path>
+                <Path Data="M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z" Style="{StaticResource Dock.DropGlyph}" />
+                <Path Data="M 3 15.0 H 21" Style="{StaticResource Dock.DropGlyph}" />
+            </Canvas>
+        </Border>
+    </Viewbox>
+
+    <!-- Add to this pane as a tab -->
+    <Viewbox x:Key="DockDocumentInside" x:Shared="false" Stretch="Uniform">
+        <Border Width="40" Height="40" Padding="8" CornerRadius="8" Background="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBackgroundBrushKey}}"
+                BorderBrush="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBorderBrushKey}}" BorderThickness="1">
+            <Canvas Width="24" Height="24">
+                <Path Data="M 3 9 H 21 V 21 H 3 Z" Fill="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonForegroundBrushKey}}" Opacity="0.55" Stroke="{x:Null}">
+                    <Path.Clip><PathGeometry Figures="M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z" /></Path.Clip>
+                </Path>
+                <Path Data="M 5 3 H 19 A 2 2 0 0 1 21 5 V 19 A 2 2 0 0 1 19 21 H 5 A 2 2 0 0 1 3 19 V 5 A 2 2 0 0 1 5 3 Z" Style="{StaticResource Dock.DropGlyph}" />
+                <Path Data="M 3 9 H 21" Style="{StaticResource Dock.DropGlyph}" />
+            </Canvas>
+        </Border>
+    </Viewbox>
+
+        <Style TargetType="{x:Type avalonDockControls:OverlayWindow}">
+            <Setter Property="UseLayoutRounding" Value="True" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type avalonDockControls:OverlayWindow}">
+                        <Canvas x:Name="PART_DropTargetsContainer" Opacity="0.9">
+                            <!--
+                                Drop target rectangle that is displayed before a document or tool window
+                                is dropped into a drop target location
+                            -->
+                            <Path
+                                x:Name="PART_PreviewBox"
+                                StrokeLineJoin="Round"
+                                Fill="{DynamicResource {x:Static reskeys:ResourceKeys.PreviewBoxBackgroundBrushKey}}"
+                                Stroke="{DynamicResource {x:Static reskeys:ResourceKeys.PreviewBoxBorderBrushKey}}"
+                                StrokeThickness="1.5" />
+    
+                            <!--
+                                Outmost Outter 4 overlay buttons that are displayed at border of MainWindow
+                                when user drags tool window over another tool window or document and the
+                                AvalonDock air space contains additional document(s) and tool windows (s).
+                            -->
+                            <Grid x:Name="PART_DockingManagerDropTargets">
+                                <ContentControl
+                                    x:Name="PART_DockingManagerDropTargetLeft"
+                                    Width="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonWidthKey}}"
+                                    Height="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonHeightKey}}"
+                                    Margin="10"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Center"
+                                    HorizontalContentAlignment="Stretch"
+                                    VerticalContentAlignment="Stretch"
+                                    Background="Transparent"
+                                    BorderBrush="Transparent"
+                                    Content="{StaticResource DockAnchorableLeft}" />
+    
+                                <ContentControl
+                                    x:Name="PART_DockingManagerDropTargetRight"
+                                    Width="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonWidthKey}}"
+                                    Height="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonHeightKey}}"
+                                    Margin="10"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    HorizontalContentAlignment="Stretch"
+                                    VerticalContentAlignment="Stretch"
+                                    Background="Transparent"
+                                    BorderBrush="Transparent"
+                                    Content="{StaticResource DockAnchorableRight}" />
+    
+                                <ContentControl
+                                    x:Name="PART_DockingManagerDropTargetBottom"
+                                    Width="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonWidthKey}}"
+                                    Height="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonHeightKey}}"
+                                    Margin="10"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Bottom"
+                                    HorizontalContentAlignment="Stretch"
+                                    VerticalContentAlignment="Stretch"
+                                    Background="Transparent"
+                                    BorderBrush="Transparent"
+                                    Content="{StaticResource DockAnchorableBottom}" />
+    
+                                <ContentControl
+                                    x:Name="PART_DockingManagerDropTargetTop"
+                                    Width="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonWidthKey}}"
+                                    Height="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonHeightKey}}"
+                                    Margin="10"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Top"
+                                    HorizontalContentAlignment="Stretch"
+                                    VerticalContentAlignment="Stretch"
+                                    Background="Transparent"
+                                    BorderBrush="Transparent"
+                                    Content="{StaticResource DockAnchorableTop}" />
+    
+                            </Grid>
+    
+                            <!--
+                                Is displayed as center cross with a max of 5 buttons when a toolwindow is
+                                dragged over another tool window
+                            -->
+                            <Grid x:Name="PART_AnchorablePaneDropTargets">
+                                <!--  Gray Star Background  -->
+                                <Path
+                                    Height="122"
+                                    Data="{DynamicResource DockPaneEmpty}"
+                                    Fill="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBackgroundBrushKey}}"
+                                    Stretch="Uniform"
+                                    Stroke="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBorderBrushKey}}"
+                                    StrokeThickness="1" />
+                                <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition />
+                                        <ColumnDefinition />
+                                        <ColumnDefinition />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition />
+                                        <RowDefinition />
+                                        <RowDefinition />
+                                    </Grid.RowDefinitions>
+                                    <!--  Inner 5 buttons of star shapped control  -->
+                                    <ContentControl
+                                        x:Name="PART_AnchorablePaneDropTargetTop"
+                                        Grid.Row="0"
+                                        Grid.Column="1"
+                                        Width="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonWidthKey}}"
+                                        Height="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonHeightKey}}"
+                                        HorizontalContentAlignment="Stretch"
+                                        VerticalContentAlignment="Stretch"
+                                        Background="Transparent"
+                                        BorderBrush="Transparent"
+                                        Content="{StaticResource DockDocumentAsAnchorableTop}" />
+                                    <ContentControl
+                                        x:Name="PART_AnchorablePaneDropTargetRight"
+                                        Grid.Row="1"
+                                        Grid.Column="2"
+                                        Width="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonWidthKey}}"
+                                        Height="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonHeightKey}}"
+                                        HorizontalContentAlignment="Stretch"
+                                        VerticalContentAlignment="Stretch"
+                                        Background="Transparent"
+                                        BorderBrush="Transparent"
+                                        Content="{StaticResource DockDocumentAsAnchorableRight}" />
+                                    <ContentControl
+                                        x:Name="PART_AnchorablePaneDropTargetBottom"
+                                        Grid.Row="2"
+                                        Grid.Column="1"
+                                        Width="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonWidthKey}}"
+                                        Height="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonHeightKey}}"
+                                        HorizontalContentAlignment="Stretch"
+                                        VerticalContentAlignment="Stretch"
+                                        Background="Transparent"
+                                        BorderBrush="Transparent"
+                                        Content="{StaticResource DockDocumentAsAnchorableBottom}" />
+                                    <ContentControl
+                                        x:Name="PART_AnchorablePaneDropTargetLeft"
+                                        Grid.Row="1"
+                                        Grid.Column="0"
+                                        Width="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonWidthKey}}"
+                                        Height="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonHeightKey}}"
+                                        HorizontalContentAlignment="Stretch"
+                                        VerticalContentAlignment="Stretch"
+                                        Background="Transparent"
+                                        BorderBrush="Transparent"
+                                        Content="{StaticResource DockDocumentAsAnchorableLeft}" />
+                                    <!--  Center button of star shapped control  -->
+                                    <ContentControl
+                                        x:Name="PART_AnchorablePaneDropTargetInto"
+                                        Grid.Row="1"
+                                        Grid.Column="1"
+                                        Width="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonWidthKey}}"
+                                        Height="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonHeightKey}}"
+                                        HorizontalContentAlignment="Stretch"
+                                        VerticalContentAlignment="Stretch"
+                                        Background="Transparent"
+                                        BorderBrush="Transparent"
+                                        Content="{StaticResource DockDocumentInside}" />
+                                </Grid>
+                            </Grid>
+    
+                            <!--  Is displayed as center cross with a max of 5 buttons when documents are dragged over the document container.  -->
+                            <Grid x:Name="PART_DocumentPaneDropTargets">
+    
+                                <!--  Gray Star Background  -->
+                                <Path
+                                    Height="122"
+                                    Data="{DynamicResource DockPaneEmpty}"
+                                    Fill="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBackgroundBrushKey}}"
+                                    Stretch="Uniform"
+                                    Stroke="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBorderBrushKey}}"
+                                    StrokeThickness="1" />
+    
+                                <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition />
+                                        <ColumnDefinition />
+                                        <ColumnDefinition />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition />
+                                        <RowDefinition />
+                                        <RowDefinition />
+                                    </Grid.RowDefinitions>
+                                    <!--  Inner 5 buttons of star shapped control  -->
+                                    <ContentControl
+                                        x:Name="PART_DocumentPaneDropTargetTop"
+                                        Grid.Row="0"
+                                        Grid.Column="1"
+                                        Width="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonWidthKey}}"
+                                        Height="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonHeightKey}}"
+                                        HorizontalContentAlignment="Stretch"
+                                        VerticalContentAlignment="Stretch"
+                                        Background="Transparent"
+                                        BorderBrush="Transparent"
+                                        Content="{StaticResource DockDocumentTop}" />
+                                    <ContentControl
+                                        x:Name="PART_DocumentPaneDropTargetRight"
+                                        Grid.Row="1"
+                                        Grid.Column="2"
+                                        Width="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonWidthKey}}"
+                                        Height="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonHeightKey}}"
+                                        HorizontalContentAlignment="Stretch"
+                                        VerticalContentAlignment="Stretch"
+                                        Background="Transparent"
+                                        BorderBrush="Transparent"
+                                        Content="{StaticResource DockDocumentRight}" />
+                                    <ContentControl
+                                        x:Name="PART_DocumentPaneDropTargetBottom"
+                                        Grid.Row="2"
+                                        Grid.Column="1"
+                                        Width="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonWidthKey}}"
+                                        Height="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonHeightKey}}"
+                                        HorizontalContentAlignment="Stretch"
+                                        VerticalContentAlignment="Stretch"
+                                        Background="Transparent"
+                                        BorderBrush="Transparent"
+                                        Content="{StaticResource DockDocumentBottom}" />
+                                    <ContentControl
+                                        x:Name="PART_DocumentPaneDropTargetLeft"
+                                        Grid.Row="1"
+                                        Grid.Column="0"
+                                        Width="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonWidthKey}}"
+                                        Height="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonHeightKey}}"
+                                        HorizontalContentAlignment="Stretch"
+                                        VerticalContentAlignment="Stretch"
+                                        Background="Transparent"
+                                        BorderBrush="Transparent"
+                                        Content="{StaticResource DockDocumentLeft}" />
+                                    <!--  Center button of star shapped control  -->
+                                    <ContentControl
+                                        x:Name="PART_DocumentPaneDropTargetInto"
+                                        Grid.Row="1"
+                                        Grid.Column="1"
+                                        Width="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonWidthKey}}"
+                                        Height="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonHeightKey}}"
+                                        HorizontalContentAlignment="Stretch"
+                                        VerticalContentAlignment="Stretch"
+                                        Background="Transparent"
+                                        BorderBrush="Transparent"
+                                        Content="{StaticResource DockDocumentInside}" />
+                                </Grid>
+                            </Grid>
+    
+                            <!--  Center star with a max of 9 buttons shown when tool window is dragged of document container  -->
+                            <Grid x:Name="PART_DocumentPaneFullDropTargets">
+    
+                                <!--  Gray Star Background  -->
+                                <Path
+                                    Width="204"
+                                    Data="{DynamicResource DockPaneLargeEmpty}"
+                                    Fill="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBackgroundBrushKey}}"
+                                    Stretch="Uniform"
+                                    Stroke="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonStarBorderBrushKey}}"
+                                    StrokeThickness="1" />
+                                <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition />
+                                        <ColumnDefinition />
+                                        <ColumnDefinition />
+                                        <ColumnDefinition />
+                                        <ColumnDefinition />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition />
+                                        <RowDefinition />
+                                        <RowDefinition />
+                                        <RowDefinition />
+                                        <RowDefinition />
+                                    </Grid.RowDefinitions>
+                                    <!--  Inner 5 buttons of star shapped control  -->
+                                    <ContentControl
+                                        x:Name="PART_DocumentPaneFullDropTargetTop"
+                                        Grid.Row="1"
+                                        Grid.Column="2"
+                                        Width="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonWidthKey}}"
+                                        Height="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonHeightKey}}"
+                                        HorizontalContentAlignment="Stretch"
+                                        VerticalContentAlignment="Stretch"
+                                        Background="Transparent"
+                                        BorderBrush="Transparent"
+                                        Content="{StaticResource DockDocumentTop}" />
+                                    <ContentControl
+                                        x:Name="PART_DocumentPaneFullDropTargetRight"
+                                        Grid.Row="2"
+                                        Grid.Column="3"
+                                        Width="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonWidthKey}}"
+                                        Height="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonHeightKey}}"
+                                        HorizontalContentAlignment="Stretch"
+                                        VerticalContentAlignment="Stretch"
+                                        Background="Transparent"
+                                        BorderBrush="Transparent"
+                                        Content="{StaticResource DockDocumentRight}" />
+                                    <ContentControl
+                                        x:Name="PART_DocumentPaneFullDropTargetBottom"
+                                        Grid.Row="3"
+                                        Grid.Column="2"
+                                        Width="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonWidthKey}}"
+                                        Height="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonHeightKey}}"
+                                        HorizontalContentAlignment="Stretch"
+                                        VerticalContentAlignment="Stretch"
+                                        Background="Transparent"
+                                        BorderBrush="Transparent"
+                                        Content="{StaticResource DockDocumentBottom}" />
+                                    <ContentControl
+                                        x:Name="PART_DocumentPaneFullDropTargetLeft"
+                                        Grid.Row="2"
+                                        Grid.Column="1"
+                                        Width="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonWidthKey}}"
+                                        Height="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonHeightKey}}"
+                                        HorizontalContentAlignment="Stretch"
+                                        VerticalContentAlignment="Stretch"
+                                        Background="Transparent"
+                                        BorderBrush="Transparent"
+                                        Content="{StaticResource DockDocumentLeft}" />
+                                    <!--  Center button of star shapped control  -->
+                                    <ContentControl
+                                        x:Name="PART_DocumentPaneFullDropTargetInto"
+                                        Grid.Row="2"
+                                        Grid.Column="2"
+                                        Width="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonWidthKey}}"
+                                        Height="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonHeightKey}}"
+                                        HorizontalContentAlignment="Stretch"
+                                        VerticalContentAlignment="Stretch"
+                                        Background="Transparent"
+                                        BorderBrush="Transparent"
+                                        Content="{StaticResource DockDocumentInside}" />
+    
+                                    <!--  Outer 4 buttons of star shapped control  -->
+                                    <ContentControl
+                                        x:Name="PART_DocumentPaneDropTargetTopAsAnchorablePane"
+                                        Grid.Row="0"
+                                        Grid.Column="2"
+                                        Width="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonWidthKey}}"
+                                        Height="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonHeightKey}}"
+                                        HorizontalContentAlignment="Stretch"
+                                        VerticalContentAlignment="Stretch"
+                                        Background="Transparent"
+                                        BorderBrush="Transparent"
+                                        Content="{StaticResource DockDocumentAsAnchorableTop}" />
+                                    <ContentControl
+                                        x:Name="PART_DocumentPaneDropTargetRightAsAnchorablePane"
+                                        Grid.Row="2"
+                                        Grid.Column="4"
+                                        Width="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonWidthKey}}"
+                                        Height="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonHeightKey}}"
+                                        HorizontalContentAlignment="Stretch"
+                                        VerticalContentAlignment="Stretch"
+                                        Background="Transparent"
+                                        BorderBrush="Transparent"
+                                        Content="{StaticResource DockDocumentAsAnchorableRight}" />
+                                    <ContentControl
+                                        x:Name="PART_DocumentPaneDropTargetBottomAsAnchorablePane"
+                                        Grid.Row="4"
+                                        Grid.Column="2"
+                                        Width="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonWidthKey}}"
+                                        Height="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonHeightKey}}"
+                                        HorizontalContentAlignment="Stretch"
+                                        VerticalContentAlignment="Stretch"
+                                        Background="Transparent"
+                                        BorderBrush="Transparent"
+                                        Content="{StaticResource DockDocumentAsAnchorableBottom}" />
+                                    <ContentControl
+                                        x:Name="PART_DocumentPaneDropTargetLeftAsAnchorablePane"
+                                        Grid.Row="2"
+                                        Grid.Column="0"
+                                        Width="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonWidthKey}}"
+                                        Height="{DynamicResource {x:Static reskeys:ResourceKeys.DockingButtonHeightKey}}"
+                                        HorizontalContentAlignment="Stretch"
+                                        VerticalContentAlignment="Stretch"
+                                        Background="Transparent"
+                                        BorderBrush="Transparent"
+                                        Content="{StaticResource DockDocumentAsAnchorableLeft}" />
+                                </Grid>
+                            </Grid>
+                        </Canvas>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
 </ResourceDictionary>

@@ -87,8 +87,13 @@ public sealed partial class PreferencesViewModel : ObservableObject
         var settings = store.Current;
         CustomTheme = new CustomThemeViewModel(store);
         Theme = Themes.First(choice => choice.Value == settings.Theme);
+        FollowWindowsTheme = settings.FollowWindowsTheme;
         Language = Languages.First(choice => choice.Value == settings.Language);
         Density = settings.Density;
+        MotionLevelIndex = (int)settings.MotionLevel;
+        ZebraRows = settings.ZebraRows;
+        ShowValueInspector = settings.ShowValueInspector;
+        FoldMenu = settings.FoldMenu;
         StartupBehavior = StartupBehaviors.First(choice => choice.Value == settings.StartupBehavior);
         StartupConnections = (saved?.Items ?? [])
             .Select(connection => new StartupConnectionItemViewModel(
@@ -101,13 +106,31 @@ public sealed partial class PreferencesViewModel : ObservableObject
                 OnStartupConnectionToggled))
             .ToArray();
         CheckForUpdatesAtStartup = settings.CheckForUpdatesAtStartup;
+        ShowToastNotifications = settings.ShowToastNotifications;
+        SingleInstanceMode = settings.SingleInstanceMode;
+        LongRunNotifySeconds = settings.LongRunNotifySeconds;
+        GridDateFormat = GridDateFormats.First(choice => choice.Value == settings.GridDateFormat);
+        GridUseThousandsSeparator = settings.GridUseThousandsSeparator;
+        TablePageSize = settings.TablePageSize;
+        RememberColumnLayout = settings.RememberColumnLayout;
         InterfaceFont = settings.InterfaceFont;
         CodeFont = AppearanceSettings.IsCodeFontAvailable(settings.CodeFont) ? settings.CodeFont : AppCodeFont.GoogleSansCode;
+        CodeLigatures = settings.CodeLigatures;
         EditorFontSize = settings.EditorFontSize;
         CheckSqlAsYouType = settings.CheckSqlAsYouType;
         SuggestCompletions = settings.SuggestCompletions;
         EditorShowLineNumbers = settings.EditorShowLineNumbers;
         EditorWordWrap = settings.EditorWordWrap;
+        EditorShowWhitespace = settings.EditorShowWhitespace;
+        EditorAutoCloseBrackets = settings.EditorAutoCloseBrackets;
+        EditorLiveKeywordCasing = settings.EditorLiveKeywordCasing;
+        EditorCodeFolding = settings.EditorCodeFolding;
+        EditorTabSize = settings.EditorTabSize;
+        EditorInsertSpaces = settings.EditorInsertSpaces;
+        DefaultAutoCommit = settings.DefaultAutoCommit;
+        DefaultTransactionIsolation = ScriptIsolations.First(choice => choice.Value == settings.DefaultTransactionIsolation);
+        AutoSnapshotObjectHistory = settings.AutoSnapshotObjectHistory;
+        ObjectHistoryMaxVersions = settings.ObjectHistoryMaxVersions;
         WarnUnsafeDml = settings.WarnUnsafeDml;
         KeywordCase = KeywordCases.First(choice => choice.Value == settings.KeywordCase);
         ScriptMode = ScriptModes.First(choice => choice.Value == settings.ScriptMode);
@@ -197,6 +220,20 @@ public sealed partial class PreferencesViewModel : ObservableObject
 
     public IReadOnlyList<Choice<ScriptAtEnd>> ScriptAtEnds => ScriptOptionChoices.AtEnds;
 
+    public IReadOnlyList<Choice<GridDateFormat>> GridDateFormats { get; } =
+    [
+        new(Preferences.GridDateFormat.Iso, Strings.Preferences_GridDateIso),
+        new(Preferences.GridDateFormat.Local, Strings.Preferences_GridDateLocal),
+    ];
+
+    public IReadOnlyList<int> TabSizeChoices { get; } = [2, 4, 8];
+
+    public IReadOnlyList<int> TablePageSizeChoices { get; } = [100, 200, 500, 1000];
+
+    public IReadOnlyList<int> LongRunNotifySecondsChoices { get; } = [0, 2, 5, 10, 30];
+
+    public IReadOnlyList<int> ObjectHistoryMaxVersionsChoices { get; } = [10, 25, 50, 100, 200];
+
     public IReadOnlyList<Choice<KeymapPreset>> KeymapPresets { get; } =
     [
         new(Commands.KeymapPreset.FireStudio, Strings.Preferences_PresetFireStudio),
@@ -249,10 +286,49 @@ public sealed partial class PreferencesViewModel : ObservableObject
     public partial ThemeChoice Theme { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UseManualTheme))]
+    public partial bool FollowWindowsTheme { get; set; }
+
+    public bool UseManualTheme => !FollowWindowsTheme;
+
+    [ObservableProperty]
     public partial Choice<AppLanguage> Language { get; set; }
 
     [ObservableProperty]
     public partial AppDensity Density { get; set; }
+
+    // The motion slider's stop, 0 to 3: None, Low, Medium, High.
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MotionLevelDescription))]
+    public partial int MotionLevelIndex { get; set; }
+
+    public IReadOnlyList<string> MotionLevelLabels { get; } =
+    [
+        Strings.Preferences_MotionNone,
+        Strings.Preferences_MotionLow,
+        Strings.Preferences_MotionMedium,
+        Strings.Preferences_MotionHigh,
+    ];
+
+    public string MotionLevelDescription => (MotionLevel)Math.Clamp(MotionLevelIndex, 0, 3) switch
+    {
+        MotionLevel.None => Strings.Preferences_MotionNoneHint,
+        MotionLevel.Low => Strings.Preferences_MotionLowHint,
+        MotionLevel.Medium => Strings.Preferences_MotionMediumHint,
+        _ => Strings.Preferences_MotionHighHint,
+    };
+
+    // Windows has animation effects off, which keeps FireStudio static whatever the slider says.
+    public bool WindowsAnimationsOff => !MotionSettings.Current.WindowsAnimationsEnabled;
+
+    [ObservableProperty]
+    public partial bool ZebraRows { get; set; }
+
+    [ObservableProperty]
+    public partial bool ShowValueInspector { get; set; }
+
+    [ObservableProperty]
+    public partial bool FoldMenu { get; set; }
 
     public IReadOnlyList<Choice<StartupBehavior>> StartupBehaviors { get; } =
     [
@@ -276,10 +352,34 @@ public sealed partial class PreferencesViewModel : ObservableObject
     public partial bool CheckForUpdatesAtStartup { get; set; }
 
     [ObservableProperty]
+    public partial bool ShowToastNotifications { get; set; }
+
+    [ObservableProperty]
+    public partial bool SingleInstanceMode { get; set; }
+
+    [ObservableProperty]
+    public partial int LongRunNotifySeconds { get; set; }
+
+    [ObservableProperty]
+    public partial Choice<GridDateFormat> GridDateFormat { get; set; }
+
+    [ObservableProperty]
+    public partial bool GridUseThousandsSeparator { get; set; }
+
+    [ObservableProperty]
+    public partial int TablePageSize { get; set; }
+
+    [ObservableProperty]
+    public partial bool RememberColumnLayout { get; set; }
+
+    [ObservableProperty]
     public partial AppInterfaceFont InterfaceFont { get; set; }
 
     [ObservableProperty]
     public partial AppCodeFont CodeFont { get; set; }
+
+    [ObservableProperty]
+    public partial bool CodeLigatures { get; set; }
 
     [ObservableProperty]
     public partial int EditorFontSize { get; set; }
@@ -297,10 +397,43 @@ public sealed partial class PreferencesViewModel : ObservableObject
     public partial bool EditorWordWrap { get; set; }
 
     [ObservableProperty]
+    public partial bool EditorShowWhitespace { get; set; }
+
+    [ObservableProperty]
+    public partial bool EditorAutoCloseBrackets { get; set; }
+
+    [ObservableProperty]
+    public partial bool EditorLiveKeywordCasing { get; set; }
+
+    [ObservableProperty]
+    public partial bool EditorCodeFolding { get; set; }
+
+    [ObservableProperty]
+    public partial int EditorTabSize { get; set; }
+
+    [ObservableProperty]
+    public partial bool EditorInsertSpaces { get; set; }
+
+    [ObservableProperty]
+    public partial bool DefaultAutoCommit { get; set; }
+
+    [ObservableProperty]
+    public partial Choice<TransactionIsolation> DefaultTransactionIsolation { get; set; }
+
+    [ObservableProperty]
+    public partial bool AutoSnapshotObjectHistory { get; set; }
+
+    [ObservableProperty]
+    public partial int ObjectHistoryMaxVersions { get; set; }
+
+    [ObservableProperty]
     public partial bool WarnUnsafeDml { get; set; }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanEnableLiveKeywordCasing))]
     public partial Choice<KeywordCase> KeywordCase { get; set; }
+
+    public bool CanEnableLiveKeywordCasing => KeywordCase.Value != Preferences.KeywordCase.AsTyped;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ScriptUsesTransaction))]
@@ -427,6 +560,12 @@ public sealed partial class PreferencesViewModel : ObservableObject
         _store.Update(settings => settings with { Theme = value.Value, UseCustomTheme = false });
         CustomTheme.UpdateActive();
     }
+
+    partial void OnFollowWindowsThemeChanged(bool value)
+    {
+        _store.Update(settings => settings with { FollowWindowsTheme = value });
+        CustomTheme.UpdateActive();
+    }
     partial void OnLanguageChanged(Choice<AppLanguage> value)
     {
         if (value is null)
@@ -434,6 +573,22 @@ public sealed partial class PreferencesViewModel : ObservableObject
         _store.Update(settings => settings with { Language = value.Value });
     }
     partial void OnDensityChanged(AppDensity value) => _store.Update(settings => settings with { Density = value });
+    partial void OnMotionLevelIndexChanged(int value) =>
+        _store.Update(settings => settings with { MotionLevel = (MotionLevel)Math.Clamp(value, 0, 3) });
+    partial void OnZebraRowsChanged(bool value) => _store.Update(settings => settings with { ZebraRows = value });
+    partial void OnShowValueInspectorChanged(bool value) => _store.Update(settings => settings with { ShowValueInspector = value });
+    partial void OnFoldMenuChanged(bool value) => _store.Update(settings => settings with { FoldMenu = value });
+    partial void OnShowToastNotificationsChanged(bool value) => _store.Update(settings => settings with { ShowToastNotifications = value });
+    partial void OnSingleInstanceModeChanged(bool value) => _store.Update(settings => settings with { SingleInstanceMode = value });
+    partial void OnLongRunNotifySecondsChanged(int value) => _store.Update(settings => settings with { LongRunNotifySeconds = value });
+    partial void OnGridDateFormatChanged(Choice<GridDateFormat> value)
+    {
+        if (value is null) return;
+        _store.Update(settings => settings with { GridDateFormat = value.Value });
+    }
+    partial void OnGridUseThousandsSeparatorChanged(bool value) => _store.Update(settings => settings with { GridUseThousandsSeparator = value });
+    partial void OnTablePageSizeChanged(int value) => _store.Update(settings => settings with { TablePageSize = value });
+    partial void OnRememberColumnLayoutChanged(bool value) => _store.Update(settings => settings with { RememberColumnLayout = value });
     partial void OnStartupBehaviorChanged(Choice<StartupBehavior> value)
     {
         if (value is null)
@@ -452,6 +607,7 @@ public sealed partial class PreferencesViewModel : ObservableObject
     partial void OnCodeFontChanged(AppCodeFont value) => _store.Update(settings => settings with { CodeFont = value });
 
     partial void OnEditorFontSizeChanged(int value) => _store.Update(settings => settings with { EditorFontSize = value });
+    partial void OnCodeLigaturesChanged(bool value) => _store.Update(settings => settings with { CodeLigatures = value });
 
     partial void OnCheckSqlAsYouTypeChanged(bool value) => _store.Update(settings => settings with { CheckSqlAsYouType = value });
 
@@ -460,6 +616,21 @@ public sealed partial class PreferencesViewModel : ObservableObject
     partial void OnEditorShowLineNumbersChanged(bool value) => _store.Update(settings => settings with { EditorShowLineNumbers = value });
 
     partial void OnEditorWordWrapChanged(bool value) => _store.Update(settings => settings with { EditorWordWrap = value });
+    partial void OnEditorShowWhitespaceChanged(bool value) => _store.Update(settings => settings with { EditorShowWhitespace = value });
+    partial void OnEditorAutoCloseBracketsChanged(bool value) => _store.Update(settings => settings with { EditorAutoCloseBrackets = value });
+    partial void OnEditorLiveKeywordCasingChanged(bool value) => _store.Update(settings => settings with { EditorLiveKeywordCasing = value });
+    partial void OnEditorCodeFoldingChanged(bool value) => _store.Update(settings => settings with { EditorCodeFolding = value });
+    partial void OnEditorTabSizeChanged(int value) => _store.Update(settings => settings with { EditorTabSize = value });
+    partial void OnEditorInsertSpacesChanged(bool value) => _store.Update(settings => settings with { EditorInsertSpaces = value });
+    partial void OnDefaultAutoCommitChanged(bool value) => _store.Update(settings => settings with { DefaultAutoCommit = value });
+    partial void OnDefaultTransactionIsolationChanged(Choice<TransactionIsolation> value)
+    {
+        if (value is null) return;
+        _store.Update(settings => settings with { DefaultTransactionIsolation = value.Value });
+    }
+
+    partial void OnAutoSnapshotObjectHistoryChanged(bool value) => _store.Update(settings => settings with { AutoSnapshotObjectHistory = value });
+    partial void OnObjectHistoryMaxVersionsChanged(int value) => _store.Update(settings => settings with { ObjectHistoryMaxVersions = value });
 
     partial void OnWarnUnsafeDmlChanged(bool value) => _store.Update(settings => settings with { WarnUnsafeDml = value });
 

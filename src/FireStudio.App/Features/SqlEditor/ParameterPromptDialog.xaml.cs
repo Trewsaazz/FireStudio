@@ -13,11 +13,20 @@ public partial class SqlParameterPromptRow : ObservableObject
         DisplayName = ":" + input.Name;
         Value = input.InitialValue;
         IsNull = input.InitialIsNull;
+        HintText = (string.IsNullOrWhiteSpace(input.TypeHint), string.IsNullOrWhiteSpace(input.Description)) switch
+        {
+            (false, false) => $"{input.TypeHint.Trim()} — {input.Description.Trim()}",
+            (false, true) => input.TypeHint.Trim(),
+            (true, false) => input.Description.Trim(),
+            _ => string.Empty,
+        };
     }
 
     public string Name { get; }
 
     public string DisplayName { get; }
+
+    public string HintText { get; }
 
     [ObservableProperty]
     public partial string Value { get; set; }

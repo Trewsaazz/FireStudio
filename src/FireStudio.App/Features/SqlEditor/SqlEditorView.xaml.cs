@@ -29,6 +29,8 @@ public partial class SqlEditorView : UserControl
         Editor.TextChanged += OnEditorTextChanged;
         Editor.TextArea.Caret.PositionChanged += (_, _) => PushCaret();
         Editor.TextArea.SelectionChanged += (_, _) => PushCaret();
+        Editor.MultiCursor.Changed += (_, _) => PushCaret();
+        Editor.BookmarkLinesChanged += (_, _) => PushBookmarks();
         Editor.PreviewMouseWheel += OnEditorMouseWheel;
         Editor.GoToDefinitionRequested += (_, target) =>
             (Window.GetWindow(this)?.DataContext as ShellViewModel)?.OpenSymbolDefinition(_viewModel?.Connection, target);
@@ -56,6 +58,7 @@ public partial class SqlEditorView : UserControl
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _viewModel.ErrorPositionFound -= OnErrorPositionFound;
             _viewModel.CaretMoveRequested -= OnCaretMoveRequested;
+            _viewModel.SelectionRevealRequested -= OnSelectionRevealRequested;
             _viewModel.StatementMarkUpdated -= OnStatementMarkUpdated;
             _viewModel.ScriptFailuresChanged -= OnScriptFailuresChanged;
             _viewModel.PauseEditChanged -= OnPauseEditChanged;
@@ -80,6 +83,7 @@ public partial class SqlEditorView : UserControl
             }
             Editor.Document = document;
             Editor.CaretOffset = Math.Clamp(viewModel.CaretOffset, 0, document.TextLength);
+            Editor.BookmarkLines = viewModel.BookmarkLines;
         }
         finally
         {
@@ -89,6 +93,7 @@ public partial class SqlEditorView : UserControl
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         viewModel.ErrorPositionFound += OnErrorPositionFound;
         viewModel.CaretMoveRequested += OnCaretMoveRequested;
+        viewModel.SelectionRevealRequested += OnSelectionRevealRequested;
         viewModel.StatementMarkUpdated += OnStatementMarkUpdated;
         viewModel.ScriptFailuresChanged += OnScriptFailuresChanged;
         viewModel.PauseEditChanged += OnPauseEditChanged;
@@ -99,6 +104,7 @@ public partial class SqlEditorView : UserControl
         Editor.ShowScriptProblems(viewModel.ScriptFailures);
         BuildColumns();
         PushCaret();
+        PushBookmarks();
         SyncInputBindings();
     }
 
@@ -162,7 +168,15 @@ public partial class SqlEditorView : UserControl
             Editor.TextArea.Caret.Line,
             Editor.TextArea.Caret.Column,
             Editor.SelectionStart,
-            Editor.SelectionLength);
+            Editor.HasMultipleCursors ? 0 : Editor.SelectionLength,
+            Math.Max(1, Editor.MultiCursor.Ranges.Count));
+    }
+
+    private void PushBookmarks()
+    {
+        if (_syncing || _viewModel is null || _viewModel.BookmarkLines.SequenceEqual(Editor.BookmarkLines))
+            return;
+        _viewModel.BookmarkLines = [.. Editor.BookmarkLines];
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -181,7 +195,10 @@ public partial class SqlEditorView : UserControl
             }
             // A check can finish before the text reaches the editor (inside the Text setter).
             Editor.ShowProblems(_viewModel.Problems);
+            PushBookmarks();
         }
+        else if (e.PropertyName == nameof(SqlEditorViewModel.BookmarkLines) && !_syncing && _viewModel is not null)
+            Editor.BookmarkLines = _viewModel.BookmarkLines;
         else if (e.PropertyName == nameof(SqlEditorViewModel.Problems) && _viewModel is not null && Editor.Text == _viewModel.Text)
         {
             // Offsets are in the view model's text: shown once the editor has that text.
@@ -215,6 +232,16 @@ public partial class SqlEditorView : UserControl
     private void OnCaretMoveRequested(object? sender, int offset)
     {
         Editor.CaretOffset = Math.Clamp(offset, 0, Editor.Document.TextLength);
+        Editor.TextArea.Caret.BringCaretToView();
+        Editor.TextArea.Focus();
+    }
+
+    private void OnSelectionRevealRequested(object? sender, (int Start, int Length) span)
+    {
+        var start = Math.Clamp(span.Start, 0, Editor.Document.TextLength);
+        var length = Math.Clamp(span.Length, 0, Editor.Document.TextLength - start);
+        Editor.Select(start, length);
+        Editor.CaretOffset = start + length;
         Editor.TextArea.Caret.BringCaretToView();
         Editor.TextArea.Focus();
     }

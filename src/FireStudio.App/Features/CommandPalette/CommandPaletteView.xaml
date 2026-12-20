@@ -131,6 +131,9 @@
                                                         <DataTrigger Binding="{Binding Icon}" Value="{x:Static palette:CommandPaletteIcon.Command}">
                                                             <Setter Property="Glyph" Value="{DynamicResource Icon.Terminal}" />
                                                         </DataTrigger>
+                                                        <DataTrigger Binding="{Binding Icon}" Value="{x:Static palette:CommandPaletteIcon.SavedQuery}">
+                                                            <Setter Property="Glyph" Value="{DynamicResource Icon.FileCode}" />
+                                                        </DataTrigger>
                                                         <DataTrigger Binding="{Binding Icon}" Value="{x:Static palette:CommandPaletteIcon.DatabaseConnected}">
                                                             <Setter Property="Glyph" Value="{DynamicResource Icon.Database}" />
                                                             <Setter Property="Foreground" Value="{DynamicResource Brush.Status.Success}" />

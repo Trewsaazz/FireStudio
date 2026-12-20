@@ -32,6 +32,12 @@ public enum StartupBehavior
     AutoReconnectConnections,
 }
 
+public enum GridDateFormat
+{
+    Iso,
+    Local,
+}
+
 // Value-equated ordered set of saved connection IDs to reconnect at startup.
 [JsonConverter(typeof(StartupConnectionIdsJsonConverter))]
 public sealed class StartupConnectionIds : IReadOnlyList<Guid>, IEquatable<StartupConnectionIds>
@@ -133,14 +139,32 @@ public sealed record AppSettings
     public const int DefaultDebugT2BufferCap = 900;
     public const int MaxDebugAutoStopIdleMinutes = 1440;
     public const int DefaultDebugAutoStopIdleMinutes = 30;
+    public const int MinTabSize = 2;
+    public const int MaxTabSize = 8;
+    public const int DefaultTabSize = 4;
+    public const int MinTablePageSize = 50;
+    public const int MaxTablePageSize = 10_000;
+    public const int DefaultTablePageSize = 200;
+    public const int MaxLongRunNotifySeconds = 3600;
+    public const int DefaultLongRunNotifySeconds = 2;
+    public const int MinObjectHistoryMaxVersions = 5;
+    public const int MaxObjectHistoryMaxVersions = 500;
+    public const int DefaultObjectHistoryMaxVersions = 50;
 
     public AppTheme Theme { get; init; } = ThemeService.Default;
     public CustomThemeColors? CustomTheme { get; init; }
     public bool UseCustomTheme { get; init; }
+    public bool FollowWindowsTheme { get; init; }
 
     public AppLanguage Language { get; init; } = AppLanguage.English;
 
     public AppDensity Density { get; init; } = AppDensity.Comfortable;
+
+    // How animated the interface is. Windows' own animation setting still caps it.
+    public MotionLevel MotionLevel { get; init; } = MotionLevel.High;
+    public bool ZebraRows { get; init; }
+    public bool ShowValueInspector { get; init; }
+    public bool FoldMenu { get; init; }
 
     public StartupBehavior StartupBehavior { get; init; } = StartupBehavior.ShowLauncher;
 
@@ -152,9 +176,18 @@ public sealed record AppSettings
     // Whether FireStudio looks for a newer release when it starts (the update prompt still asks before installing).
     public bool CheckForUpdatesAtStartup { get; init; } = true;
 
+    public bool ShowToastNotifications { get; init; } = true;
+    public bool SingleInstanceMode { get; init; } = true;
+    public int LongRunNotifySeconds { get; init; } = DefaultLongRunNotifySeconds;
+    public GridDateFormat GridDateFormat { get; init; } = GridDateFormat.Iso;
+    public bool GridUseThousandsSeparator { get; init; }
+    public int TablePageSize { get; init; } = DefaultTablePageSize;
+    public bool RememberColumnLayout { get; init; } = true;
+
     public AppInterfaceFont InterfaceFont { get; init; } = AppInterfaceFont.GoogleSansFlex;
 
     public AppCodeFont CodeFont { get; init; } = AppCodeFont.GoogleSansCode;
+    public bool CodeLigatures { get; init; }
 
     // The SQL editor's font size, in points; each tab can zoom from it.
     public int EditorFontSize { get; init; } = DefaultFontSize;
@@ -169,6 +202,17 @@ public sealed record AppSettings
 
     // Long lines wrap at the edge of the SQL editor instead of scrolling sideways.
     public bool EditorWordWrap { get; init; }
+    public bool EditorShowWhitespace { get; init; }
+    public bool EditorAutoCloseBrackets { get; init; } = true;
+    public bool EditorLiveKeywordCasing { get; init; }
+    public bool EditorCodeFolding { get; init; } = true;
+    public int EditorTabSize { get; init; } = DefaultTabSize;
+    public bool EditorInsertSpaces { get; init; } = true;
+    public bool DefaultAutoCommit { get; init; } = true;
+    public TransactionIsolation DefaultTransactionIsolation { get; init; } = TransactionIsolation.ReadCommitted;
+
+    public bool AutoSnapshotObjectHistory { get; init; } = true;
+    public int ObjectHistoryMaxVersions { get; init; } = DefaultObjectHistoryMaxVersions;
 
     public bool WarnUnsafeDml { get; init; } = true;
 
@@ -220,6 +264,7 @@ public sealed record AppSettings
         Language = Enum.IsDefined(Language) ? Language : AppLanguage.English,
         AutoReconnectConnectionIds = AutoReconnectConnectionIds ?? StartupConnectionIds.Empty,
         Density = Enum.IsDefined(Density) ? Density : AppDensity.Comfortable,
+        MotionLevel = Enum.IsDefined(MotionLevel) ? MotionLevel : MotionLevel.High,
         InterfaceFont = Enum.IsDefined(InterfaceFont) ? InterfaceFont : AppInterfaceFont.GoogleSansFlex,
         CodeFont = Enum.IsDefined(CodeFont) ? CodeFont : AppCodeFont.GoogleSansCode,
         KeymapPreset = Enum.IsDefined(KeymapPreset) ? KeymapPreset : KeymapPreset.FireStudio,
@@ -232,6 +277,12 @@ public sealed record AppSettings
         DebugLockWaitSeconds = Math.Clamp(DebugLockWaitSeconds, 0, MaxDebugLockWaitSeconds),
         DebugT2BufferCap = Math.Clamp(DebugT2BufferCap, MinDebugT2BufferCap, MaxDebugT2BufferCap),
         DebugAutoStopIdleMinutes = Math.Clamp(DebugAutoStopIdleMinutes, 0, MaxDebugAutoStopIdleMinutes),
+        LongRunNotifySeconds = Math.Clamp(LongRunNotifySeconds, 0, MaxLongRunNotifySeconds),
+        EditorTabSize = Math.Clamp(EditorTabSize, MinTabSize, MaxTabSize),
+        DefaultTransactionIsolation = Enum.IsDefined(DefaultTransactionIsolation) ? DefaultTransactionIsolation : TransactionIsolation.ReadCommitted,
+        GridDateFormat = Enum.IsDefined(GridDateFormat) ? GridDateFormat : GridDateFormat.Iso,
+        TablePageSize = Math.Clamp(TablePageSize, MinTablePageSize, MaxTablePageSize),
+        ObjectHistoryMaxVersions = Math.Clamp(ObjectHistoryMaxVersions, MinObjectHistoryMaxVersions, MaxObjectHistoryMaxVersions),
     };
 
     public ScriptOptions ToScriptOptions() => new()

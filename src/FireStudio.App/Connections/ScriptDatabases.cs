@@ -56,24 +56,31 @@ public sealed class ScriptDatabases(
         if (savedMatch is not null)
         {
             var role = request.Role ?? (string.IsNullOrEmpty(savedMatch.Role) ? null : savedMatch.Role);
+            ConnectionSettings SavedSettings(string? password)
+            {
+                var settings = savedMatch.ToSettings(password ?? string.Empty, protector);
+                settings.Role = role ?? string.Empty;
+                settings.Charset = request.Charset;
+                return settings;
+            }
             if (request.Password is not null)
             {
-                var session = await connector.ConnectAsync(SettingsFrom(request.Location, user, request.Password, role, request.Charset), ct);
-                var active = connections.Add(session, savedMatch.Id, savedMatch.IsProduction);
+                var session = await connector.ConnectAsync(SavedSettings(request.Password), ct);
+                var active = connections.Add(session, savedMatch.Id, savedMatch.IsProduction, savedMatch.ColorTag, savedMatch.IsReadOnly);
                 return new ScriptDatabase(active, savedMatch.Name);
             }
 
             if (savedMatch.ProtectedPassword is { } encrypted && protector.Unprotect(encrypted) is { } remembered)
             {
-                var session = await connector.ConnectAsync(SettingsFrom(request.Location, user, remembered, role, request.Charset), ct);
-                var active = connections.Add(session, savedMatch.Id, savedMatch.IsProduction);
+                var session = await connector.ConnectAsync(SavedSettings(remembered), ct);
+                var active = connections.Add(session, savedMatch.Id, savedMatch.IsProduction, savedMatch.ColorTag, savedMatch.IsReadOnly);
                 return new ScriptDatabase(active, savedMatch.Name);
             }
 
             if (request.Location.IsLocal)
             {
-                var session = await connector.ConnectAsync(SettingsFrom(request.Location, user, password: null, role, request.Charset), ct);
-                var active = connections.Add(session, savedMatch.Id, savedMatch.IsProduction);
+                var session = await connector.ConnectAsync(SavedSettings(null), ct);
+                var active = connections.Add(session, savedMatch.Id, savedMatch.IsProduction, savedMatch.ColorTag, savedMatch.IsReadOnly);
                 return new ScriptDatabase(active, savedMatch.Name);
             }
 

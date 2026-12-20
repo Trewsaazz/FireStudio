@@ -72,6 +72,7 @@
         <Setter Property="HorizontalContentAlignment" Value="Center" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="FocusVisualStyle" Value="{DynamicResource Focus.Ring}" />
+        <Setter Property="theming:Motion.PressScale" Value="True" />
         <Style.Triggers>
             <!-- A default button is the primary action of its dialog. -->
             <Trigger Property="IsDefault" Value="True">
@@ -120,6 +121,8 @@
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="Padding" Value="14,10" />
         <Setter Property="MinHeight" Value="48" />
+        <Setter Property="theming:Motion.HoverLift" Value="True" />
+        <Setter Property="theming:Motion.ItemReveal" Value="True" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">

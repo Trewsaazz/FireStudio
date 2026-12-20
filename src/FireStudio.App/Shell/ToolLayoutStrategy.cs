@@ -40,5 +40,23 @@ public sealed class ToolLayoutStrategy : ILayoutUpdateStrategy
 
     public void AfterInsertDocument(LayoutRoot layout, LayoutDocument anchorableShown)
     {
+        if (anchorableShown.Content is DocumentViewModel { IsPinned: true })
+            OrderPinnedDocuments(layout);
+    }
+
+    // AvalonDock does not mirror ObservableCollection.Move from DocumentsSource. Reorder the
+    // actual tab models within each pane while leaving floating or split documents in their panes.
+    internal static void OrderPinnedDocuments(LayoutRoot layout)
+    {
+        foreach (var pane in layout.Descendents().OfType<LayoutDocumentPane>().ToList())
+        {
+            var pinned = pane.Children.Where(item => item.Content is DocumentViewModel { IsPinned: true }).ToList();
+            for (var index = 0; index < pinned.Count; index++)
+            {
+                var previous = pane.Children.IndexOf(pinned[index]);
+                if (previous != index)
+                    pane.MoveChild(previous, index);
+            }
+        }
     }
 }
