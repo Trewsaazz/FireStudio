@@ -11,6 +11,7 @@ public sealed record CustomThemeColors(bool IsDark, string Canvas, string Panel,
     string Text, string Muted, string Accent)
 {
     public AppTheme? BaseTheme { get; init; }
+    public string? Flame { get; init; }
     public CustomSyntaxColors? Syntax { get; init; }
 
     private static readonly Lazy<TokenFile> BuiltIn = new(() =>
@@ -59,6 +60,13 @@ public sealed record CustomThemeColors(bool IsDark, string Canvas, string Panel,
                     overrides = starter.Overrides.Where(pair => baseline[pair.Key].SameAs(draft[pair.Key]))
                         .ToDictionary(pair => pair.Key, pair => pair.Value);
                 }
+            }
+            if (Flame is not null)
+            {
+                var flame = Parse(Flame);
+                overrides["Color.Flame.Start"] = TokenValue.OfColour(ColorMath.ShiftLightness(flame, -0.15));
+                overrides["Color.Flame.Mid"] = TokenValue.OfColour(flame);
+                overrides["Color.Flame.End"] = TokenValue.OfColour(ColorMath.ShiftLightness(flame, 0.15));
             }
             if (Syntax is not null)
             {
@@ -114,7 +122,26 @@ internal static class PaletteResources
             };
             resources.Add(key, resource);
         }
+        resources["Brush.Flame"] = FlameBrush(
+            ColorOf(palette.Colour("Color.Flame.Start")),
+            ColorOf(palette.Colour("Color.Flame.Mid")),
+            ColorOf(palette.Colour("Color.Flame.End")));
         return resources;
+    }
+
+    internal static LinearGradientBrush FlameBrush(Color start, Color mid, Color end)
+    {
+        var brush = new LinearGradientBrush(
+            new GradientStopCollection
+            {
+                new(start, 0),
+                new(mid, 0.5),
+                new(end, 1),
+            },
+            new Point(0, 0),
+            new Point(1, 0));
+        brush.Freeze();
+        return brush;
     }
 
     internal static SolidColorBrush Brush(Rgba value)

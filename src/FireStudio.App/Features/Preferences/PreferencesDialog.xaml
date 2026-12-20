@@ -414,11 +414,13 @@
                                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="{DynamicResource Gap.Left.2}">
                                             <Border x:Name="ConflictBadge" Style="{DynamicResource Border.Chip}" Margin="{DynamicResource Gap.Right.2}" Visibility="Collapsed">
                                                 <TextBlock Text="{x:Static res:Strings.Preferences_ShortcutConflictBadge}"
+                                                           VerticalAlignment="Center"
                                                            FontSize="{DynamicResource FontSize.Caption}"
                                                            Foreground="{DynamicResource Brush.Status.Warning}" />
                                             </Border>
                                             <Border x:Name="CustomBadge" Style="{DynamicResource Border.Chip}" Margin="{DynamicResource Gap.Right.2}" Visibility="Collapsed">
                                                 <TextBlock Text="{x:Static res:Strings.Preferences_ShortcutCustom}"
+                                                           VerticalAlignment="Center"
                                                            Style="{DynamicResource Text.Caption}" />
                                             </Border>
                                             <TextBlock x:Name="GestureLabel" Text="{Binding GestureText}"

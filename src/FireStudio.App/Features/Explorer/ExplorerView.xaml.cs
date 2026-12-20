@@ -60,7 +60,7 @@ public partial class ExplorerView : UserControl
 
     private void OnTreeItemSelected(object sender, RoutedEventArgs e)
     {
-        if (ReferenceEquals(sender, e.OriginalSource) && sender is TreeViewItem { DataContext: ObjectNode } item)
+        if (ReferenceEquals(sender, e.OriginalSource) && sender is TreeViewItem { DataContext: ObjectNode or FavouriteQueryNode } item)
             item.BringIntoView();
     }
 
@@ -74,6 +74,12 @@ public partial class ExplorerView : UserControl
     // Enter does the same as double-click (elsewhere it keeps its usual meaning).
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Delete && Tree.SelectedItem is FavouriteQueryNode favQuery && DataContext is ExplorerViewModel favExplorer)
+        {
+            favExplorer.UnpinFavouriteQueryCommand.Execute(favQuery);
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.Delete && Tree.SelectedItem is ObjectNode { CanEdit: true } node && DataContext is ExplorerViewModel explorer)
         {
             explorer.DropObjectCommand.Execute(node);
@@ -93,6 +99,9 @@ public partial class ExplorerView : UserControl
         {
             case DatabaseNodeViewModel { IsConnected: false } database when viewModel.ConnectCommand.CanExecute(database):
                 viewModel.ConnectCommand.Execute(database);
+                return true;
+            case FavouriteQueryNode query:
+                viewModel.OpenFavouriteQueryCommand.Execute(query);
                 return true;
             case ObjectNode { HasData: true } node:
                 viewModel.OpenDataCommand.Execute(node);

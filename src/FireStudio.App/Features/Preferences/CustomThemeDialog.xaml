@@ -163,9 +163,21 @@
                             <Border x:Name="AppTitlePreview" DockPanel.Dock="Top" Background="{DynamicResource Brush.Surface.Overlay}" Tag="Brush.Surface.Overlay"
                                     CornerRadius="{DynamicResource Radius.Small}" Padding="{DynamicResource Inset.All.2}" Margin="{DynamicResource Gap.Bottom.2}">
                                 <DockPanel>
-                                    <TextBlock Text="FireStudio" Foreground="{DynamicResource Brush.Text.Primary}" Style="{DynamicResource Text.Lead}" Tag="Brush.Text.Primary" />
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Tag="Brush.Flame">
+                                        <Rectangle x:Name="PreviewLogo"
+                                                   Fill="{DynamicResource Brush.Flame}"
+                                                   OpacityMask="{DynamicResource Brush.FireStudioLogoMask}"
+                                                   Width="16" Height="16"
+                                                   Margin="{DynamicResource Gap.Right.2}"
+                                                   VerticalAlignment="Center" />
+                                        <TextBlock x:Name="PreviewWordmark"
+                                                   Text="FireStudio"
+                                                   Foreground="{DynamicResource Brush.Flame}"
+                                                   Style="{DynamicResource Text.Lead}"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
                                     <TextBlock DockPanel.Dock="Right" Text="{x:Static res:Strings.CustomTheme_PreviewData}" Tag="Brush.Text.Muted"
-                                               Style="{DynamicResource Text.Caption}" HorizontalAlignment="Right" />
+                                               Style="{DynamicResource Text.Caption}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                 </DockPanel>
                             </Border>
                             <TextBlock DockPanel.Dock="Bottom" Text="{x:Static res:Strings.CustomTheme_PreviewStatus}" Tag="Brush.Text.Muted"

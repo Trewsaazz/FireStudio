@@ -10,7 +10,8 @@
 #>
 param(
     [ValidateSet('Debug', 'Release')]
-    [string] $Configuration = 'Debug'
+    [string] $Configuration = 'Debug',
+    [switch] $IncludeSnapshots
 )
 
 $root = Split-Path -Parent $PSScriptRoot
@@ -29,8 +30,8 @@ $env:FIRESTUDIO_FIREBIRD_ROOT = $runtime
 $env:FIRESTUDIO_TEST_FIXTURES = Join-Path $root "x64/$Configuration/fixtures"
 
 $suites = @(
-    @{ Name = 'Core'; Path = "x64/$Configuration/FireStudio.Core.Tests.exe" }
-    @{ Name = 'App';  Path = "tests/FireStudio.App.Tests/bin/x64/$Configuration/net10.0-windows/FireStudio.App.Tests.exe" }
+    @{ Name = 'Core'; Path = "x64/$Configuration/FireStudio.Core.Tests.exe"; Args = @() }
+    @{ Name = 'App';  Path = "tests/FireStudio.App.Tests/bin/x64/$Configuration/net10.0-windows/FireStudio.App.Tests.exe"; Args = if ($IncludeSnapshots) { @() } else { @('--filter-not-trait', 'Category=Snapshots') } }
 )
 
 $failed = @()
@@ -43,9 +44,13 @@ foreach ($suite in $suites) {
     }
 
     if ($onCi) { Write-Host "::group::$($suite.Name) tests" } else { Write-Host "== $($suite.Name) tests" }
-    $output = & $exe 2>&1 | ForEach-Object { "$_" }
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    $suiteArgs = $suite.Args
+    $output = & $exe @suiteArgs 2>&1 | ForEach-Object { "$_" }
     $exitCode = $LASTEXITCODE
+    $sw.Stop()
     $output | Write-Host
+    Write-Host "== $($suite.Name) tests finished in $([math]::Round($sw.Elapsed.TotalSeconds, 1))s (exit $exitCode)"
     if ($onCi) { Write-Host '::endgroup::' }
 
     if ($exitCode -ne 0) {

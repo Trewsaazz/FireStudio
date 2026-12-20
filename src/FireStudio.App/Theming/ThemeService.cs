@@ -186,15 +186,7 @@ public sealed class ThemeService : IThemeService
             && palette["Color.Flame.Mid"] is Color mid
             && palette["Color.Flame.End"] is Color end)
         {
-            _resources["Brush.Flame"] = new LinearGradientBrush(
-                new GradientStopCollection
-                {
-                    new(start, 0),
-                    new(mid, 0.5),
-                    new(end, 1),
-                },
-                new Point(0, 0),
-                new Point(1, 0));
+            _resources["Brush.Flame"] = PaletteResources.FlameBrush(start, mid, end);
         }
     }
 

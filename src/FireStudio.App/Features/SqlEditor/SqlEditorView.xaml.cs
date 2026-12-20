@@ -58,6 +58,7 @@ public partial class SqlEditorView : UserControl
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _viewModel.ErrorPositionFound -= OnErrorPositionFound;
             _viewModel.CaretMoveRequested -= OnCaretMoveRequested;
+            _viewModel.SelectionRevealRequested -= OnSelectionRevealRequested;
             _viewModel.StatementMarkUpdated -= OnStatementMarkUpdated;
             _viewModel.ScriptFailuresChanged -= OnScriptFailuresChanged;
             _viewModel.PauseEditChanged -= OnPauseEditChanged;
@@ -92,6 +93,7 @@ public partial class SqlEditorView : UserControl
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         viewModel.ErrorPositionFound += OnErrorPositionFound;
         viewModel.CaretMoveRequested += OnCaretMoveRequested;
+        viewModel.SelectionRevealRequested += OnSelectionRevealRequested;
         viewModel.StatementMarkUpdated += OnStatementMarkUpdated;
         viewModel.ScriptFailuresChanged += OnScriptFailuresChanged;
         viewModel.PauseEditChanged += OnPauseEditChanged;
@@ -230,6 +232,16 @@ public partial class SqlEditorView : UserControl
     private void OnCaretMoveRequested(object? sender, int offset)
     {
         Editor.CaretOffset = Math.Clamp(offset, 0, Editor.Document.TextLength);
+        Editor.TextArea.Caret.BringCaretToView();
+        Editor.TextArea.Focus();
+    }
+
+    private void OnSelectionRevealRequested(object? sender, (int Start, int Length) span)
+    {
+        var start = Math.Clamp(span.Start, 0, Editor.Document.TextLength);
+        var length = Math.Clamp(span.Length, 0, Editor.Document.TextLength - start);
+        Editor.Select(start, length);
+        Editor.CaretOffset = start + length;
         Editor.TextArea.Caret.BringCaretToView();
         Editor.TextArea.Focus();
     }

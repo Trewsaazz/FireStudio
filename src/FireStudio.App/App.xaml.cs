@@ -302,7 +302,11 @@ public partial class App : Application
         services.AddSingleton(provider =>
             new QueryBuilderSessionStore(QueryBuilderSessionStore.DefaultPath, provider.GetRequiredService<ILogger<QueryBuilderSessionStore>>()));
         services.AddSingleton(provider =>
+            new WorkspaceSessionStore(WorkspaceSessionStore.DefaultPath, provider.GetRequiredService<ILogger<WorkspaceSessionStore>>()));
+        services.AddSingleton(provider =>
             new SavedQueryStore(SavedQueryStore.DefaultPath, provider.GetRequiredService<ILogger<SavedQueryStore>>()));
+        services.AddSingleton(provider =>
+            new ExplorerFavouritesStore(ExplorerFavouritesStore.DefaultPath, provider.GetRequiredService<ILogger<ExplorerFavouritesStore>>()));
         services.AddSingleton(provider =>
             new SavedQueryLocalStateStore(SavedQueryLocalStateStore.DefaultPath, provider.GetRequiredService<ILogger<SavedQueryLocalStateStore>>()));
         services.AddSingleton(provider => new SettingsStore(SettingsStore.DefaultPath, provider.GetRequiredService<ILogger<SettingsStore>>()));

@@ -33,7 +33,9 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
 
     public DatabaseObjectType Type { get; }
 
-    public override DocumentIcon Icon => Type switch
+    public override DocumentIcon Icon => IconFor(Type);
+
+    internal static DocumentIcon IconFor(DatabaseObjectType type) => type switch
     {
         DatabaseObjectType.Table => DocumentIcon.Table,
         DatabaseObjectType.View => DocumentIcon.View,
@@ -119,6 +121,10 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
     public event EventHandler<int>? RevealRequested;
 
     public void Reveal(int offset) => RevealRequested?.Invoke(this, offset);
+
+    public event EventHandler<(int Start, int Length)>? SpanRevealRequested;
+
+    public void RevealSpan(int start, int length) => SpanRevealRequested?.Invoke(this, (start, length));
 
     // A debug run's marks arrived or left: the body is read-only while they show.
     protected virtual void OnDebugPresentationChanged()
@@ -210,7 +216,7 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
         _ => type.ToString().ToLowerInvariant(),
     };
 
-    private static string TitleFor(string databaseName, DatabaseObjectType type, string? name) =>
+    internal static string TitleFor(string databaseName, DatabaseObjectType type, string? name) =>
         name is null
             ? string.Format(CultureInfo.CurrentCulture, Strings.Editor_NewTitle, KindName(type), databaseName)
             : $"{name} ({databaseName})";

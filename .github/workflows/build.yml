@@ -21,6 +21,21 @@ jobs:
       - name: Set up MSBuild
         uses: microsoft/setup-msbuild@v2
 
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ hashFiles('**/*.csproj', '**/Directory.Packages.props') }}
+          restore-keys: nuget-
+
+      - name: Cache Firebird kits
+        uses: actions/cache@v4
+        with:
+          path: |
+            third_party/firebird
+            third_party/firebird-engine12
+          key: firebird-${{ hashFiles('eng/Firebird.props') }}
+
       - name: Build solution
         run: msbuild FireStudio.sln -restore -m -p:Configuration=${{ matrix.configuration }} -p:Platform=x64 "-flp1:ErrorsOnly;LogFile=msbuild-errors.log" "-flp2:WarningsOnly;LogFile=msbuild-warnings.log"
 
@@ -43,6 +58,11 @@ jobs:
       - name: Run tests
         shell: pwsh
         run: ./eng/run-tests.ps1 -Configuration ${{ matrix.configuration }}
+
+      - name: Stop Firebird test server
+        if: always()
+        shell: pwsh
+        run: Get-Process firebird -ErrorAction SilentlyContinue | Stop-Process -Force
 
       - name: Upload app
         if: matrix.configuration == 'Release'

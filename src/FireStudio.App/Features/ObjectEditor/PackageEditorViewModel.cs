@@ -56,6 +56,11 @@ public sealed partial class PackageEditorViewModel : ObjectEditorViewModel
 
     public event EventHandler<int>? HeaderErrorPositionFound;
     public event EventHandler<int>? BodyErrorPositionFound;
+    public event EventHandler<(int Start, int Length)>? HeaderSpanRevealRequested;
+    public event EventHandler<(int Start, int Length)>? BodySpanRevealRequested;
+
+    public void RevealHeaderSpan(int start, int length) => HeaderSpanRevealRequested?.Invoke(this, (start, length));
+    public void RevealBodySpan(int start, int length) => BodySpanRevealRequested?.Invoke(this, (start, length));
 
     partial void OnNewNameChanged(string value) => FormChanged();
     partial void OnHeaderSourceChanged(string value) => FormChanged();

@@ -2204,4 +2204,34 @@ SELECT MISSING FROM ORDERS;</value></data>
   <data name="Preferences_DefaultAutoCommit" xml:space="preserve"><value>Activar Auto-Commit por defecto en nuevas pestañas SQL</value></data>
   <data name="Preferences_DefaultTransactionIsolation" xml:space="preserve"><value>Aislamiento de transacción por defecto en pestañas SQL</value></data>
   <data name="Preferences_ObjectHistoryMaxVersions" xml:space="preserve"><value>Instantáneas de historial guardadas por objeto</value></data>
+  <data name="Explorer_Favourites" xml:space="preserve"><value>Favoritos</value></data>
+  <data name="Explorer_PinToFavourites" xml:space="preserve"><value>Fijar en favoritos</value></data>
+  <data name="Explorer_RemoveFromFavourites" xml:space="preserve"><value>Quitar de favoritos</value></data>
+  <data name="Explorer_PinSavedQuery" xml:space="preserve"><value>Fijar consulta guardada…</value></data>
+  <data name="Explorer_PinSavedQueryTitle" xml:space="preserve"><value>Fijar consulta guardada</value></data>
+  <data name="Explorer_PinSavedQueryPrompt" xml:space="preserve"><value>Elige una consulta guardada para fijar en {0}:</value></data>
+  <data name="Explorer_NoSavedQueriesToPin" xml:space="preserve"><value>No hay más consultas guardadas disponibles para fijar.</value></data>
+  <data name="Workspace_PendingMessage" xml:space="preserve"><value>Conéctate a {0} para volver a cargar esta pestaña.</value></data>
+  <data name="Command_FindInTabs" xml:space="preserve"><value>Buscar y reemplazar en pestañas abiertas…</value></data>
+  <data name="FindInTabs_Title" xml:space="preserve"><value>Buscar en pestañas</value></data>
+  <data name="FindInTabs_FindPlaceholder" xml:space="preserve"><value>Buscar en todas las pestañas abiertas…</value></data>
+  <data name="FindInTabs_ReplacePlaceholder" xml:space="preserve"><value>Reemplazar con…</value></data>
+  <data name="FindInTabs_FindButton" xml:space="preserve"><value>Buscar todo</value></data>
+  <data name="FindInTabs_ReplaceButton" xml:space="preserve"><value>Reemplazar</value></data>
+  <data name="FindInTabs_ReplaceAllButton" xml:space="preserve"><value>Reemplazar todo</value></data>
+  <data name="FindInTabs_MatchCase" xml:space="preserve"><value>Coincidir mayúsculas y minúsculas</value></data>
+  <data name="FindInTabs_WholeWord" xml:space="preserve"><value>Solo palabras completas</value></data>
+  <data name="FindInTabs_UseRegex" xml:space="preserve"><value>Usar expresión regular</value></data>
+  <data name="FindInTabs_NoMatches" xml:space="preserve"><value>Sin coincidencias en las pestañas abiertas.</value></data>
+  <data name="FindInTabs_MatchesSummary" xml:space="preserve"><value>{0} coincidencias en {1} pestañas</value></data>
+  <data name="FindInTabs_MatchesTruncated" xml:space="preserve"><value>Mostrando las primeras {0} coincidencias en {1} pestañas</value></data>
+  <data name="FindInTabs_ReplaceAllTitle" xml:space="preserve"><value>Reemplazar todo en pestañas abiertas</value></data>
+  <data name="FindInTabs_ReplaceAllConfirm" xml:space="preserve"><value>¿Reemplazar {0} apariciones en {1} pestañas abiertas?</value></data>
+  <data name="FindInTabs_ReplacedSummary" xml:space="preserve"><value>Se reemplazaron {0} apariciones en {1} pestañas.</value></data>
+  <data name="FindInTabs_ReplacedSummarySkipped" xml:space="preserve"><value>Se reemplazaron {0} apariciones en {1} pestañas ({2} de solo lectura omitidas).</value></data>
+  <data name="FindInTabs_ReadOnlyTag" xml:space="preserve"><value>solo lectura</value></data>
+  <data name="FindInTabs_SectionHeader" xml:space="preserve"><value>Cabecera</value></data>
+  <data name="FindInTabs_SectionBody" xml:space="preserve"><value>Cuerpo</value></data>
+  <data name="FindInTabs_ResultsLabel" xml:space="preserve"><value>Resultados de búsqueda</value></data>
+  <data name="CustomTheme_Logo" xml:space="preserve"><value>Logo y FireStudio</value></data>
 </root>

@@ -1,11 +1,14 @@
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using FireStudio.App.Connections;
+using FireStudio.App.Features.SavedQueries;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Resources;
 using FireStudio.App.Shell;
 using FireStudio.Bridge;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FireStudio.App.Features.Explorer;
 
@@ -15,13 +18,22 @@ public sealed partial class ExplorerViewModel : ToolViewModel
     private readonly ConnectionManager _connections;
     private readonly SavedConnections _saved;
     private readonly ConnectionCoordinator _coordinator;
+    private readonly ExplorerFavouritesStore _favourites;
+    private readonly HashSet<ObjectFolderNode> _watchedFolders = [];
+    private Func<IReadOnlyList<SavedQueryEntry>>? _savedQueriesProvider;
 
-    public ExplorerViewModel(ConnectionManager connections, SavedConnections saved, ConnectionCoordinator coordinator)
+    public ExplorerViewModel(
+        ConnectionManager connections,
+        SavedConnections saved,
+        ConnectionCoordinator coordinator,
+        ExplorerFavouritesStore? favourites = null)
         : base("explorer", Strings.Explorer_Title, ToolLocation.Left)
     {
         _connections = connections;
         _saved = saved;
         _coordinator = coordinator;
+        _favourites = favourites ?? new ExplorerFavouritesStore(null, NullLogger<ExplorerFavouritesStore>.Instance);
+        _favourites.Changed += (_, key) => RefreshFavouritesForKey(key);
 
         foreach (var connection in _saved.Items)
             Databases.Add(new DatabaseNodeViewModel(connection, null));
@@ -63,6 +75,40 @@ public sealed partial class ExplorerViewModel : ToolViewModel
             }
 
             var anyFolderVisible = false;
+            foreach (var favFolder in db.Children.OfType<FavouritesFolderNode>())
+            {
+                if (!hasFilter)
+                {
+                    favFolder.IsVisible = true;
+                    foreach (var child in favFolder.Children)
+                        child.IsVisible = true;
+                    anyFolderVisible = true;
+                    continue;
+                }
+
+                var folderMatches = favFolder.Title.Contains(needle, StringComparison.OrdinalIgnoreCase);
+                var anyChildMatches = false;
+                foreach (var child in favFolder.Children)
+                {
+                    var match = dbMatches || folderMatches || child switch
+                    {
+                        ObjectNode obj => obj.Name.Contains(needle, StringComparison.OrdinalIgnoreCase)
+                            || obj.Parent?.Contains(needle, StringComparison.OrdinalIgnoreCase) == true,
+                        FavouriteQueryNode q => q.Title.Contains(needle, StringComparison.OrdinalIgnoreCase),
+                        _ => false,
+                    };
+                    child.IsVisible = match;
+                    if (match)
+                        anyChildMatches = true;
+                }
+
+                favFolder.IsVisible = dbMatches || folderMatches || anyChildMatches;
+                if (anyChildMatches)
+                    favFolder.IsExpanded = true;
+                if (favFolder.IsVisible)
+                    anyFolderVisible = true;
+            }
+
             foreach (var folder in db.Children.OfType<ObjectFolderNode>())
             {
                 if (!hasFilter)
@@ -159,6 +205,7 @@ public sealed partial class ExplorerViewModel : ToolViewModel
     [NotifyCanExecuteChangedFor(nameof(OpenIndexStatisticsCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenCodeAnalyzerCommand))]
     [NotifyCanExecuteChangedFor(nameof(OpenTraceCommand))]
+    [NotifyCanExecuteChangedFor(nameof(PinSavedQueryCommand))]
     public partial DatabaseNodeViewModel? SelectedDatabase { get; set; }
 
     partial void OnSelectedNodeChanged(ExplorerNode? value)
@@ -317,11 +364,181 @@ public sealed partial class ExplorerViewModel : ToolViewModel
     // Reloads a connected database's folder of one type, if it has been opened: after an editor
     // created or changed an object there. With no type, every folder that has been opened: after
     // DDL from a SQL tab.
-    public Task ReloadFolderAsync(ActiveConnection connection, DatabaseObjectType? type)
+    public async Task ReloadFolderAsync(ActiveConnection connection, DatabaseObjectType? type)
     {
-        var folders = Databases.FirstOrDefault(d => d.Active == connection)?.Children
+        var db = Databases.FirstOrDefault(d => d.Active == connection);
+        var folders = db?.Children
             .OfType<ObjectFolderNode>().Where(f => f.IsLoaded && (type is null || f.Type == type)).ToList() ?? [];
-        return Task.WhenAll(folders.Select(f => f.LoadAsync()));
+        await Task.WhenAll(folders.Select(f => f.LoadAsync()));
+        if (db is not null)
+            RefreshFavourites(db);
+    }
+
+    // ---- Favourites ----
+
+    public void SetSavedQueriesProvider(Func<IReadOnlyList<SavedQueryEntry>> provider)
+    {
+        _savedQueriesProvider = provider;
+        RefreshAllFavourites();
+    }
+
+    public event EventHandler<DatabaseNodeViewModel>? PinSavedQueryRequested;
+    public event EventHandler<FavouriteQueryNode>? OpenFavouriteQueryRequested;
+    public event EventHandler<FavouriteQueryNode>? RunFavouriteQueryRequested;
+
+    public IReadOnlyList<ExplorerFavouriteItem> GetFavourites(DatabaseNodeViewModel database) =>
+        _favourites.Get(ExplorerFavouritesStore.KeyFor(database));
+
+    public bool PinSavedQuery(DatabaseNodeViewModel database, string queryKey)
+    {
+        var key = ExplorerFavouritesStore.KeyFor(database);
+        return !string.IsNullOrEmpty(key) && _favourites.PinQuery(key, queryKey);
+    }
+
+    [RelayCommand]
+    private void ToggleFavouriteObject(ObjectNode? node)
+    {
+        if ((node ?? SelectedNode as ObjectNode) is not { Database.IsConnected: true } target)
+            return;
+
+        var key = ExplorerFavouritesStore.KeyFor(target.Database);
+        if (string.IsNullOrEmpty(key))
+            return;
+
+        if (_favourites.IsObjectPinned(key, target.Type, target.Name))
+            _favourites.UnpinObject(key, target.Type, target.Name);
+        else
+            _favourites.PinObject(key, target.Type, target.Name);
+    }
+
+    private bool CanPinSavedQuery(object? parameter) =>
+        ((parameter as FavouritesFolderNode)?.Database ?? Target(parameter as DatabaseNodeViewModel)) is { IsConnected: true };
+
+    [RelayCommand(CanExecute = nameof(CanPinSavedQuery))]
+    private void PinSavedQuery(object? parameter)
+    {
+        var target = (parameter as FavouritesFolderNode)?.Database ?? Target(parameter as DatabaseNodeViewModel);
+        if (target is { IsConnected: true })
+            PinSavedQueryRequested?.Invoke(this, target);
+    }
+
+    [RelayCommand]
+    private void OpenFavouriteQuery(FavouriteQueryNode? node)
+    {
+        if ((node ?? SelectedNode as FavouriteQueryNode) is { Database.IsConnected: true } target)
+            OpenFavouriteQueryRequested?.Invoke(this, target);
+    }
+
+    [RelayCommand]
+    private void RunFavouriteQuery(FavouriteQueryNode? node)
+    {
+        if ((node ?? SelectedNode as FavouriteQueryNode) is { Database.IsConnected: true } target)
+            RunFavouriteQueryRequested?.Invoke(this, target);
+    }
+
+    [RelayCommand]
+    private void UnpinFavouriteQuery(FavouriteQueryNode? node)
+    {
+        if ((node ?? SelectedNode as FavouriteQueryNode) is not { Database.IsConnected: true } target)
+            return;
+
+        var key = ExplorerFavouritesStore.KeyFor(target.Database);
+        if (!string.IsNullOrEmpty(key))
+            _favourites.UnpinQuery(key, target.QueryKey);
+    }
+
+    public void RefreshAllFavourites()
+    {
+        foreach (var db in Databases)
+            RefreshFavourites(db);
+    }
+
+    private void RefreshFavouritesForKey(string key)
+    {
+        foreach (var db in Databases)
+        {
+            if (string.Equals(ExplorerFavouritesStore.KeyFor(db), key, StringComparison.Ordinal))
+                RefreshFavourites(db);
+        }
+    }
+
+    private void WatchFolderChildren(DatabaseNodeViewModel db)
+    {
+        foreach (var folder in db.Children.OfType<ObjectFolderNode>())
+        {
+            if (_watchedFolders.Add(folder))
+                folder.Children.CollectionChanged += (_, args) => OnObjectFolderChildrenChanged(db, folder, args);
+        }
+    }
+
+    private void OnObjectFolderChildrenChanged(DatabaseNodeViewModel db, ObjectFolderNode folder, NotifyCollectionChangedEventArgs e)
+    {
+        var key = ExplorerFavouritesStore.KeyFor(db);
+        if (string.IsNullOrEmpty(key))
+            return;
+
+        foreach (var obj in folder.Children.OfType<ObjectNode>())
+            obj.IsPinnedFavourite = _favourites.IsObjectPinned(key, obj.Type, obj.Name);
+
+        if (folder.Children.OfType<ObjectNode>().Any(o => o.IsPinnedFavourite))
+            RefreshFavourites(db);
+    }
+
+    private void RefreshFavourites(DatabaseNodeViewModel db)
+    {
+        if (!db.IsConnected)
+            return;
+
+        var key = ExplorerFavouritesStore.KeyFor(db);
+        foreach (var folder in db.Children.OfType<ObjectFolderNode>())
+        {
+            foreach (var obj in folder.Children.OfType<ObjectNode>())
+                obj.IsPinnedFavourite = !string.IsNullOrEmpty(key) && _favourites.IsObjectPinned(key, obj.Type, obj.Name);
+        }
+
+        var items = _favourites.Get(key);
+        var built = new List<ExplorerNode>();
+        var queries = items.Any(i => i.Kind == FavouriteKind.SavedQuery)
+            ? (_savedQueriesProvider?.Invoke() ?? []).ToDictionary(q => q.QueryKey, StringComparer.Ordinal)
+            : null;
+
+        foreach (var item in items)
+        {
+            if (item.Kind == FavouriteKind.Object)
+            {
+                var existing = db.Children.OfType<ObjectFolderNode>()
+                    .FirstOrDefault(f => f.Type == item.ObjectType)
+                    ?.Children.OfType<ObjectNode>()
+                    .FirstOrDefault(o => string.Equals(o.Name, item.Name, StringComparison.Ordinal));
+                var info = existing?.Info ?? new DatabaseObjectInfo { Type = item.ObjectType, Name = item.Name };
+                built.Add(new ObjectNode(db, info) { IsPinnedFavourite = true });
+            }
+            else if (item.Kind == FavouriteKind.SavedQuery && queries is not null && queries.TryGetValue(item.QueryKey, out var entry))
+            {
+                built.Add(new FavouriteQueryNode(db, entry));
+            }
+        }
+
+        var favFolder = db.Children.OfType<FavouritesFolderNode>().FirstOrDefault();
+        if (built.Count == 0)
+        {
+            if (favFolder is not null)
+                db.Children.Remove(favFolder);
+            return;
+        }
+
+        if (favFolder is null)
+        {
+            favFolder = new FavouritesFolderNode(db);
+            db.Children.Insert(0, favFolder);
+        }
+
+        favFolder.Children.Clear();
+        foreach (var child in built)
+            favFolder.Children.Add(child);
+
+        if (!string.IsNullOrWhiteSpace(FilterText))
+            ApplyFilter();
     }
 
     [RelayCommand]
@@ -586,6 +803,8 @@ public sealed partial class ExplorerViewModel : ToolViewModel
         else
             Databases.Add(node = new DatabaseNodeViewModel(connection, active));
 
+        if (node.IsConnected)
+            RefreshFavourites(node);
         RefreshCommands();
     }
 
@@ -624,6 +843,8 @@ public sealed partial class ExplorerViewModel : ToolViewModel
         else
             Databases.Add(node = new DatabaseNodeViewModel(null, active));
 
+        WatchFolderChildren(node);
+        RefreshFavourites(node);
         SelectedDatabase = node;
         RefreshCommands();
     }
@@ -696,5 +917,6 @@ public sealed partial class ExplorerViewModel : ToolViewModel
         OpenIndexStatisticsCommand.NotifyCanExecuteChanged();
         OpenDatabaseStatisticsCommand.NotifyCanExecuteChanged();
         CompareTableDataCommand.NotifyCanExecuteChanged();
+        PinSavedQueryCommand.NotifyCanExecuteChanged();
     }
 }

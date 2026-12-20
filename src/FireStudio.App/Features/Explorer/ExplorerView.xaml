@@ -29,6 +29,13 @@
                     <theming:Icon Glyph="{DynamicResource Icon.Workflow}" />
                 </MenuItem.Icon>
             </MenuItem>
+            <MenuItem Header="{x:Static res:Strings.Explorer_PinSavedQuery}"
+                      Command="{Binding PlacementTarget.Tag.PinSavedQueryCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding}">
+                <MenuItem.Icon>
+                    <theming:Icon Glyph="{DynamicResource Icon.Pin}" />
+                </MenuItem.Icon>
+            </MenuItem>
             <Separator />
             <MenuItem Header="{x:Static res:Strings.Command_Connect}"
                       Command="{Binding PlacementTarget.Tag.ConnectCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
@@ -238,6 +245,13 @@
                     <theming:Icon Glyph="{DynamicResource Icon.FileCode}" />
                 </MenuItem.Icon>
             </MenuItem>
+            <MenuItem Header="{Binding ToggleFavouriteHeader}"
+                      Command="{Binding PlacementTarget.Tag.ToggleFavouriteObjectCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding}">
+                <MenuItem.Icon>
+                    <theming:Icon Glyph="{DynamicResource Icon.Pin}" />
+                </MenuItem.Icon>
+            </MenuItem>
             <Separator Visibility="{Binding CanEdit, Converter={StaticResource BoolToVisibility}}" />
             <MenuItem Header="{x:Static res:Strings.Command_DropObject}" InputGestureText="{x:Static res:Strings.Explorer_DropGesture}"
                       Command="{Binding PlacementTarget.Tag.DropObjectCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
@@ -261,6 +275,41 @@
             <MenuItem Header="{x:Static res:Strings.Command_Refresh}" Command="{Binding LoadCommand}">
                 <MenuItem.Icon>
                     <theming:Icon Glyph="{DynamicResource Icon.RefreshCw}" />
+                </MenuItem.Icon>
+            </MenuItem>
+        </ContextMenu>
+
+        <ContextMenu x:Key="FavouritesFolderMenu">
+            <MenuItem Header="{x:Static res:Strings.Explorer_PinSavedQuery}"
+                      Command="{Binding PlacementTarget.Tag.PinSavedQueryCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding}">
+                <MenuItem.Icon>
+                    <theming:Icon Glyph="{DynamicResource Icon.Pin}" />
+                </MenuItem.Icon>
+            </MenuItem>
+        </ContextMenu>
+
+        <ContextMenu x:Key="FavouriteQueryMenu">
+            <MenuItem Header="{x:Static res:Strings.SavedQueries_OpenInEditor}"
+                      Command="{Binding PlacementTarget.Tag.OpenFavouriteQueryCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding}">
+                <MenuItem.Icon>
+                    <theming:Icon Glyph="{DynamicResource Icon.FileCode}" />
+                </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="{x:Static res:Strings.SqlEditor_Run}"
+                      Command="{Binding PlacementTarget.Tag.RunFavouriteQueryCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding}">
+                <MenuItem.Icon>
+                    <theming:Icon Glyph="{DynamicResource Icon.Play}" />
+                </MenuItem.Icon>
+            </MenuItem>
+            <Separator />
+            <MenuItem Header="{x:Static res:Strings.Explorer_RemoveFromFavourites}"
+                      Command="{Binding PlacementTarget.Tag.UnpinFavouriteQueryCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+                      CommandParameter="{Binding}">
+                <MenuItem.Icon>
+                    <theming:Icon Glyph="{DynamicResource Icon.Pin}" />
                 </MenuItem.Icon>
             </MenuItem>
         </ContextMenu>
@@ -331,6 +380,26 @@
                 </DataTrigger>
             </HierarchicalDataTemplate.Triggers>
         </HierarchicalDataTemplate>
+
+        <!-- Pinned favourites folder at the top of a connected database. -->
+        <HierarchicalDataTemplate DataType="{x:Type local:FavouritesFolderNode}" ItemsSource="{Binding Children}">
+            <StackPanel Orientation="Horizontal" Margin="0" ContextMenu="{StaticResource FavouritesFolderMenu}"
+                        Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TreeView}}">
+                <theming:Icon Glyph="{DynamicResource Icon.Pin}" Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Center"
+                              Foreground="{DynamicResource Brush.Accent.Indicator}" />
+                <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding CountText}" Margin="{DynamicResource Gap.Left.2}" VerticalAlignment="Center" Foreground="{DynamicResource Brush.Text.Muted}" />
+            </StackPanel>
+        </HierarchicalDataTemplate>
+
+        <DataTemplate DataType="{x:Type local:FavouriteQueryNode}">
+            <StackPanel Orientation="Horizontal" Margin="0" ToolTip="{Binding Description}" ContextMenu="{StaticResource FavouriteQueryMenu}"
+                        Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=TreeView}}">
+                <theming:Icon Glyph="{DynamicResource Icon.FileCode}" Margin="{DynamicResource Gap.Right.2}" VerticalAlignment="Center"
+                              Foreground="{DynamicResource Brush.Accent.Indicator}" />
+                <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+            </StackPanel>
+        </DataTemplate>
 
         <!-- A folder of objects, with the count once loaded. -->
         <HierarchicalDataTemplate DataType="{x:Type local:ObjectFolderNode}" ItemsSource="{Binding Children}">

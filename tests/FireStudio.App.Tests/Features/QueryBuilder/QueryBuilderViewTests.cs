@@ -125,7 +125,7 @@ public sealed class QueryBuilderViewTests
         var drag = DatabaseObjectDrag.From(ExplorerView.DragData(table)!);
 
         Assert.Equal(new DatabaseObjectDrag(connection, "ORDERS"), drag);
-        Assert.Null(ExplorerView.DragData(trigger));
+        Assert.Null(DatabaseObjectDrag.From(ExplorerView.DragData(trigger)!));
         Assert.Same(connection, builder.Connection);
     });
 

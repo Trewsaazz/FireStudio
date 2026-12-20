@@ -21,7 +21,9 @@ public partial class PackageForm : UserControl
             vm => vm.SuggestCompletions,
             _ => false,
             (vm, handler) => vm.HeaderErrorPositionFound += handler,
-            (vm, handler) => vm.HeaderErrorPositionFound -= handler);
+            (vm, handler) => vm.HeaderErrorPositionFound -= handler,
+            subscribeSpanReveal: (vm, handler) => vm.HeaderSpanRevealRequested += handler,
+            unsubscribeSpanReveal: (vm, handler) => vm.HeaderSpanRevealRequested -= handler);
 
         _bodyBinding = new PsqlBodyBinding<PackageEditorViewModel>(
             BodyEditor,
@@ -34,7 +36,9 @@ public partial class PackageForm : UserControl
             vm => vm.SuggestCompletions,
             vm => !vm.IncludeBody,
             (vm, handler) => vm.BodyErrorPositionFound += handler,
-            (vm, handler) => vm.BodyErrorPositionFound -= handler);
+            (vm, handler) => vm.BodyErrorPositionFound -= handler,
+            subscribeSpanReveal: (vm, handler) => vm.BodySpanRevealRequested += handler,
+            unsubscribeSpanReveal: (vm, handler) => vm.BodySpanRevealRequested -= handler);
 
         DataContextChanged += (_, _) => Attach(DataContext as PackageEditorViewModel);
         Loaded += (_, _) => Attach(DataContext as PackageEditorViewModel);

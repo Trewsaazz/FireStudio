@@ -47,8 +47,8 @@ public static class RoundedClip
             return;
 
         var thickness = border.BorderThickness;
-        var width = border.ActualWidth - thickness.Left - thickness.Right - border.Padding.Left - border.Padding.Right;
-        var height = border.ActualHeight - thickness.Top - thickness.Bottom - border.Padding.Top - border.Padding.Bottom;
+        var width = border.ActualWidth - thickness.Left - thickness.Right;
+        var height = border.ActualHeight - thickness.Top - thickness.Bottom;
         if (width <= 0 || height <= 0)
         {
             child.ClearValue(UIElement.ClipProperty);
@@ -56,7 +56,9 @@ public static class RoundedClip
         }
 
         var radius = InnerRadius(border);
-        var clip = new RectangleGeometry(new Rect(0, 0, width, height), radius, radius);
+        var clip = new RectangleGeometry(
+            new Rect(-border.Padding.Left, -border.Padding.Top, width, height),
+            radius, radius);
         clip.Freeze();
         child.Clip = clip;
     }

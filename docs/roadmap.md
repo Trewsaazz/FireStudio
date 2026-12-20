@@ -327,23 +327,23 @@ What turns a working client into one people keep open all day. Reorder, cut, or 
 ### Finding and moving around
 
 - [x] Explorer filter box: type to narrow the tree by object name, keeping matching parents expanded (`feature/explorer-filter-generate-hover`)
-- [ ] Favourites: pin objects and saved queries at the top of the explorer, per database
+- [x] Favourites: pin objects and saved queries at the top of the explorer, per database (`feature/param-info-favourites-session-restore`: `ExplorerFavouritesStore` in `explorer-favourites.json`, `FavouritesFolderNode` / `FavouriteQueryNode`, pin/unpin context menus, Open/Run on target database, filter support; verified by `ExplorerFavouritesTests`)
 - [x] Quick open (Ctrl+P): jump to any table, view, procedure or other object in connected databases, sharing its index with the command palette (`feature/command-palette`)
 - [ ] Recently opened objects (explorer and welcome page)
 - [x] Reveal in Explorer — select the object shown in the active editor, data grid, PSQL source viewer or ER diagram.
 - [x] Go to definition (Ctrl+click, F12) on a table, view, procedure or function name in the SQL and PSQL editors opens its editor (`feature/sql-symbol-navigation`)
 - [x] Find usages: show what references the object under the caret (reusing the Dependencies data; `Shift+F12` or editor context menu, `feature/sql-symbol-navigation`)
 - [x] Hover info in editors: column types, routine signatures, domain definitions (`SqlHoverInfo` for tables, views, procedures, functions and packages, `feature/explorer-filter-generate-hover`)
-- [ ] Parameter info popup while typing a routine call
+- [x] Parameter info popup while typing a routine call (`feature/param-info-favourites-session-restore`: `SqlParameterInfo` + themed `InsightWindow` triggered on `(`, `,`, auto-closed `(`, and `Ctrl+Shift+Space`, highlighting the active parameter; verified by `SqlParameterInfoTests`)
 - [ ] Outline panel for long scripts and PSQL bodies (declarations, blocks, labels); depends on the PSQL parser from the debugger
 - [x] Go to line (Ctrl+G) and editor bookmarks (`codex/editor-navigation`): Ctrl+F2 toggles a visible line bookmark, F2/Shift+F2 navigate forwards/backwards with wraparound, and the SQL editor session restores bookmarks. Verified line validation, edit tracking, view recreation and session restoration.
-- [ ] Find and replace across all open tabs, with regular expressions
+- [x] Find and replace across all open tabs, with regular expressions (`feature/param-info-favourites-session-restore`: `FindInTabsEngine` + bottom `FindInTabsViewModel`/`FindInTabsView` (`Ctrl+Shift+H`) across open SQL tabs, PSQL procedure/trigger/function/package/view editors, and read-only PSQL source tabs, with match-case, whole-word, regex capture groups, jump-to-span, single replace, and confirmed replace-all; verified by `FindInTabsTests`)
 
 ### Tabs and windows
 
 - [x] Reopen closed tab (Ctrl+Shift+T) and most-recently-used tab switcher (Ctrl+Tab) (`feature/shell-toasts-mru-tabs`)
 - [x] Pin tabs; Close Others and Close to the Right (`codex/pinned-tabs`): pin/unpin from the tab context menu, move pinned tabs left within their pane, show a pin glyph and protect pinned documents during bulk close. SQL and query-builder pin states survive session restoration. The existing bulk-close actions remain available.
-- [ ] Restore object editors and table data grids after a restart, as SQL and query builder tabs already are
+- [x] Restore object editors and table data grids after a restart, as SQL and query builder tabs already are (`feature/param-info-favourites-session-restore`: `WorkspaceSessionStore` in `workspace-tabs.json` and `PendingWorkspaceTabViewModel` placeholders that reattach when their database connects, preserving filter/sort/pin and `--safe-mode`; verified by `WorkspaceSessionRestoreTests`)
 - [ ] Floating documents on a second monitor, restored with the layout (verify AvalonDock support)
 - [x] Focus mode: maximize the active document, hiding side/bottom panels (F11), and restore (`view.focusMode`)
 - [x] Open files dropped on the window (`.sql`, `.fdb`) and passed on the command line (`FireStudio.exe file.fdb`), with optional `.fdb` and `.sql` file associations in the installer (`eng/installer/FireStudio.iss`; the script compiles)

@@ -181,7 +181,7 @@ public sealed class ShellViewModelTests : IDisposable
     [Fact]
     public void Startup_HostsExplorerOutputDependenciesHistoryAndDebugPanels()
     {
-        Assert.Equal(new ToolViewModel[] { _explorer, _output, _dependencies, _temp.History, _shell.Debugger }, _shell.Tools);
+        Assert.Equal(new ToolViewModel[] { _explorer, _output, _dependencies, _temp.History, _shell.Debugger, _shell.FindInTabs }, _shell.Tools);
         Assert.False(_shell.Debugger.IsVisible);
     }
 

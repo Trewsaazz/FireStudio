@@ -72,4 +72,18 @@ public class RoundedClipTests
         Assert.Equal(0, RoundedClip.InnerRadius(border));
         Assert.Equal(0, ((RectangleGeometry)border.Child.Clip).RadiusX);
     });
+
+    [Fact]
+    public void PaddedBorder_DoesNotClipChildTopLeftContent() => Sta.Run(() =>
+    {
+        var border = Pane(200, 100);
+        border.CornerRadius = new CornerRadius(16);
+        border.Padding = new Thickness(12);
+        RoundedClip.SetIsEnabled(border, true);
+        Layout(border);
+
+        var clip = Assert.IsType<RectangleGeometry>(border.Child.Clip);
+        Assert.Equal(new Rect(-12, -12, 198, 98), clip.Rect);
+        Assert.True(clip.FillContains(new Point(0, 0)));
+    });
 }

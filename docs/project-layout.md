@@ -140,7 +140,7 @@ FireStudio.App/
 │   ├── Security/                   Account and role editor, permission catalog, access diagram and grant/revoke SQL
 │   ├── Maintenance/                Firebird utility runner, offline maintenance, secondary files and Windows instances
 │   ├── Monitoring/                 MonitorViewModel (read-only snapshots and polling), Active Transactions, SQL Monitor, Database Statistics, GstatReport, IndexUsageEvidence, Code Analyzer, and the trace viewer shared by SQL Monitor and the standalone Trace Viewer
-│   ├── SqlEditor/                  SQL editor tabs: lexer, statement splitter, AvalonEdit control, SqlMultiCursor, SqlLineTools, BookmarkMargin, GoToLineDialog, ScriptGutterMargin, completion, SqlEditorViewModel.Run.cs adapter, ScriptOptionChoices, ScriptResultTab, ScriptLogRow, SqlResultsTabItem, ScriptEditorEvents, the Run Script File document, and ExecutionPlanViewModel/Dialog
+│   ├── SqlEditor/                  SQL editor tabs: lexer, statement splitter, AvalonEdit control, SqlMultiCursor, SqlLineTools, BookmarkMargin, GoToLineDialog, ScriptGutterMargin, completion, SqlParameterInfo, SqlEditorViewModel.Run.cs adapter, ScriptOptionChoices, ScriptResultTab, ScriptLogRow, SqlResultsTabItem, ScriptEditorEvents, the Run Script File document, and ExecutionPlanViewModel/Dialog
 │   ├── SavedQueries/               Saved & Shared Queries Library: SavedQueryStore, SavedQueryLocalStateStore, SavedQueryClassifier, BuiltInStarterQueries, SharedQueryFileCodec, SharedQueryLibrary, SharedLibraryWatcher, QueryBundleSerializer, SavedQueriesViewModel/View, MultiDbQueryResultViewModel/View, and Save/Shared/Revision/MultiDb dialogs
 │   ├── Scripts/                    UI-free engine: DatabaseLocation, HarmlessErrors, ScriptAnalyzer, ScriptCommand(s), ScriptFileEncoding (BOM / strict UTF-8 / SET NAMES / ANSI detection), ScriptLogEntry, ScriptLogExport, ScriptOptions, ScriptOutput (OUTPUT CSV writer), ScriptOutputFile (checkpointed output file), ScriptReader, ScriptRunFiles (held input handles and revisions), ScriptRunOutcome, ScriptRunner, ScriptSource, ScriptStatement, ScriptSummaryFormatter, SessionScriptConnection, StatementFeed and IScriptHost/IScriptConnection
 │   ├── QueryBuilder/               Query builder tabs: QueryModel, QuerySql, the canvas (QueryCanvas, JoinLayer), session store
@@ -149,7 +149,8 @@ FireStudio.App/
 │   ├── Debugger/                   Stored procedure, function, package & trigger debugger: Psql/ (PsqlParser, PsqlAst, PsqlExpressions, PsqlScopes), Instrumentation/ (PsqlInstrumenter, RoutineSource, TypeResolver, SideEffectScanner, SourceMap, InstrumentedBlock), Trace/ (DebugTrace, DebugValue, TraceEvent, TraceComparison), Triggers/ (TriggerFiringPlanner), DebugSession, DebuggerService, DebuggerViewModel/View, DebugTarget, DebugErrorExplainer, ExpressionEvaluator, DebugLaunchViewModel/Dialog, BreakpointDialog, SetValueDialog, GeneratedSqlDialog, BreakpointStore/Resolver/Margin, PsqlSourceDocumentViewModel/PsqlSourceView, IDebuggableDocument
 │   ├── Dependencies/               Bottom panel: what the selected object uses and what uses it
 │   ├── CommandPalette/             Command palette (`Ctrl+K`) and Quick Open (`Ctrl+P`): FuzzyMatcher, CommandPaletteObjectIndex, overlay view
-│   ├── Explorer/                   Database tree: DatabaseNode, ObjectFolderNode, ObjectNode
+│   ├── Explorer/                   Database tree: DatabaseNode, ObjectFolderNode, ObjectNode, FavouritesFolderNode, FavouriteQueryNode, ExplorerFavouritesStore
+│   ├── FindInTabs/                 Find and replace across all open SQL/PSQL tabs (FindInTabsEngine, FindInTabsViewModel/View)
 │   ├── Metadata/                   DDL extraction, clipboard and file export, metadata search and result navigation
 │   ├── ObjectEditor/               Object editors: ObjectEditorViewModel (base), one view model + form per type (including ProcedureEditorViewModel/ProcedureForm, TriggerEditorViewModel/TriggerForm, PsqlBodyBinding), Ddl
 │   ├── TableData/                  Table grid, per-table column layout (TableViewStateStore), snapshot CSV export and transactional CSV import
@@ -160,7 +161,7 @@ FireStudio.App/
 ├── Licensing/                      ILicenseService (trial, license standing, activation) and LocalLicenseService (license.json) until the backend exists
 ├── Resources/Strings.resx          Every UI string (English)
 ├── Resources/Strings.es.resx       The same strings in Spanish (satellite assembly)
-├── Shell/                          ShellViewModel, WindowProgressState, pane base classes, dialogs, pane templates
+├── Shell/                          ShellViewModel, WorkspaceSessionStore, PendingWorkspaceTabViewModel/View, WindowProgressState, pane base classes, dialogs, pane templates
 ├── Updates/                        UpdateService and UpdateCoordinator (the check against latest.json) and AppPackage (is this the Store package? then the Store updates it and the check is off)
 └── Theming/                        Colours, fonts and base styles (see architecture.md#theming)
     ├── design-tokens.json          The single source of the look: themes (seed colours, overrides) and shared sizes

@@ -113,6 +113,7 @@
                         <MenuItem Command="{Binding Commands[sql.explainPlan]}" />
                         <MenuItem Command="{Binding Commands[sql.format]}" />
                         <MenuItem Command="{Binding Commands[sql.compareTabs]}" />
+                        <MenuItem Command="{Binding Commands[edit.findInTabs]}" />
                         <Separator />
                         <MenuItem Command="{Binding Commands[sql.saveToLibrary]}" />
                     </MenuItem>
@@ -336,6 +337,9 @@
                                             </DataTrigger>
                                             <DataTrigger Binding="{Binding ContentId}" Value="debug">
                                                 <Setter Property="Glyph" Value="{DynamicResource Icon.Bug}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding ContentId}" Value="find-in-tabs">
+                                                <Setter Property="Glyph" Value="{DynamicResource Icon.Search}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>

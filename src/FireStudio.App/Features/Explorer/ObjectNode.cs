@@ -1,11 +1,13 @@
+using CommunityToolkit.Mvvm.ComponentModel;
 using FireStudio.App.Features.ObjectEditor;
 using FireStudio.App.Features.TableDataCompare;
+using FireStudio.App.Resources;
 using FireStudio.Bridge;
 
 namespace FireStudio.App.Features.Explorer;
 
 // One database object in the tree.
-public sealed class ObjectNode(DatabaseNodeViewModel database, DatabaseObjectInfo info) : ExplorerNode
+public sealed partial class ObjectNode(DatabaseNodeViewModel database, DatabaseObjectInfo info) : ExplorerNode
 {
     public override DatabaseNodeViewModel Database { get; } = database;
 
@@ -44,4 +46,12 @@ public sealed class ObjectNode(DatabaseNodeViewModel database, DatabaseObjectInf
 
     // Tooltip: the description, if the object has one.
     public string? Description => string.IsNullOrEmpty(Info.Description) ? null : Info.Description;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ToggleFavouriteHeader))]
+    public partial bool IsPinnedFavourite { get; set; }
+
+    public string ToggleFavouriteHeader => IsPinnedFavourite
+        ? Strings.Explorer_RemoveFromFavourites
+        : Strings.Explorer_PinToFavourites;
 }

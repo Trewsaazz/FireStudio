@@ -26,6 +26,8 @@ internal sealed class PsqlBodyBinding<TViewModel> where TViewModel : ObjectEdito
     private readonly Func<TViewModel, string?>? _getTriggerRelation;
     private readonly Action<TViewModel, EventHandler<int>> _subscribeError;
     private readonly Action<TViewModel, EventHandler<int>> _unsubscribeError;
+    private readonly Action<TViewModel, EventHandler<(int Start, int Length)>> _subscribeSpanReveal;
+    private readonly Action<TViewModel, EventHandler<(int Start, int Length)>> _unsubscribeSpanReveal;
 
     private TViewModel? _viewModel;
     private IDebuggableDocument? _debuggable;
@@ -43,7 +45,9 @@ internal sealed class PsqlBodyBinding<TViewModel> where TViewModel : ObjectEdito
         Func<TViewModel, bool> getReadOnly,
         Action<TViewModel, EventHandler<int>> subscribeError,
         Action<TViewModel, EventHandler<int>> unsubscribeError,
-        Func<TViewModel, string?>? getTriggerRelation = null)
+        Func<TViewModel, string?>? getTriggerRelation = null,
+        Action<TViewModel, EventHandler<(int Start, int Length)>>? subscribeSpanReveal = null,
+        Action<TViewModel, EventHandler<(int Start, int Length)>>? unsubscribeSpanReveal = null)
     {
         _editor = editor;
         _getBody = getBody;
@@ -57,6 +61,8 @@ internal sealed class PsqlBodyBinding<TViewModel> where TViewModel : ObjectEdito
         _subscribeError = subscribeError;
         _unsubscribeError = unsubscribeError;
         _getTriggerRelation = getTriggerRelation;
+        _subscribeSpanReveal = subscribeSpanReveal ?? ((vm, h) => vm.SpanRevealRequested += h);
+        _unsubscribeSpanReveal = unsubscribeSpanReveal ?? ((vm, h) => vm.SpanRevealRequested -= h);
 
         _editor.TextChanged += OnEditorTextChanged;
         _editor.TextArea.Caret.PositionChanged += (_, _) => PushCaret();
@@ -81,6 +87,7 @@ internal sealed class PsqlBodyBinding<TViewModel> where TViewModel : ObjectEdito
         {
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             _unsubscribeError(_viewModel, OnErrorPositionFound);
+            _unsubscribeSpanReveal(_viewModel, OnSpanRevealRequested);
         }
         if (_debuggable is not null)
             _debuggable.RevealRequested -= OnRevealRequested;
@@ -122,6 +129,7 @@ internal sealed class PsqlBodyBinding<TViewModel> where TViewModel : ObjectEdito
         }
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         _subscribeError(viewModel, OnErrorPositionFound);
+        _subscribeSpanReveal(viewModel, OnSpanRevealRequested);
     }
 
     private void PushCaret()
@@ -161,7 +169,7 @@ internal sealed class PsqlBodyBinding<TViewModel> where TViewModel : ObjectEdito
         if (_viewModel is null)
             return;
 
-        if (e.PropertyName == "Body" && !_syncing)
+        if (e.PropertyName is "Body" or "HeaderSource" or "BodySource" && !_syncing)
         {
             var body = _getBody(_viewModel);
             if (_editor.Text != body)
@@ -239,6 +247,19 @@ internal sealed class PsqlBodyBinding<TViewModel> where TViewModel : ObjectEdito
         _editor.CaretOffset = clamped;
         _editor.ErrorOffset = clamped;
         var location = document.GetLocation(clamped);
+        _editor.ScrollTo(location.Line, location.Column);
+        _editor.TextArea.Focus();
+    }
+
+    private void OnSpanRevealRequested(object? sender, (int Start, int Length) span)
+    {
+        if (_editor.Document is not { } document)
+            return;
+        var start = Math.Clamp(span.Start, 0, document.TextLength);
+        var length = Math.Clamp(span.Length, 0, document.TextLength - start);
+        _editor.Select(start, length);
+        _editor.CaretOffset = start + length;
+        var location = document.GetLocation(start);
         _editor.ScrollTo(location.Line, location.Column);
         _editor.TextArea.Focus();
     }

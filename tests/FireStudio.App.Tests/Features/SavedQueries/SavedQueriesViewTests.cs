@@ -1,7 +1,9 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Media;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.SavedQueries;
 using FireStudio.App.Features.SqlEditor;
@@ -47,13 +49,59 @@ public sealed class SavedQueriesViewTests : IDisposable
         });
 
         using var vm = new SavedQueriesViewModel(store, local, temp.Saved, connections, dialogs, action => action());
-        var view = new SavedQueriesView { DataContext = vm, Width = 900, Height = 600 };
+        var view = new SavedQueriesView { DataContext = vm };
         ControlGalleryTests.ApplyTheme(view.Resources, AppTheme.Forge);
-        view.Measure(new Size(900, 600));
-        view.Arrange(new Rect(0, 0, 900, 600));
-        view.UpdateLayout();
+        var host = new Window
+        {
+            Content = view,
+            Width = 620,
+            Height = 600,
+            ShowActivated = false,
+            ShowInTaskbar = false,
+            Left = -10000,
+            Top = -10000,
+        };
+        host.Show();
+        try
+        {
+            view.UpdateLayout();
 
-        Assert.Single(vm.Cards);
+            var card = Assert.Single(vm.Cards);
+            var container = Assert.IsAssignableFrom<DependencyObject>(
+                ((ItemsControl)view.FindName("CardsList")).ItemContainerGenerator.ContainerFromItem(card));
+            var titleBox = FindVisualChild<TextBox>(container, "TitleBox");
+            Assert.NotNull(titleBox);
+            Assert.True(titleBox.ActualWidth >= 200, $"Expected narrow-layout title width >= 200, got {titleBox.ActualWidth}.");
+
+            var scopeChip = FindVisualChild<Border>(container, "ScopeChip");
+            var scopeChipText = FindVisualChild<TextBlock>(container, "ScopeChipText");
+            Assert.NotNull(scopeChip);
+            Assert.NotNull(scopeChipText);
+            Assert.Equal(0, scopeChip.Margin.Left);
+            Assert.Equal(VerticalAlignment.Center, scopeChipText.VerticalAlignment);
+
+            var previewBlock = FindVisualChild<TextBlock>(container, "SqlPreviewText");
+            Assert.NotNull(previewBlock);
+            Assert.True(previewBlock.Inlines.OfType<Run>().Count() > 1, "Expected SqlSyntaxText to split SQL into highlighted Run inlines.");
+
+            // Expand SQL editor, verify AvalonEdit SqlTextEditor loads and syncs edits & revert.
+            card.ToggleSqlExpandedCommand.Execute(null);
+            host.Width = 1200;
+            host.Height = 700;
+            view.UpdateLayout();
+
+            var editor = FindVisualChild<SqlTextEditor>(container, "CardSqlEditor");
+            Assert.NotNull(editor);
+            Assert.Equal(card.EditableSql, editor.Text);
+            editor.Text = "select 1 from rdb$database";
+            Assert.Equal("select 1 from rdb$database", card.EditableSql);
+            card.RevertSqlCommand.Execute(null);
+            Assert.Equal(card.Entry.Query.Sql, editor.Text);
+        }
+        finally
+        {
+            host.Close();
+        }
 
         // Verify dialogs bind cleanly too.
         var saveDialog = new SaveQueryDialog(new SaveQueryRequest(
@@ -90,4 +138,17 @@ public sealed class SavedQueriesViewTests : IDisposable
 
         Assert.Empty(errors.Messages);
     });
+
+    private static T? FindVisualChild<T>(DependencyObject root, string name) where T : FrameworkElement
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T match && match.Name == name)
+                return match;
+            if (FindVisualChild<T>(child, name) is { } nested)
+                return nested;
+        }
+        return null;
+    }
 }

@@ -71,7 +71,7 @@
                                     <DockPanel>
                                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="{DynamicResource Gap.Left.3}">
                                             <Border x:Name="LocalBadge" Style="{DynamicResource Border.Chip}" Margin="{DynamicResource Gap.Left.2}" Visibility="Collapsed">
-                                                <TextBlock Text="{x:Static res:Strings.Welcome_LocalBadge}" Style="{DynamicResource Text.Caption}" />
+                                                <TextBlock Text="{x:Static res:Strings.Welcome_LocalBadge}" Style="{DynamicResource Text.Caption}" VerticalAlignment="Center" />
                                             </Border>
                                             <Border x:Name="ReadOnlyBadge" Style="{DynamicResource Border.Chip}" Margin="{DynamicResource Gap.Left.2}" Visibility="Collapsed">
                                                 <StackPanel Orientation="Horizontal">
