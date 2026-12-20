@@ -803,6 +803,18 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
         CaretMoveRequested?.Invoke(this, CaretOffset);
     }
 
+    public event EventHandler<(int Start, int Length)>? SelectionRevealRequested;
+
+    public void RevealSpan(int start, int length)
+    {
+        var clampedStart = Math.Clamp(start, 0, Text.Length);
+        var clampedLength = Math.Clamp(length, 0, Text.Length - clampedStart);
+        SelectionStart = clampedStart;
+        SelectionLength = clampedLength;
+        CaretOffset = clampedStart + clampedLength;
+        SelectionRevealRequested?.Invoke(this, (clampedStart, clampedLength));
+    }
+
     // What the last run did ("12 rows · 8 ms", "3 rows affected · 2 ms").
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StatusText), nameof(StatusQueryText), nameof(ShowsResultsPlaceholder))]

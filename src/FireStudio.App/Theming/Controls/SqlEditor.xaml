@@ -220,4 +220,53 @@
             </DataTrigger>
         </DataTemplate.Triggers>
     </DataTemplate>
+
+    <!-- Parameter info popup while typing a routine call. -->
+    <Style x:Key="Window.ParameterInfo" TargetType="completion:InsightWindow">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="MaxWidth" Value="560" />
+        <Setter Property="SizeToContent" Value="WidthAndHeight" />
+        <Setter Property="CloseAutomatically" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="completion:InsightWindow">
+                    <Border Background="{DynamicResource Brush.Surface.Overlay}"
+                            BorderBrush="{DynamicResource Brush.Border.Default}"
+                            BorderThickness="1"
+                            CornerRadius="{DynamicResource Radius.Menu}"
+                            Padding="10,6"
+                            SnapsToDevicePixels="True"
+                            TextElement.FontFamily="{DynamicResource Font.Code}"
+                            TextElement.FontSize="{DynamicResource FontSize.Code}">
+                        <ContentPresenter />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <DataTemplate DataType="{x:Type sql:SqlParameterInfoModel}">
+        <ItemsControl ItemsSource="{Binding Segments}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type sql:SqlParameterSegment}">
+                    <TextBlock x:Name="Part" Text="{Binding Text}" Foreground="{DynamicResource Brush.Text.Primary}" />
+                    <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsMuted}" Value="True">
+                            <Setter TargetName="Part" Property="Foreground" Value="{DynamicResource Brush.Text.Muted}" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsActive}" Value="True">
+                            <Setter TargetName="Part" Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
+                            <Setter TargetName="Part" Property="FontWeight" Value="{DynamicResource FontWeight.Strong}" />
+                        </DataTrigger>
+                    </DataTemplate.Triggers>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </DataTemplate>
 </ResourceDictionary>

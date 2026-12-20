@@ -618,11 +618,12 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <Path Grid.Column="0"
-                                          Width="14" Height="14" Margin="14,0,10,0"
-                                          VerticalAlignment="Center" Stretch="Uniform"
-                                          Fill="{DynamicResource Brush.Accent}"
-                                          Data="M11.6 2C11.6 2 15.8 6.4 15.8 11.4C15.8 13.7 14.9 15.6 13.3 17C13.7 15.6 13.3 14 12.1 13C11.9 14.6 10.6 15.8 9.2 16.4C8.4 15.4 8 14.1 8.2 12.8C6.9 13.9 6.2 15.5 6.4 17.2C4.7 15.7 3.8 13.6 3.8 11.3C3.8 7.5 6.6 4.4 9 2.9C8.8 4.4 9.3 5.8 10.3 6.8C10.5 4.9 11 3.3 11.6 2ZM12 20C16.2 20 19.6 16.8 19.8 12.6C20 16.8 16.8 22 11.8 22C7 22 3.8 18.2 3.8 13.6C4.2 17.2 7.6 20 12 20Z" />
+                                    <Rectangle x:Name="FloatingLogo" Grid.Column="0"
+                                               Width="16" Height="16"
+                                               Margin="{DynamicResource Inset.Left.4.Right.2}"
+                                               VerticalAlignment="Center"
+                                               Fill="{DynamicResource Brush.Flame}"
+                                               OpacityMask="{DynamicResource Brush.FireStudioLogoMask}" />
                                     <TextBlock x:Name="TitleText" Grid.Column="1"
                                                VerticalAlignment="Center"
                                                FontFamily="{DynamicResource Font.UI}"
@@ -712,11 +713,12 @@
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
-                                    <Path Grid.Column="0"
-                                          Width="14" Height="14" Margin="14,0,10,0"
-                                          VerticalAlignment="Center" Stretch="Uniform"
-                                          Fill="{DynamicResource Brush.Accent}"
-                                          Data="M11.6 2C11.6 2 15.8 6.4 15.8 11.4C15.8 13.7 14.9 15.6 13.3 17C13.7 15.6 13.3 14 12.1 13C11.9 14.6 10.6 15.8 9.2 16.4C8.4 15.4 8 14.1 8.2 12.8C6.9 13.9 6.2 15.5 6.4 17.2C4.7 15.7 3.8 13.6 3.8 11.3C3.8 7.5 6.6 4.4 9 2.9C8.8 4.4 9.3 5.8 10.3 6.8C10.5 4.9 11 3.3 11.6 2ZM12 20C16.2 20 19.6 16.8 19.8 12.6C20 16.8 16.8 22 11.8 22C7 22 3.8 18.2 3.8 13.6C4.2 17.2 7.6 20 12 20Z" />
+                                    <Rectangle x:Name="FloatingLogo" Grid.Column="0"
+                                               Width="16" Height="16"
+                                               Margin="{DynamicResource Inset.Left.4.Right.2}"
+                                               VerticalAlignment="Center"
+                                               Fill="{DynamicResource Brush.Flame}"
+                                               OpacityMask="{DynamicResource Brush.FireStudioLogoMask}" />
                                     <TextBlock x:Name="TitleText" Grid.Column="1"
                                                VerticalAlignment="Center"
                                                FontFamily="{DynamicResource Font.UI}"

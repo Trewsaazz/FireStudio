@@ -1,5 +1,6 @@
 using FireStudio.App.Shell;
 using FireStudio.App.Features.Connect;
+using FireStudio.App.Features.SqlEditor;
 using FireStudio.Bridge;
 
 namespace FireStudio.App.Connections;
@@ -117,6 +118,26 @@ public sealed class ConnectionCoordinator(
     // Services and offline maintenance can use the registration without opening the database.
     internal ConnectionSettings MaintenanceSettings(SavedConnection connection) =>
         connection.ToSettings(connection.ProtectedPassword is { } encrypted ? protector.Unprotect(encrypted) ?? "" : "", protector);
+
+    public Task<ActiveConnection?> ConnectTargetAsync(SqlEditorTarget target)
+    {
+        if (target.SavedConnectionId is { } id && saved.Find(id) is { } savedConnection)
+            return ConnectAsync(savedConnection);
+
+        if (connections.Connections.FirstOrDefault(target.Matches) is { } open)
+            return Task.FromResult<ActiveConnection?>(open);
+
+        var template = new SavedConnection
+        {
+            Name = target.DatabaseName,
+            IsLocal = string.IsNullOrEmpty(target.Host),
+            Host = target.Host,
+            Port = target.Port > 0 ? target.Port : 3050,
+            Database = target.Database,
+            User = target.User,
+        };
+        return Task.FromResult(ConnectThroughDialog(template));
+    }
 
     // Removes the remembered password of a saved connection.
     public void ForgetPassword(SavedConnection connection)

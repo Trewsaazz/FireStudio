@@ -99,8 +99,9 @@ public sealed class ActiveTransactionsTests
     {
         var observer = new FakeSession();
         using var vm = Create(new FakeSession { Another = observer });
+        vm.PollInterval = TimeSpan.FromMilliseconds(50);
         vm.AutoRefresh = true;
-        WaitForDispatcher(TimeSpan.FromSeconds(5.5));
+        WaitForDispatcher(TimeSpan.FromMilliseconds(180));
         Assert.Empty(observer.Transactions);
 
         var captured = new DispatcherFrame();

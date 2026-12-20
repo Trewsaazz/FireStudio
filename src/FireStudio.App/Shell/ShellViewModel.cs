@@ -15,6 +15,7 @@ using FireStudio.App.Features.Debugger;
 using FireStudio.App.Features.Debugger.Psql;
 using FireStudio.App.Features.Dependencies;
 using FireStudio.App.Features.Explorer;
+using FireStudio.App.Features.FindInTabs;
 using FireStudio.App.Features.History;
 using FireStudio.App.Features.Maintenance;
 using FireStudio.App.Features.Monitoring;
@@ -49,6 +50,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     private readonly ConnectionManager _connections;
     private readonly SqlSessionStore _session;
     private readonly QueryBuilderSessionStore _builderSession;
+    private readonly WorkspaceSessionStore _workspaceSession;
     private readonly SettingsStore _settings;
     private readonly SavedConnections _saved;
     private readonly SavedQueryStore _savedQueries;
@@ -105,11 +107,15 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         SavedQueryLocalStateStore? savedQueryLocalState = null,
         ObjectVersionHistoryStore? objectHistory = null,
         IToastService? toasts = null,
-        TableViewStateStore? tableViewState = null)
+        TableViewStateStore? tableViewState = null,
+        WorkspaceSessionStore? workspaceSession = null)
     {
         Commands = commands;
         _session = session;
         _builderSession = builderSession;
+        _workspaceSession = workspaceSession ?? new WorkspaceSessionStore(
+            Path.Combine(Path.GetDirectoryName(Path.GetFullPath(session.FilePath))!, "workspace-tabs.json"),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<WorkspaceSessionStore>.Instance);
         _settings = settings;
         _saved = saved;
         _savedQueries = savedQueries ?? new SavedQueryStore(null, Microsoft.Extensions.Logging.Abstractions.NullLogger<SavedQueryStore>.Instance);
@@ -211,6 +217,11 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         explorer.OpenDatabaseStatisticsRequested += (_, database) => OpenDatabaseStatistics(database);
         explorer.NewSqlEditorRequested += (_, database) => NewSqlEditor(database);
         explorer.NewQueryBuilderRequested += (_, database) => NewQueryBuilder(database);
+        explorer.PinSavedQueryRequested += (_, database) => PinSavedQueryToDatabase(database);
+        explorer.OpenFavouriteQueryRequested += (_, fav) => OpenSavedQueryInEditorForDatabase(fav.Entry, fav.Database);
+        explorer.RunFavouriteQueryRequested += (_, fav) => _ = RunSavedQueryForDatabaseAsync(fav.Entry, fav.Database);
+        explorer.SetSavedQueriesProvider(GetSearchableSavedQueries);
+        _savedQueries.Changed += (_, _) => explorer.RefreshAllFavourites();
         explorer.OpenInQueryBuilderRequested += (_, node) =>
         {
             if (NewQueryBuilder(node.Database) is { } builder)
@@ -239,19 +250,24 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         };
         connections.Added += (_, _) => NotifyConnectionPropertiesChanged();
         // Created, changed or dropped objects show in the explorer, wherever the DDL came from.
-        connections.Added += (_, connection) => connection.SchemaChanged += (_, type) =>
+        connections.Added += (_, connection) =>
         {
-            _ = _explorer.ReloadFolderAsync(connection, type);
-            if (Documents.OfType<DatabaseDesignerViewModel>().FirstOrDefault(designer => designer.Connection == connection) is { } designer &&
-                designer.RefreshCommand.CanExecute(null))
-                _ = designer.RefreshCommand.ExecuteAsync(null);
+            connection.SchemaChanged += (_, type) =>
+            {
+                _ = _explorer.ReloadFolderAsync(connection, type);
+                if (Documents.OfType<DatabaseDesignerViewModel>().FirstOrDefault(designer => designer.Connection == connection) is { } designer &&
+                    designer.RefreshCommand.CanExecute(null))
+                    _ = designer.RefreshCommand.ExecuteAsync(null);
+            };
+            _ = AttachPendingWorkspaceTabsAsync(connection);
         };
         connections.Removed += (_, _) => NotifyConnectionPropertiesChanged();
         saved.Updated += (_, _) => NotifyConnectionPropertiesChanged();
         CoreVersion = CoreInfo.Version;
         AppVersion = App.InstalledVersion();
 
-        Tools = [explorer, output, dependencies, history, debugger];
+        FindInTabs = new FindInTabsViewModel(() => Documents, doc => ActiveDocument = doc, _dialogs);
+        Tools = [explorer, output, dependencies, history, debugger, FindInTabs];
         history.InsertRequested += (_, entry) => InsertFromHistory(entry);
         history.OpenRequested += (_, entry) => OpenFromHistory(entry);
         history.SaveToLibraryRequested += (_, entry) => SaveToLibraryFromHistory(entry);
@@ -299,6 +315,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             OnPropertyChanged(nameof(HasNoOpenDocuments));
             CompareSqlTabsCommand.NotifyCanExecuteChanged();
             SwitchRecentTabCommand.NotifyCanExecuteChanged();
+            FindInTabs.RefreshIfActive();
             OnSessionChanged();
         };
 
@@ -321,6 +338,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
 
     // The Debug panel: the status bar and the Debug menu follow it.
     public DebuggerViewModel Debugger => _debugger;
+
+    public FindInTabsViewModel FindInTabs { get; }
 
     // Recently used databases, newest first (File > Recent Connections and the welcome page).
     public RecentConnections Recent { get; }
@@ -651,6 +670,10 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
                 Follow(builder);
             if (document is DatabaseCompareViewModel compare)
                 Follow(compare);
+            if (document is TableDataViewModel table)
+                Follow(table);
+            if (document is ObjectEditorViewModel objEditor)
+                Follow(objEditor);
             if (document.IsPinned)
                 Documents.Insert(Documents.Count(item => item.IsPinned), document);
             else
@@ -700,6 +723,53 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         {
             _logger.LogWarning(ex, "Couldn't save the query builders to {File}", _builderSession.FilePath);
         }
+        try
+        {
+            var workspaceTabs = new List<WorkspaceTabState>();
+            foreach (var doc in Documents)
+            {
+                switch (doc)
+                {
+                    case TableDataViewModel table:
+                        workspaceTabs.Add(new WorkspaceTabState
+                        {
+                            Kind = WorkspaceTabKind.TableData,
+                            Target = SqlEditorTarget.Of(table.Connection, table.DatabaseName),
+                            ObjectType = table.ObjectType,
+                            ObjectName = table.Table,
+                            Filter = string.IsNullOrWhiteSpace(table.AppliedFilter) ? null : table.AppliedFilter,
+                            SortColumn = table.SortColumn,
+                            SortDescending = table.SortDescending,
+                            IsActive = doc == ActiveDocument,
+                            IsPinned = table.IsPinned,
+                        });
+                        break;
+                    case ObjectEditorViewModel { Name: { } objName } objEditor:
+                        workspaceTabs.Add(new WorkspaceTabState
+                        {
+                            Kind = WorkspaceTabKind.ObjectEditor,
+                            Target = SqlEditorTarget.Of(objEditor.Connection, objEditor.DatabaseName),
+                            ObjectType = objEditor.Type,
+                            ObjectName = objName,
+                            IsActive = doc == ActiveDocument,
+                            IsPinned = objEditor.IsPinned,
+                        });
+                        break;
+                    case PendingWorkspaceTabViewModel pending:
+                        workspaceTabs.Add(pending.State with
+                        {
+                            IsActive = doc == ActiveDocument,
+                            IsPinned = pending.IsPinned,
+                        });
+                        break;
+                }
+            }
+            _workspaceSession.Save(workspaceTabs);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(ex, "Couldn't save the workspace tabs to {File}", _workspaceSession.FilePath);
+        }
     }
 
     // Reopens the SQL tabs and query builders of the last session, disconnected: each attaches when
@@ -731,6 +801,54 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             _lastQueryBuilderNumber = Math.Max(_lastQueryBuilderNumber, state.Number);
             if (state.IsActive)
                 active = builder;
+        }
+
+        var restoredWorkspace = new List<WorkspaceTabState>();
+        foreach (var state in Load(_workspaceSession, "workspace tabs"))
+        {
+            if (state.Target is null || string.IsNullOrWhiteSpace(state.ObjectName))
+                continue;
+            if (state.Kind == WorkspaceTabKind.ObjectEditor && !ObjectEditors.Supports(state.ObjectType))
+                continue;
+            if (restoredWorkspace.Any(existing =>
+                    existing.Kind == state.Kind
+                    && existing.ObjectType == state.ObjectType
+                    && string.Equals(existing.ObjectName, state.ObjectName, StringComparison.OrdinalIgnoreCase)
+                    && existing.Target.IsSameDatabase(state.Target)))
+                continue;
+            restoredWorkspace.Add(state);
+
+            DocumentViewModel opened;
+            if (_connections.Connections.FirstOrDefault(state.Target.Matches) is { } open)
+            {
+                var dbName = _explorer.Databases.FirstOrDefault(d => d.Active == open)?.Name ?? state.Target.DatabaseName;
+                if (state.Kind == WorkspaceTabKind.TableData)
+                {
+                    var table = CreateConfiguredTableData(open, dbName, state.ObjectName, state.ObjectType,
+                        state.Filter, null, state.SortColumn, state.SortDescending);
+                    table.IsPinned = state.IsPinned;
+                    OpenDocument(table);
+                    _ = table.LoadAsync();
+                    opened = table;
+                }
+                else
+                {
+                    var editor = CreateConfiguredEditor(open, dbName, state.ObjectType, state.ObjectName);
+                    editor.IsPinned = state.IsPinned;
+                    OpenDocument(editor);
+                    _ = editor.LoadAsync();
+                    opened = editor;
+                }
+            }
+            else
+            {
+                var pending = new PendingWorkspaceTabViewModel(state, () => _coordinator.ConnectTargetAsync(state.Target));
+                OpenDocument(pending);
+                opened = pending;
+            }
+
+            if (state.IsActive)
+                active = opened;
         }
 
         if (active is not null)
@@ -933,6 +1051,91 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         compare.SqlRequested += (_, request) => OpenSql(new QuerySqlRequest(request.Sql, request.Target, Run: false));
     }
 
+    private void Follow(TableDataViewModel table)
+    {
+        table.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(TableDataViewModel.AppliedFilter)
+                or nameof(TableDataViewModel.SortColumn)
+                or nameof(TableDataViewModel.SortDescending))
+                OnSessionChanged();
+        };
+    }
+
+    private void Follow(ObjectEditorViewModel editor)
+    {
+        editor.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ObjectEditorViewModel.Name))
+                OnSessionChanged();
+        };
+    }
+
+    private async Task AttachPendingWorkspaceTabsAsync(ActiveConnection connection)
+    {
+        var pendingTabs = Documents.OfType<PendingWorkspaceTabViewModel>()
+            .Where(p => p.State.Target.Matches(connection))
+            .ToList();
+        if (pendingTabs.Count == 0)
+            return;
+
+        var dbName = _explorer.Databases.FirstOrDefault(d => d.Active == connection)?.Name ?? ConnectionLabel(connection);
+        foreach (var pending in pendingTabs)
+        {
+            var index = Documents.IndexOf(pending);
+            if (index < 0)
+                continue;
+            var wasActive = ReferenceEquals(ActiveDocument, pending);
+            var wasPinned = pending.IsPinned;
+
+            pending.CloseRequested -= OnDocumentCloseRequested;
+            Documents.RemoveAt(index);
+
+            DocumentViewModel replacement;
+            if (pending.State.Kind == WorkspaceTabKind.TableData)
+            {
+                var contentId = TableDataViewModel.ContentIdFor(connection, pending.State.ObjectName);
+                if (Documents.FirstOrDefault(d => d.ContentId == contentId) is TableDataViewModel existing)
+                {
+                    replacement = existing;
+                }
+                else
+                {
+                    var table = CreateConfiguredTableData(
+                        connection, dbName, pending.State.ObjectName, pending.State.ObjectType,
+                        pending.State.Filter, contentId, pending.State.SortColumn, pending.State.SortDescending);
+                    table.IsPinned = wasPinned;
+                    table.CloseRequested += OnDocumentCloseRequested;
+                    Follow(table);
+                    Documents.Insert(Math.Clamp(index, 0, Documents.Count), table);
+                    _ = table.LoadAsync();
+                    replacement = table;
+                }
+            }
+            else
+            {
+                var contentId = ObjectEditorViewModel.ContentIdFor(connection, pending.State.ObjectType, pending.State.ObjectName);
+                if (Documents.FirstOrDefault(d => d.ContentId == contentId) is ObjectEditorViewModel existing)
+                {
+                    replacement = existing;
+                }
+                else
+                {
+                    var editor = CreateConfiguredEditor(connection, dbName, pending.State.ObjectType, pending.State.ObjectName);
+                    editor.IsPinned = wasPinned;
+                    editor.CloseRequested += OnDocumentCloseRequested;
+                    Follow(editor);
+                    Documents.Insert(Math.Clamp(index, 0, Documents.Count), editor);
+                    await editor.LoadAsync();
+                    replacement = editor;
+                }
+            }
+
+            if (wasActive)
+                ActiveDocument = replacement;
+        }
+    }
+
     private DatabaseCompareViewModel OpenDatabaseCompare(DatabaseNodeViewModel? database)
     {
         var compare = new DatabaseCompareViewModel(_connections, _dialogs, ++_lastCompareNumber, database?.Active);
@@ -1088,6 +1291,10 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         Commands.Register("view.savedQueries", Strings.Command_ViewSavedQueries,
             new RelayCommand(OpenSavedQueries),
             new KeyGesture(Key.Q, ModifierKeys.Control | ModifierKeys.Alt));
+
+        Commands.Register("edit.findInTabs", Strings.Command_FindInTabs,
+            new RelayCommand(OpenFindInTabs),
+            new KeyGesture(Key.H, ModifierKeys.Control | ModifierKeys.Shift));
 
         // The debugger (docs/plans/procedure-trigger-debugger.md, section 6). F5 and Shift+F5 are the SQL script commands
         // everywhere, so in the editor of a routine they are bound by that view (ObjectEditorView), and here only shown.
@@ -1927,6 +2134,76 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             open.FocusQuery(added.Id);
     }
 
+    private void PinSavedQueryToDatabase(DatabaseNodeViewModel database)
+    {
+        var pinned = _explorer.GetFavourites(database)
+            .Where(i => i.Kind == FavouriteKind.SavedQuery)
+            .Select(i => i.QueryKey)
+            .ToHashSet(StringComparer.Ordinal);
+        var dbId = database.Saved?.Id;
+        var candidates = GetSearchableSavedQueries()
+            .Where(e => !pinned.Contains(e.QueryKey))
+            .OrderByDescending(e => dbId is not null && e.Query.ConnectionId == dbId)
+            .ThenBy(e => e.Query.Title, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+
+        if (candidates.Count == 0)
+        {
+            Toasts.Show(Strings.Explorer_PinSavedQueryTitle, Strings.Explorer_NoSavedQueriesToPin, ToastSeverity.Info);
+            return;
+        }
+
+        var choices = candidates
+            .Select(e => new DialogChoice(string.IsNullOrEmpty(e.Query.Folder) ? e.Query.Title : $"{e.Query.Title} ({e.Query.Folder})"))
+            .ToList();
+        var picked = _dialogs.Choose(
+            Strings.Explorer_PinSavedQueryTitle,
+            string.Format(CultureInfo.CurrentCulture, Strings.Explorer_PinSavedQueryPrompt, database.Name),
+            choices);
+        if (picked is >= 0 && picked.Value < candidates.Count)
+            _explorer.PinSavedQuery(database, candidates[picked.Value].QueryKey);
+    }
+
+    private SqlEditorViewModel OpenSqlEditorForQuery(SavedQueryEntry entry, ActiveConnection connection, string databaseName)
+    {
+        var target = SqlEditorTarget.Of(connection, databaseName);
+        var editor = new SqlEditorViewModel(_connections, target, ++_lastSqlEditorNumber, _dialogs, _scriptDatabases)
+        {
+            Text = entry.Query.Sql,
+        };
+        ApplyNewSqlTabDefaults(editor);
+        var localState = _savedQueryLocalState.Get(entry.QueryKey);
+        editor.SeedParameters(entry.Query.Parameters, localState.LastParameters, values =>
+            _savedQueryLocalState.RecordRun(entry.QueryKey, _clock.GetUtcNow(), values));
+        OpenDocument(editor);
+        return editor;
+    }
+
+    private void OpenSavedQueryInEditorForDatabase(SavedQueryEntry entry, DatabaseNodeViewModel database)
+    {
+        if (database.Active is { } connection)
+            OpenSqlEditorForQuery(entry, connection, database.Name);
+    }
+
+    private async Task RunSavedQueryForDatabaseAsync(SavedQueryEntry entry, DatabaseNodeViewModel database)
+    {
+        if (database.Active is not { } connection)
+            return;
+
+        if (entry.Safety != SavedQuerySafetyKind.ReadOnly && connection.IsProduction)
+        {
+            var message = string.Format(CultureInfo.CurrentCulture, Strings.SavedQueries_ProductionRunConfirm, entry.Query.Title, database.Name);
+            if (!_dialogs.Confirm(Strings.SavedQueries_ProductionRunTitle, message))
+                return;
+        }
+
+        _savedQueryLocalState.RecordRun(entry.QueryKey, _clock.GetUtcNow());
+        var editor = OpenSqlEditorForQuery(entry, connection, database.Name);
+        if (editor.RunCommand.CanExecute(null))
+            editor.RunCommand.Execute(null);
+        await Task.CompletedTask;
+    }
+
     private void OpenSavedQueryInEditor(SavedQueryEntry entry)
     {
         var target = ResolveEditorTarget(entry.Query.ConnectionId);
@@ -2115,6 +2392,31 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             await _explorer.RevealObjectAsync(database, connection, subject.Type, subject.Name, CancellationToken.None);
     }
 
+    private TableDataViewModel CreateConfiguredTableData(
+        ActiveConnection connection,
+        string databaseName,
+        string tableName,
+        DatabaseObjectType objectType,
+        string? initialFilter = null,
+        string? contentId = null,
+        string? initialSortColumn = null,
+        bool initialSortDescending = false)
+    {
+        var document = new TableDataViewModel(connection, databaseName, tableName, _dialogs, objectType,
+            initialFilter, contentId, initialSortColumn, initialSortDescending)
+        {
+            RowsPerPage = _settings.Current.TablePageSize,
+            ViewStateStore = _tableViewState,
+            RememberColumnLayout = _settings.Current.RememberColumnLayout,
+        };
+        document.NavigateForeignKeyRequested += (_, target) =>
+        {
+            if (_explorer.Databases.FirstOrDefault(d => d.Active == connection) is { } dbNode)
+                OpenForeignKeyTarget(dbNode, target);
+        };
+        return document;
+    }
+
     // Shows a table's or view's rows, reusing its tab if already open.
     private void OpenTableData(ObjectNode node)
     {
@@ -2128,13 +2430,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             return;
         }
 
-        var document = new TableDataViewModel(connection, node.Database.Name, node.Name, _dialogs, node.Type)
-        {
-            RowsPerPage = _settings.Current.TablePageSize,
-            ViewStateStore = _tableViewState,
-            RememberColumnLayout = _settings.Current.RememberColumnLayout,
-        };
-        document.NavigateForeignKeyRequested += (_, target) => OpenForeignKeyTarget(node.Database, target);
+        var document = CreateConfiguredTableData(connection, node.Database.Name, node.Name, node.Type, contentId: contentId);
         OpenDocument(document);
         _ = document.LoadAsync();
     }
@@ -2199,20 +2495,13 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     private void OpenEditor(DatabaseNodeViewModel database, DatabaseObjectType type, string? name) =>
         _ = ShowEditorAsync(database, type, name);
 
-    // Shows the editor and returns it once it has loaded; null when there is none for the type.
-    private async Task<ObjectEditorViewModel?> ShowEditorAsync(DatabaseNodeViewModel database, DatabaseObjectType type, string? name)
+    private ObjectEditorViewModel CreateConfiguredEditor(
+        ActiveConnection connection,
+        string databaseName,
+        DatabaseObjectType type,
+        string? name)
     {
-        if (database.Active is not { } connection || !ObjectEditors.Supports(type))
-            return null;
-
-        if (name is not null
-            && Documents.FirstOrDefault(d => d.ContentId == ObjectEditorViewModel.ContentIdFor(connection, type, name)) is ObjectEditorViewModel existing)
-        {
-            ActiveDocument = existing;
-            return existing;
-        }
-
-        var editor = ObjectEditors.Create(connection, database.Name, type, name);
+        var editor = ObjectEditors.Create(connection, databaseName, type, name);
         editor.ApplySettings(_settings.Current);
         if (editor is IDebuggableDocument debuggable)
             _debugger.Attach(debuggable);
@@ -2226,8 +2515,33 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
                 _objectHistory.Record(connection.Session.Settings.Database, editor.Type, objectName, ddl);
             }
         };
-        editor.HistoryRequested += (_, _) => ShowObjectHistory(database, connection, editor);
-        editor.DropRequested += (_, _) => _ = DropObjectAsync(database, type, editor.Name!, editor);
+        editor.HistoryRequested += (_, _) =>
+        {
+            if (_explorer.Databases.FirstOrDefault(d => d.Active == connection) is { } dbNode)
+                ShowObjectHistory(dbNode, connection, editor);
+        };
+        editor.DropRequested += (_, _) =>
+        {
+            if (_explorer.Databases.FirstOrDefault(d => d.Active == connection) is { } dbNode)
+                _ = DropObjectAsync(dbNode, type, editor.Name!, editor);
+        };
+        return editor;
+    }
+
+    // Shows the editor and returns it once it has loaded; null when there is none for the type.
+    private async Task<ObjectEditorViewModel?> ShowEditorAsync(DatabaseNodeViewModel database, DatabaseObjectType type, string? name)
+    {
+        if (database.Active is not { } connection || !ObjectEditors.Supports(type))
+            return null;
+
+        if (name is not null
+            && Documents.FirstOrDefault(d => d.ContentId == ObjectEditorViewModel.ContentIdFor(connection, type, name)) is ObjectEditorViewModel existing)
+        {
+            ActiveDocument = existing;
+            return existing;
+        }
+
+        var editor = CreateConfiguredEditor(connection, database.Name, type, name);
         OpenDocument(editor);
         await editor.LoadAsync();
         return editor;
@@ -2262,6 +2576,20 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         foreach (var obj in Documents.OfType<ObjectEditorViewModel>())
             items.Add(new SqlTabCompareItem(obj.ContentId, obj.Title, obj.Script));
         return items;
+    }
+
+    private void OpenFindInTabs()
+    {
+        string? initialQuery = null;
+        if (ActiveSqlEditor is { IsFileRun: false, SelectionLength: > 0 } sql
+            && sql.SelectionStart >= 0
+            && sql.SelectionStart + sql.SelectionLength <= sql.Text.Length)
+        {
+            var selected = sql.Text.Substring(sql.SelectionStart, sql.SelectionLength);
+            if (!selected.Contains('\n') && !selected.Contains('\r'))
+                initialQuery = selected;
+        }
+        FindInTabs.OpenAndFocus(initialQuery);
     }
 
     private void OpenSqlTextCompare()

@@ -3818,4 +3818,34 @@ SELECT MISSING FROM ORDERS;</value></data>
   <data name="Preferences_DefaultAutoCommit" xml:space="preserve"><value>Enable Auto-Commit by default in new SQL tabs</value></data>
   <data name="Preferences_DefaultTransactionIsolation" xml:space="preserve"><value>Default SQL tab transaction isolation</value></data>
   <data name="Preferences_ObjectHistoryMaxVersions" xml:space="preserve"><value>Object history snapshots kept per object</value></data>
+  <data name="Explorer_Favourites" xml:space="preserve"><value>Favourites</value></data>
+  <data name="Explorer_PinToFavourites" xml:space="preserve"><value>Pin to Favourites</value></data>
+  <data name="Explorer_RemoveFromFavourites" xml:space="preserve"><value>Remove from Favourites</value></data>
+  <data name="Explorer_PinSavedQuery" xml:space="preserve"><value>Pin Saved Query…</value></data>
+  <data name="Explorer_PinSavedQueryTitle" xml:space="preserve"><value>Pin Saved Query</value></data>
+  <data name="Explorer_PinSavedQueryPrompt" xml:space="preserve"><value>Choose a saved query to pin to {0}:</value></data>
+  <data name="Explorer_NoSavedQueriesToPin" xml:space="preserve"><value>No additional saved queries are available to pin.</value></data>
+  <data name="Workspace_PendingMessage" xml:space="preserve"><value>Connect to {0} to reload this tab.</value></data>
+  <data name="Command_FindInTabs" xml:space="preserve"><value>Find &amp; Replace in Open Tabs…</value></data>
+  <data name="FindInTabs_Title" xml:space="preserve"><value>Find in Tabs</value></data>
+  <data name="FindInTabs_FindPlaceholder" xml:space="preserve"><value>Find across all open tabs…</value></data>
+  <data name="FindInTabs_ReplacePlaceholder" xml:space="preserve"><value>Replace with…</value></data>
+  <data name="FindInTabs_FindButton" xml:space="preserve"><value>Find All</value></data>
+  <data name="FindInTabs_ReplaceButton" xml:space="preserve"><value>Replace</value></data>
+  <data name="FindInTabs_ReplaceAllButton" xml:space="preserve"><value>Replace All</value></data>
+  <data name="FindInTabs_MatchCase" xml:space="preserve"><value>Match case</value></data>
+  <data name="FindInTabs_WholeWord" xml:space="preserve"><value>Match whole word</value></data>
+  <data name="FindInTabs_UseRegex" xml:space="preserve"><value>Use regular expression</value></data>
+  <data name="FindInTabs_NoMatches" xml:space="preserve"><value>No matches in open tabs.</value></data>
+  <data name="FindInTabs_MatchesSummary" xml:space="preserve"><value>{0} matches in {1} tabs</value></data>
+  <data name="FindInTabs_MatchesTruncated" xml:space="preserve"><value>Showing first {0} matches in {1} tabs</value></data>
+  <data name="FindInTabs_ReplaceAllTitle" xml:space="preserve"><value>Replace All in Open Tabs</value></data>
+  <data name="FindInTabs_ReplaceAllConfirm" xml:space="preserve"><value>Replace {0} occurrences across {1} open tabs?</value></data>
+  <data name="FindInTabs_ReplacedSummary" xml:space="preserve"><value>Replaced {0} occurrences in {1} tabs.</value></data>
+  <data name="FindInTabs_ReplacedSummarySkipped" xml:space="preserve"><value>Replaced {0} occurrences in {1} tabs ({2} read-only skipped).</value></data>
+  <data name="FindInTabs_ReadOnlyTag" xml:space="preserve"><value>read-only</value></data>
+  <data name="FindInTabs_SectionHeader" xml:space="preserve"><value>Header</value></data>
+  <data name="FindInTabs_SectionBody" xml:space="preserve"><value>Body</value></data>
+  <data name="FindInTabs_ResultsLabel" xml:space="preserve"><value>Search results</value></data>
+  <data name="CustomTheme_Logo" xml:space="preserve"><value>Logo &amp; FireStudio</value></data>
 </root>

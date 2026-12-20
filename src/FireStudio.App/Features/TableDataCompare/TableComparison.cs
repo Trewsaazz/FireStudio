@@ -28,9 +28,9 @@ internal sealed class TableComparisonException(string message) : Exception(messa
 
 internal static class TableComparison
 {
-    private const int BatchSize = 128;
-    private const int MaxRowsPerSide = 100_000;
-    private const long MaxScanBytes = 128L * 1024 * 1024;
+    private const int BatchSize = 512;
+    private const int DefaultMaxRowsPerSide = int.MaxValue;
+    private const long DefaultMaxRetainedBytes = 1024L * 1024 * 1024;
 
     public static bool SupportsTable(DatabaseObjectInfo table) => table.Type == DatabaseObjectType.Table && !table.IsSystem
         && table.Flags?.Contains("global temporary") != true && table.Flags?.Contains("external") != true;
@@ -80,10 +80,27 @@ internal static class TableComparison
 
     private static bool IsTimeZone(ResultColumn column) => column.TypeName.EndsWith("WITH TIME ZONE", StringComparison.Ordinal);
 
+    private static bool CanStreamSorted(IReadOnlyList<ComparisonColumn> columns, int[] keyIndexes)
+    {
+        foreach (var index in keyIndexes)
+        {
+            var col = columns[index];
+            var sortable = col.Kind switch
+            {
+                ResultColumnKind.Integer or ResultColumnKind.Boolean or ResultColumnKind.Date or ResultColumnKind.Time => true,
+                ResultColumnKind.Timestamp => !col.TypeName.EndsWith("WITH TIME ZONE", StringComparison.Ordinal),
+                _ => false,
+            };
+            if (!sortable)
+                return false;
+        }
+        return true;
+    }
+
     public static Task<TableComparisonResult> CompareAsync(
         IDatabaseSession left, IDatabaseSession right, string leftTable, string rightTable,
         ComparisonShape shape, IReadOnlyList<string> matchKey, CancellationToken token,
-        int maxRows = MaxRowsPerSide, long maxBytes = MaxScanBytes) =>
+        int maxRows = DefaultMaxRowsPerSide, long maxBytes = DefaultMaxRetainedBytes) =>
         Task.Run(async () =>
         {
             var columns = shape.Columns;
@@ -98,26 +115,108 @@ internal static class TableComparison
             using var rightAttachment = ReferenceEquals(left, right) ? null : await right.OpenAnotherAsync(token).ConfigureAwait(false);
             using var rightSnapshot = rightAttachment is null ? null : await rightAttachment.BeginReadOnlySnapshotAsync(token).ConfigureAwait(false);
 
-            var leftRows = await ReadAsync(leftSnapshot, leftTable, columns, shape.LeftMetadata, keyIndexes, Strings.DataCompare_Left, budget, token).ConfigureAwait(false);
-            var rightRows = await ReadAsync(rightSnapshot ?? leftSnapshot, rightTable, columns, shape.RightMetadata, keyIndexes, Strings.DataCompare_Right, budget, token).ConfigureAwait(false);
-            return CompareRows(leftRows, rightRows, columns, token);
+            var effectiveRight = rightSnapshot ?? leftSnapshot;
+            if (CanStreamSorted(columns, keyIndexes))
+                return await StreamSortedAsync(leftSnapshot, effectiveRight, leftTable, rightTable, columns, shape, keyIndexes, budget, token).ConfigureAwait(false);
+
+            var leftRows = await ReadHashAsync(leftSnapshot, leftTable, columns, shape.LeftMetadata, keyIndexes, Strings.DataCompare_Left, budget, token).ConfigureAwait(false);
+            return await CompareStreamingRightHashAsync(effectiveRight, rightTable, columns, shape.RightMetadata, keyIndexes, leftRows, budget, token).ConfigureAwait(false);
         }, token);
 
-    private static async Task<Dictionary<RowKey, object?[]>> ReadAsync(IDatabaseTransaction snapshot, string table,
+    private static async Task<TableComparisonResult> StreamSortedAsync(
+        IDatabaseTransaction leftSnapshot, IDatabaseTransaction rightSnapshot,
+        string leftTable, string rightTable, IReadOnlyList<ComparisonColumn> columns,
+        ComparisonShape shape, int[] keyIndexes, ScanBudget budget, CancellationToken token)
+    {
+        var orderBy = string.Join(", ", keyIndexes.Select(i => $"{TableQuery.Quote(columns[i].Name)} ASC"));
+        await using var leftStream = await RowStream.OpenAsync(leftSnapshot, leftTable, columns, shape.LeftMetadata, keyIndexes, Strings.DataCompare_Left, orderBy, budget, token).ConfigureAwait(false);
+        await using var rightStream = await RowStream.OpenAsync(rightSnapshot, rightTable, columns, shape.RightMetadata, keyIndexes, Strings.DataCompare_Right, orderBy, budget, token).ConfigureAwait(false);
+
+        var differences = new List<RowDifference>();
+        var leftOnly = 0;
+        var rightOnly = 0;
+        var changed = 0;
+        var equal = 0;
+
+        var hasLeft = await leftStream.MoveNextAsync(token).ConfigureAwait(false);
+        bool hasRight;
+        try
+        {
+            hasRight = await rightStream.MoveNextAsync(token).ConfigureAwait(false);
+        }
+        catch (TableComparisonException) when (hasLeft)
+        {
+            // Preserve Left-before-Right error precedence (e.g. duplicate key on Left vs NULL key on Right).
+            while (await leftStream.MoveNextAsync(token).ConfigureAwait(false)) { }
+            throw;
+        }
+
+        while (hasLeft && hasRight)
+        {
+            token.ThrowIfCancellationRequested();
+            var cmp = CompareKeys(leftStream.CurrentKey!, rightStream.CurrentKey!);
+            if (cmp < 0)
+            {
+                budget.Retain(leftStream.CurrentRow!);
+                differences.Add(new(RowDifferenceKind.LeftOnly, leftStream.CurrentRow, null));
+                leftOnly++;
+                hasLeft = await leftStream.MoveNextAsync(token).ConfigureAwait(false);
+            }
+            else if (cmp > 0)
+            {
+                budget.Retain(rightStream.CurrentRow!);
+                differences.Add(new(RowDifferenceKind.RightOnly, null, rightStream.CurrentRow));
+                rightOnly++;
+                hasRight = await rightStream.MoveNextAsync(token).ConfigureAwait(false);
+            }
+            else
+            {
+                var leftRow = leftStream.CurrentRow!;
+                var rightRow = rightStream.CurrentRow!;
+                if (RowsEqual(leftRow, rightRow, columns))
+                {
+                    equal++;
+                }
+                else
+                {
+                    budget.Retain(leftRow);
+                    budget.Retain(rightRow);
+                    differences.Add(new(RowDifferenceKind.Changed, leftRow, rightRow));
+                    changed++;
+                }
+
+                hasLeft = await leftStream.MoveNextAsync(token).ConfigureAwait(false);
+                hasRight = await rightStream.MoveNextAsync(token).ConfigureAwait(false);
+            }
+        }
+
+        while (hasLeft)
+        {
+            token.ThrowIfCancellationRequested();
+            budget.Retain(leftStream.CurrentRow!);
+            differences.Add(new(RowDifferenceKind.LeftOnly, leftStream.CurrentRow, null));
+            leftOnly++;
+            hasLeft = await leftStream.MoveNextAsync(token).ConfigureAwait(false);
+        }
+
+        while (hasRight)
+        {
+            token.ThrowIfCancellationRequested();
+            budget.Retain(rightStream.CurrentRow!);
+            differences.Add(new(RowDifferenceKind.RightOnly, null, rightStream.CurrentRow));
+            rightOnly++;
+            hasRight = await rightStream.MoveNextAsync(token).ConfigureAwait(false);
+        }
+
+        return new(differences, leftOnly, rightOnly, changed, equal);
+    }
+
+    private static async Task<Dictionary<RowKey, object?[]>> ReadHashAsync(
+        IDatabaseTransaction snapshot, string table,
         IReadOnlyList<ComparisonColumn> columns, IReadOnlyList<ResultColumn> plannedMetadata,
         int[] keyIndexes, string side, ScanBudget budget, CancellationToken token)
     {
-        var names = columns.Select(column => TableQuery.Quote(column.Name)).ToArray();
-        var select = Select(table, names);
-        // Validate the uncast metadata on the same snapshot used for the scan. Casting an exact
-        // numeric result to text avoids System.Decimal rounding in the bridge.
-        var metadata = await snapshot.ExecuteAsync(MetadataSql(table), cancellationToken: token).ConfigureAwait(false);
-        if (!metadata.Columns.Select(ColumnSignature).SequenceEqual(plannedMetadata.Select(ColumnSignature)))
-            throw new TableComparisonException(Format(Strings.DataCompare_ColumnChanged, table));
-        if (columns.Any(column => column.IsExactDecimal))
-            select = Select(table, columns.Select((column, i) => column.IsExactDecimal
-                ? $"cast({names[i]} as varchar(100) character set ascii) as {names[i]}" : names[i]));
-
+        var select = await PrepareValidatedSelectAsync(snapshot, table, columns, plannedMetadata, orderBy: null, token).ConfigureAwait(false);
         using var cursor = await snapshot.OpenQueryAsync(select, BatchSize, token).ConfigureAwait(false);
         ValidateProjection(cursor.First, table, columns);
         var rows = new Dictionary<RowKey, object?[]>();
@@ -127,14 +226,9 @@ internal static class TableComparison
             token.ThrowIfCancellationRequested();
             foreach (var row in batch)
             {
-                budget.Add(row, rows.Count, side);
-                var key = new object[keyIndexes.Length];
-                for (var i = 0; i < key.Length; i++)
-                {
-                    var index = keyIndexes[i];
-                    var value = row[index] ?? throw new TableComparisonException(Format(Strings.DataCompare_NullKey, side));
-                    key[i] = columns[index].IsExactDecimal ? NormalizeNumber((string)value) : value;
-                }
+                budget.CheckRowLimit(rows.Count, side);
+                budget.Retain(row);
+                var key = ExtractKey(row, columns, keyIndexes, side);
                 if (!rows.TryAdd(new(key), row))
                     throw new TableComparisonException(Format(Strings.DataCompare_DuplicateKey, side));
             }
@@ -142,6 +236,120 @@ internal static class TableComparison
                 return rows;
             batch = await cursor.FetchAsync(BatchSize, token).ConfigureAwait(false);
         }
+    }
+
+    private static async Task<TableComparisonResult> CompareStreamingRightHashAsync(
+        IDatabaseTransaction snapshot, string table,
+        IReadOnlyList<ComparisonColumn> columns, IReadOnlyList<ResultColumn> plannedMetadata,
+        int[] keyIndexes, Dictionary<RowKey, object?[]> leftRows, ScanBudget budget, CancellationToken token)
+    {
+        var select = await PrepareValidatedSelectAsync(snapshot, table, columns, plannedMetadata, orderBy: null, token).ConfigureAwait(false);
+        using var cursor = await snapshot.OpenQueryAsync(select, BatchSize, token).ConfigureAwait(false);
+        ValidateProjection(cursor.First, table, columns);
+
+        var differences = new List<RowDifference>();
+        var seenRightKeys = new HashSet<RowKey>();
+        var rightCount = 0;
+        var rightOnly = 0;
+        var changed = 0;
+        var equal = 0;
+
+        var batch = cursor.First.Rows;
+        while (true)
+        {
+            token.ThrowIfCancellationRequested();
+            foreach (var row in batch)
+            {
+                budget.CheckRowLimit(rightCount, Strings.DataCompare_Right);
+                budget.CheckInFlight(row);
+                rightCount++;
+
+                var key = new RowKey(ExtractKey(row, columns, keyIndexes, Strings.DataCompare_Right));
+                if (!seenRightKeys.Add(key))
+                    throw new TableComparisonException(Format(Strings.DataCompare_DuplicateKey, Strings.DataCompare_Right));
+
+                if (!leftRows.Remove(key, out var leftRow))
+                {
+                    budget.Retain(row);
+                    differences.Add(new(RowDifferenceKind.RightOnly, null, row));
+                    rightOnly++;
+                }
+                else if (RowsEqual(leftRow, row, columns))
+                {
+                    budget.Release(leftRow);
+                    equal++;
+                }
+                else
+                {
+                    budget.Retain(row);
+                    differences.Add(new(RowDifferenceKind.Changed, leftRow, row));
+                    changed++;
+                }
+            }
+            if (cursor.IsFinished)
+                break;
+            batch = await cursor.FetchAsync(BatchSize, token).ConfigureAwait(false);
+        }
+
+        foreach (var leftRow in leftRows.Values)
+        {
+            token.ThrowIfCancellationRequested();
+            differences.Add(new(RowDifferenceKind.LeftOnly, leftRow, null));
+        }
+
+        return new(differences, leftRows.Count, rightOnly, changed, equal);
+    }
+
+    private static async Task<string> PrepareValidatedSelectAsync(
+        IDatabaseTransaction snapshot, string table,
+        IReadOnlyList<ComparisonColumn> columns, IReadOnlyList<ResultColumn> plannedMetadata,
+        string? orderBy, CancellationToken token)
+    {
+        var names = columns.Select(column => TableQuery.Quote(column.Name)).ToArray();
+        // Validate the uncast metadata on the same snapshot used for the scan. Casting an exact
+        // numeric result to text avoids System.Decimal rounding in the bridge.
+        var metadata = await snapshot.ExecuteAsync(MetadataSql(table), cancellationToken: token).ConfigureAwait(false);
+        if (!metadata.Columns.Select(ColumnSignature).SequenceEqual(plannedMetadata.Select(ColumnSignature)))
+            throw new TableComparisonException(Format(Strings.DataCompare_ColumnChanged, table));
+
+        var select = columns.Any(column => column.IsExactDecimal)
+            ? Select(table, columns.Select((column, i) => column.IsExactDecimal
+                ? $"cast({names[i]} as varchar(100) character set ascii) as {names[i]}" : names[i]))
+            : Select(table, names);
+        return string.IsNullOrEmpty(orderBy) ? select : $"{select} order by {orderBy}";
+    }
+
+    private static object[] ExtractKey(object?[] row, IReadOnlyList<ComparisonColumn> columns, int[] keyIndexes, string side)
+    {
+        var key = new object[keyIndexes.Length];
+        for (var i = 0; i < key.Length; i++)
+        {
+            var index = keyIndexes[i];
+            var value = row[index] ?? throw new TableComparisonException(Format(Strings.DataCompare_NullKey, side));
+            key[i] = columns[index].IsExactDecimal ? NormalizeNumber((string)value) : value;
+        }
+        return key;
+    }
+
+    private static bool RowsEqual(object?[] left, object?[] right, IReadOnlyList<ComparisonColumn> columns)
+    {
+        for (var i = 0; i < columns.Count; i++)
+        {
+            if (!ValuesEqual(left[i], right[i], columns[i]))
+                return false;
+        }
+        return true;
+    }
+
+    private static int CompareKeys(object[] left, object[] right)
+    {
+        for (var i = 0; i < left.Length; i++)
+        {
+            var cmp = ((IComparable)left[i]).CompareTo(right[i]);
+            if (cmp != 0)
+                return cmp;
+        }
+        return 0;
     }
 
     private static (string Name, ResultColumnKind Kind, string Type, int Charset) ColumnSignature(ResultColumn column) =>
@@ -161,42 +369,6 @@ internal static class TableComparison
                    && column.TypeName != planned.TypeName)
                 throw new TableComparisonException(Format(Strings.DataCompare_ColumnChanged, table));
         }
-    }
-
-    private static TableComparisonResult CompareRows(Dictionary<RowKey, object?[]> left, Dictionary<RowKey, object?[]> right,
-        IReadOnlyList<ComparisonColumn> columns, CancellationToken token)
-    {
-        var differences = new List<RowDifference>();
-        var leftOnly = 0;
-        var changed = 0;
-        var equal = 0;
-        foreach (var (key, a) in left)
-        {
-            token.ThrowIfCancellationRequested();
-            if (!right.Remove(key, out var b))
-            {
-                differences.Add(new(RowDifferenceKind.LeftOnly, a, null));
-                leftOnly++;
-                continue;
-            }
-
-            var column = 0;
-            while (column < columns.Count && ValuesEqual(a[column], b[column], columns[column]))
-                column++;
-            if (column == columns.Count)
-                equal++;
-            else
-            {
-                differences.Add(new(RowDifferenceKind.Changed, a, b));
-                changed++;
-            }
-        }
-        foreach (var row in right.Values)
-        {
-            token.ThrowIfCancellationRequested();
-            differences.Add(new(RowDifferenceKind.RightOnly, null, row));
-        }
-        return new(differences, leftOnly, right.Count, changed, equal);
     }
 
     public static bool ValuesEqual(object? left, object? right, ComparisonColumn column) =>
@@ -248,6 +420,85 @@ internal static class TableComparison
     private static string Format(string template, params object[] values) =>
         string.Format(CultureInfo.CurrentCulture, template, values);
 
+    private sealed class RowStream : IAsyncDisposable
+    {
+        private readonly IQueryCursor _cursor;
+        private readonly IReadOnlyList<ComparisonColumn> _columns;
+        private readonly int[] _keyIndexes;
+        private readonly string _side;
+        private readonly ScanBudget _budget;
+        private IReadOnlyList<object?[]> _batch;
+        private int _index;
+        private int _rowsRead;
+        private object[]? _previousKey;
+
+        private RowStream(IQueryCursor cursor, IReadOnlyList<ComparisonColumn> columns, int[] keyIndexes, string side, ScanBudget budget)
+        {
+            _cursor = cursor;
+            _columns = columns;
+            _keyIndexes = keyIndexes;
+            _side = side;
+            _budget = budget;
+            _batch = cursor.First.Rows;
+        }
+
+        public object?[]? CurrentRow { get; private set; }
+        public object[]? CurrentKey { get; private set; }
+
+        public static async Task<RowStream> OpenAsync(
+            IDatabaseTransaction snapshot, string table, IReadOnlyList<ComparisonColumn> columns,
+            IReadOnlyList<ResultColumn> plannedMetadata, int[] keyIndexes, string side,
+            string orderBy, ScanBudget budget, CancellationToken token)
+        {
+            var select = await PrepareValidatedSelectAsync(snapshot, table, columns, plannedMetadata, orderBy, token).ConfigureAwait(false);
+            var cursor = await snapshot.OpenQueryAsync(select, BatchSize, token).ConfigureAwait(false);
+            try
+            {
+                ValidateProjection(cursor.First, table, columns);
+                return new(cursor, columns, keyIndexes, side, budget);
+            }
+            catch
+            {
+                cursor.Dispose();
+                throw;
+            }
+        }
+
+        public async Task<bool> MoveNextAsync(CancellationToken token)
+        {
+            while (_index >= _batch.Count)
+            {
+                if (_cursor.IsFinished)
+                {
+                    CurrentRow = null;
+                    CurrentKey = null;
+                    return false;
+                }
+                _batch = await _cursor.FetchAsync(BatchSize, token).ConfigureAwait(false);
+                _index = 0;
+            }
+
+            var row = _batch[_index++];
+            _budget.CheckRowLimit(_rowsRead, _side);
+            _budget.CheckInFlight(row);
+            var key = ExtractKey(row, _columns, _keyIndexes, _side);
+            if (_previousKey is not null && CompareKeys(_previousKey, key) == 0)
+                throw new TableComparisonException(Format(Strings.DataCompare_DuplicateKey, _side));
+
+            _rowsRead++;
+            _previousKey = key;
+            CurrentRow = row;
+            CurrentKey = key;
+            return true;
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            _cursor.Dispose();
+            return ValueTask.CompletedTask;
+        }
+    }
+
     private sealed class RowKey(object[] values) : IEquatable<RowKey>
     {
         private readonly object[] _values = values;
@@ -282,20 +533,41 @@ internal static class TableComparison
 
     private sealed class ScanBudget(int maxRows, long maxBytes)
     {
-        private long _used;
+        private long _retained;
 
-        public void Add(object?[] row, int rowsOnSide, string side)
+        public void CheckRowLimit(int rowsOnSide, string side)
         {
             if (rowsOnSide >= maxRows)
                 throw new TableComparisonException(Format(Strings.DataCompare_RowLimit, side, maxRows));
+        }
 
+        public void CheckInFlight(object?[] row)
+        {
+            if (RowBytes(row) > maxBytes)
+                throw Exceeded();
+        }
+
+        public void Retain(object?[] row)
+        {
+            _retained += RowBytes(row);
+            if (_retained > maxBytes)
+                throw Exceeded();
+        }
+
+        public void Release(object?[] row) =>
+            _retained = Math.Max(0, _retained - RowBytes(row));
+
+        private static long RowBytes(object?[] row)
+        {
             // Conservatively account for row/key arrays, dictionary entries, boxed values and
             // possible normalized key strings, in addition to the variable-sized payloads.
-            _used += 256 + 56L * row.Length;
+            var bytes = 256 + 56L * row.Length;
             foreach (var value in row)
-                _used += value switch { string text => 4L * text.Length, byte[] bytes => bytes.Length, _ => 0 };
-            if (_used > maxBytes)
-                throw new TableComparisonException(Format(Strings.DataCompare_MemoryLimit, ValueFormatter.FormatSize(maxBytes, CultureInfo.CurrentCulture)));
+                bytes += value switch { string text => 4L * text.Length, byte[] data => data.Length, _ => 0 };
+            return bytes;
         }
+
+        private TableComparisonException Exceeded() =>
+            new(Format(Strings.DataCompare_MemoryLimit, ValueFormatter.FormatSize(maxBytes, CultureInfo.CurrentCulture)));
     }
 }

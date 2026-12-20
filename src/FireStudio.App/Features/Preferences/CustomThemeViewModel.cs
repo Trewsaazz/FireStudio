@@ -123,7 +123,7 @@ public sealed partial class CustomThemeViewModel : ObservableObject
     {
         if (SelectedColor is not { } input)
             return;
-        if (input.IsSyntax)
+        if (input.IsSyntax || input.Key == "Brush.Flame")
         {
             input.IsOverride = false;
             UpdateDraft();
@@ -188,6 +188,7 @@ public sealed partial class CustomThemeViewModel : ObservableObject
         {
             var fallback = value.IsDark ? AppTheme.Graphite : AppTheme.Champagne;
             Starter = Starters.First(t => t.Value == (value.BaseTheme is { } theme && Enum.IsDefined(theme) ? theme : fallback));
+            var palette = value.Derive() ?? CustomThemeColors.Starter(Starter.Value).Derive()!;
             Colors =
             [
                 new("Brush.Surface.Window", Strings.CustomTheme_Canvas, value.Canvas, OnColorChanged),
@@ -197,11 +198,12 @@ public sealed partial class CustomThemeViewModel : ObservableObject
                 new("Brush.Text.Primary", Strings.CustomTheme_Text, value.Text, OnColorChanged),
                 new("Brush.Text.Muted", Strings.CustomTheme_Muted, value.Muted, OnColorChanged),
                 new("Brush.Accent", Strings.CustomTheme_Accent, value.Accent, OnColorChanged),
+                new("Brush.Flame", Strings.CustomTheme_Logo, value.Flame ?? palette.Colour("Color.Flame.Mid").ToString(), OnColorChanged)
+                    { IsOverride = value.Flame is not null },
             ];
             var labels = new[] { Strings.CustomTheme_Keyword, Strings.CustomTheme_String, Strings.CustomTheme_Number,
                 Strings.CustomTheme_Comment, Strings.CustomTheme_Type, Strings.CustomTheme_Function,
                 Strings.CustomTheme_Parameter, Strings.CustomTheme_Operator, Strings.CustomTheme_SyntaxError };
-            var palette = value.Derive() ?? CustomThemeColors.Starter(Starter.Value).Derive()!;
             SyntaxColors = (value.Syntax ?? new CustomSyntaxColors()).Values().Select((entry, i) =>
                 new ThemeColorInput(entry.Key, labels[i], entry.Hex ?? palette.Colour(entry.Key).ToString(), OnColorChanged)
                 { IsOverride = entry.Hex is not null }).ToList();
@@ -217,7 +219,7 @@ public sealed partial class CustomThemeViewModel : ObservableObject
     {
         if (_updating)
             return;
-        if (input.IsSyntax)
+        if (input.IsSyntax || input.Key == "Brush.Flame")
             input.IsOverride = true;
         UpdateDraft();
     }
@@ -231,6 +233,7 @@ public sealed partial class CustomThemeViewModel : ObservableObject
         {
             Canvas = Colors[0].Hex, Panel = Colors[1].Hex, Elevated = Colors[2].Hex, Border = Colors[3].Hex,
             Text = Colors[4].Hex, Muted = Colors[5].Hex, Accent = Colors[6].Hex,
+            Flame = Colors[7].IsOverride ? Colors[7].Hex : null,
             Syntax = syntax.Values().Any(v => v.Hex is not null) ? syntax : null,
         };
         if (next != _draft && _editStart is null)
@@ -262,6 +265,8 @@ public sealed partial class CustomThemeViewModel : ObservableObject
             _updating = true;
             try
             {
+                if (!Colors[7].IsOverride)
+                    Colors[7].Hex = palette.Colour("Color.Flame.Mid").ToString();
                 foreach (var color in SyntaxColors.Where(c => !c.IsOverride))
                     color.Hex = palette.Colour(color.Key).ToString();
             }

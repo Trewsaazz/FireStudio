@@ -28,6 +28,17 @@
 
         <!-- Header: Flame mark, title, step counter -->
         <DockPanel Grid.Row="0" Margin="{DynamicResource Gap.Bottom.3}">
+            <Border DockPanel.Dock="Right"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    Background="{DynamicResource Brush.Surface.Panel}"
+                    BorderBrush="{DynamicResource Brush.Border.Subtle}"
+                    BorderThickness="1"
+                    CornerRadius="{DynamicResource Radius.Control}"
+                    Padding="{DynamicResource Inset.All.2}">
+                <TextBlock Text="{Binding StepCounterText}"
+                           Style="{DynamicResource Text.Caption}" />
+            </Border>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <Rectangle Fill="{DynamicResource Brush.Flame}"
                            OpacityMask="{DynamicResource Brush.FireStudioLogoMask}"
@@ -41,17 +52,6 @@
                                Style="{DynamicResource Text.Muted}" />
                 </StackPanel>
             </StackPanel>
-            <Border DockPanel.Dock="Right"
-                    HorizontalAlignment="Right"
-                    VerticalAlignment="Center"
-                    Background="{DynamicResource Brush.Surface.Panel}"
-                    BorderBrush="{DynamicResource Brush.Border.Subtle}"
-                    BorderThickness="1"
-                    CornerRadius="{DynamicResource Radius.Control}"
-                    Padding="{DynamicResource Inset.All.2}">
-                <TextBlock Text="{Binding StepCounterText}"
-                           Style="{DynamicResource Text.Caption}" />
-            </Border>
         </DockPanel>
 
         <!-- Step progress pills -->
@@ -167,7 +167,7 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Button Margin="{DynamicResource Gap.Right.2}"
+                                        <Button Margin="{DynamicResource Inset.Horizontal.1.Bottom.1}"
                                                 Padding="{DynamicResource Inset.All.2}"
                                                 Command="{Binding DataContext.SelectQuickThemeCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                 CommandParameter="{Binding}">
@@ -349,8 +349,6 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <DockPanel Margin="{DynamicResource Gap.Bottom.2}">
-                                        <TextBlock Text="{Binding Label}"
-                                                   VerticalAlignment="Center" />
                                         <Border DockPanel.Dock="Right"
                                                 HorizontalAlignment="Right"
                                                 Background="{DynamicResource Brush.Surface.Sunken}"
@@ -361,6 +359,8 @@
                                             <TextBlock Text="{Binding Gesture}"
                                                        Style="{DynamicResource Text.Caption}" />
                                         </Border>
+                                        <TextBlock Text="{Binding Label}"
+                                                   VerticalAlignment="Center" />
                                     </DockPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -423,17 +423,6 @@
 
         <!-- Footer: Skip, Use default, Back, Next/Finish -->
         <DockPanel Grid.Row="3" Margin="{DynamicResource Gap.Top.4}">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <Button x:Name="SkipButton"
-                        Style="{DynamicResource Button.Link}"
-                        Content="{x:Static res:Strings.SetupWizard_Skip}"
-                        IsCancel="True"
-                        Margin="{DynamicResource Gap.Right.4}"
-                        Command="{Binding SkipCommand}" />
-                <Button x:Name="UseDefaultButton"
-                        Content="{x:Static res:Strings.SetupWizard_UseDefault}"
-                        Command="{Binding UseDefaultCommand}" />
-            </StackPanel>
             <StackPanel DockPanel.Dock="Right"
                         Orientation="Horizontal"
                         HorizontalAlignment="Right">
@@ -448,6 +437,17 @@
                         IsDefault="True"
                         Content="{Binding NextOrFinishLabel}"
                         Command="{Binding NextOrFinishCommand}" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="SkipButton"
+                        Style="{DynamicResource Button.Link}"
+                        Content="{x:Static res:Strings.SetupWizard_Skip}"
+                        IsCancel="True"
+                        Margin="{DynamicResource Gap.Right.4}"
+                        Command="{Binding SkipCommand}" />
+                <Button x:Name="UseDefaultButton"
+                        Content="{x:Static res:Strings.SetupWizard_UseDefault}"
+                        Command="{Binding UseDefaultCommand}" />
             </StackPanel>
         </DockPanel>
     </Grid>

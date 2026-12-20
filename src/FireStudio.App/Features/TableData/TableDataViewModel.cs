@@ -36,19 +36,25 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
     private IReadOnlyList<OutlineForeignKey> _incomingForeignKeys = [];
 
     public TableDataViewModel(ActiveConnection connection, string databaseName, string table, IDialogService dialogs,
-        DatabaseObjectType objectType = DatabaseObjectType.Table, string? initialFilter = null, string? contentId = null)
+        DatabaseObjectType objectType = DatabaseObjectType.Table, string? initialFilter = null, string? contentId = null,
+        string? initialSortColumn = null, bool initialSortDescending = false)
         : base(contentId ?? ContentIdFor(connection, table), $"{table} ({databaseName})")
     {
         _dialogs = dialogs;
         Connection = connection;
+        DatabaseName = databaseName;
         Table = table;
         ObjectType = objectType;
         Filter = initialFilter?.Trim() ?? string.Empty;
         AppliedFilter = Filter;
+        SortColumn = string.IsNullOrWhiteSpace(initialSortColumn) ? null : initialSortColumn;
+        SortDescending = SortColumn is not null && initialSortDescending;
         Connection.SchemaChanged += OnSchemaChanged;
     }
 
     public ActiveConnection Connection { get; }
+
+    public string DatabaseName { get; }
 
     public string Table { get; }
     public DatabaseObjectType ObjectType { get; }

@@ -146,7 +146,7 @@ public sealed class CustomThemeTests : IDisposable
         {
             dialog.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
             var roles = (ListBox)dialog.FindName("RolesList");
-            Assert.Equal(16, roles.Items.Count);
+            Assert.Equal(17, roles.Items.Count);
             var editor = (SqlTextEditor)dialog.FindName("SqlPreview");
             Assert.Equal(Visibility.Visible, ((FrameworkElement)dialog.FindName("SqlPreviewFrame")).Visibility);
             Assert.NotEmpty(editor.Tokens);
@@ -237,5 +237,63 @@ public sealed class CustomThemeTests : IDisposable
         var fallback = Assert.Single(resources.MergedDictionaries);
         Assert.Equal(dark, ThemePalettes.ThemeOf(fallback));
         Assert.Equal(2, changed);
+    });
+
+    [Fact]
+    public void FlameRole_ThemesPreviewLogoAndWordmark_AppliesToApp_RoundTrips_AndResets() => Sta.Run(() =>
+    {
+        var store = OpenStore();
+        var model = new CustomThemeViewModel(store);
+        model.Starter = model.Starters.Single(t => t.Value == AppTheme.Forge);
+
+        var resources = new ResourceDictionary();
+        var themes = new ThemeService(resources);
+        using var errors = new BindingErrors();
+        var dialog = new CustomThemeDialog(model, themes) { ShowActivated = false, Left = -10000, Top = -10000 };
+        ControlGalleryTests.ApplyTheme(dialog.Resources, AppTheme.Forge);
+        dialog.Show();
+
+        try
+        {
+            dialog.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
+            var previewLogo = (System.Windows.Shapes.Rectangle)dialog.FindName("PreviewLogo");
+            var previewWordmark = (TextBlock)dialog.FindName("PreviewWordmark");
+
+            // The FireStudio logo and wordmark sit in a Brush.Flame-tagged container and render with Brush.Flame.
+            Assert.Equal("Brush.Flame", ((FrameworkElement)previewWordmark.Parent).Tag);
+            model.SelectRole("Brush.Flame");
+            Assert.Equal("Brush.Flame", model.SelectedColor!.Key);
+
+            // Editing Brush.Flame updates preview Brush.Flame and live app Brush.Flame.
+            var customFlame = "#33AAFF";
+            model.SelectedColor.Hex = customFlame;
+            var previewBrush = Assert.IsType<LinearGradientBrush>(previewLogo.Fill);
+            Assert.Same(previewBrush, previewWordmark.Foreground);
+            Assert.Equal(Color.FromRgb(0x33, 0xAA, 0xFF), previewBrush.GradientStops[1].Color);
+
+            var showApp = (CheckBox)dialog.FindName("PreviewOnApp");
+            showApp.IsChecked = true;
+            var appBrush = Assert.IsType<LinearGradientBrush>(resources["Brush.Flame"]);
+            Assert.Equal(Color.FromRgb(0x33, 0xAA, 0xFF), appBrush.GradientStops[1].Color);
+            showApp.IsChecked = false;
+
+            // Apply persists Flame and reloads it cleanly.
+            model.ApplyCommand.Execute(null);
+            var saved = Assert.IsType<CustomThemeColors>(OpenStore().Current.CustomTheme);
+            Assert.Equal(customFlame, saved.Flame);
+
+            var reloaded = new CustomThemeViewModel(OpenStore());
+            Assert.Equal(customFlame, reloaded.Colors.Single(c => c.Key == "Brush.Flame").Hex);
+
+            // Resetting Brush.Flame restores Forge's flame color (#F7531E).
+            reloaded.SelectRole("Brush.Flame");
+            reloaded.ResetSelectedColorCommand.Execute(null);
+            Assert.Null(reloaded.ValidDraft!.Flame);
+            Assert.Equal("#F7531E", reloaded.Colors.Single(c => c.Key == "Brush.Flame").Hex);
+        }
+        finally
+        {
+            dialog.Close();
+        }
     });
 }

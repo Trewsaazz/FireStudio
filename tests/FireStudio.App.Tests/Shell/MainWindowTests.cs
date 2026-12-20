@@ -143,7 +143,7 @@ public sealed class MainWindowTests
         using var errors = new BindingErrors();
         using var harness = new Harness();
         var explorer = harness.Shell.Tools.OfType<ExplorerViewModel>().Single();
-        var toolsMenu = (MenuItem)((Menu)harness.Window.FindName("MainMenu")).Items[2];
+        var toolsMenu = (MenuItem)harness.Window.FindName("ToolsMenuItem");
         var item = Assert.Single(toolsMenu.Items.OfType<MenuItem>(), menu => menu.Command is AppCommand { Id: "database.documentation" });
         Assert.False(item.Command.CanExecute(null));
 
@@ -172,8 +172,7 @@ public sealed class MainWindowTests
         var explorer = harness.Shell.Tools.OfType<ExplorerViewModel>().Single();
         var active = harness.Connections.Add(TableDataCompareViewModelTests.Database("one.fdb", "A"));
         var database = Assert.Single(explorer.Databases);
-        var mainMenu = (Menu)harness.Window.FindName("MainMenu");
-        var toolsMenu = (MenuItem)mainMenu.Items[2];
+        var toolsMenu = (MenuItem)harness.Window.FindName("ToolsMenuItem");
         var command = Assert.Single(toolsMenu.Items.OfType<MenuItem>(), item => item.Command is AppCommand { Id: "table.compare" });
         command.Command.Execute(null);
         var fromFile = Assert.IsType<TableDataCompareViewModel>(harness.Shell.ActiveDocument);
@@ -209,8 +208,7 @@ public sealed class MainWindowTests
         connections.Add(new FakeSession("C:/data/one.fdb"));
 
         harness.Render();
-        var mainMenu = (Menu)window.FindName("MainMenu");
-        var fileMenu = (MenuItem)mainMenu.Items[0];
+        var fileMenu = (MenuItem)window.FindName("FileMenuItem");
         fileMenu.ApplyTemplate();
         if (fileMenu.Template.FindName("PART_Popup", fileMenu) is System.Windows.Controls.Primitives.Popup filePopup)
         {
@@ -334,8 +332,7 @@ public sealed class MainWindowTests
     {
         using var errors = new BindingErrors();
         using var harness = new Harness();
-        var menu = (Menu)harness.Window.FindName("MainMenu");
-        var queryMenu = menu.Items.OfType<MenuItem>().ElementAt(1);
+        var queryMenu = (MenuItem)harness.Window.FindName("QueryMenuItem");
         queryMenu.IsSubmenuOpen = true;
         harness.Render();
 

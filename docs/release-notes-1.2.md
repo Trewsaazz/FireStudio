@@ -20,7 +20,8 @@
 - **Live keyword casing, SQL/PSQL code folding & table Record Form view.** Enable **Live keyword casing** in Preferences or the Setup Wizard to automatically apply your chosen keyword case (`UPPER` / `lower`) as you type outside strings and comments; fold `BEGIN … END`, `CASE … END`, multi-line block comments, and multi-line statements in SQL/PSQL editors; and switch any Table Data tab to **Form View** to inspect, edit, or step through wide rows vertically.
 - **Expanded DBA & editor settings.** Preferences and the Setup Wizard now include **Default SQL tab Auto-Commit** and **transaction isolation**, **Tab size / spaces vs. tabs**, **Grid date format (ISO vs. Windows locale)** and **thousands separators**, **Table rows per page**, **Single-instance mode**, **Long-run notification threshold (seconds)**, and **Object history retention count**. Live keyword casing is automatically disabled when Keyword case is set to **As typed**.
 - **Custom table column layouts.** In Table Data, use **Columns** to show or hide columns and freeze the leftmost visible columns. Drag headers to reorder columns and drag their edges to resize them. FireStudio remembers each table's visibility, order, custom widths and frozen column count across sessions. Use **Reset layout** to restore the defaults, or turn off **Remember table column layouts** in Preferences or the Setup Wizard.
-- **Saved & shared queries library.** Open **View → Saved Queries** (`Ctrl+Alt+Q`) or search from the Command Palette (`Ctrl+K`) to manage reusable SQL cards with inline-editable titles, descriptions, tags, folders, and `:param` hints. Includes a dedicated **Starter Pack** of Firebird 3–5 diagnostic queries, folder-backed `.sql` team sharing with live reload, `.json`/`.zip` bundle import/export, local revision history, and concurrent **Multi-DB** read-only execution.
+- **Routine parameter info.** Typing `(`, `,`, or pressing **Ctrl+Shift+Space** inside a procedure, function, or package routine call shows a themed parameter-info popup that highlights the active argument as you type or move the caret.
+- **Find and replace across open tabs.** Press **Ctrl+Shift+H** (or **Query → Find & Replace in Open Tabs…**) to search and replace across all open SQL editors and PSQL object editors, with match case, whole word, regular expressions (including `$1` capture groups), click-to-jump, and confirmed Replace All.
 
 ## Startup and recovery
 
@@ -38,6 +39,8 @@
 - **Rounded docking indicators.** The buttons shown while you drag a panel are now rounded cards with outline glyphs that match the rest of the interface.
 - **File associations.** The installer can open `.fdb` database files with FireStudio (selected by default) and `.sql` script files (optional).
 - **Toast notifications, reopen closed tab, and MRU tab switching.** Background completions (exports, imports, and long SQL runs while unfocused) surface non-blocking bottom-right toast notifications (configurable in Preferences and the Setup Wizard). Press **Ctrl+Shift+T** to reopen a closed tab, **Ctrl+Tab** to switch to the most recently used tab, or launch the **Setup Wizard…** directly from the Welcome page.
+- **Explorer favourites.** Pin database objects and saved queries into a **Favourites** folder at the top of each database in the Explorer, with one-click Open/Run and per-database persistence.
+- **Restore table grids and object editors.** Table Data grids (including filter, sort, and pin state) and named Object Editors are now restored across restarts alongside SQL and Query Builder tabs, reattaching automatically when their database connects.
 
 ## Database objects
 

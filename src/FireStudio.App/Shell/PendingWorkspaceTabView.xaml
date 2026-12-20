@@ -1,0 +1,41 @@
+<UserControl x:Class="FireStudio.App.Shell.PendingWorkspaceTabView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:shell="clr-namespace:FireStudio.App.Shell"
+             xmlns:res="clr-namespace:FireStudio.App.Resources"
+             xmlns:theming="clr-namespace:FireStudio.App.Theming"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance shell:PendingWorkspaceTabViewModel}">
+    <Grid>
+        <theming:ActivityLine VerticalAlignment="Top" IsRunning="{Binding IsConnecting}" />
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420"
+                    Margin="{DynamicResource Inset.All.4}">
+            <theming:Icon Glyph="{DynamicResource Icon.Database}"
+                          Foreground="{DynamicResource Brush.Text.Muted}"
+                          HorizontalAlignment="Center"
+                          Margin="{DynamicResource Gap.Bottom.3}" />
+            <TextBlock Text="{Binding Title}"
+                       Style="{DynamicResource Text.Subtitle}"
+                       TextAlignment="Center"
+                       TextWrapping="Wrap"
+                       Margin="{DynamicResource Gap.Bottom.2}" />
+            <TextBlock Text="{Binding Subtitle}"
+                       Style="{DynamicResource Text.Caption}"
+                       TextAlignment="Center"
+                       TextWrapping="Wrap"
+                       Margin="{DynamicResource Gap.Bottom.4}" />
+            <Button Style="{DynamicResource Button.Primary}"
+                    HorizontalAlignment="Center"
+                    theming:ButtonIcon.Glyph="{DynamicResource Icon.Plug}"
+                    Content="{x:Static res:Strings.Command_Connect}"
+                    Command="{Binding ConnectCommand}" />
+            <TextBlock Text="{Binding ErrorMessage}"
+                       Foreground="{DynamicResource Brush.Status.Error}"
+                       TextAlignment="Center"
+                       TextWrapping="Wrap"
+                       Margin="{DynamicResource Gap.Top.3}" />
+        </StackPanel>
+    </Grid>
+</UserControl>

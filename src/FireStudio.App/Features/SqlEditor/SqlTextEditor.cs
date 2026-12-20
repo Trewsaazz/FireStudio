@@ -74,8 +74,13 @@ public sealed class SqlTextEditor : TextEditor
         SearchPanel.SetResourceReference(SearchPanel.MarkerBrushProperty, "Brush.Editor.SearchMatch");
         SearchPanel.MarkerCornerRadius = 2;
 
-        TextArea.Caret.PositionChanged += (_, _) => FindBrackets();
+        TextArea.Caret.PositionChanged += (_, _) =>
+        {
+            FindBrackets();
+            RefreshParameterInfoIfOpen();
+        };
         DocumentChanged += (_, _) => WatchDocument();
+        Unloaded += (_, _) => CloseParameterInfo();
         WatchDocument();
 
         var toggleComment = new RoutedCommand();
@@ -91,10 +96,14 @@ public sealed class SqlTextEditor : TextEditor
         InputBindings.Add(new KeyBinding(nextProblem, Key.F8, ModifierKeys.None));
         InputBindings.Add(new KeyBinding(previousProblem, Key.F8, ModifierKeys.Shift));
 
-        // Ctrl+Space: what fits at the caret.
+        // Ctrl+Space: what fits at the caret. Ctrl+Shift+Space: routine parameter info.
         var complete = new RoutedCommand();
         CommandBindings.Add(new CommandBinding(complete, (_, _) => _ = ShowCompletionAsync(explicitly: true)));
         InputBindings.Add(new KeyBinding(complete, Key.Space, ModifierKeys.Control));
+
+        var parameterInfo = new RoutedCommand();
+        CommandBindings.Add(new CommandBinding(parameterInfo, (_, _) => _ = ShowParameterInfoAsync(explicitly: true)));
+        InputBindings.Add(new KeyBinding(parameterInfo, Key.Space, ModifierKeys.Control | ModifierKeys.Shift));
         TextArea.TextEntering += OnTextEntering;
         TextArea.TextEntered += OnTextEntered;
         TextArea.PreviewKeyDown += OnTextAreaPreviewKeyDown;
@@ -116,6 +125,7 @@ public sealed class SqlTextEditor : TextEditor
                 _completionRequest++;
                 _completion?.Close();
                 OfferedCompletions = null;
+                CloseParameterInfo();
             }
         };
         InitializeSymbolNavigation();
@@ -421,10 +431,12 @@ public sealed class SqlTextEditor : TextEditor
         TextArea.TextView.Redraw();
     }
 
-    // ---- Completion ----
+    // ---- Completion & Parameter Info ----
 
     private CompletionWindow? _completion;
     private int _completionRequest;
+    private InsightWindow? _parameterInfo;
+    private int _parameterInfoRequest;
 
     // Where the names completion offers come from: the schema outline of the tab's database, or
     // null (keywords only) when there is none.
@@ -448,6 +460,99 @@ public sealed class SqlTextEditor : TextEditor
     public IReadOnlyList<SqlCompletionItem>? OfferedCompletions { get; private set; }
 
     public bool IsCompletionOpen => _completion is not null;
+
+    public SqlParameterInfoResult? ActiveParameterInfo { get; private set; }
+
+    public bool IsParameterInfoOpen => _parameterInfo is not null;
+
+    public async Task ShowParameterInfoAsync(bool explicitly)
+    {
+        if (HasMultipleCursors || (!explicitly && IsReadOnly) || Document is null)
+            return;
+
+        var request = ++_parameterInfoRequest;
+        var outline = CurrentOutline?.Invoke();
+        if (outline is null && OutlineSource is { } source)
+        {
+            try
+            {
+                outline = await source();
+            }
+            catch (CoreException)
+            {
+                return;
+            }
+        }
+
+        if (request != _parameterInfoRequest || Document is not { } document)
+            return;
+
+        ApplyParameterInfo(SqlParameterInfo.Resolve(document.Text, CaretOffset, outline, Tokens));
+    }
+
+    private void RefreshParameterInfoIfOpen()
+    {
+        if (_parameterInfo is null && ActiveParameterInfo is null)
+            return;
+        if (Document is not { } document || CurrentOutline?.Invoke() is not { } outline)
+        {
+            CloseParameterInfo();
+            return;
+        }
+
+        ApplyParameterInfo(SqlParameterInfo.Resolve(document.Text, CaretOffset, outline, Tokens));
+    }
+
+    private void ApplyParameterInfo(SqlParameterInfoResult? result)
+    {
+        if (result is null)
+        {
+            CloseParameterInfo();
+            return;
+        }
+
+        ActiveParameterInfo = result;
+        if (PresentationSource.FromVisual(TextArea) is null)
+            return;
+
+        var model = SqlParameterInfoModel.From(result);
+        if (_parameterInfo is not null && _parameterInfo.StartOffset == result.OpenParenOffset)
+        {
+            _parameterInfo.Content = model;
+            return;
+        }
+
+        var previous = _parameterInfo;
+        _parameterInfo = null;
+        previous?.Close();
+
+        var window = new InsightWindow(TextArea)
+        {
+            StartOffset = result.OpenParenOffset,
+            AllowsTransparency = true,
+            Content = model,
+        };
+        window.SetResourceReference(StyleProperty, "Window.ParameterInfo");
+        window.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_parameterInfo, window))
+            {
+                _parameterInfo = null;
+                ActiveParameterInfo = null;
+            }
+        };
+        _parameterInfo = window;
+        window.Show();
+    }
+
+    internal void CloseParameterInfo()
+    {
+        _parameterInfoRequest++;
+        ActiveParameterInfo = null;
+        var window = _parameterInfo;
+        _parameterInfo = null;
+        window?.Close();
+    }
 
     // Lists what fits at the caret. Opened by typing (not explicitly), it stays closed when
     // nothing matches or the word is already complete; asked for (Ctrl+Space), a single match is
@@ -524,11 +629,21 @@ public sealed class SqlTextEditor : TextEditor
         {
             CaretOffset = nextOffset;
             e.Handled = true;
+            if (e.Text[0] == '(' && SuggestAsYouType)
+                _ = ShowParameterInfoAsync(explicitly: false);
         }
     }
 
     private void OnTextAreaPreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Escape
+            && Keyboard.Modifiers == ModifierKeys.None
+            && (_parameterInfo is not null || ActiveParameterInfo is not null))
+        {
+            CloseParameterInfo();
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.Back
             && Keyboard.Modifiers == ModifierKeys.None
             && AutoCloseBrackets
@@ -579,6 +694,15 @@ public sealed class SqlTextEditor : TextEditor
         {
             var wordEnd = CaretOffset - e.Text.Length;
             SqlLiveKeywordCasing.TryCaseWordBeforeOffset(Document, wordEnd, LiveKeywordCase);
+        }
+
+        if (!HasMultipleCursors && !IsReadOnly && Document is not null && e.Text.Length == 1)
+        {
+            var entered = e.Text[0];
+            if (entered is '(' or ',' && SuggestAsYouType)
+                _ = ShowParameterInfoAsync(explicitly: false);
+            else if (entered == ')' && (_parameterInfo is not null || ActiveParameterInfo is not null))
+                RefreshParameterInfoIfOpen();
         }
 
         if (HasMultipleCursors || !SuggestAsYouType || _completion is not null || e.Text.Length != 1 || Document is null)
@@ -957,6 +1081,7 @@ public sealed class SqlTextEditor : TextEditor
 
     private void WatchDocument()
     {
+        CloseParameterInfo();
         _tokens = null;
         ErrorOffset = null;
         _problems = null;

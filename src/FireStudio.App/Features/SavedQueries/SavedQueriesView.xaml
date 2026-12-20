@@ -5,19 +5,47 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:local="clr-namespace:FireStudio.App.Features.SavedQueries"
              xmlns:connect="clr-namespace:FireStudio.App.Features.Connect"
+             xmlns:sql="clr-namespace:FireStudio.App.Features.SqlEditor"
              xmlns:theming="clr-namespace:FireStudio.App.Theming"
              xmlns:res="clr-namespace:FireStudio.App.Resources"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance local:SavedQueriesViewModel}">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+        <DataTemplate x:Key="ExpandedSqlEditorTemplate" DataType="{x:Type local:SavedQueryCardViewModel}">
+            <StackPanel>
+                <Border Background="{DynamicResource Brush.Surface.Panel}"
+                        BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="1"
+                        CornerRadius="{DynamicResource Radius.Control}"
+                        Padding="{DynamicResource Inset.All.1}">
+                    <sql:SqlTextEditor x:Name="CardSqlEditor"
+                                       ShowLineNumbers="True"
+                                       WordWrap="False"
+                                       IsReadOnly="{Binding IsReadOnly}"
+                                       MinHeight="140" MaxHeight="300"
+                                       Loaded="OnCardSqlEditorLoaded"
+                                       Unloaded="OnCardSqlEditorUnloaded"
+                                       DataContextChanged="OnCardSqlEditorDataContextChanged"
+                                       TextChanged="OnCardSqlEditorTextChanged"
+                                       PreviewMouseWheel="OnExpandedSqlPreviewMouseWheel" />
+                </Border>
+                <StackPanel Orientation="Horizontal" Margin="{DynamicResource Gap.Top.2}"
+                            Visibility="{Binding IsEditable, Converter={StaticResource BoolToVisibility}}">
+                    <Button Content="{x:Static res:Strings.SavedQueries_SaveSql}"
+                            Command="{Binding SaveSqlCommand}" />
+                    <Button Style="{DynamicResource Button.Ghost}" Margin="{DynamicResource Gap.Left.2}"
+                            Content="{x:Static res:Strings.SavedQueries_RevertSql}"
+                            Command="{Binding RevertSqlCommand}" />
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
     </UserControl.Resources>
 
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="220" MinWidth="170" />
+            <ColumnDefinition Width="200" MinWidth="150" MaxWidth="320" />
             <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="*" MinWidth="360" />
+            <ColumnDefinition Width="*" MinWidth="260" />
         </Grid.ColumnDefinitions>
 
         <!-- Left navigation: All, Pinned, Unfiled, folders, shared libraries, and Starter Pack -->
@@ -74,7 +102,8 @@
             </Border>
         </DockPanel>
 
-        <GridSplitter Grid.Column="1" Style="{DynamicResource GridSplitter.Pane}" ResizeDirection="Columns" />
+        <GridSplitter Grid.Column="1" Style="{DynamicResource GridSplitter.Pane}" ResizeDirection="Columns"
+                      HorizontalAlignment="Center" VerticalAlignment="Stretch" />
 
         <!-- Right workspace: toolbar, offline banner, and scrollable card list -->
         <DockPanel Grid.Column="2" Margin="{DynamicResource Inset.All.3}">
@@ -84,34 +113,34 @@
                         theming:ButtonIcon.Glyph="{DynamicResource Icon.Plus}"
                         Content="{x:Static res:Strings.SavedQueries_NewQuery}"
                         Command="{Binding NewQueryCommand}"
-                        Margin="{DynamicResource Gap.Right.2}" />
+                        Margin="{DynamicResource Inset.Top.1.Right.2}" />
 
-                <TextBox x:Name="SearchBox" Width="220" Margin="{DynamicResource Gap.Right.2}"
+                <TextBox x:Name="SearchBox" Width="200" Margin="{DynamicResource Inset.Top.1.Right.2}"
                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=150}"
                          theming:Placeholder.Text="{x:Static res:Strings.SavedQueries_SearchPlaceholder}"
                          AutomationProperties.Name="{x:Static res:Strings.SavedQueries_SearchPlaceholder}" />
 
-                <ComboBox Width="150" Margin="{DynamicResource Gap.Right.2}"
+                <ComboBox Width="140" Margin="{DynamicResource Inset.Top.1.Right.2}"
                           ItemsSource="{Binding ScopeOptions}" SelectedItem="{Binding SelectedScopeFilter}"
                           DisplayMemberPath="Label"
                           AutomationProperties.Name="{x:Static res:Strings.SavedQueries_FieldScope}" />
 
-                <ComboBox Width="150" Margin="{DynamicResource Gap.Right.2}"
+                <ComboBox Width="140" Margin="{DynamicResource Inset.Top.1.Right.2}"
                           ItemsSource="{Binding SortOptions}" SelectedValue="{Binding SortMode}"
                           SelectedValuePath="Value" DisplayMemberPath="Label"
                           AutomationProperties.Name="{x:Static res:Strings.SavedQueries_SortLabel}" />
 
-                <Button Style="{DynamicResource Button.Ghost}" Margin="{DynamicResource Gap.Right.1}"
+                <Button Style="{DynamicResource Button.Ghost}" Margin="{DynamicResource Inset.Top.1.Right.2}"
                         theming:ButtonIcon.Glyph="{DynamicResource Icon.Folder}"
                         Content="{x:Static res:Strings.SavedQueries_SharedFoldersButton}"
                         Command="{Binding ManageSharedLibrariesCommand}" />
 
-                <Button Style="{DynamicResource Button.Ghost}" Margin="{DynamicResource Gap.Right.1}"
+                <Button Style="{DynamicResource Button.Ghost}" Margin="{DynamicResource Inset.Top.1.Right.2}"
                         theming:ButtonIcon.Glyph="{DynamicResource Icon.Download}"
                         Content="{x:Static res:Strings.SavedQueries_ImportButton}"
                         Command="{Binding ImportBundleCommand}" />
 
-                <Button Style="{DynamicResource Button.Ghost}"
+                <Button Style="{DynamicResource Button.Ghost}" Margin="{DynamicResource Inset.Top.1.Right.2}"
                         theming:ButtonIcon.Glyph="{DynamicResource Icon.Upload}"
                         Content="{x:Static res:Strings.SavedQueries_ExportButton}"
                         Command="{Binding ExportBundleCommand}" />
@@ -155,32 +184,15 @@
                                         Padding="{DynamicResource Inset.All.3}"
                                         Margin="{DynamicResource Gap.Bottom.2}">
                                     <StackPanel>
-                                        <!-- Card header: inline-editable title + badges + action buttons -->
+                                        <!-- Row 1: Full-width inline-editable title + compact icon utilities -->
                                         <DockPanel Margin="{DynamicResource Gap.Bottom.2}">
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"
                                                         Margin="{DynamicResource Gap.Left.2}">
-                                                <Button theming:ButtonIcon.Glyph="{DynamicResource Icon.Play}"
-                                                        Content="{x:Static res:Strings.SqlEditor_Run}"
-                                                        Command="{Binding RunCommand}" />
-                                                <Button Margin="{DynamicResource Gap.Left.1}"
-                                                        theming:ButtonIcon.Glyph="{DynamicResource Icon.FileCode}"
-                                                        Content="{x:Static res:Strings.SavedQueries_OpenInEditor}"
-                                                        Command="{Binding OpenInEditorCommand}" />
-                                                <Button Style="{DynamicResource Button.Ghost}" Margin="{DynamicResource Gap.Left.1}"
-                                                        Content="{x:Static res:Strings.SavedQueries_MultiDbButton}"
-                                                        Command="{Binding MultiDbRunCommand}"
-                                                        Visibility="{Binding CanMultiDbRun, Converter={StaticResource BoolToVisibility}}" />
-                                                <Button Style="{DynamicResource Button.Ghost}" Margin="{DynamicResource Gap.Left.1}"
+                                                <Button Style="{DynamicResource Button.Ghost}"
                                                         theming:ButtonIcon.Glyph="{DynamicResource Icon.Pin}"
                                                         ToolTip="{Binding PinToolTip}"
                                                         AutomationProperties.Name="{Binding PinToolTip}"
                                                         Command="{Binding TogglePinCommand}" />
-                                                <Button Style="{DynamicResource Button.Ghost}" Margin="{DynamicResource Gap.Left.1}"
-                                                        Content="{x:Static res:Strings.SavedQueries_CopySql}"
-                                                        Command="{Binding CopySqlCommand}" />
-                                                <Button Style="{DynamicResource Button.Ghost}" Margin="{DynamicResource Gap.Left.1}"
-                                                        Content="{x:Static res:Strings.SavedQueries_Duplicate}"
-                                                        Command="{Binding DuplicateCommand}" />
                                                 <Button Style="{DynamicResource Button.Ghost}" Margin="{DynamicResource Gap.Left.1}"
                                                         theming:ButtonIcon.Glyph="{DynamicResource Icon.Clock}"
                                                         ToolTip="{x:Static res:Strings.SavedQueries_RevisionsTooltip}"
@@ -195,38 +207,41 @@
                                                         Visibility="{Binding CanDelete, Converter={StaticResource BoolToVisibility}}" />
                                             </StackPanel>
 
-                                            <StackPanel>
-                                                <TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}"
-                                                         IsReadOnly="{Binding IsReadOnly}"
-                                                         FontWeight="{DynamicResource FontWeight.Strong}"
-                                                         PreviewKeyDown="OnTitlePreviewKeyDown"
-                                                         LostFocus="OnTitleLostFocus"
-                                                         AutomationProperties.Name="{x:Static res:Strings.SavedQueries_FieldTitle}" />
-                                                <WrapPanel Margin="{DynamicResource Gap.Top.1}">
-                                                    <Border Style="{DynamicResource Border.Chip}" Margin="{DynamicResource Gap.Right.2}">
-                                                        <TextBlock Style="{DynamicResource Text.Caption}" Text="{Binding ScopeLabel}" />
-                                                    </Border>
-                                                    <Border Style="{DynamicResource Border.Chip}" Margin="{DynamicResource Gap.Right.2}">
-                                                        <TextBlock Style="{DynamicResource Text.Caption}" Text="{Binding SourceLabel}" />
-                                                    </Border>
-                                                    <Border Style="{DynamicResource Border.Chip}" Margin="{DynamicResource Gap.Right.2}"
-                                                            Visibility="{Binding HasFolder, Converter={StaticResource BoolToVisibility}}">
-                                                        <TextBlock Style="{DynamicResource Text.Caption}" Text="{Binding Folder}" />
-                                                    </Border>
-                                                    <Border Style="{DynamicResource Border.Chip}" Margin="{DynamicResource Gap.Right.2}"
-                                                            Visibility="{Binding ShowSafetyBadge, Converter={StaticResource BoolToVisibility}}">
-                                                        <TextBlock x:Name="SafetyText" Style="{DynamicResource Text.Caption}"
-                                                                   Foreground="{DynamicResource Brush.Status.Warning}"
-                                                                   Text="{Binding SafetyLabel}" />
-                                                    </Border>
-                                                    <TextBlock Style="{DynamicResource Text.Caption}" VerticalAlignment="Center"
-                                                               Text="{Binding UsageSummary}"
-                                                               Visibility="{Binding UsageSummary, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
-                                                </WrapPanel>
-                                            </StackPanel>
+                                            <TextBox x:Name="TitleBox"
+                                                     Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}"
+                                                     IsReadOnly="{Binding IsReadOnly}"
+                                                     FontWeight="{DynamicResource FontWeight.Strong}"
+                                                     PreviewKeyDown="OnTitlePreviewKeyDown"
+                                                     LostFocus="OnTitleLostFocus"
+                                                     AutomationProperties.Name="{x:Static res:Strings.SavedQueries_FieldTitle}" />
                                         </DockPanel>
 
-                                        <!-- Inline-editable multi-line description -->
+                                        <!-- Row 2: Metadata badges -->
+                                        <WrapPanel Margin="{DynamicResource Gap.Bottom.2}">
+                                            <Border x:Name="ScopeChip" Style="{DynamicResource Border.Chip}" Margin="{DynamicResource Inset.Top.1.Right.2}">
+                                                <TextBlock x:Name="ScopeChipText" Style="{DynamicResource Text.Caption}" Text="{Binding ScopeLabel}" VerticalAlignment="Center" />
+                                            </Border>
+                                            <Border Style="{DynamicResource Border.Chip}" Margin="{DynamicResource Inset.Top.1.Right.2}">
+                                                <TextBlock Style="{DynamicResource Text.Caption}" Text="{Binding SourceLabel}" VerticalAlignment="Center" />
+                                            </Border>
+                                            <Border Style="{DynamicResource Border.Chip}" Margin="{DynamicResource Inset.Top.1.Right.2}"
+                                                    Visibility="{Binding HasFolder, Converter={StaticResource BoolToVisibility}}">
+                                                <TextBlock Style="{DynamicResource Text.Caption}" Text="{Binding Folder}" VerticalAlignment="Center" />
+                                            </Border>
+                                            <Border Style="{DynamicResource Border.Chip}" Margin="{DynamicResource Inset.Top.1.Right.2}"
+                                                    Visibility="{Binding ShowSafetyBadge, Converter={StaticResource BoolToVisibility}}">
+                                                <TextBlock x:Name="SafetyText" Style="{DynamicResource Text.Caption}"
+                                                           VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource Brush.Status.Warning}"
+                                                           Text="{Binding SafetyLabel}" />
+                                            </Border>
+                                            <TextBlock Style="{DynamicResource Text.Caption}" VerticalAlignment="Center"
+                                                       Margin="{DynamicResource Inset.Top.1.Right.2}"
+                                                       Text="{Binding UsageSummary}"
+                                                       Visibility="{Binding UsageSummary, Converter={x:Static connect:NotEmptyToVisibilityConverter.Instance}}" />
+                                        </WrapPanel>
+
+                                        <!-- Row 3: Inline-editable multi-line description -->
                                         <TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"
                                                  IsReadOnly="{Binding IsReadOnly}"
                                                  AcceptsReturn="True" TextWrapping="Wrap"
@@ -235,7 +250,7 @@
                                                  Margin="{DynamicResource Gap.Bottom.2}"
                                                  AutomationProperties.Name="{x:Static res:Strings.SavedQueries_FieldDescription}" />
 
-                                        <!-- Tags strip -->
+                                        <!-- Row 4: Tags strip -->
                                         <WrapPanel Margin="{DynamicResource Gap.Bottom.2}">
                                             <ItemsControl ItemsSource="{Binding Tags}">
                                                 <ItemsControl.ItemsPanel>
@@ -245,7 +260,7 @@
                                                 </ItemsControl.ItemsPanel>
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
-                                                        <Border Style="{DynamicResource Border.Chip}" Margin="{DynamicResource Gap.Right.1}">
+                                                        <Border Style="{DynamicResource Border.Chip}" Margin="{DynamicResource Inset.Top.1.Right.2}">
                                                             <StackPanel Orientation="Horizontal">
                                                                 <TextBlock Style="{DynamicResource Text.Caption}" Text="{Binding}" VerticalAlignment="Center" />
                                                                 <Button Style="{DynamicResource Button.Ghost}" Margin="{DynamicResource Gap.Left.1}"
@@ -258,8 +273,10 @@
                                                     </DataTemplate>
                                                 </ItemsControl.ItemTemplate>
                                             </ItemsControl>
-                                            <StackPanel Orientation="Horizontal" Visibility="{Binding IsEditable, Converter={StaticResource BoolToVisibility}}">
-                                                <TextBox Width="110" Text="{Binding NewTagText, UpdateSourceTrigger=PropertyChanged}"
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                                        Margin="{DynamicResource Inset.Top.1.Right.2}"
+                                                        Visibility="{Binding IsEditable, Converter={StaticResource BoolToVisibility}}">
+                                                <TextBox Width="120" Text="{Binding NewTagText, UpdateSourceTrigger=PropertyChanged}"
                                                          theming:Placeholder.Text="{x:Static res:Strings.SavedQueries_AddTagPlaceholder}"
                                                          PreviewKeyDown="OnAddTagPreviewKeyDown" />
                                                 <Button Style="{DynamicResource Button.Ghost}" Margin="{DynamicResource Gap.Left.1}"
@@ -268,48 +285,46 @@
                                             </StackPanel>
                                         </WrapPanel>
 
-                                        <!-- Compact SQL preview (collapsed) + Expand toggle -->
+                                        <!-- Row 5: Syntax-highlighted compact SQL preview (collapsed) + lazy AvalonEdit SQL editor (expanded) -->
                                         <Border Background="{DynamicResource Brush.Surface.Sunken}"
                                                 BorderBrush="{DynamicResource Brush.Border.Subtle}" BorderThickness="1"
                                                 CornerRadius="{DynamicResource Radius.Control}"
                                                 Padding="{DynamicResource Inset.All.2}"
                                                 Visibility="{Binding IsSqlExpanded, Converter={x:Static connect:TrueToCollapsedConverter.Instance}}">
-                                            <TextBlock Text="{Binding SqlPreview}" FontFamily="{DynamicResource Font.Code}"
-                                                       FontSize="{DynamicResource FontSize.Code}" TextWrapping="Wrap" />
+                                            <TextBlock x:Name="SqlPreviewText"
+                                                       sql:SqlSyntaxText.Text="{Binding SqlPreview}"
+                                                       FontFamily="{DynamicResource Font.Code}"
+                                                       FontSize="{DynamicResource FontSize.Code}"
+                                                       TextWrapping="Wrap" />
                                         </Border>
 
-                                        <StackPanel Margin="{DynamicResource Gap.Top.2}"
-                                                    Visibility="{Binding IsSqlExpanded, Converter={StaticResource BoolToVisibility}}">
-                                            <TextBox Text="{Binding EditableSql, UpdateSourceTrigger=PropertyChanged}"
-                                                     IsReadOnly="{Binding IsReadOnly}"
-                                                     AcceptsReturn="True" AcceptsTab="True"
-                                                     MinHeight="110" MaxHeight="260"
-                                                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
-                                                     Style="{DynamicResource TextBox.Code}"
-                                                     PreviewMouseWheel="OnExpandedSqlPreviewMouseWheel" />
-                                            <StackPanel Orientation="Horizontal" Margin="{DynamicResource Gap.Top.1}"
-                                                        Visibility="{Binding IsEditable, Converter={StaticResource BoolToVisibility}}">
-                                                <Button Content="{x:Static res:Strings.SavedQueries_SaveSql}"
-                                                        Command="{Binding SaveSqlCommand}" />
-                                                <Button Style="{DynamicResource Button.Ghost}" Margin="{DynamicResource Gap.Left.2}"
-                                                        Content="{x:Static res:Strings.SavedQueries_RevertSql}"
-                                                        Command="{Binding RevertSqlCommand}" />
-                                            </StackPanel>
-                                        </StackPanel>
+                                        <ContentControl Content="{Binding}"
+                                                        Visibility="{Binding IsSqlExpanded, Converter={StaticResource BoolToVisibility}}">
+                                            <ContentControl.Style>
+                                                <Style TargetType="ContentControl" BasedOn="{StaticResource {x:Type ContentControl}}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsSqlExpanded}" Value="True">
+                                                            <Setter Property="ContentTemplate" Value="{StaticResource ExpandedSqlEditorTemplate}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </ContentControl.Style>
+                                        </ContentControl>
 
-                                        <!-- Parameter metadata list (shown when query has :params) -->
+                                        <!-- Row 6: Parameter metadata list (shown when query has :params) -->
                                         <ItemsControl ItemsSource="{Binding Parameters}" Margin="{DynamicResource Gap.Top.2}"
                                                       Visibility="{Binding HasParameters, Converter={StaticResource BoolToVisibility}}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate DataType="{x:Type local:SavedQueryParameterViewModel}">
                                                     <Grid Margin="{DynamicResource Gap.Bottom.1}">
                                                         <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="120" />
-                                                            <ColumnDefinition Width="90" />
-                                                            <ColumnDefinition Width="110" />
+                                                            <ColumnDefinition Width="Auto" MinWidth="72" />
                                                             <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="2*" />
                                                         </Grid.ColumnDefinitions>
                                                         <TextBlock Grid.Column="0" VerticalAlignment="Center"
+                                                                   Margin="{DynamicResource Gap.Right.2}"
                                                                    FontFamily="{DynamicResource Font.Code}"
                                                                    Text="{Binding DisplayName}" />
                                                         <TextBox Grid.Column="1" Margin="{DynamicResource Gap.Right.1}"
@@ -332,11 +347,35 @@
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
 
-                                        <StackPanel Orientation="Horizontal" Margin="{DynamicResource Gap.Top.1}">
+                                        <!-- Row 7: Responsive action bar -->
+                                        <WrapPanel Margin="{DynamicResource Gap.Top.2}">
+                                            <Button Margin="{DynamicResource Inset.Top.1.Right.2}"
+                                                    theming:ButtonIcon.Glyph="{DynamicResource Icon.Play}"
+                                                    Content="{x:Static res:Strings.SqlEditor_Run}"
+                                                    Command="{Binding RunCommand}" />
+                                            <Button Margin="{DynamicResource Inset.Top.1.Right.2}"
+                                                    theming:ButtonIcon.Glyph="{DynamicResource Icon.FileCode}"
+                                                    Content="{x:Static res:Strings.SavedQueries_OpenInEditor}"
+                                                    Command="{Binding OpenInEditorCommand}" />
+                                            <Button Style="{DynamicResource Button.Ghost}"
+                                                    Margin="{DynamicResource Inset.Top.1.Right.2}"
+                                                    Content="{x:Static res:Strings.SavedQueries_MultiDbButton}"
+                                                    Command="{Binding MultiDbRunCommand}"
+                                                    Visibility="{Binding CanMultiDbRun, Converter={StaticResource BoolToVisibility}}" />
+                                            <Button Style="{DynamicResource Button.Ghost}"
+                                                    Margin="{DynamicResource Inset.Top.1.Right.2}"
+                                                    Content="{x:Static res:Strings.SavedQueries_CopySql}"
+                                                    Command="{Binding CopySqlCommand}" />
+                                            <Button Style="{DynamicResource Button.Ghost}"
+                                                    Margin="{DynamicResource Inset.Top.1.Right.2}"
+                                                    Content="{x:Static res:Strings.SavedQueries_Duplicate}"
+                                                    Command="{Binding DuplicateCommand}" />
                                             <Button Style="{DynamicResource Button.Link}"
+                                                    VerticalAlignment="Center"
+                                                    Margin="{DynamicResource Inset.Top.1.Right.2}"
                                                     Content="{Binding ExpandSqlButtonText}"
                                                     Command="{Binding ToggleSqlExpandedCommand}" />
-                                        </StackPanel>
+                                        </WrapPanel>
                                     </StackPanel>
                                 </Border>
                                 <DataTemplate.Triggers>
