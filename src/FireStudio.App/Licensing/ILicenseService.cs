@@ -15,7 +15,7 @@ public static class LicensePolicy
     // The licensing server, such as "https://easystems.example", and its Ed25519 public key (base64,
     // `python -m eas_server keys public`). Empty until the production server exists; the environment
     // variables FIRESTUDIO_LICENSE_URL and FIRESTUDIO_LICENSE_PUBLIC_KEY override them for testing.
-    public const string ServerUrl = "https://asstsmadrid.vercel.app";
+    public const string ServerUrl = "https://www.easystems.pro";
     public const string PublicKey = "rt/bDgoovw/IT9GQfetlAZJpJ/Q00kG6Wzb6oDwFCt0=";
 }
 

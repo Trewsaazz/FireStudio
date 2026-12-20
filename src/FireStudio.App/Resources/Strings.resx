@@ -269,7 +269,7 @@ ODS {2}.{3} · {4} byte pages</value>
     <comment>{0} = last day of the trial (long date)</comment>
   </data>
   <data name="License_PurchaseInfo" xml:space="preserve">
-    <value>To get a license, request one at asstsmadrid.vercel.app/pricing.</value>
+    <value>To get a license, request one at easystems.pro/pricing.</value>
   </data>
   <data name="License_KeyPlaceholder" xml:space="preserve">
     <value>Enter license key (EAS-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX)</value>

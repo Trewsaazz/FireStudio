@@ -21,7 +21,7 @@ public sealed record UpdateManifest(string Version, Uri InstallerUrl, string Sha
 // is the only protection: whoever controls the site controls what is installed.
 public sealed partial class UpdateService
 {
-    public static readonly Uri DefaultManifestUrl = new("https://asstsmadrid.vercel.app/latest.json");
+    public static readonly Uri DefaultManifestUrl = new("https://www.easystems.pro/latest.json");
 
     private readonly HttpClient _http;
     private readonly Uri _manifestUrl;

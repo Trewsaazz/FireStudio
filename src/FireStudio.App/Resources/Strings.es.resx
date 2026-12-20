@@ -111,7 +111,7 @@ ODS {2}.{3} · páginas de {4} bytes</value></data>
   <data name="License_TrialReminder" xml:space="preserve"><value>Tu prueba gratuita dura hasta el {0}: quedan {1} días. Después, FireStudio necesita una licencia.</value></data>
   <data name="License_TrialLastDayReminder" xml:space="preserve"><value>Tu prueba gratuita termina hoy. A partir de mañana, FireStudio necesita una licencia.</value></data>
   <data name="License_TrialEndedReminder" xml:space="preserve"><value>Tu prueba gratuita terminó el {0}. Introduce una clave de licencia para seguir usando FireStudio.</value></data>
-  <data name="License_PurchaseInfo" xml:space="preserve"><value>Para obtener una licencia, solicítala en asstsmadrid.vercel.app/pricing.</value></data>
+  <data name="License_PurchaseInfo" xml:space="preserve"><value>Para obtener una licencia, solicítala en easystems.pro/pricing.</value></data>
   <data name="License_KeyPlaceholder" xml:space="preserve"><value>Introduce la clave de licencia (EAS-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX)</value></data>
   <data name="License_Activate" xml:space="preserve"><value>Activar</value></data>
   <data name="License_Activating" xml:space="preserve"><value>Comprobando licencia…</value></data>
