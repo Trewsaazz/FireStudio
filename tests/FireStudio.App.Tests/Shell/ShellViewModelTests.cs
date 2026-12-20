@@ -174,8 +174,8 @@ public sealed class ShellViewModelTests : IDisposable
     [Fact]
     public void Startup_ExposesProductVersionForShellAndWelcome()
     {
-        Assert.Equal("1.1.1", _shell.AppVersion);
-        Assert.Equal("1.1.1", _shell.Welcome.AppVersion);
+        Assert.Equal("1.2.0", _shell.AppVersion);
+        Assert.Equal("1.2.0", _shell.Welcome.AppVersion);
     }
 
     [Fact]
