@@ -15,6 +15,8 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 - **Beta 0.9.0:** fixes for the first-connect "unavailable database" (#13), the comparer script sections (#14) and settings that did not survive a restart (#15), plus three new settings (line numbers, wrapping of long lines, check for updates at startup). Released on the website with 0.8.0 kept as an earlier version.
 - **Known bugs:** every entry in [known-bugs.md](known-bugs.md) is closed (including #12 to #15). New bugs are fixed before new features.
   - [x] Fix known runtime bugs ([known-bugs.md](known-bugs.md)) before continuing (#4 was not a bug; #5, the results pane, in `fix/sql-results-pane`)
+- **1.2.1 fixes:** the 1.2 audit found 29 issues (9 must-fix). Each has its fix and tests in [audit-findings-and-fixes.md](../firestudio_1.2.1_implementations/audit-findings-and-fixes.md). A finding goes into [known-bugs.md](known-bugs.md) when work on it starts.
+  - [ ] Fix the 1.2.1 audit findings (1-29)
 
 ## IMPORTANT
 
