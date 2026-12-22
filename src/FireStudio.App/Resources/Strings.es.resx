@@ -2065,6 +2065,7 @@ SELECT MISSING FROM ORDERS;</value></data>
   <data name="Connect_ProfileSaveHint" xml:space="preserve"><value>Guarda cambios sin abrir una base de datos.</value></data>
   <data name="Connect_ProbeTimeout" xml:space="preserve"><value>La prueba de red agotó el tiempo de espera.</value></data>
   <data name="Explorer_ToggleReadOnly" xml:space="preserve"><value>Modo de solo lectura</value></data>
+  <data name="Explorer_ReadOnlyDisconnectHint" xml:space="preserve"><value>Desconecta para cambiar el modo de solo lectura</value></data>
   <data name="Explorer_ReadOnlyBadge" xml:space="preserve"><value>[Solo lectura]</value></data>
   <data name="SqlEditor_ReadOnlyChip" xml:space="preserve"><value>Solo lectura</value></data>
   <data name="Command_ExportConnections" xml:space="preserve"><value>Exportar conexiones guardadas…</value></data>
