@@ -519,6 +519,8 @@ Probablemente sea un error en FireStudio. Los detalles se guardaron en los archi
   <data name="Exit_DiscardTitle" xml:space="preserve"><value>Trabajo sin guardar</value></data>
   <data name="Exit_DiscardPrompt" xml:space="preserve"><value>Algunas pestañas tienen cambios sin aplicar o confirmar. ¿Salir de FireStudio y descartarlos?</value></data>
   <data name="Exit_UnsavedTabsPrompt" xml:space="preserve"><value>Algunas pestañas SQL o constructores de consultas tienen trabajo sin guardar en un archivo. FireStudio no las volverá a abrir la próxima vez. ¿Salir y descartarlas?</value></data>
+  <data name="Disconnect_DiscardTitle" xml:space="preserve"><value>Trabajo sin guardar</value></data>
+  <data name="Disconnect_DiscardPrompt" xml:space="preserve"><value>Algunas pestañas de esta base de datos tienen cambios sin aplicar o confirmar. ¿Desconectar y descartarlos?</value></data>
   <data name="SqlEditor_Results" xml:space="preserve"><value>Resultados</value></data>
   <data name="SqlEditor_ResultsEmptyTitle" xml:space="preserve"><value>Aún no hay resultados</value></data>
   <data name="SqlEditor_ResultsEmptyBody" xml:space="preserve"><value>Las filas que devuelve una sentencia, o lo que hizo, aparecen aquí.</value></data>
