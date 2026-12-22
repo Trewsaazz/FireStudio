@@ -1,4 +1,6 @@
 using FireStudio.App.Licensing;
+using FireStudio.App.Resources;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FireStudio.App.Tests.Licensing;
 
@@ -22,10 +24,38 @@ public sealed class LicenseServerOptionsTests
     [Theory]
     [InlineData("not a url", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")]
     [InlineData("ftp://licenses.example", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")]
+    [InlineData("http://licenses.example", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")]
     [InlineData("https://licenses.example", "AAAA")]
     [InlineData("https://licenses.example", "not base64!")]
     public void BadSettings_MeanTheLocalTrial(string? url, string? key) =>
         Assert.Null(LicenseServerOptions.Resolve(Env(url, key)));
+
+    [Theory]
+    [InlineData("http://localhost:8080", true)]
+    [InlineData("http://127.0.0.1:8080", true)]
+    [InlineData("http://licenses.example", false)]
+    [InlineData("http://192.168.1.5", false)]
+    public void Http_IsAllowedOnlyForLocalhost(string url, bool allowed)
+    {
+        var options = LicenseServerOptions.Resolve(Env(url, Key));
+        Assert.Equal(allowed, options is not null);
+    }
+
+    [Fact]
+    public void CreateLicenseService_WhenMachineGuidMissing_LocksAsUnverified()
+    {
+        var service = App.CreateLicenseService(
+            TimeProvider.System,
+            _ => null,
+            () => throw new InvalidOperationException("MachineGuid missing"),
+            _ => new FakeLicenseApi(),
+            NullLoggerFactory.Instance);
+
+        Assert.True(service.EnforcesLicense);
+        Assert.Equal(LicenseState.Unverified, service.Current.State);
+        Assert.Equal(Strings.License_MachineIdMissing, service.Current.Detail);
+        Assert.True(LicenseLock.IsLocked(service));
+    }
 
     // The release build carries its server and key, so nothing set means that server, and one setting
     // alone (a test pointing at another server) only replaces its own half.

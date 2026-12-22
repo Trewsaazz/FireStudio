@@ -368,22 +368,42 @@ public partial class App : Application
     // until then the local trial that enforces nothing.
     private static ILicenseService CreateLicenseService(IServiceProvider provider)
     {
-        var clock = provider.GetRequiredService<TimeProvider>();
-        if (LicenseServerOptions.Resolve(Environment.GetEnvironmentVariable) is { } options)
+#if DEBUG
+        Func<string, string?> environment = Environment.GetEnvironmentVariable;
+#else
+        Func<string, string?> environment = _ => null;
+#endif
+        return CreateLicenseService(
+            provider.GetRequiredService<TimeProvider>(),
+            environment,
+            MachineIdentity.Compute,
+            baseAddress => new HttpLicenseApi(new HttpClient { Timeout = TimeSpan.FromSeconds(15) }, baseAddress),
+            provider.GetRequiredService<ILoggerFactory>());
+    }
+
+    internal static ILicenseService CreateLicenseService(
+        TimeProvider clock,
+        Func<string, string?> environment,
+        Func<string> machineIdProvider,
+        Func<Uri, ILicenseApi> apiFactory,
+        ILoggerFactory loggers)
+    {
+        if (LicenseServerOptions.Resolve(environment) is { } options)
         {
             try
             {
                 return new ServerLicenseService(
-                    ServerLicenseService.DefaultPath, clock, MachineIdentity.Compute(), options.PublicKey,
-                    new HttpLicenseApi(new HttpClient { Timeout = TimeSpan.FromSeconds(15) }, options.BaseAddress),
-                    InstalledVersion(), provider.GetRequiredService<ILogger<ServerLicenseService>>());
+                    ServerLicenseService.DefaultPath, clock, machineIdProvider(), options.PublicKey,
+                    apiFactory(options.BaseAddress),
+                    InstalledVersion(), loggers.CreateLogger<ServerLicenseService>());
             }
             catch (InvalidOperationException ex)
             {
-                provider.GetRequiredService<ILogger<App>>().LogWarning(ex, "Cannot identify this PC; using the local trial");
+                loggers.CreateLogger<App>().LogWarning(ex, "Cannot identify this PC; locking as unverified");
+                return new UnverifiedLicenseService(Strings.License_MachineIdMissing);
             }
         }
-        return new LocalLicenseService(LocalLicenseService.DefaultPath, clock, provider.GetRequiredService<ILogger<LocalLicenseService>>());
+        return new LocalLicenseService(LocalLicenseService.DefaultPath, clock, loggers.CreateLogger<LocalLicenseService>());
     }
 
     // True when the app may run: already licensed, or the user entered a key in the gate window. The gate
