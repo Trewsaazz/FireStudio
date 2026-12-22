@@ -54,7 +54,7 @@ public static class ResultExport
     }
 
     // Quotes a field holding the separator, a quote or a line break, doubling its quotes.
-    private static string Field(string text, char separator) =>
+    internal static string Field(string text, char separator) =>
         text.AsSpan().IndexOfAny([separator, '"', '\r', '\n']) >= 0
             ? "\"" + text.Replace("\"", "\"\"", StringComparison.Ordinal) + "\""
             : text;

@@ -8,6 +8,7 @@ using FireStudio.App.Features.Debugger.Instrumentation;
 using FireStudio.App.Features.Debugger.Psql;
 using FireStudio.App.Features.Debugger.Trace;
 using FireStudio.App.Features.Preferences;
+using FireStudio.App.Features.TableData;
 using FireStudio.App.Resources;
 using FireStudio.App.Shell;
 using FireStudio.Bridge;
@@ -823,7 +824,7 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
     // connection's own session; nothing is written.
     private static async Task<IReadOnlyDictionary<string, string?>?> LoadRowAsync(ActiveConnection connection, string table, string filter)
     {
-        var result = await connection.Session.ExecuteAsync($"select first 1 * from \"{table.Replace("\"", "\"\"")}\" where ({filter})");
+        var result = await connection.Session.ExecuteAsync($"select first 1 * from {TableQuery.Quote(table)} where ({filter})");
         if (result.Rows.Count == 0)
             return null;
         var row = new Dictionary<string, string?>(StringComparer.Ordinal);

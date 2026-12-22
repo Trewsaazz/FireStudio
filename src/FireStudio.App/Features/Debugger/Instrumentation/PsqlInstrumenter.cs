@@ -1,6 +1,7 @@
 using System.Text;
 using FireStudio.App.Features.Debugger.Psql;
 using FireStudio.App.Features.SqlEditor;
+using FireStudio.App.Features.TableData;
 using SqlStatement = FireStudio.App.Features.Debugger.Psql.SqlStatement;
 
 namespace FireStudio.App.Features.Debugger.Instrumentation;
@@ -107,7 +108,7 @@ public static class PsqlInstrumenter
 
     // A name as the generated SQL writes it: always quoted, so reserved words work. The AST keeps names as the engine
     // stores them, so quoting an unquoted (upper-case) name means the same.
-    internal static string Quote(string name) => "\"" + name.Replace("\"", "\"\"") + "\"";
+    internal static string Quote(string name) => TableQuery.Quote(name);
 
     private static IEnumerable<PsqlStatement> AllStatements(PsqlStatement statement)
     {
