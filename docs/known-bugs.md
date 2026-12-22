@@ -224,3 +224,8 @@ header foreground in every shipped theme.
 
 - **Root cause:** `ScriptRunner.RedactCredentials` only redacted `CONNECT`, `CREATE DATABASE`, and malformed commands, leaving `PASSWORD '…'` values from statements such as `CREATE USER` or `ALTER USER` visible in the script log, exported logs, and first-failure summary.
 - **Fixed in `fix/script-log-redaction`:** All non-`CONNECT`/`CREATE DATABASE`/`Malformed` statements now pass through `SqlRedaction.Redact` before being stored in `_log` or `_firstFailure`. Tests: `ScriptRunnerTests.CreateUserPassword_IsRedactedInLogAndExport` and `CreateUserPassword_WhenStatementFails_IsRedactedInFirstFailure`.
+
+## 35. [x] Auto-update manifest is unsigned (audit 1.2.1 #14)
+
+- **Root cause:** `UpdateService.Parse` read `version`, `url`, and `sha256` directly from unsigned `latest.json`, so compromising the update host would allow distributing an arbitrary installer.
+- **Fixed in `fix/signed-updates`:** Extracted shared Ed25519 token verification into `Ed25519Token.Verify` and reused it from `LeaseVerifier`. `UpdateService.Parse` now requires a valid Ed25519 `signed` token verified against `UpdateService.UpdatePublicKey` (empty fail-closed placeholder until the release keypair is generated, with an optional constructor override for tests) and reads `version`, `url`, and `sha256` only from the verified payload. `eng/package-installer.ps1` now signs `latest.json` when `-SigningKeyPath` or `FIRESTUDIO_UPDATE_PRIVATE_KEY` is supplied. Tests: `UpdateTests` (valid, tampered, missing `signed`, wrong key, empty/null key) and `ServerLicenseServiceTests`.

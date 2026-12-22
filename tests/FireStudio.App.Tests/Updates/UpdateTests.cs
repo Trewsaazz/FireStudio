@@ -1,3 +1,4 @@
+using System.Buffers.Text;
 using System.IO;
 using System.Net;
 using System.Net.Http;
@@ -7,6 +8,8 @@ using FireStudio.App.Resources;
 using FireStudio.App.Tests.Support;
 using FireStudio.App.Updates;
 using Microsoft.Extensions.Logging.Abstractions;
+using Org.BouncyCastle.Crypto.Parameters;
+using Org.BouncyCastle.Crypto.Signers;
 
 namespace FireStudio.App.Tests.Updates;
 
@@ -16,6 +19,9 @@ public sealed class UpdateTests : IDisposable
 {
     private static readonly Uri ManifestUrl = new("https://updates.example/latest.json");
     private static readonly byte[] Installer = Encoding.ASCII.GetBytes("pretend installer");
+    private static readonly Ed25519PrivateKeyParameters SigningKey = new(Enumerable.Range(1, 32).Select(i => (byte)i).ToArray(), 0);
+    private static readonly byte[] PublicKey = SigningKey.GeneratePublicKey().GetEncoded();
+    private static readonly Ed25519PrivateKeyParameters OtherKey = new(Enumerable.Range(41, 32).Select(i => (byte)i).ToArray(), 0);
 
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "FireStudio-update-tests-" + Guid.NewGuid().ToString("N"));
     private readonly Dictionary<string, (HttpStatusCode Status, byte[] Body)> _site = [];
@@ -84,6 +90,58 @@ public sealed class UpdateTests : IDisposable
         _site["/latest.json"] = (HttpStatusCode.OK, Encoding.UTF8.GetBytes(manifest));
 
         Assert.Null(await Service("0.8.0-beta").CheckAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Theory]
+    [InlineData("{\"version\":\"0.9.0\",\"url\":\"x.exe\",\"sha256\":\"abc\"}")]
+    [InlineData("{\"version\":\"0.9.0\",\"url\":\"http://updates.example/x.exe\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}")]
+    [InlineData("{\"version\":\"0.9.0\",\"url\":\"https://evil.example/x.exe\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}")]
+    public async Task Check_ASignedManifestWithBadFields_ReturnsNothing(string payload)
+    {
+        _site["/latest.json"] = (HttpStatusCode.OK, Encoding.UTF8.GetBytes($$"""{ "signed": "{{Sign(payload, SigningKey)}}" }"""));
+
+        Assert.Null(await Service("0.8.0-beta").CheckAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Check_TamperedPayload_ReturnsNothing()
+    {
+        var token = Sign("""{"version":"0.9.0","url":"FireStudio-Setup-0.9.0.exe","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}""", SigningKey);
+        var signature = token.Split('.')[1];
+        var tamperedPayload = Base64Url.EncodeToString(Encoding.UTF8.GetBytes("""{"version":"9.9.9","url":"evil.exe","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}"""));
+        _site["/latest.json"] = (HttpStatusCode.OK, Encoding.UTF8.GetBytes($$"""{ "signed": "{{tamperedPayload}}.{{signature}}" }"""));
+
+        Assert.Null(await Service("0.8.0-beta").CheckAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Check_MissingSignedField_ReturnsNothing()
+    {
+        var hash = Convert.ToHexString(SHA256.HashData(Installer)).ToLowerInvariant();
+        _site["/latest.json"] = (HttpStatusCode.OK, Encoding.UTF8.GetBytes($$"""{ "version": "0.9.0", "url": "FireStudio-Setup-0.9.0.exe", "sha256": "{{hash}}" }"""));
+
+        Assert.Null(await Service("0.8.0-beta").CheckAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Check_SignedByWrongKey_ReturnsNothing()
+    {
+        var hash = Convert.ToHexString(SHA256.HashData(Installer)).ToLowerInvariant();
+        var payload = $$"""{"version":"0.9.0","url":"FireStudio-Setup-0.9.0.exe","sha256":"{{hash}}"}""";
+        _site["/latest.json"] = (HttpStatusCode.OK, Encoding.UTF8.GetBytes($$"""{ "signed": "{{Sign(payload, OtherKey)}}" }"""));
+
+        Assert.Null(await Service("0.8.0-beta").CheckAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public void Parse_EmptyPublicKey_ReturnsNull()
+    {
+        var hash = Convert.ToHexString(SHA256.HashData(Installer)).ToLowerInvariant();
+        var payload = $$"""{"version":"0.9.0","url":"FireStudio-Setup-0.9.0.exe","sha256":"{{hash}}"}""";
+        var json = $$"""{ "signed": "{{Sign(payload, SigningKey)}}" }""";
+
+        Assert.Null(UpdateService.Parse(json, ManifestUrl, []));
+        Assert.Null(UpdateService.Parse(json, ManifestUrl, null));
     }
 
     [Fact]
@@ -192,13 +250,25 @@ public sealed class UpdateTests : IDisposable
     {
         var name = $"FireStudio-Setup-{version}.exe";
         var hash = Convert.ToHexString(SHA256.HashData(installer)).ToLowerInvariant();
-        var manifest = $$"""{ "version": "{{version}}", "url": "{{name}}", "sha256": "{{hash}}"{{(notes is null ? "" : $", \"notes\": \"{notes}\"")}} }""";
+        var payload = $$"""{"version":"{{version}}","url":"{{name}}","sha256":"{{hash}}"}""";
+        var signed = Sign(payload, SigningKey);
+        var manifest = $$"""{ "signed": "{{signed}}"{{(notes is null ? "" : $", \"notes\": \"{notes}\"")}} }""";
         _site["/latest.json"] = (HttpStatusCode.OK, Encoding.UTF8.GetBytes(manifest));
         _site["/" + name] = (HttpStatusCode.OK, installer);
     }
 
+    private static string Sign(string payloadJson, Ed25519PrivateKeyParameters key)
+    {
+        var payload = Base64Url.EncodeToString(Encoding.UTF8.GetBytes(payloadJson));
+        var signer = new Ed25519Signer();
+        signer.Init(true, key);
+        var bytes = Encoding.ASCII.GetBytes(payload);
+        signer.BlockUpdate(bytes, 0, bytes.Length);
+        return payload + "." + Base64Url.EncodeToString(signer.GenerateSignature());
+    }
+
     private UpdateService Service(string currentVersion) =>
-        new(new HttpClient(new FakeSite(_site)), ManifestUrl, currentVersion, _folder, NullLogger<UpdateService>.Instance);
+        new(new HttpClient(new FakeSite(_site)), ManifestUrl, currentVersion, _folder, NullLogger<UpdateService>.Instance, PublicKey);
 
     private (UpdateCoordinator Coordinator, FakeDialogService Dialogs, FakeInstaller Installer) Coordinator(string currentVersion)
     {
