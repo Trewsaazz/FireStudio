@@ -1545,9 +1545,6 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="SqlEditor_RolledBack" xml:space="preserve">
     <value>Rolled back</value>
   </data>
-  <data name="SqlEditor_TransactionLost" xml:space="preserve">
-    <value>The connection was lost; the transaction was rolled back.</value>
-  </data>
   <data name="SqlEditor_TransactionRolledBackOnDisconnect" xml:space="preserve">
     <value>The database was disconnected; its open transaction was rolled back.</value>
   </data>

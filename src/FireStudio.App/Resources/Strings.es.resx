@@ -544,7 +544,6 @@ Probablemente sea un error en FireStudio. Los detalles se guardaron en los archi
   <data name="SqlEditor_TransactionOpenMany" xml:space="preserve"><value>Transacción abierta · {0} sentencias</value></data>
   <data name="SqlEditor_Committed" xml:space="preserve"><value>Confirmada</value></data>
   <data name="SqlEditor_RolledBack" xml:space="preserve"><value>Revertida</value></data>
-  <data name="SqlEditor_TransactionLost" xml:space="preserve"><value>Se perdió la conexión; se revirtió la transacción.</value></data>
   <data name="SqlEditor_TransactionRolledBackOnDisconnect" xml:space="preserve"><value>Se desconectó la base de datos; su transacción abierta se revirtió.</value></data>
   <data name="SqlEditor_OpenTransactionTitle" xml:space="preserve"><value>Transacción abierta</value></data>
   <data name="SqlEditor_AutoCommitPrompt" xml:space="preserve"><value>{0} tiene una transacción abierta. ¿Confirmarla o revertirla antes de activar el autoguardado de transacciones?</value></data>
