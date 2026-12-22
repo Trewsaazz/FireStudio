@@ -234,3 +234,8 @@ header foreground in every shipped theme.
 
 - **Root cause:** CSV quoting was duplicated in `ScriptLogExport` and `ScriptOutput`, identifier quoting was duplicated in `PsqlInstrumenter`, `DebugTarget`, and `DebuggerViewModel`, and `SqlEditorViewModel` had an unreachable `Strings.SqlEditor_TransactionLost` branch inside `catch (CoreException ex)`.
 - **Fixed in `fix/cleanup-duplicates`:** Made `ResultExport.Field` `internal` and reused it in `ScriptLogExport` and `ScriptOutput` (preserving empty/`NULL` quoting); routed `PsqlInstrumenter.Quote`, `DebugTarget`, and `DebuggerViewModel.LoadRowAsync` through `TableQuery.Quote`; simplified `SqlEditorViewModel` to `ErrorMessage = ex.Message;` and deleted unused `SqlEditor_TransactionLost` from `Strings.resx` and `Strings.es.resx`. Verified with existing `ResultExportTests`, `ScriptLogExportTests`, `ScriptRunnerOutputTests`, `SqlEditorViewModelTests`, and `LocalizationTests`.
+
+## 37. [x] Editing a grid cell back to its original value still marks the row dirty (audit 1.2.1 #20)
+
+- **Root cause:** `TableRow`'s indexer setter always added the column index to `_dirty` when the value changed from its previous value, even when restored to the originally loaded value (and compared `byte[]` by reference).
+- **Fixed in `fix/table-row-dirty-check`:** Added `ValueEquals` (content comparison via `SequenceEqual` for `byte[]`) and removed the column index from `_dirty` when the new value matches `_original[index]`. Tests: `TableDataViewModelTests.EditingCellBackToOriginalString_ClearsDirtyAndPendingChanges` and `EditingCellBackToOriginalBytes_ClearsDirtyAndPendingChanges`.

@@ -476,4 +476,35 @@ public class TableDataViewModelTests
         Assert.Empty(_dialogs.ConfirmMessages);
         Assert.True(_session.LastTransaction!.Committed);
     }
+
+    [Fact]
+    public async Task EditingCellBackToOriginalString_ClearsDirtyAndPendingChanges()
+    {
+        ServeCustomers();
+        await _table.LoadAsync();
+        var original = _table.Rows[0][1];
+
+        _table.Rows[0][1] = "Changed";
+        Assert.True(_table.Rows[0].IsDirty);
+        Assert.Equal(1, _table.PendingChanges);
+
+        _table.Rows[0][1] = original;
+        Assert.False(_table.Rows[0].IsDirty);
+        Assert.False(_table.Rows[0].IsColumnDirty(1));
+        Assert.Equal(0, _table.PendingChanges);
+    }
+
+    [Fact]
+    public void EditingCellBackToOriginalBytes_ClearsDirtyAndPendingChanges()
+    {
+        var row = new TableRow([1L, new byte[] { 1, 2, 3 }], isNew: false);
+
+        row[1] = new byte[] { 1, 2, 4 };
+        Assert.True(row.IsDirty);
+        Assert.True(row.IsColumnDirty(1));
+
+        row[1] = new byte[] { 1, 2, 3 };
+        Assert.False(row.IsDirty);
+        Assert.False(row.IsColumnDirty(1));
+    }
 }
