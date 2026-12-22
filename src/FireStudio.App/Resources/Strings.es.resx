@@ -2150,6 +2150,7 @@ SELECT MISSING FROM ORDERS;</value></data>
   <data name="TableData_PasteTsv" xml:space="preserve"><value>Pegar TSV</value></data>
   <data name="TableData_Undo" xml:space="preserve"><value>Deshacer</value></data>
   <data name="TableData_Redo" xml:space="preserve"><value>Rehacer</value></data>
+  <data name="TableData_RowChangedElsewhere" xml:space="preserve"><value>Otra sesión modificó o eliminó una fila después de cargarla. No se guardó nada. Recarga para ver los datos actuales y vuelve a hacer los cambios.</value></data>
   <data name="Preferences_AutoSnapshotObjectHistory" xml:space="preserve"><value>Guardar instantáneas locales de DDL al aplicar cambios de objetos</value></data>
   <data name="SetupWizard_ObjectHistoryLabel" xml:space="preserve"><value>Guardar historial local de versiones DDL al aplicar cambios</value></data>
   <data name="ObjectHistory_Button" xml:space="preserve"><value>Historial…</value></data>

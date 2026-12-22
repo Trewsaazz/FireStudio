@@ -3766,6 +3766,7 @@ SELECT MISSING FROM ORDERS;</value></data>
   <data name="TableData_PasteTsv" xml:space="preserve"><value>Paste TSV</value></data>
   <data name="TableData_Undo" xml:space="preserve"><value>Undo</value></data>
   <data name="TableData_Redo" xml:space="preserve"><value>Redo</value></data>
+  <data name="TableData_RowChangedElsewhere" xml:space="preserve"><value>A row was changed or deleted by someone else after it was loaded. Nothing was saved. Reload to see the current data, then make your changes again.</value></data>
   <data name="Preferences_AutoSnapshotObjectHistory" xml:space="preserve"><value>Automatically save local DDL snapshots when applying object changes</value></data>
   <data name="SetupWizard_ObjectHistoryLabel" xml:space="preserve"><value>Save local object DDL version history when applying changes</value></data>
   <data name="ObjectHistory_Button" xml:space="preserve"><value>History…</value></data>
