@@ -90,13 +90,10 @@ public sealed partial class MetadataViewModel(IDialogService dialogs, IDatabaseS
             dialogs.PickFileToSave(Strings.Metadata_SaveTitle, "metadata.sql", Strings.SqlEditor_FileFilter) is not { } path)
             return;
 
-        var temporary = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, $".firestudio-{Guid.NewGuid():N}.tmp");
         Error = null;
         try
         {
-            await File.WriteAllTextAsync(temporary, sql, token);
-            token.ThrowIfCancellationRequested();
-            File.Move(temporary, path, overwrite: true);
+            await AtomicFile.WriteAllTextAsync(path, sql, token);
             Status = Strings.Metadata_Saved;
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
@@ -104,11 +101,6 @@ public sealed partial class MetadataViewModel(IDialogService dialogs, IDatabaseS
         {
             if (!token.IsCancellationRequested)
                 Error = ex.Message;
-        }
-        finally
-        {
-            try { File.Delete(temporary); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
     }
 

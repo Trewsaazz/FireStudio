@@ -54,8 +54,6 @@ public abstract class JsonListFile<T>(string filePath, string listName, ILogger 
             [listName] = JsonSerializer.SerializeToNode(items.ToList(), JsonOptions),
         };
 
-        var temporary = FilePath + ".tmp";
-        File.WriteAllText(temporary, root.ToJsonString(JsonOptions));
-        File.Move(temporary, FilePath, overwrite: true);
+        AtomicFile.WriteAllText(FilePath, root.ToJsonString(JsonOptions));
     }
 }

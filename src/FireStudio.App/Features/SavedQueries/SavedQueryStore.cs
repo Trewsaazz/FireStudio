@@ -242,10 +242,8 @@ public sealed class SavedQueryStore
             if (!string.IsNullOrEmpty(directory))
                 Directory.CreateDirectory(directory);
 
-            var tempPath = FilePath + ".tmp";
             var json = JsonSerializer.Serialize(new StoreEnvelope(CurrentVersion, _queries, _sharedLibraries), JsonOptions);
-            File.WriteAllText(tempPath, json);
-            File.Move(tempPath, FilePath, overwrite: true);
+            AtomicFile.WriteAllText(FilePath, json);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

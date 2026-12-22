@@ -132,9 +132,7 @@ public sealed class TableViewStateStore
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_filePath)!);
             var entries = _order.Select(key => new Entry { Key = key, State = _states[key] }).ToList();
-            var temporary = _filePath + ".tmp";
-            File.WriteAllText(temporary, JsonSerializer.Serialize(entries, JsonOptions));
-            File.Move(temporary, _filePath, overwrite: true);
+            AtomicFile.WriteAllText(_filePath, JsonSerializer.Serialize(entries, JsonOptions));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

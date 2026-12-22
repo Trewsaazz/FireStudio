@@ -102,9 +102,7 @@ public sealed class QueryHistory
     {
         try
         {
-            var temporary = FilePath + ".tmp";
-            File.WriteAllLines(temporary, oldestFirst.Select(entry => JsonSerializer.Serialize(entry, JsonOptions)), new UTF8Encoding(false));
-            File.Move(temporary, FilePath, overwrite: true);
+            AtomicFile.WriteAllLines(FilePath, oldestFirst.Select(entry => JsonSerializer.Serialize(entry, JsonOptions)), new UTF8Encoding(false));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

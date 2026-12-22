@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using FireStudio.App.Connections;
 using FireStudio.App.Resources;
 using Microsoft.Extensions.Logging;
 
@@ -252,9 +253,7 @@ public sealed class ServerLicenseService : ILicenseService
             Put(root, "licenseLease", _licenseLease);
             Put(root, "licenseExpiresAt", _licenseExpiresAt?.ToString("o", CultureInfo.InvariantCulture));
             Put(root, "lastSeenAt", _lastSeenAt?.ToString("o", CultureInfo.InvariantCulture));
-            var temporary = _filePath + ".tmp";
-            File.WriteAllText(temporary, root.ToJsonString(JsonOptions));
-            File.Move(temporary, _filePath, overwrite: true);
+            AtomicFile.WriteAllText(_filePath, root.ToJsonString(JsonOptions));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
