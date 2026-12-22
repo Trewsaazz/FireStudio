@@ -33,15 +33,23 @@ public sealed class TableRow : INotifyPropertyChanged
         get => _values[index];
         set
         {
-            if (Equals(_values[index], value))
+            if (ValueEquals(_values[index], value))
                 return;
 
             _values[index] = value;
-            _dirty.Add(index);
+            if (_original is not null && ValueEquals(value, _original[index]))
+                _dirty.Remove(index);
+            else
+                _dirty.Add(index);
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(Binding.IndexerName));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsDirty)));
         }
     }
+
+    private static bool ValueEquals(object? left, object? right) =>
+        left is byte[] leftBytes && right is byte[] rightBytes
+            ? leftBytes.AsSpan().SequenceEqual(rightBytes)
+            : Equals(left, right);
 
     public bool IsColumnDirty(int index) => _dirty.Contains(index);
 
