@@ -601,11 +601,13 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         if (debugConfirmed && !_debugger.ConfirmStopForExit())
             return false;
 
-        // A safe-mode session cannot replace the saved workspace. Warn about documents that would
-        // otherwise be kept automatically, so the user has a chance to save their work to a file.
-        if (IsSafeMode && Documents.Any(document => document is SqlEditorViewModel { HasChanges: true }
+        // Warn about unsaved SQL tabs and query builders when exiting won't restore them next time
+        // (safe mode cannot overwrite the saved workspace, and non-restore startup modes don't reopen it).
+        var tabsComeBack = !IsSafeMode && _settings.Current.StartupBehavior == StartupBehavior.RestoreLastSession;
+        if (!tabsComeBack && Documents.Any(document => document is SqlEditorViewModel { HasChanges: true, IsFileRun: false }
                 or QueryBuilderViewModel { Model.Tables.Count: > 0 })
-            && !_dialogs.Confirm(Strings.Exit_DiscardTitle, Strings.Startup_SafeModeDiscardPrompt))
+            && !_dialogs.Confirm(Strings.Exit_DiscardTitle,
+                IsSafeMode ? Strings.Startup_SafeModeDiscardPrompt : Strings.Exit_UnsavedTabsPrompt))
             return false;
 
         var unsaved = Documents.Any(document => document is IDatabaseDocument { HasChanges: true });
