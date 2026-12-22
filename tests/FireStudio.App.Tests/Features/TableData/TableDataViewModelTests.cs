@@ -272,6 +272,60 @@ public class TableDataViewModelTests
         Assert.False(_table.IsLoading);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public async Task Commit_WhenUpdateDoesNotAffectOneRow_RollsBackAndKeepsStagedEdits(long rowsAffected)
+    {
+        ServeCustomers();
+        await _table.LoadAsync();
+        _table.Rows[0][1] = "Anna";
+        _session.TransactionQuery = (_, _) => new QueryResultData
+        {
+            Columns = [],
+            Rows = [],
+            Truncated = false,
+            StatementType = ResultStatementType.Update,
+            RowsAffected = rowsAffected,
+        };
+
+        await _table.CommitCommand.ExecuteAsync(null);
+
+        var transaction = Assert.IsType<FakeTransaction>(_session.LastTransaction);
+        Assert.False(transaction.Committed);
+        Assert.Equal(1, transaction.DisposeCount);
+        Assert.Equal(FireStudio.App.Resources.Strings.TableData_RowChangedElsewhere, _table.ErrorMessage);
+        Assert.Equal(1, _table.PendingChanges);
+        Assert.Equal("Anna", _table.Rows[0][1]);
+        Assert.False(_table.IsLoading);
+    }
+
+    [Fact]
+    public async Task Commit_WhenDeleteAffectsZeroRows_RollsBackAndKeepsStagedEdits()
+    {
+        ServeCustomers();
+        await _table.LoadAsync();
+        _table.DeleteRowsCommand.Execute(new List<TableRow> { _table.Rows[0] });
+        _session.TransactionQuery = (_, _) => new QueryResultData
+        {
+            Columns = [],
+            Rows = [],
+            Truncated = false,
+            StatementType = ResultStatementType.Delete,
+            RowsAffected = 0,
+        };
+
+        await _table.CommitCommand.ExecuteAsync(null);
+
+        var transaction = Assert.IsType<FakeTransaction>(_session.LastTransaction);
+        Assert.False(transaction.Committed);
+        Assert.Equal(1, transaction.DisposeCount);
+        Assert.Equal(FireStudio.App.Resources.Strings.TableData_RowChangedElsewhere, _table.ErrorMessage);
+        Assert.Equal(1, _table.PendingChanges);
+        Assert.True(_table.Rows[0].IsDeleted);
+        Assert.False(_table.IsLoading);
+    }
+
     [Fact]
     public async Task Rollback_DiscardsEditsDeletesAndNewRows()
     {

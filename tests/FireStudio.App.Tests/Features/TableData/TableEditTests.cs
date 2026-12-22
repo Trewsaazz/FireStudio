@@ -19,6 +19,7 @@ public class TableEditTests
 
         Assert.Equal("update \"CUSTOMERS\" set \"CITY\" = ? where \"ID\" = ?", statement.Sql);
         Assert.Equal(["Bergen", "7"], statement.Parameters);
+        Assert.True(statement.TargetsOneRow);
     }
 
     [Fact]
@@ -60,6 +61,7 @@ public class TableEditTests
 
         Assert.Equal("delete from \"CUSTOMERS\" where \"ID\" = ? and \"CITY\" = ?", statement.Sql);
         Assert.Equal(["7", "Oslo"], statement.Parameters);
+        Assert.True(statement.TargetsOneRow);
     }
 
     [Fact]
@@ -72,6 +74,7 @@ public class TableEditTests
 
         Assert.Equal("insert into \"CUSTOMERS\" (\"NAME\") values (?)", statement.Sql);
         Assert.Equal(["Ann"], statement.Parameters);
+        Assert.False(statement.TargetsOneRow);
     }
 
     [Fact]

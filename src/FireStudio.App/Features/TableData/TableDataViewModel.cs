@@ -1042,7 +1042,15 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
             // Disposing without committing rolls back, so a failure leaves the database untouched.
             using var transaction = await Connection.Session.BeginTransactionAsync();
             foreach (var statement in statements)
-                await transaction.ExecuteAsync(statement.Sql, statement.Parameters);
+            {
+                var result = await transaction.ExecuteAsync(statement.Sql, statement.Parameters);
+                if (statement.TargetsOneRow && result.RowsAffected is { } rows && rows != 1)
+                {
+                    // Returning disposes the transaction, which rolls everything back; the staged edits stay.
+                    ErrorMessage = Strings.TableData_RowChangedElsewhere;
+                    return;
+                }
+            }
             await transaction.CommitAsync();
         }
         catch (CoreException ex)

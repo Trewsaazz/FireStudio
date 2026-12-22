@@ -264,4 +264,27 @@ public sealed class TableEditingDatabaseTests : IDisposable
         Assert.Equal(string.Empty, row1[nameIndex]);
         Assert.Null(row2[nameIndex]);
     }
+
+    [Fact]
+    public async Task Commit_WhenRowDeletedByAnotherConnection_ShowsErrorAndRollsBackAllChanges()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await _table.LoadAsync();
+
+        using var other = await _session.OpenAnotherAsync(token);
+        await other.ExecuteAsync("delete from items where id = 1", cancellationToken: token);
+
+        Type(_table.Rows.Single(r => (long)r[0]! == 1), "NAME", "Gone");
+        Type(_table.Rows.Single(r => (long)r[0]! == 2), "NAME", "AlsoEdited");
+
+        await _table.CommitCommand.ExecuteAsync(null);
+
+        Assert.Equal(FireStudio.App.Resources.Strings.TableData_RowChangedElsewhere, _table.ErrorMessage);
+        Assert.Equal(2, _table.PendingChanges);
+
+        var remaining = await _session.ExecuteAsync("select id, name from items order by id", cancellationToken: token);
+        var row = Assert.Single(remaining.Rows);
+        Assert.Equal(2L, row[0]);
+        Assert.Equal("Toaster", row[1]);
+    }
 }
