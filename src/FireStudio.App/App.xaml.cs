@@ -63,10 +63,14 @@ public partial class App : Application
             _singleInstance = new SingleInstanceCoordinator();
             if (!_singleInstance.IsPrimaryInstance)
             {
-                SingleInstanceCoordinator.TryForwardArguments(_singleInstance.ChannelName, e.Args);
+                if (!SingleInstanceCoordinator.TryForwardArguments(_singleInstance.ChannelName, e.Args))
+                    MessageBox.Show(Strings.Startup_ForwardFailed, Strings.Error_Title, MessageBoxButton.OK, MessageBoxImage.Information);
                 Shutdown(0);
                 return;
             }
+
+            // Start listening right away so files opened during license check or launcher are queued.
+            _singleInstance.StartListening();
         }
 
         // Before anything reads the connection files.
@@ -174,7 +178,7 @@ public partial class App : Application
         var window = _services.GetRequiredService<MainWindow>();
         MainWindow = window;
         window.Show();
-        _singleInstance?.StartListening(args => Dispatcher.InvokeAsync(() => HandleForwardedArguments(shell, window, args)));
+        _singleInstance?.AttachHandler(args => Dispatcher.InvokeAsync(() => HandleForwardedArguments(shell, window, args)));
 
         if (!refreshedOnStartup)
             _ = RefreshLicenseAsync(license, logger);
