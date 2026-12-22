@@ -239,3 +239,8 @@ header foreground in every shipped theme.
 
 - **Root cause:** `TableRow`'s indexer setter always added the column index to `_dirty` when the value changed from its previous value, even when restored to the originally loaded value (and compared `byte[]` by reference).
 - **Fixed in `fix/table-row-dirty-check`:** Added `ValueEquals` (content comparison via `SequenceEqual` for `byte[]`) and removed the column index from `_dirty` when the new value matches `_original[index]`. Tests: `TableDataViewModelTests.EditingCellBackToOriginalString_ClearsDirtyAndPendingChanges` and `EditingCellBackToOriginalBytes_ClearsDirtyAndPendingChanges`.
+
+## 38. [x] Large `NUMERIC`, `INT128`, and `DECFLOAT` values are silently rounded in the bridge (audit 1.2.1 #21)
+
+- **Root cause:** `QueryResultConversion.cpp` converted any core `Decimal` text that `System::Decimal::TryParse` accepted, even though `TryParse` silently rounds values beyond 28–29 significant digits. `TableComparison` had worked around this by casting exact numeric columns to `VARCHAR(100)`.
+- **Fixed in `fix/exact-decimals`:** `QueryResultConversion.cpp` now returns `System::Decimal` only when `parsed.ToString(CultureInfo::InvariantCulture)` equals the original text, keeping exact text otherwise. Removed the `VARCHAR(100)` cast workaround from `TableComparison` and updated `ExtractKey`/`ValuesEqual`/`ValidateProjection` to accept both `decimal` and `string`. Tests: `DatabaseConnectionTests.ExactNumbers_BeyondDecimalPrecision_StayExactText` and existing `TableComparisonDatabaseTests.HighPrecisionNumbers_DetectDifferencesBeyondDecimalPrecision`.

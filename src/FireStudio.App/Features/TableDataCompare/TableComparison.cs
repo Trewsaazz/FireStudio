@@ -306,16 +306,12 @@ internal static class TableComparison
         string? orderBy, CancellationToken token)
     {
         var names = columns.Select(column => TableQuery.Quote(column.Name)).ToArray();
-        // Validate the uncast metadata on the same snapshot used for the scan. Casting an exact
-        // numeric result to text avoids System.Decimal rounding in the bridge.
+        // Validate the metadata on the same snapshot used for the scan.
         var metadata = await snapshot.ExecuteAsync(MetadataSql(table), cancellationToken: token).ConfigureAwait(false);
         if (!metadata.Columns.Select(ColumnSignature).SequenceEqual(plannedMetadata.Select(ColumnSignature)))
             throw new TableComparisonException(Format(Strings.DataCompare_ColumnChanged, table));
 
-        var select = columns.Any(column => column.IsExactDecimal)
-            ? Select(table, columns.Select((column, i) => column.IsExactDecimal
-                ? $"cast({names[i]} as varchar(100) character set ascii) as {names[i]}" : names[i]))
-            : Select(table, names);
+        var select = Select(table, names);
         return string.IsNullOrEmpty(orderBy) ? select : $"{select} order by {orderBy}";
     }
 
@@ -326,7 +322,7 @@ internal static class TableComparison
         {
             var index = keyIndexes[i];
             var value = row[index] ?? throw new TableComparisonException(Format(Strings.DataCompare_NullKey, side));
-            key[i] = columns[index].IsExactDecimal ? NormalizeNumber((string)value) : value;
+            key[i] = columns[index].IsExactDecimal ? NormalizeNumber(ExactText(value)) : value;
         }
         return key;
     }
@@ -363,7 +359,7 @@ internal static class TableComparison
         {
             var column = result.Columns[i];
             var planned = expected[i];
-            var kind = planned.IsExactDecimal ? ResultColumnKind.Text : planned.Kind;
+            var kind = planned.Kind;
             if (column.Name != planned.Name || column.Kind != kind || !Supported(column)
                 || (IsTimeZone(column) || planned.TypeName.EndsWith("WITH TIME ZONE", StringComparison.Ordinal))
                    && column.TypeName != planned.TypeName)
@@ -372,8 +368,12 @@ internal static class TableComparison
     }
 
     public static bool ValuesEqual(object? left, object? right, ComparisonColumn column) =>
-        EqualValue(left, right) || column.IsExactDecimal && left is string a && right is string b
-            && NormalizeNumber(a) == NormalizeNumber(b);
+        EqualValue(left, right) || column.IsExactDecimal
+            && left is decimal or string && right is decimal or string
+            && NormalizeNumber(ExactText(left)) == NormalizeNumber(ExactText(right));
+
+    private static string ExactText(object value) =>
+        value is decimal d ? d.ToString(CultureInfo.InvariantCulture) : (string)value;
 
     private static bool EqualValue(object? left, object? right) => left is byte[] bytes && right is byte[] other
         ? bytes.AsSpan().SequenceEqual(other) : Equals(left, right);
