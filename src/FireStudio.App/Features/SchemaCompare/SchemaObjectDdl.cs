@@ -34,8 +34,22 @@ public static class SchemaObjectDdl
         WithComment(DomainCreate(domain), includeComment ? CommentIfPresent("domain", domain.Name, domain.Description) : null);
 
     public static string GeneratorCreate(GeneratorDefinition generator) =>
-        string.Create(CultureInfo.InvariantCulture,
-            $"create sequence {Ddl.Quote(generator.Name)} start with {generator.InitialValue} increment by {generator.Increment}");
+        GeneratorCreate(generator, sourceOdsMajor: 13, targetOdsMajor: 13);
+
+    // Firebird 4 (ODS 13+) changed START WITH from the current value to the first value returned.
+    public static string GeneratorCreate(GeneratorDefinition generator, int sourceOdsMajor, int targetOdsMajor)
+    {
+        var start = generator.InitialValue;
+        var sourceFb4 = sourceOdsMajor >= 13;
+        var targetFb4 = targetOdsMajor >= 13;
+        if (sourceFb4 && !targetFb4)
+            start -= generator.Increment;
+        else if (!sourceFb4 && targetFb4)
+            start += generator.Increment;
+
+        return string.Create(CultureInfo.InvariantCulture,
+            $"create sequence {Ddl.Quote(generator.Name)} start with {start} increment by {generator.Increment}");
+    }
 
     public static string Generator(GeneratorDefinition generator, bool includeComment = true) =>
         WithComment(GeneratorCreate(generator), includeComment ? CommentIfPresent("sequence", generator.Name, generator.Description) : null);

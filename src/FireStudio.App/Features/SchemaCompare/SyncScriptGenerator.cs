@@ -295,7 +295,7 @@ public static class SyncScriptGenerator
             if (item.Kind == SchemaDiffKind.Added)
             {
                 var g = source.Generators[item.Name];
-                AddSql(SchemaObjectDdl.GeneratorCreate(g));
+                AddSql(SchemaObjectDdl.GeneratorCreate(g, source.OdsMajor, target.OdsMajor));
                 AddCommentIfPresent("sequence", g.Name, g.Description, options, comments);
             }
             else if (item.Kind == SchemaDiffKind.Modified)

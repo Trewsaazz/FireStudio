@@ -17,7 +17,7 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
 {
     public ConnectionSettings Settings { get; } = new() { Host = host, Database = database, User = "SYSDBA" };
 
-    public DatabaseDetails Details { get; } = new()
+    public DatabaseDetails Details { get; set; } = new()
     {
         ServerVersion = "WI-V5.0.4.1812 Firebird 5.0",
         OdsMajor = 13,
