@@ -1573,6 +1573,89 @@ public sealed class ShellViewModelTests : IDisposable
         Assert.DoesNotContain(table, _shell.Documents);
     }
 
+    [Theory]
+    [InlineData("drop table CUSTOMERS", true)]
+    [InlineData("alter table CUSTOMERS drop CITY", true)]
+    [InlineData("alter table CUSTOMERS alter column NAME type varchar(100)", true)]
+    [InlineData("alter table CUSTOMERS add NOTE varchar(50)", false)]
+    [InlineData("comment on table CUSTOMERS is 'Customers'", false)]
+    public void HasDestructiveObjectStatement_MatchesDropAndAlterType(string sql, bool expected) =>
+        Assert.Equal(expected, ShellViewModel.HasDestructiveObjectStatement([sql]));
+
+    [Fact]
+    public async Task ObjectEditor_OnProduction_AsksBeforeApplying_AndRequiresTypedNameForDestructiveDdl()
+    {
+        var session = new FakeSession();
+        session.Definitions["SEQ_ORDER"] = new GeneratorDefinition
+        {
+            Name = "SEQ_ORDER",
+            InitialValue = 0,
+            Increment = 1,
+            Description = "",
+            CurrentValue = 10,
+        };
+        var connection = _connections.Add(session, savedConnectionId: null, isProduction: true);
+        var node = _explorer.Databases.Single(n => n.Active == connection);
+        var editor = (GeneratorEditorViewModel)(await _shell.ShowEditorAsync(node, DatabaseObjectType.Generator, "SEQ_ORDER"))!;
+        Assert.NotNull(editor.ConfirmApply);
+
+        editor.Description = "Order sequence";
+        _dialogs.ConfirmAnswer = false;
+        await editor.ApplyCommand.ExecuteAsync(null);
+        Assert.Single(_dialogs.ConfirmMessages);
+        Assert.Empty(session.Transactions);
+
+        _dialogs.ConfirmAnswer = true;
+        await editor.ApplyCommand.ExecuteAsync(null);
+        Assert.Equal(2, _dialogs.ConfirmMessages.Count);
+        Assert.True(session.LastTransaction!.Committed);
+
+        // Destructive DDL triggers ConfirmTyped expecting the object name.
+        Assert.False(editor.ConfirmApply!(["alter table ORDERS drop NOTES"]));
+        var typed = Assert.Single(_dialogs.ConfirmedTyped);
+        Assert.Equal("SEQ_ORDER", typed.Expected);
+
+        _dialogs.ConfirmTypedInputs.Enqueue("SEQ_ORDER");
+        Assert.True(editor.ConfirmApply!(["alter table ORDERS drop NOTES"]));
+    }
+
+    [Fact]
+    public async Task DropTable_OnProduction_RequiresTypedTableName()
+    {
+        var session = new FakeSession();
+        var connection = _connections.Add(session, savedConnectionId: null, isProduction: true);
+        var node = _explorer.Databases.Single(n => n.Active == connection);
+
+        // Cancelled typed prompt: nothing is dropped and Choose is never reached.
+        _dialogs.ConfirmTypedInputs.Enqueue("wrong");
+        await _shell.DropObjectAsync(node, DatabaseObjectType.Table, "CUSTOMERS");
+        Assert.Single(_dialogs.ConfirmedTyped);
+        Assert.Equal("CUSTOMERS", _dialogs.ConfirmedTyped[0].Expected);
+        Assert.Empty(_dialogs.Chosen);
+        Assert.Empty(session.ExecutedSql);
+
+        // Matching typed name + Drop choice: executes drop.
+        _dialogs.ConfirmTypedInputs.Enqueue("CUSTOMERS");
+        _dialogs.ChooseAnswers.Enqueue("Drop");
+        await _shell.DropObjectAsync(node, DatabaseObjectType.Table, "CUSTOMERS");
+        Assert.Equal(2, _dialogs.ConfirmedTyped.Count);
+        Assert.Contains(session.LastTransaction!.ExecutedSql, sql => sql.Contains("drop table \"CUSTOMERS\"", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task DropTable_OnNonProduction_DoesNotRequireTypedTableName()
+    {
+        var session = new FakeSession();
+        var connection = _connections.Add(session, savedConnectionId: null, isProduction: false);
+        var node = _explorer.Databases.Single(n => n.Active == connection);
+        _dialogs.ChooseAnswers.Enqueue("Drop");
+
+        await _shell.DropObjectAsync(node, DatabaseObjectType.Table, "CUSTOMERS");
+
+        Assert.Empty(_dialogs.ConfirmedTyped);
+        Assert.Contains(session.LastTransaction!.ExecutedSql, sql => sql.Contains("drop table \"CUSTOMERS\"", StringComparison.OrdinalIgnoreCase));
+    }
+
     [Fact]
     public async Task Disconnecting_WithNoUnsavedWork_DoesNotAsk()
     {

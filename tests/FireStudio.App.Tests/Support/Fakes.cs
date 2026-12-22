@@ -654,12 +654,14 @@ public sealed class FakeDialogService : IDialogService
     // What Confirm answers.
     public bool ConfirmAnswer { get; set; }
 
+    public Queue<bool> ConfirmAnswers { get; } = new();
+
     public List<string> ConfirmMessages { get; } = [];
 
     public bool Confirm(string title, string message)
     {
         ConfirmMessages.Add(message);
-        return ConfirmAnswer;
+        return ConfirmAnswers.Count > 0 ? ConfirmAnswers.Dequeue() : ConfirmAnswer;
     }
 
     // What ConfirmTyped "types" (null plays Cancel). Matched against expected, as the real dialog does.
