@@ -213,9 +213,7 @@ public sealed class ExplorerFavouritesStore
             var payload = new StoreEnvelope(
                 CurrentVersion,
                 _byDatabase.Select(kvp => new DatabaseFavourites(kvp.Key, kvp.Value)).ToList());
-            var tempPath = FilePath + ".tmp";
-            File.WriteAllText(tempPath, JsonSerializer.Serialize(payload, JsonOptions));
-            File.Move(tempPath, FilePath, overwrite: true);
+            AtomicFile.WriteAllText(FilePath, JsonSerializer.Serialize(payload, JsonOptions));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

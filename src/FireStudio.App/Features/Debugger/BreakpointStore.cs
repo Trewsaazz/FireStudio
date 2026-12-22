@@ -167,9 +167,7 @@ public sealed class BreakpointStore
             var saved = _entries
                 .Where(s => !s.Key.StartsWith("open:", StringComparison.Ordinal) && s.Value.Count > 0)
                 .ToDictionary(s => s.Key, s => s.Value);
-            var temporary = _filePath + ".tmp";
-            File.WriteAllText(temporary, JsonSerializer.Serialize(saved, JsonOptions));
-            File.Move(temporary, _filePath, overwrite: true);
+            AtomicFile.WriteAllText(_filePath, JsonSerializer.Serialize(saved, JsonOptions));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

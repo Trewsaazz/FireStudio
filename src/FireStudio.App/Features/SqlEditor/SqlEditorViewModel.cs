@@ -1165,19 +1165,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
                     return false;
                 encoding = new UTF8Encoding(false, true);
             }
-            var directory = Path.GetDirectoryName(Path.GetFullPath(path))!;
-            var temporary = Path.Combine(directory, Path.GetRandomFileName());
-            try
-            {
-                using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                using (var writer = new StreamWriter(stream, encoding))
-                    writer.Write(Text);
-                File.Move(temporary, path, overwrite: true);
-            }
-            finally
-            {
-                File.Delete(temporary);
-            }
+            AtomicFile.WriteAllText(path, Text, encoding);
             _fileEncoding = encoding;
             OnPropertyChanged(nameof(StatusFileFormatText));
         }
