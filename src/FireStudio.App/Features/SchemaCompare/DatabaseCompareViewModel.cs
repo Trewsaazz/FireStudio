@@ -243,8 +243,10 @@ public sealed partial class DatabaseCompareViewModel : DocumentViewModel, IDispo
 
         try
         {
-            var sourceTask = DatabaseSchemaLoader.LoadAsync(source.Connection.Session, source.DisplayName, progress, cts.Token);
-            var targetTask = DatabaseSchemaLoader.LoadAsync(target.Connection.Session, target.DisplayName, progress, cts.Token);
+            using var sourceAttachment = await source.Connection.Session.OpenAnotherAsync(cts.Token);
+            using var targetAttachment = await target.Connection.Session.OpenAnotherAsync(cts.Token);
+            var sourceTask = DatabaseSchemaLoader.LoadAsync(sourceAttachment, source.DisplayName, progress, cts.Token);
+            var targetTask = DatabaseSchemaLoader.LoadAsync(targetAttachment, target.DisplayName, progress, cts.Token);
             await Task.WhenAll(sourceTask, targetTask);
 
             cts.Token.ThrowIfCancellationRequested();
