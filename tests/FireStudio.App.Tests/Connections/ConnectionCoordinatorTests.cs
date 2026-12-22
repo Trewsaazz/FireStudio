@@ -217,6 +217,19 @@ public sealed class ConnectionCoordinatorTests : IDisposable
     }
 
     [Fact]
+    public void SetReadOnly_DoesNotChangeAnOpenConnection()
+    {
+        var saved = TestData.Saved();
+        _temp.Saved.Add(saved);
+        var open = _connections.Add(new FakeSession(), saved.Id, isReadOnly: false);
+
+        _coordinator.SetReadOnly(saved, true);
+
+        Assert.True(Assert.Single(_temp.Store.Load()).IsReadOnly);
+        Assert.False(open.IsReadOnly);
+    }
+
+    [Fact]
     public void ConnectLocalFile_PrefillsLocalModeAndFileName()
     {
         _dialogs.ConnectResult = new ConnectResult(new FakeSession(@"C:\Data\inventory.fdb"), SavedAs: null);
