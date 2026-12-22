@@ -704,4 +704,37 @@ public sealed class ScriptRunnerTests
         Assert.Single(host.ProductionCommitCalls);
         Assert.True(session.LastTransaction!.Committed);
     }
+
+    [Fact]
+    public async Task CreateUserPassword_IsRedactedInLogAndExport()
+    {
+        var (_, connection) = MakeConnection();
+        var runner = new ScriptRunner(new FakeScriptHost(), new ScriptOptions());
+
+        await runner.RunAsync(connection, new ScriptSource.Text("create user bob password 'secret';"), null, Token);
+
+        var entry = Assert.Single(runner.Log);
+        Assert.Contains("'***'", entry.Statement!.Text);
+        Assert.DoesNotContain("secret", entry.Statement.Text, StringComparison.Ordinal);
+        var csv = ScriptLogExport.ToCsv(runner.Log);
+        Assert.Contains("'***'", csv);
+        Assert.DoesNotContain("secret", csv, StringComparison.Ordinal);
+        var text = ScriptLogExport.ToText(runner.Log);
+        Assert.Contains("'***'", text);
+        Assert.DoesNotContain("secret", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task CreateUserPassword_WhenStatementFails_IsRedactedInFirstFailure()
+    {
+        var (session, connection) = MakeConnection();
+        session.QueryFailure = new CoreException("User BOB already exists", CoreErrorKind.Database);
+        var runner = new ScriptRunner(new FakeScriptHost(), new ScriptOptions());
+
+        var outcome = await runner.RunAsync(connection, new ScriptSource.Text("create user bob password 'secret';"), null, Token);
+
+        Assert.NotNull(outcome.FirstFailure);
+        Assert.Contains("'***'", outcome.FirstFailure.Statement!.Text);
+        Assert.DoesNotContain("secret", outcome.FirstFailure.Statement.Text, StringComparison.Ordinal);
+    }
 }
