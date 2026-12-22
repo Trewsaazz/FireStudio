@@ -219,3 +219,8 @@ header foreground in every shipped theme.
 
 - **Root cause:** `DatabaseCompareViewModel.CompareAsync` loaded both schemas over the source and target connections' main sessions, blocking the explorer, grids, and completion while catalog reads ran.
 - **Fixed in `fix/schema-compare-speed`:** `CompareAsync` now opens dedicated attachments via `OpenAnotherAsync` for both source and target and disposes them when the comparison finishes (bulk catalog loading in core remains a roadmap item). Tests: `DatabaseCompareViewModelTests.Compare_UsesDedicatedAttachments_SoMainSessionStaysUnblocked` and updated `Compare_PopulatesDiffs_UpdatesScriptOnToggleAndOptions_WithoutReloading`.
+
+## 34. [x] Script log shows passwords that query history hides (audit 1.2.1 #16)
+
+- **Root cause:** `ScriptRunner.RedactCredentials` only redacted `CONNECT`, `CREATE DATABASE`, and malformed commands, leaving `PASSWORD '…'` values from statements such as `CREATE USER` or `ALTER USER` visible in the script log, exported logs, and first-failure summary.
+- **Fixed in `fix/script-log-redaction`:** All non-`CONNECT`/`CREATE DATABASE`/`Malformed` statements now pass through `SqlRedaction.Redact` before being stored in `_log` or `_firstFailure`. Tests: `ScriptRunnerTests.CreateUserPassword_IsRedactedInLogAndExport` and `CreateUserPassword_WhenStatementFails_IsRedactedInFirstFailure`.
