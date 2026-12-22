@@ -194,3 +194,8 @@ header foreground in every shipped theme.
 
 - **Root cause:** `ShellViewModel.CloseDocumentAsync` and `ConfirmExitAsync` executed `StopCommand` on running SQL tabs before asking the user, so cancelling the subsequent prompt did not restore the cancelled statement.
 - **Fixed in `fix/close-running-query-prompt`:** Both methods now ask first (`SqlEditor_StopToClosePrompt`, `Exit_StopRunningOne`, `Exit_StopRunningMany`) and stop the running statement(s) only after confirmation. Strings added to `Strings.resx` and `Strings.es.resx`. Tests in `ShellViewModelTests`.
+
+## 29. [x] Eleven duplicate atomic JSON writes used a fixed `.tmp` name (audit 1.2.1 #17)
+
+- **Root cause:** Eleven stores wrote to `path + ".tmp"` before moving into place, risking temp-file collisions between concurrent writers, and three other savers repeated the unique-temp pattern inline.
+- **Fixed in `fix/atomic-file-helper`:** Added `AtomicFile` (`WriteAllText`, `WriteAllLines`, `WriteAllTextAsync`) with a per-write GUID temp file and guaranteed cleanup, and replaced all 14 sites (`JsonListFile`, `SettingsStore`, `BreakpointStore`, `QueryHistory`, `ExplorerFavouritesStore`, `ObjectVersionHistory`, `SavedQueryStore`, `SavedQueryLocalStateStore`, `TableViewStateStore`, `LocalLicenseService`, `ServerLicenseService`, `MetadataViewModel`, `DatabaseCompareViewModel`, `SqlEditorViewModel`). Tests: `AtomicFileTests`.
