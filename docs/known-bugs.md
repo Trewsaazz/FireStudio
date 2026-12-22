@@ -189,3 +189,8 @@ header foreground in every shipped theme.
 
 - **Root cause:** `ConnectionCoordinator.Adopt` only read `IsProduction` from the passed `SavedConnection? profile`. Opening the same database via File → Open, shell `.fdb` association, an unsaved Connect dialog, or a stale recent entry opened it with `isProduction: false` and skipped production prompts.
 - **Fixed in `fix/production-flag-matching`:** When `profile` is `null`, `Adopt` now matches saved connections using `DatabaseLocation.SameAs` (preferring any saved entry marked `IsProduction`) to preserve `SavedConnectionId`, `IsProduction`, and `EffectiveColorTag`, while keeping `IsReadOnly` equal to `session.Settings.ReadOnly`. Tests: `ConnectionCoordinatorTests.ConnectLocalFile_MatchingSavedProductionDatabase_InheritsProductionAndSavedId` and `ConnectNew_UnsavedMatchingSavedProductionRemote_InheritsProductionAndSavedId`.
+
+## 28. [x] Closing a tab or quitting kills a running query before asking (audit 1.2.1 #10)
+
+- **Root cause:** `ShellViewModel.CloseDocumentAsync` and `ConfirmExitAsync` executed `StopCommand` on running SQL tabs before asking the user, so cancelling the subsequent prompt did not restore the cancelled statement.
+- **Fixed in `fix/close-running-query-prompt`:** Both methods now ask first (`SqlEditor_StopToClosePrompt`, `Exit_StopRunningOne`, `Exit_StopRunningMany`) and stop the running statement(s) only after confirmation. Strings added to `Strings.resx` and `Strings.es.resx`. Tests in `ShellViewModelTests`.

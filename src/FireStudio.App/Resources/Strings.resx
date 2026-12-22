@@ -1492,6 +1492,10 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Disconnect_DiscardPrompt" xml:space="preserve">
     <value>Some tabs of this database have changes that were not applied or committed. Disconnect and discard them?</value>
   </data>
+  <data name="SqlEditor_StopToCloseTitle" xml:space="preserve"><value>Query running</value></data>
+  <data name="SqlEditor_StopToClosePrompt" xml:space="preserve"><value>{0} is still running a query. Stop it and close this tab?</value></data>
+  <data name="Exit_StopRunningOne" xml:space="preserve"><value>{0} is still running a query. Stop it and quit FireStudio?</value></data>
+  <data name="Exit_StopRunningMany" xml:space="preserve"><value>{0} SQL tabs are still running queries. Stop them and quit FireStudio?</value></data>
   <data name="SqlEditor_Results" xml:space="preserve">
     <value>Results</value>
   </data>
