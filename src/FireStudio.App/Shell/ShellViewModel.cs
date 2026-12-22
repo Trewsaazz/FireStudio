@@ -618,11 +618,20 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         if (unsaved && !_dialogs.Confirm(Strings.Exit_DiscardTitle, Strings.Exit_DiscardPrompt))
             return false;
 
-        foreach (var running in Documents.OfType<SqlEditorViewModel>().Where(e => e.IsRunning).ToList())
+        var runningTabs = Documents.OfType<SqlEditorViewModel>().Where(e => e.IsRunning).ToList();
+        if (runningTabs.Count > 0)
         {
-            if (running.StopCommand.CanExecute(null))
-                running.StopCommand.Execute(null);
-            await running.WhenRunFinished;
+            var prompt = runningTabs.Count == 1
+                ? string.Format(CultureInfo.CurrentCulture, Strings.Exit_StopRunningOne, runningTabs[0].Name)
+                : string.Format(CultureInfo.CurrentCulture, Strings.Exit_StopRunningMany, runningTabs.Count);
+            if (!_dialogs.Confirm(Strings.SqlEditor_StopToCloseTitle, prompt))
+                return false;
+            foreach (var running in runningTabs)
+            {
+                if (running.StopCommand.CanExecute(null))
+                    running.StopCommand.Execute(null);
+                await running.WhenRunFinished;
+            }
         }
 
         if (!await EndTransactionsAsync(Documents.OfType<SqlEditorViewModel>().ToList()))
@@ -2731,6 +2740,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     {
         if (document is SqlEditorViewModel { IsRunning: true } running)
         {
+            if (!_dialogs.Confirm(Strings.SqlEditor_StopToCloseTitle,
+                    string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_StopToClosePrompt, running.Name)))
+                return;
             if (running.StopCommand.CanExecute(null))
                 running.StopCommand.Execute(null);
             await running.WhenRunFinished;
