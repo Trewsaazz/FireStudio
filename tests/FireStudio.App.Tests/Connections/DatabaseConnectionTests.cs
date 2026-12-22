@@ -202,4 +202,32 @@ public sealed class DatabaseConnectionTests : IDisposable
             File.Delete(path);
         }
     }
+
+    [Fact]
+    public void ExactNumbers_BeyondDecimalPrecision_StayExactText()
+    {
+        var path = TempPath();
+        try
+        {
+            using var connection = DatabaseConnection.Create(At(path));
+            var result = connection.Execute("""
+                select
+                    cast('0.123456789012345678901234567890' as numeric(38,30)),
+                    cast('1.234567890123456789012345678901234' as decfloat(34)),
+                    cast('12345678901234567890123456789012' as int128),
+                    cast('123.45' as numeric(18,2))
+                from rdb$database
+                """, [], 0, TestContext.Current.CancellationToken);
+
+            var row = Assert.Single(result.Rows);
+            Assert.Equal("0.123456789012345678901234567890", Assert.IsType<string>(row[0]));
+            Assert.Equal("1.234567890123456789012345678901234", Assert.IsType<string>(row[1]));
+            Assert.Equal("12345678901234567890123456789012", Assert.IsType<string>(row[2]));
+            Assert.Equal(123.45m, Assert.IsType<decimal>(row[3]));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
 }
