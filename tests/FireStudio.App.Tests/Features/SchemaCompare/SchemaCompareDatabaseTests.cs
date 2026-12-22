@@ -145,4 +145,23 @@ public sealed class SchemaCompareDatabaseTests : IDisposable
                 .Where(i => i.Kind != SchemaDiffKind.Identical)
                 .Select(i => $"{i.Kind} {i.Type} {i.Name}: {string.Join("; ", i.Details)}")));
     }
+
+    [Fact]
+    public async Task NewSequence_OnOds12Fixture_ReturnsOneOnFirstNextValue()
+    {
+        using var legacy = await CreateOrCopyDatabaseAsync("seq-ods12.fdb", legacy: true);
+        Assert.Equal(12, legacy.Details.OdsMajor);
+
+        var editor = new FireStudio.App.Features.ObjectEditor.GeneratorEditorViewModel(
+            new ActiveConnection(legacy, null), "seq-ods12.fdb", name: null);
+        await editor.LoadAsync();
+        editor.NewName = "SEQ_ODS12";
+        editor.CurrentValue = 0;
+        editor.Increment = 1;
+        await editor.ApplyCommand.ExecuteAsync(null);
+
+        Assert.Null(editor.ErrorMessage);
+        var result = await legacy.ExecuteAsync("select next value for \"SEQ_ODS12\" from rdb$database", cancellationToken: Token);
+        Assert.Equal(1L, result.Rows[0][0]);
+    }
 }
