@@ -124,6 +124,6 @@ public sealed class RecentConnections
         while (Items.Count > MaxEntries)
             Items.RemoveAt(Items.Count - 1);
 
-        _store.Save(Items);
+        _store.TrySave(Items);
     }
 }

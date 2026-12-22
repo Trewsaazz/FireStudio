@@ -52,6 +52,7 @@
   <data name="Startup_SafeMode" xml:space="preserve"><value>Modo seguro</value></data>
   <data name="Startup_SafeModeTooltip" xml:space="preserve"><value>El espacio de trabajo guardado está protegido. Guarda el trabajo nuevo en un archivo antes de salir.</value></data>
   <data name="Startup_SafeModeDiscardPrompt" xml:space="preserve"><value>El modo seguro no guarda automáticamente las pestañas SQL ni los constructores de consultas abiertos. ¿Salir y descartar el trabajo sin guardar?</value></data>
+  <data name="Startup_ForwardFailed" xml:space="preserve"><value>FireStudio ya está abierto pero no respondió. Inténtalo de nuevo en un momento.</value></data>
   <data name="Drop_CopyDdlAndDrop" xml:space="preserve"><value>Copiar DDL y eliminar</value></data>
   <data name="Drop_ConfirmChoice" xml:space="preserve"><value>Eliminar</value></data>
   <data name="Drop_ProductionTablePrompt" xml:space="preserve"><value>"{1}" es una base de datos de producción. Eliminar la tabla "{0}" borra permanentemente la tabla y todos sus datos. Escribe "{0}" para continuar.</value></data>

@@ -97,6 +97,7 @@
   <data name="Startup_SafeMode" xml:space="preserve"><value>Safe mode</value></data>
   <data name="Startup_SafeModeTooltip" xml:space="preserve"><value>The saved workspace is protected. Save new work to a file before exiting.</value></data>
   <data name="Startup_SafeModeDiscardPrompt" xml:space="preserve"><value>Safe mode does not save open SQL tabs or query builders automatically. Exit and discard unsaved work?</value></data>
+  <data name="Startup_ForwardFailed" xml:space="preserve"><value>FireStudio is already open but didn't respond. Try again in a moment.</value></data>
   <data name="Drop_CopyDdlAndDrop" xml:space="preserve"><value>Copy DDL and Drop</value></data>
   <data name="Drop_ConfirmChoice" xml:space="preserve"><value>Drop</value></data>
   <data name="Drop_ProductionTablePrompt" xml:space="preserve"><value>"{1}" is a production database. Dropping table "{0}" permanently deletes the table and all its data. Type "{0}" to continue.</value></data>
