@@ -21,7 +21,8 @@
 [CmdletBinding()]
 param(
     [switch]$SkipBuild,
-    [string]$Notes
+    [string]$Notes,
+    [string]$SigningKeyPath = $env:FIRESTUDIO_UPDATE_PRIVATE_KEY
 )
 
 $ErrorActionPreference = 'Stop'
@@ -90,9 +91,37 @@ if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed ($LASTEXITCODE)" }
 $setup = Join-Path $work "FireStudio-Setup-$version.exe"
 
 # latest.json is what the app's update check reads: upload it next to the setup .exe on the update site.
-# Pass -Notes to say what changed; the app shows it in the update prompt.
+# Pass -Notes to say what changed; pass -SigningKeyPath (or set FIRESTUDIO_UPDATE_PRIVATE_KEY) to sign
+# the manifest payload with the release Ed25519 private key (32-byte base64 or raw file).
 $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+$payload = [ordered]@{ version = $version; url = "FireStudio-Setup-$version.exe"; sha256 = $hash }
 $manifest = [ordered]@{ version = $version; url = "FireStudio-Setup-$version.exe"; sha256 = $hash }
+if ($SigningKeyPath) {
+    if (-not (Test-Path -LiteralPath $SigningKeyPath)) { throw "Signing key not found: $SigningKeyPath" }
+    $bouncyCastle = Join-Path $stage 'BouncyCastle.Cryptography.dll'
+    if (-not (Test-Path -LiteralPath $bouncyCastle)) { $bouncyCastle = Join-Path $buildOutput 'BouncyCastle.Cryptography.dll' }
+    Add-Type -Path $bouncyCastle
+    $rawBytes = [IO.File]::ReadAllBytes($SigningKeyPath)
+    if ($rawBytes.Length -eq 32) {
+        $keyBytes = $rawBytes
+    } else {
+        $keyText = ([Text.Encoding]::UTF8.GetString($rawBytes)).Trim()
+        $keyBytes = [Convert]::FromBase64String($keyText)
+    }
+    if ($keyBytes.Length -ne 32) { throw "Expected a 32-byte Ed25519 private key in $SigningKeyPath." }
+    $payloadJson = ($payload | ConvertTo-Json -Compress)
+    $payloadBytes = [Text.Encoding]::UTF8.GetBytes($payloadJson)
+    $payloadPart = [Convert]::ToBase64String($payloadBytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+    $signer = [Org.BouncyCastle.Crypto.Signers.Ed25519Signer]::new()
+    $signer.Init($true, [Org.BouncyCastle.Crypto.Parameters.Ed25519PrivateKeyParameters]::new($keyBytes, 0))
+    $signedBytes = [Text.Encoding]::ASCII.GetBytes($payloadPart)
+    $signer.BlockUpdate($signedBytes, 0, $signedBytes.Length)
+    $sigBytes = $signer.GenerateSignature()
+    $sigPart = [Convert]::ToBase64String($sigBytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+    $manifest.signed = "$payloadPart.$sigPart"
+} else {
+    Write-Warning 'No -SigningKeyPath / FIRESTUDIO_UPDATE_PRIVATE_KEY provided; latest.json will be unsigned and rejected by FireStudio.'
+}
 if ($Notes) { $manifest.notes = $Notes }
 [IO.File]::WriteAllText((Join-Path $work 'latest.json'), ($manifest | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))
 
