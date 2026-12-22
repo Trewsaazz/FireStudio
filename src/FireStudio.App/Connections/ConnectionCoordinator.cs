@@ -1,5 +1,6 @@
 using FireStudio.App.Shell;
 using FireStudio.App.Features.Connect;
+using FireStudio.App.Features.Scripts;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.Bridge;
 
@@ -36,8 +37,15 @@ public sealed class ConnectionCoordinator(
             }
         }
         catch { session.Dispose(); throw; }
-        var stored = profile is { } registered ? saved.Find(registered.Id) ?? registered : null;
-        return connections.Add(session, stored?.Id, stored?.IsProduction == true, stored?.EffectiveColorTag, stored?.IsReadOnly ?? session.Settings.ReadOnly);
+        var location = DatabaseLocation.Of(session.Settings);
+        var stored = profile is { } registered
+            ? saved.Find(registered.Id) ?? registered
+            : saved.Items
+                .Where(s => location.SameAs(new DatabaseLocation(s.IsLocal ? string.Empty : s.Host, s.Port, s.Database)))
+                .OrderByDescending(s => s.IsProduction)
+                .FirstOrDefault();
+        var isReadOnly = profile is not null ? stored?.IsReadOnly ?? session.Settings.ReadOnly : session.Settings.ReadOnly;
+        return connections.Add(session, stored?.Id, stored?.IsProduction == true, stored?.EffectiveColorTag, isReadOnly);
     }
 
     // Connects to a database the user enters in the Connect dialog. Returns null if cancelled.
