@@ -1179,6 +1179,8 @@ public sealed class ScriptRunner
         switch (choice)
         {
             case EndChoice.Commit:
+                if (_connection.IsProduction && !await _host.ConfirmProductionCommitAsync(_connection, CancellationToken.None))
+                    return ScriptEndAction.LeftOpen;
                 if (_openCursorInTransaction)
                     DisposeOpenCursor();
                 var clock = Stopwatch.StartNew();

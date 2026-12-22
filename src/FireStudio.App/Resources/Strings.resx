@@ -99,6 +99,7 @@
   <data name="Startup_SafeModeDiscardPrompt" xml:space="preserve"><value>Safe mode does not save open SQL tabs or query builders automatically. Exit and discard unsaved work?</value></data>
   <data name="Drop_CopyDdlAndDrop" xml:space="preserve"><value>Copy DDL and Drop</value></data>
   <data name="Drop_ConfirmChoice" xml:space="preserve"><value>Drop</value></data>
+  <data name="Drop_ProductionTablePrompt" xml:space="preserve"><value>"{1}" is a production database. Dropping table "{0}" permanently deletes the table and all its data. Type "{0}" to continue.</value></data>
   <data name="Drop_CopyFailed" xml:space="preserve"><value>The definition could not be copied. The object was not dropped. {0}</value></data>
 
   <!-- Database Explorer panel -->
@@ -2923,6 +2924,7 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="Designer_Apply" xml:space="preserve"><value>Apply foreign key</value></data>
   <data name="Designer_Production" xml:space="preserve"><value>Apply this relationship to a production database?</value></data>
   <data name="Designer_ConfirmRemove" xml:space="preserve"><value>Drop foreign key {0} from {1}? The table and its data will remain.</value></data>
+  <data name="Designer_ProductionRemove" xml:space="preserve"><value>Remove this relationship from a production database?</value></data>
   <data name="Designer_PrimaryKey" xml:space="preserve"><value>Primary key</value></data>
   <data name="Designer_ForeignKey" xml:space="preserve"><value>Foreign key</value></data>
   <data name="Designer_HiddenColumns" xml:space="preserve"><value>+{0} columns</value></data>
@@ -3778,6 +3780,9 @@ SELECT MISSING FROM ORDERS;</value></data>
   <data name="TableData_Undo" xml:space="preserve"><value>Undo</value></data>
   <data name="TableData_Redo" xml:space="preserve"><value>Redo</value></data>
   <data name="TableData_RowChangedElsewhere" xml:space="preserve"><value>A row was changed or deleted by someone else after it was loaded. Nothing was saved. Reload to see the current data, then make your changes again.</value></data>
+  <data name="TableData_ProductionCommit" xml:space="preserve"><value>Commit {0} pending change(s) to the production table {1}?</value></data>
+  <data name="ObjectEditor_ProductionApplyPrompt" xml:space="preserve"><value>Apply these changes to the production database "{0}"?&#10;&#10;{1}</value></data>
+  <data name="ObjectEditor_ProductionApplyDestructivePrompt" xml:space="preserve"><value>"{0}" is a production database, and these changes drop or alter existing structure on "{1}". Type "{1}" to apply:&#10;&#10;{2}</value></data>
   <data name="Preferences_AutoSnapshotObjectHistory" xml:space="preserve"><value>Automatically save local DDL snapshots when applying object changes</value></data>
   <data name="SetupWizard_ObjectHistoryLabel" xml:space="preserve"><value>Save local object DDL version history when applying changes</value></data>
   <data name="ObjectHistory_Button" xml:space="preserve"><value>History…</value></data>

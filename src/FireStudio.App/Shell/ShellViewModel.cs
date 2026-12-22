@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Input;
 using FireStudio.App.Commands;
@@ -2505,6 +2506,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     {
         var editor = ObjectEditors.Create(connection, databaseName, type, name);
         editor.ApplySettings(_settings.Current);
+        editor.ConfirmApply = statements => ConfirmProductionObjectApply(databaseName, editor.Name, statements);
         if (editor is IDebuggableDocument debuggable)
             _debugger.Attach(debuggable);
         editor.Applied += (_, _) => connection.NotifySchemaChanged(type);
@@ -2530,8 +2532,26 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         return editor;
     }
 
+    // Returns true when any DDL statement drops something or changes a column's type.
+    internal static bool HasDestructiveObjectStatement(IReadOnlyList<string> statements) =>
+        statements.Any(statement =>
+            Regex.IsMatch(statement, @"^\s*drop\b", RegexOptions.IgnoreCase)
+            || Regex.IsMatch(statement, @"\balter\b[\s\S]*?\bdrop\b", RegexOptions.IgnoreCase)
+            || Regex.IsMatch(statement, @"\balter\b[\s\S]*?\btype\b", RegexOptions.IgnoreCase));
+
+    private bool ConfirmProductionObjectApply(string databaseName, string? objectName, IReadOnlyList<string> statements)
+    {
+        var ddl = string.Join(Environment.NewLine + Environment.NewLine, statements);
+        if (HasDestructiveObjectStatement(statements) && !string.IsNullOrWhiteSpace(objectName))
+            return _dialogs.ConfirmTyped(Strings.SqlEditor_ProductionTitle,
+                string.Format(CultureInfo.CurrentCulture, Strings.ObjectEditor_ProductionApplyDestructivePrompt, databaseName, objectName, ddl),
+                objectName, Strings.Editor_Apply);
+        return _dialogs.Confirm(Strings.SqlEditor_ProductionTitle,
+            string.Format(CultureInfo.CurrentCulture, Strings.ObjectEditor_ProductionApplyPrompt, databaseName, ddl));
+    }
+
     // Shows the editor and returns it once it has loaded; null when there is none for the type.
-    private async Task<ObjectEditorViewModel?> ShowEditorAsync(DatabaseNodeViewModel database, DatabaseObjectType type, string? name)
+    internal async Task<ObjectEditorViewModel?> ShowEditorAsync(DatabaseNodeViewModel database, DatabaseObjectType type, string? name)
     {
         if (database.Active is not { } connection || !ObjectEditors.Supports(type))
             return null;
@@ -2613,6 +2633,12 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
 
         try
         {
+            if (connection.IsProduction && type == DatabaseObjectType.Table
+                && !_dialogs.ConfirmTyped(Strings.Drop_Title,
+                    string.Format(CultureInfo.CurrentCulture, Strings.Drop_ProductionTablePrompt, name, database.Name),
+                    name, Strings.Drop_ConfirmChoice))
+                return;
+
             var choice = _dialogs.Choose(Strings.Drop_Title, ObjectEditors.DropPrompt(type, name),
                 new DialogChoice(Strings.Drop_CopyDdlAndDrop, DialogChoiceKind.Danger),
                 new DialogChoice(Strings.Drop_ConfirmChoice, DialogChoiceKind.Danger));

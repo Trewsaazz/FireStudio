@@ -54,6 +54,7 @@
   <data name="Startup_SafeModeDiscardPrompt" xml:space="preserve"><value>El modo seguro no guarda automáticamente las pestañas SQL ni los constructores de consultas abiertos. ¿Salir y descartar el trabajo sin guardar?</value></data>
   <data name="Drop_CopyDdlAndDrop" xml:space="preserve"><value>Copiar DDL y eliminar</value></data>
   <data name="Drop_ConfirmChoice" xml:space="preserve"><value>Eliminar</value></data>
+  <data name="Drop_ProductionTablePrompt" xml:space="preserve"><value>"{1}" es una base de datos de producción. Eliminar la tabla "{0}" borra permanentemente la tabla y todos sus datos. Escribe "{0}" para continuar.</value></data>
   <data name="Drop_CopyFailed" xml:space="preserve"><value>No se pudo copiar la definición. El objeto no se eliminó. {0}</value></data>
 
   <data name="Explorer_Title" xml:space="preserve"><value>Explorador de base de datos</value></data>
@@ -2156,6 +2157,10 @@ SELECT MISSING FROM ORDERS;</value></data>
   <data name="TableData_Undo" xml:space="preserve"><value>Deshacer</value></data>
   <data name="TableData_Redo" xml:space="preserve"><value>Rehacer</value></data>
   <data name="TableData_RowChangedElsewhere" xml:space="preserve"><value>Otra sesión modificó o eliminó una fila después de cargarla. No se guardó nada. Recarga para ver los datos actuales y vuelve a hacer los cambios.</value></data>
+  <data name="TableData_ProductionCommit" xml:space="preserve"><value>¿Confirmar {0} cambio(s) pendiente(s) en la tabla de producción {1}?</value></data>
+  <data name="ObjectEditor_ProductionApplyPrompt" xml:space="preserve"><value>¿Aplicar estos cambios en la base de datos de producción "{0}"?&#10;&#10;{1}</value></data>
+  <data name="ObjectEditor_ProductionApplyDestructivePrompt" xml:space="preserve"><value>"{0}" es una base de datos de producción y estos cambios eliminan o alteran la estructura de "{1}". Escribe "{1}" para aplicar:&#10;&#10;{2}</value></data>
+  <data name="Designer_ProductionRemove" xml:space="preserve"><value>¿Eliminar esta relación de una base de datos de producción?</value></data>
   <data name="Preferences_AutoSnapshotObjectHistory" xml:space="preserve"><value>Guardar instantáneas locales de DDL al aplicar cambios de objetos</value></data>
   <data name="SetupWizard_ObjectHistoryLabel" xml:space="preserve"><value>Guardar historial local de versiones DDL al aplicar cambios</value></data>
   <data name="ObjectHistory_Button" xml:space="preserve"><value>Historial…</value></data>

@@ -1025,6 +1025,10 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
     [RelayCommand(CanExecute = nameof(CanCommitOrRollback))]
     private async Task CommitAsync()
     {
+        if (Connection.IsProduction && !_dialogs.Confirm(Strings.SqlEditor_ProductionTitle,
+                string.Format(CultureInfo.CurrentCulture, Strings.TableData_ProductionCommit, PendingChanges, Title)))
+            return;
+
         var columns = Columns.Select(c => c.Name).ToList();
         var key = PrimaryKey.Select(name => columns.IndexOf(name)).ToList();
         var dirty = Rows.Where(r => r.IsDirty).ToList();
