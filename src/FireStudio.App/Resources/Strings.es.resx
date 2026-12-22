@@ -2132,9 +2132,12 @@ SELECT MISSING FROM ORDERS;</value></data>
   <data name="DataPump_SourceSql" xml:space="preserve"><value>SQL origen</value></data>
   <data name="DataPump_Run" xml:space="preserve"><value>Iniciar copia</value></data>
   <data name="DataPump_Running" xml:space="preserve"><value>Copiando filas…</value></data>
-  <data name="DataPump_Progress" xml:space="preserve"><value>Copiadas {0} filas en {1} lote(s)…</value></data>
+  <data name="DataPump_Progress" xml:space="preserve"><value>Escribiendo {0} fila(s) ({1} lote(s))…</value></data>
   <data name="DataPump_Completed" xml:space="preserve"><value>Completado: {0} fila(s) copiadas en {1} lote(s).</value></data>
   <data name="DataPump_Cancelled" xml:space="preserve"><value>Bomba de datos cancelada.</value></data>
+  <data name="DataPump_ConfirmClearPrompt" xml:space="preserve"><value>Esto eliminará todas las filas existentes en "{0}" antes de copiar los nuevos datos. Escribe "{0}" para confirmar.</value></data>
+  <data name="DataPump_ConfirmProductionPrompt" xml:space="preserve"><value>"{1}" es una base de datos de producción. Copiar filas en "{0}" modificará datos de producción. Escribe "{0}" para confirmar.</value></data>
+  <data name="DataPump_ConfirmProductionClearPrompt" xml:space="preserve"><value>"{1}" es una base de datos de producción y está activado "Vaciar tabla destino". Se eliminarán todas las filas existentes en "{0}" antes de copiar. Escribe "{0}" para confirmar.</value></data>
   <data name="ExportFormat_Title" xml:space="preserve"><value>Exportar datos (JSON / Excel / SQL)</value></data>
   <data name="ExportFormat_Button" xml:space="preserve"><value>Exportar…</value></data>
   <data name="ExportFormat_Filter" xml:space="preserve"><value>JSON (*.json)|*.json|Libro de Excel (*.xlsx)|*.xlsx|Script SQL (*.sql)|*.sql</value></data>
