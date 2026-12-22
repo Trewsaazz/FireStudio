@@ -3,7 +3,9 @@ using System.IO;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using FireStudio.App.Licensing;
 using FireStudio.App.Resources;
 using Microsoft.Extensions.Logging;
 
@@ -14,27 +16,39 @@ public sealed record UpdateManifest(string Version, Uri InstallerUrl, string Sha
 
 // Looks for a newer FireStudio release and downloads its installer.
 //
-// The site publishes latest.json next to the installer:
-// { "version": "0.8.1-beta", "url": "FireStudio-Setup-0.8.1-beta.exe", "sha256": "<64 hex digits>", "notes": "What changed" }
-// "url" may be relative to latest.json. Both files must be on https and on the same host, and the download
-// must match "sha256", so a typo or a half-uploaded file is never run. Until the installer is code-signed that
-// is the only protection: whoever controls the site controls what is installed.
+// The site publishes latest.json next to the installer with an Ed25519 "signed" token:
+// { "signed": "<base64url(payload)>.<base64url(sig)>", "notes": "What changed" }
+// where payload is { "version": "0.8.1-beta", "url": "FireStudio-Setup-0.8.1-beta.exe", "sha256": "<64 hex digits>" }.
+// "url" may be relative to latest.json. Both files must be on https and on the same host, the signature
+// must verify under the embedded update public key, and the download must match "sha256".
 public sealed partial class UpdateService
 {
     public static readonly Uri DefaultManifestUrl = new("https://www.easystems.pro/latest.json");
+
+    // Base64-encoded 32-byte Ed25519 public key used only for update manifests (separate from the
+    // license key). Left empty until the release keypair is generated; an empty key fails closed.
+    public const string UpdatePublicKey = "";
 
     private readonly HttpClient _http;
     private readonly Uri _manifestUrl;
     private readonly string _downloadFolder;
     private readonly ILogger<UpdateService> _logger;
+    private readonly byte[]? _publicKey;
 
-    public UpdateService(HttpClient http, Uri manifestUrl, string currentVersion, string downloadFolder, ILogger<UpdateService> logger)
+    public UpdateService(
+        HttpClient http,
+        Uri manifestUrl,
+        string currentVersion,
+        string downloadFolder,
+        ILogger<UpdateService> logger,
+        byte[]? publicKey = null)
     {
         _http = http;
         _manifestUrl = manifestUrl;
         CurrentVersion = currentVersion;
         _downloadFolder = downloadFolder;
         _logger = logger;
+        _publicKey = publicKey ?? TryDecodePublicKey(UpdatePublicKey);
     }
 
     public string CurrentVersion { get; }
@@ -48,7 +62,12 @@ public sealed partial class UpdateService
         try
         {
             var text = await _http.GetStringAsync(_manifestUrl, cancellationToken);
-            var manifest = Parse(text, _manifestUrl);
+            var manifest = Parse(text, _manifestUrl, _publicKey);
+            if (manifest is null)
+            {
+                _logger.LogWarning("Rejected update manifest from {ManifestUrl}: missing or invalid signature", _manifestUrl);
+                return null;
+            }
             if (!IsNewer(manifest.Version, CurrentVersion))
             {
                 _logger.LogInformation("FireStudio {Version} is up to date (latest is {Latest})", CurrentVersion, manifest.Version);
@@ -96,31 +115,59 @@ public sealed partial class UpdateService
         return path;
     }
 
-    internal static UpdateManifest Parse(string json, Uri manifestUrl)
+    internal static UpdateManifest? Parse(string json, Uri manifestUrl, byte[]? publicKey)
     {
+        if (publicKey is not { Length: 32 })
+            return null;
+
         using var document = JsonDocument.Parse(json.TrimStart('﻿'));
         var root = document.RootElement;
-        var version = Required(root, "version");
-        var sha256 = Required(root, "sha256");
+        if (!root.TryGetProperty("signed", out var signedElement)
+            || signedElement.ValueKind != JsonValueKind.String
+            || string.IsNullOrWhiteSpace(signedElement.GetString()))
+            return null;
+
+        if (Ed25519Token.Verify(signedElement.GetString(), publicKey) is not { } payload)
+            return null;
+
+        var version = Required(payload, "version");
+        var sha256 = Required(payload, "sha256");
         if (!Sha256Pattern().IsMatch(sha256))
             throw new FormatException("The manifest's sha256 is not 64 hex digits.");
 
-        var installer = new Uri(manifestUrl, Required(root, "url"));
+        var installer = new Uri(manifestUrl, Required(payload, "url"));
         if (installer.Scheme != Uri.UriSchemeHttps || manifestUrl.Scheme != Uri.UriSchemeHttps)
             throw new FormatException("Updates are only taken over https.");
         if (!string.Equals(installer.Host, manifestUrl.Host, StringComparison.OrdinalIgnoreCase))
             throw new FormatException("The installer must be on the same host as the manifest.");
 
-        var notes = root.TryGetProperty("notes", out var notesElement) && notesElement.ValueKind == JsonValueKind.String
-            ? notesElement.GetString()
-            : null;
+        var notes = payload["notes"] is JsonValue payloadNotes && payloadNotes.TryGetValue<string>(out var payloadNotesText)
+            ? payloadNotesText
+            : root.TryGetProperty("notes", out var notesElement) && notesElement.ValueKind == JsonValueKind.String
+                ? notesElement.GetString()
+                : null;
         return new UpdateManifest(version, installer, sha256, string.IsNullOrWhiteSpace(notes) ? null : notes.Trim());
     }
 
-    private static string Required(JsonElement root, string name) =>
-        root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(value.GetString())
-            ? value.GetString()!.Trim()
+    private static string Required(JsonObject payload, string name) =>
+        payload[name] is JsonValue value && value.TryGetValue<string>(out var text) && !string.IsNullOrWhiteSpace(text)
+            ? text.Trim()
             : throw new FormatException($"The manifest has no \"{name}\".");
+
+    private static byte[]? TryDecodePublicKey(string base64)
+    {
+        if (string.IsNullOrWhiteSpace(base64))
+            return null;
+        try
+        {
+            var bytes = Convert.FromBase64String(base64.Trim());
+            return bytes.Length == 32 ? bytes : null;
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
+    }
 
     // Semantic versions: 1.0.0 is newer than 1.0.0-beta, which is newer than 1.0.0-alpha; "+build" is ignored.
     internal static bool IsNewer(string candidate, string current)
