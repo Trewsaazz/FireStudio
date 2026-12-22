@@ -804,7 +804,7 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
         if (path is null)
             return;
 
-        var select = TableQuery.BuildSelect(Table, AppliedFilter, SortColumn, SortDescending);
+        var select = TableQuery.BuildSelect(Table, AppliedFilter, SortColumn, SortDescending, PrimaryKey, ObjectType == DatabaseObjectType.Table);
         IsLoading = true;
         ErrorMessage = null;
         try
@@ -840,7 +840,7 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
         if (path is null)
             return;
 
-        var select = TableQuery.BuildSelect(Table, AppliedFilter, SortColumn, SortDescending);
+        var select = TableQuery.BuildSelect(Table, AppliedFilter, SortColumn, SortDescending, PrimaryKey, ObjectType == DatabaseObjectType.Table);
         var cols = Columns;
         IsLoading = true;
         ErrorMessage = null;
@@ -1128,7 +1128,7 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
 
             var pageSize = Math.Clamp(RowsPerPage, AppSettings.MinTablePageSize, AppSettings.MaxTablePageSize);
             var skip = reset ? 0 : Rows.Count(r => !r.IsNew);
-            var sql = TableQuery.Build(Table, AppliedFilter, SortColumn, SortDescending, skip, pageSize);
+            var sql = TableQuery.Build(Table, AppliedFilter, SortColumn, SortDescending, skip, pageSize, PrimaryKey, ObjectType == DatabaseObjectType.Table);
             var clock = Stopwatch.StartNew();
             var result = await Connection.Session.ExecuteAsync(sql, maxRows: pageSize);
             _lastElapsed = clock.Elapsed;

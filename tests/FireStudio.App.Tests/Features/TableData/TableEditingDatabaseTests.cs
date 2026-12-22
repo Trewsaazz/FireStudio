@@ -287,4 +287,18 @@ public sealed class TableEditingDatabaseTests : IDisposable
         Assert.Equal(2L, row[0]);
         Assert.Equal("Toaster", row[1]);
     }
+
+    [Fact]
+    public async Task FilterWithTrailingLineComment_StillAppliesRowsClause()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await _session.ExecuteAsync("insert into items (id, name) values (3, 'Lamp')", cancellationToken: token);
+
+        var sql = TableQuery.Build("ITEMS", "ID >= 1 -- note", null, false, skip: 0, take: 1, tieBreak: ["ID"]);
+        var result = await _session.ExecuteAsync(sql, maxRows: 1, cancellationToken: token);
+
+        Assert.Single(result.Rows);
+        Assert.True(result.Truncated);
+        Assert.Equal(1L, result.Rows[0][0]);
+    }
 }

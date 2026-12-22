@@ -120,7 +120,7 @@ public class TableDataViewModelTests
 
         await _table.ApplyFilterCommand.ExecuteAsync(null);
 
-        Assert.Contains("where ID > 5", _session.ExecutedSql[^1]);
+        Assert.Contains("where (\nID > 5\n)", _session.ExecutedSql[^1]);
         Assert.Equal("ID > 5", _table.AppliedFilter);
     }
 
