@@ -1482,6 +1482,12 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Exit_UnsavedTabsPrompt" xml:space="preserve">
     <value>Some SQL tabs or query builders have work that is not saved to a file. FireStudio won't reopen them next time. Quit and discard them?</value>
   </data>
+  <data name="Disconnect_DiscardTitle" xml:space="preserve">
+    <value>Unsaved work</value>
+  </data>
+  <data name="Disconnect_DiscardPrompt" xml:space="preserve">
+    <value>Some tabs of this database have changes that were not applied or committed. Disconnect and discard them?</value>
+  </data>
   <data name="SqlEditor_Results" xml:space="preserve">
     <value>Results</value>
   </data>

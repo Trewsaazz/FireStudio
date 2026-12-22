@@ -240,6 +240,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             var debugConfirmed = _debugger.IsDebugging(connection);
             if (debugConfirmed && !_debugger.ConfirmStopForDisconnect(connection))
                 return false;
+            var unsaved = Documents.Any(d => d is IDatabaseDocument { HasChanges: true } open && open.Connection == connection);
+            if (unsaved && !_dialogs.Confirm(Strings.Disconnect_DiscardTitle, Strings.Disconnect_DiscardPrompt))
+                return false;
             if (!await EndTransactionsAsync(Documents.OfType<SqlEditorViewModel>().Where(editor => editor.Connection == connection).ToList()))
                 return false;
             if (debugConfirmed && _debugger.IsDebugging(connection))
@@ -2000,11 +2003,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         OpenDocument(maintenance);
     }
 
-    private async Task<bool> DisconnectForMaintenanceAsync(ActiveConnection connection)
+    internal async Task<bool> DisconnectForMaintenanceAsync(ActiveConnection connection)
     {
-        var hasChanges = Documents.OfType<IDatabaseDocument>().Any(document => document.Connection == connection && document.HasChanges);
-        if (hasChanges && !_dialogs.Confirm(Strings.Maintenance_Title, Strings.Maintenance_DetachPrompt))
-            return false;
         if (_connections.ConfirmDisconnect is { } confirm && !await confirm(connection))
             return false;
         var editors = Documents.OfType<SqlEditorViewModel>().Where(editor => editor.Connection == connection).ToArray();
