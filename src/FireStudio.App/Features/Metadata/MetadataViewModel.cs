@@ -93,7 +93,7 @@ public sealed partial class MetadataViewModel(IDialogService dialogs, IDatabaseS
         Error = null;
         try
         {
-            await AtomicFile.WriteAllTextAsync(path, sql, token);
+            await AtomicFile.WriteAllTextAsync(path, sql, token, createDirectory: false);
             Status = Strings.Metadata_Saved;
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }

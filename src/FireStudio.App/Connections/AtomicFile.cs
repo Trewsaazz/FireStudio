@@ -7,11 +7,12 @@ namespace FireStudio.App.Connections;
 // a crash mid-write or concurrent writer leaves the previous version intact.
 internal static class AtomicFile
 {
-    public static void WriteAllText(string path, string text, Encoding? encoding = null)
+    public static void WriteAllText(string path, string text, Encoding? encoding = null, bool createDirectory = true)
     {
         var fullPath = Path.GetFullPath(path);
         var directory = Path.GetDirectoryName(fullPath)!;
-        Directory.CreateDirectory(directory);
+        if (createDirectory)
+            Directory.CreateDirectory(directory);
         var temporary = Path.Combine(directory, $".{Path.GetFileName(fullPath)}.{Guid.NewGuid():N}.tmp");
         try
         {
@@ -44,11 +45,13 @@ internal static class AtomicFile
         }
     }
 
-    public static async Task WriteAllTextAsync(string path, string text, CancellationToken cancellationToken = default)
+    public static async Task WriteAllTextAsync(
+        string path, string text, CancellationToken cancellationToken = default, bool createDirectory = true)
     {
         var fullPath = Path.GetFullPath(path);
         var directory = Path.GetDirectoryName(fullPath)!;
-        Directory.CreateDirectory(directory);
+        if (createDirectory)
+            Directory.CreateDirectory(directory);
         var temporary = Path.Combine(directory, $".{Path.GetFileName(fullPath)}.{Guid.NewGuid():N}.tmp");
         try
         {

@@ -325,7 +325,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
                 throw;
             }
 
-            ErrorMessage = ex is CoreException ? ex.Message : Strings.SqlEditor_TransactionLost;
+            ErrorMessage = ex.Message;
             if (commit && transaction.IsOpen)
             {
                 TransactionChanged();
@@ -1165,7 +1165,7 @@ public sealed partial class SqlEditorViewModel : DocumentViewModel, IDisposable
                     return false;
                 encoding = new UTF8Encoding(false, true);
             }
-            AtomicFile.WriteAllText(path, Text, encoding);
+            AtomicFile.WriteAllText(path, Text, encoding, createDirectory: false);
             _fileEncoding = encoding;
             OnPropertyChanged(nameof(StatusFileFormatText));
         }

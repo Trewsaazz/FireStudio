@@ -325,7 +325,7 @@ public sealed partial class DatabaseCompareViewModel : DocumentViewModel, IDispo
         ErrorMessage = null;
         try
         {
-            await AtomicFile.WriteAllTextAsync(path, SyncScript);
+            await AtomicFile.WriteAllTextAsync(path, SyncScript, createDirectory: false);
             StatusText = Strings.Compare_Saved;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
