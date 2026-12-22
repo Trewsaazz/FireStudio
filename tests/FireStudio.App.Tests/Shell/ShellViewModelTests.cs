@@ -1531,6 +1531,82 @@ public sealed class ShellViewModelTests : IDisposable
         Assert.False(editor.IsInTransaction);
     }
 
+    private async Task<(TableDataViewModel Table, ActiveConnection Connection)> OpenEditableTableAsync(bool edit = true)
+    {
+        var session = new FakeSession();
+        session.PrimaryKeys["CUSTOMERS"] = ["ID"];
+        session.Query = (_, _) => new QueryResultData
+        {
+            Columns =
+            [
+                new ResultColumn { Name = "ID", TypeName = "INTEGER", Kind = ResultColumnKind.Integer },
+                new ResultColumn { Name = "NAME", TypeName = "VARCHAR", Kind = ResultColumnKind.Text },
+            ],
+            Rows = [[1L, "Ann"]],
+            Truncated = false,
+        };
+        var connection = _connections.Add(session);
+        var table = new TableDataViewModel(connection, "employee.fdb", "CUSTOMERS", _dialogs);
+        await table.LoadAsync();
+        if (edit)
+            table.Rows[0][1] = "Anna";
+        _shell.OpenDocument(table);
+        return (table, connection);
+    }
+
+    [Fact]
+    public async Task Disconnecting_WithUnsavedTableEdits_AsksFirst_AndRespectsChoice()
+    {
+        var (table, connection) = await OpenEditableTableAsync(edit: true);
+        var node = _explorer.Databases.Single(n => n.Active == connection);
+
+        _dialogs.ConfirmAnswer = false;
+        await _explorer.DisconnectCommand.ExecuteAsync(node);
+        Assert.Contains(connection, _connections.Connections);
+        Assert.Contains(table, _shell.Documents);
+        Assert.Equal("Anna", table.Rows[0][1]);
+        Assert.Equal([FireStudio.App.Resources.Strings.Disconnect_DiscardPrompt], _dialogs.ConfirmMessages);
+
+        _dialogs.ConfirmAnswer = true;
+        await _explorer.DisconnectCommand.ExecuteAsync(node);
+        Assert.DoesNotContain(connection, _connections.Connections);
+        Assert.DoesNotContain(table, _shell.Documents);
+    }
+
+    [Fact]
+    public async Task Disconnecting_WithNoUnsavedWork_DoesNotAsk()
+    {
+        var (table, connection) = await OpenEditableTableAsync(edit: false);
+        var node = _explorer.Databases.Single(n => n.Active == connection);
+
+        await _explorer.DisconnectCommand.ExecuteAsync(node);
+
+        Assert.DoesNotContain(connection, _connections.Connections);
+        Assert.DoesNotContain(table, _shell.Documents);
+        Assert.Empty(_dialogs.ConfirmMessages);
+    }
+
+    [Fact]
+    public async Task DisconnectForMaintenance_WithUnsavedTableEdits_AsksOnceAndRespectsChoice()
+    {
+        var (table, connection) = await OpenEditableTableAsync(edit: true);
+
+        _dialogs.ConfirmAnswer = false;
+        Assert.False(await _shell.DisconnectForMaintenanceAsync(connection));
+        Assert.Single(_dialogs.ConfirmMessages);
+        Assert.Equal(FireStudio.App.Resources.Strings.Disconnect_DiscardPrompt, _dialogs.ConfirmMessages[0]);
+        Assert.Contains(connection, _connections.Connections);
+        Assert.Contains(table, _shell.Documents);
+        Assert.Equal("Anna", table.Rows[0][1]);
+
+        _dialogs.ConfirmMessages.Clear();
+        _dialogs.ConfirmAnswer = true;
+        Assert.True(await _shell.DisconnectForMaintenanceAsync(connection));
+        Assert.Single(_dialogs.ConfirmMessages);
+        Assert.DoesNotContain(connection, _connections.Connections);
+        Assert.DoesNotContain(table, _shell.Documents);
+    }
+
     // ---- Session ----
 
     [Fact]
