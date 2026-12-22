@@ -1330,7 +1330,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             new RelayCommand(() => _dialogs.ShowSetupWizard(_settings)));
 
         Commands.Register("tools.dataPump", Strings.Command_DataPump,
-            new RelayCommand(() => _dialogs.ShowDataPump(new DataPumpViewModel(_connections.Connections))));
+            new RelayCommand(() => _dialogs.ShowDataPump(new DataPumpViewModel(_connections.Connections, _dialogs))));
 
         Commands.Register("connections.export", Strings.Command_ExportConnections,
             new RelayCommand(() =>

@@ -3748,9 +3748,12 @@ SELECT MISSING FROM ORDERS;</value></data>
   <data name="DataPump_SourceSql" xml:space="preserve"><value>Source SQL</value></data>
   <data name="DataPump_Run" xml:space="preserve"><value>Start Pump</value></data>
   <data name="DataPump_Running" xml:space="preserve"><value>Pumping rows…</value></data>
-  <data name="DataPump_Progress" xml:space="preserve"><value>Copied {0} rows in {1} batch(es)…</value></data>
+  <data name="DataPump_Progress" xml:space="preserve"><value>Writing {0} row(s) ({1} batch(es))…</value></data>
   <data name="DataPump_Completed" xml:space="preserve"><value>Completed: {0} row(s) copied in {1} batch(es).</value></data>
   <data name="DataPump_Cancelled" xml:space="preserve"><value>Data pump cancelled.</value></data>
+  <data name="DataPump_ConfirmClearPrompt" xml:space="preserve"><value>This will delete all existing rows in "{0}" before copying new data. Type "{0}" to confirm.</value></data>
+  <data name="DataPump_ConfirmProductionPrompt" xml:space="preserve"><value>"{1}" is a production database. Pumping rows into "{0}" will modify production data. Type "{0}" to confirm.</value></data>
+  <data name="DataPump_ConfirmProductionClearPrompt" xml:space="preserve"><value>"{1}" is a production database, and "Clear target table" is selected. All existing rows in "{0}" will be deleted before copying. Type "{0}" to confirm.</value></data>
   <data name="ExportFormat_Title" xml:space="preserve"><value>Export Data (JSON / Excel / SQL)</value></data>
   <data name="ExportFormat_Button" xml:space="preserve"><value>Export…</value></data>
   <data name="ExportFormat_Filter" xml:space="preserve"><value>JSON (*.json)|*.json|Excel Workbook (*.xlsx)|*.xlsx|SQL Script (*.sql)|*.sql</value></data>
