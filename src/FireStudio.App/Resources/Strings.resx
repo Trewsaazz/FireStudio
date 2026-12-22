@@ -3040,7 +3040,6 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="Maintenance_Finished" xml:space="preserve"><value>Operation finished. See output for details.</value></data>
   <data name="Maintenance_Cancelled" xml:space="preserve"><value>Operation cancelled. Check the destination before retrying a restore.</value></data>
   <data name="Maintenance_CancelPrompt" xml:space="preserve"><value>Cancel the running Firebird utility? A cancelled restore can leave a partial database.</value></data>
-  <data name="Maintenance_DetachPrompt" xml:space="preserve"><value>This operation disconnects the database. Discard unapplied changes in its open documents?</value></data>
   <data name="Instances_Title" xml:space="preserve"><value>Firebird Instances</value></data>
   <data name="Instances_Stopped" xml:space="preserve"><value>Stopped</value></data>
   <data name="Instances_Starting" xml:space="preserve"><value>Starting</value></data>

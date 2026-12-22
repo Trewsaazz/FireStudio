@@ -1424,7 +1424,6 @@ Probablemente sea un error en FireStudio. Los detalles se guardaron en los archi
   <data name="Maintenance_Finished" xml:space="preserve"><value>Operación finalizada. Consulta la salida para ver los detalles.</value></data>
   <data name="Maintenance_Cancelled" xml:space="preserve"><value>Operación cancelada. Revisa el destino antes de reintentar una restauración.</value></data>
   <data name="Maintenance_CancelPrompt" xml:space="preserve"><value>¿Cancelar la utilidad de Firebird en ejecución? Una restauración cancelada puede dejar una base de datos parcial.</value></data>
-  <data name="Maintenance_DetachPrompt" xml:space="preserve"><value>Esta operación desconecta la base de datos. ¿Descartar los cambios sin aplicar en sus documentos abiertos?</value></data>
   <data name="Instances_Title" xml:space="preserve"><value>Instancias de Firebird</value></data>
   <data name="Instances_Stopped" xml:space="preserve"><value>Detenido</value></data>
   <data name="Instances_Starting" xml:space="preserve"><value>Iniciando</value></data>
