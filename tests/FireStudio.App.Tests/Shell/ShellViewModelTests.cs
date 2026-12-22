@@ -1657,6 +1657,63 @@ public sealed class ShellViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task CloseDocument_WhileSqlTabIsRunning_AsksBeforeStopping()
+    {
+        var editorSession = new FakeSession();
+        var pending = new TaskCompletionSource<QueryResultData>(TaskCreationOptions.RunContinuationsAsynchronously);
+        editorSession.Pending = pending;
+        editorSession.TransactionPending = pending;
+        _connections.Add(new FakeSession { Another = editorSession });
+        _commands["sql.new"].Execute(null);
+        var editor = (SqlEditorViewModel)_shell.ActiveDocument!;
+        editor.Text = "select 1 from rdb$database";
+        var runTask = editor.RunCommand.ExecuteAsync(null);
+        await Task.Delay(30, TestContext.Current.CancellationToken);
+        Assert.True(editor.IsRunning);
+
+        _dialogs.ConfirmAnswer = false;
+        await _shell.CloseDocumentAsync(editor);
+        Assert.True(editor.IsRunning);
+        Assert.Contains(editor, _shell.Documents);
+        Assert.Equal(0, editorSession.CancelledCount + (editorSession.LastTransaction?.CancelledCount ?? 0));
+
+        _dialogs.ConfirmAnswer = true;
+        await _shell.CloseDocumentAsync(editor);
+        await runTask;
+        Assert.False(editor.IsRunning);
+        Assert.DoesNotContain(editor, _shell.Documents);
+        Assert.Equal(1, editorSession.CancelledCount + (editorSession.LastTransaction?.CancelledCount ?? 0));
+    }
+
+    [Fact]
+    public async Task ConfirmExit_WhileSqlTabIsRunning_AsksBeforeStopping()
+    {
+        _temp.Settings.Update(s => s with { StartupBehavior = StartupBehavior.RestoreLastSession });
+        var editorSession = new FakeSession();
+        var pending = new TaskCompletionSource<QueryResultData>(TaskCreationOptions.RunContinuationsAsynchronously);
+        editorSession.Pending = pending;
+        editorSession.TransactionPending = pending;
+        _connections.Add(new FakeSession { Another = editorSession });
+        _commands["sql.new"].Execute(null);
+        var editor = (SqlEditorViewModel)_shell.ActiveDocument!;
+        editor.Text = "select 1 from rdb$database";
+        var runTask = editor.RunCommand.ExecuteAsync(null);
+        await Task.Delay(30, TestContext.Current.CancellationToken);
+        Assert.True(editor.IsRunning);
+
+        _dialogs.ConfirmAnswer = false;
+        Assert.False(await _shell.ConfirmExitAsync());
+        Assert.True(editor.IsRunning);
+        Assert.Equal(0, editorSession.CancelledCount + (editorSession.LastTransaction?.CancelledCount ?? 0));
+
+        _dialogs.ConfirmAnswer = true;
+        Assert.True(await _shell.ConfirmExitAsync());
+        await runTask;
+        Assert.False(editor.IsRunning);
+        Assert.Equal(1, editorSession.CancelledCount + (editorSession.LastTransaction?.CancelledCount ?? 0));
+    }
+
+    [Fact]
     public async Task Disconnecting_WithNoUnsavedWork_DoesNotAsk()
     {
         var (table, connection) = await OpenEditableTableAsync(edit: false);
