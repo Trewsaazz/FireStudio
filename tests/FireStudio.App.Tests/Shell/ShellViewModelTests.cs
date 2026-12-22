@@ -1371,8 +1371,9 @@ public sealed class ShellViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task ConfirmExit_DoesNotAskAboutSqlText_WhichComesBackNextTime()
+    public async Task ConfirmExit_DoesNotAskAboutSqlText_WhenTheSessionIsRestored()
     {
+        _temp.Settings.Update(s => s with { StartupBehavior = StartupBehavior.RestoreLastSession });
         _connections.Add(new FakeSession());
         _commands["sql.new"].Execute(null);
         ((SqlEditorViewModel)_shell.ActiveDocument!).Text = "select 1";
@@ -1380,6 +1381,62 @@ public sealed class ShellViewModelTests : IDisposable
         Assert.True(await _shell.ConfirmExitAsync());
 
         Assert.Empty(_dialogs.ConfirmMessages);
+    }
+
+    [Fact]
+    public async Task ConfirmExit_WithShowLauncher_AsksAboutUnsavedSqlTab()
+    {
+        Assert.Equal(StartupBehavior.ShowLauncher, _temp.Settings.Current.StartupBehavior);
+        _connections.Add(new FakeSession());
+        _commands["sql.new"].Execute(null);
+        ((SqlEditorViewModel)_shell.ActiveDocument!).Text = "select 1";
+
+        _dialogs.ConfirmAnswer = false;
+        Assert.False(await _shell.ConfirmExitAsync());
+        Assert.Equal([FireStudio.App.Resources.Strings.Exit_UnsavedTabsPrompt], _dialogs.ConfirmMessages);
+
+        _dialogs.ConfirmAnswer = true;
+        Assert.True(await _shell.ConfirmExitAsync());
+    }
+
+    [Fact]
+    public async Task ConfirmExit_WithShowLauncher_AsksAboutQueryBuilderWithTables()
+    {
+        Assert.Equal(StartupBehavior.ShowLauncher, _temp.Settings.Current.StartupBehavior);
+        _connections.Add(ShopSession());
+        _commands["query.newBuilder"].Execute(null);
+        await ((QueryBuilderViewModel)_shell.ActiveDocument!).AddTableAsync("CUSTOMERS", 40, 60);
+
+        _dialogs.ConfirmAnswer = false;
+        Assert.False(await _shell.ConfirmExitAsync());
+        Assert.Equal([FireStudio.App.Resources.Strings.Exit_UnsavedTabsPrompt], _dialogs.ConfirmMessages);
+
+        _dialogs.ConfirmAnswer = true;
+        Assert.True(await _shell.ConfirmExitAsync());
+    }
+
+    [Fact]
+    public async Task ConfirmExit_WithShowLauncher_DoesNotAskAboutUnchangedSqlTabOrFileRun()
+    {
+        Assert.Equal(StartupBehavior.ShowLauncher, _temp.Settings.Current.StartupBehavior);
+        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"firestudio-exit-{Guid.NewGuid():N}.sql");
+        await System.IO.File.WriteAllTextAsync(path, "select 1 from rdb$database;", TestContext.Current.CancellationToken);
+        try
+        {
+            _connections.Add(new FakeSession { Another = new FakeSession() });
+            _commands["sql.new"].Execute(null);
+            _dialogs.FileToOpen = path;
+            await _shell.RunScriptFileCommand.ExecuteAsync(null);
+            var fileRun = Assert.IsType<SqlEditorViewModel>(_shell.ActiveDocument);
+            Assert.True(fileRun.IsFileRun);
+
+            Assert.True(await _shell.ConfirmExitAsync());
+            Assert.Empty(_dialogs.ConfirmMessages);
+        }
+        finally
+        {
+            System.IO.File.Delete(path);
+        }
     }
 
     // A SQL tab on a new connection, with auto-commit off and a statement run in its transaction.

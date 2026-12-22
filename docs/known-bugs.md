@@ -144,3 +144,8 @@ header foreground in every shipped theme.
 
 - **Root cause:** the installed 1.1.0.0 Store MSIX contained the transparent target-size PNGs with alternate-form qualifiers and a transparent manifest background, but lacked `resources.pri`, so Windows could not resolve the unplated variants.
 - **Fixed in `codex/fix-msix-resource-index`:** `eng/package-msix.ps1` generates the manifest image resource index and verifies its unplated candidates. The owner visually confirmed a transparent taskbar flame on 2026-12-18 after installing a separate Windows 11 test MSIX with the same visual assets and manifest logo references. The unsigned production MSIX was built and its resource index checked.
+
+## 19. [x] Unsaved SQL tabs and query builders are lost on quit (audit 1.2.1 #1)
+
+- **Root cause:** `ShellViewModel.ConfirmExitAsync` only warned about unsaved SQL tabs and query builders in safe mode, assuming normal launches restore the last session. Because the default `StartupBehavior` is `ShowLauncher`, quitting with unsaved tabs discarded them without asking.
+- **Fixed in `fix/unsaved-work-on-exit`:** `ConfirmExitAsync` now checks `!IsSafeMode && _settings.Current.StartupBehavior == StartupBehavior.RestoreLastSession`, prompting with `Exit_UnsavedTabsPrompt` (and ignoring file-run tabs) whenever the session will not be restored. Strings added to `Strings.resx` and `Strings.es.resx`. Tests: `ShellViewModelTests.ConfirmExit_DoesNotAskAboutSqlText_WhenTheSessionIsRestored`, `ConfirmExit_WithShowLauncher_AsksAboutUnsavedSqlTab`, `ConfirmExit_WithShowLauncher_AsksAboutQueryBuilderWithTables`, and `ConfirmExit_WithShowLauncher_DoesNotAskAboutUnchangedSqlTabOrFileRun`.
