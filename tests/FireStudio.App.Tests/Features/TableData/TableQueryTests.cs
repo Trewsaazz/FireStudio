@@ -30,8 +30,23 @@ public class TableQueryTests
     [Fact]
     public void Build_WithFilterAndSort()
     {
-        Assert.Equal("select * from \"CUSTOMERS\" where CITY = 'Madrid' order by \"NAME\" desc rows 1 to 11",
+        Assert.Equal("select * from \"CUSTOMERS\" where (\nCITY = 'Madrid'\n) order by \"NAME\" desc rows 1 to 11",
             TableQuery.Build("CUSTOMERS", "  CITY = 'Madrid' ", "NAME", descending: true, skip: 0, take: 10));
+    }
+
+    [Fact]
+    public void Build_UsesPrimaryKeyTieBreakAndDbKeyFallback()
+    {
+        Assert.Equal("select * from \"CUSTOMERS\" order by \"ID\" rows 1 to 11",
+            TableQuery.Build("CUSTOMERS", null, null, false, 0, 10, tieBreak: ["ID"]));
+        Assert.Equal("select * from \"CUSTOMERS\" order by \"CITY\" asc, \"ID\" rows 1 to 11",
+            TableQuery.Build("CUSTOMERS", null, "CITY", false, 0, 10, tieBreak: ["ID"]));
+        Assert.Equal("select * from \"CUSTOMERS\" order by \"ID\" desc rows 1 to 11",
+            TableQuery.Build("CUSTOMERS", null, "ID", true, 0, 10, tieBreak: ["ID"]));
+        Assert.Equal("select * from \"LOG\" order by rdb$db_key rows 1 to 11",
+            TableQuery.Build("LOG", null, null, false, 0, 10, useDbKeyFallback: true));
+        Assert.Equal("select * from \"V_CUSTOMERS\" rows 1 to 11",
+            TableQuery.Build("V_CUSTOMERS", null, null, false, 0, 10, useDbKeyFallback: false));
     }
 
     [Fact]

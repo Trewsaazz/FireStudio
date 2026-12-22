@@ -204,3 +204,8 @@ header foreground in every shipped theme.
 
 - **Root cause:** `SingleInstanceCoordinator` only started listening after the license check and modal launcher, dropping early file launches silently. `JsonListFile.Load` did not handle locked files (`IOException` / `UnauthorizedAccessException`), and `SavedConnections` / `RecentConnections` did not catch write errors.
 - **Fixed in `fix/single-instance-startup`:** `SingleInstanceCoordinator` now starts listening immediately with a thread-safe argument buffer drained by `AttachHandler` once the main window is shown, and secondary launches notify with `Startup_ForwardFailed` if forwarding fails. `JsonListFile` retries locked reads, sets `IsReadOnly` without moving to `.bad`, skips saves while read-only, and exposes `TrySave` used by `SavedConnections` and `RecentConnections`. Strings added to `Strings.resx` and `Strings.es.resx`. Tests: `SingleInstanceCoordinatorTests` and `SavedConnectionsTests`.
+
+## 31. [x] Grid "Load more" can skip or repeat rows and trailing `--` comments disable `ROWS` (audit 1.2.1 #12)
+
+- **Root cause:** `TableQuery.BuildSelect` emitted no `ORDER BY` when unsorted, no tie-breaker when sorting on non-unique columns, and appended the raw filter inline so a trailing `--` comment swallowed `ORDER BY` and `ROWS`.
+- **Fixed in `fix/grid-paging-order`:** `TableQuery.Build`/`BuildSelect` now wraps filters in `(\n...\n)`, appends primary key columns as a deterministic tie-breaker, and falls back to `rdb$db_key` for tables without a primary key (views stay unordered). Updated all three callers in `TableDataViewModel`. Tests: `TableQueryTests` and `TableEditingDatabaseTests.FilterWithTrailingLineComment_StillAppliesRowsClause`.
