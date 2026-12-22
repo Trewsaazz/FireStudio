@@ -407,10 +407,28 @@ public:
     // connection then stays open and usable), and ObjectDisposedException once disposed.
     void Drop();
 
+internal:
+    // Enters a native call against _connection. Throws ObjectDisposedException once disposed.
+    firestudio::core::Connection* Enter();
+
+    // Non-throwing Enter: returns nullptr once disposed. Used by Cancel, IsOpen and Close.
+    firestudio::core::Connection* TryEnter();
+
+    // Keeps _connection alive during child cleanup even after Dispose started, as long as
+    // _connection has not yet been deleted. Must be paired with Leave() when true.
+    bool TryPinForCleanup();
+
+    // Releases a slot acquired by Enter, TryEnter, or TryPinForCleanup; after Dispose, the
+    // last caller out deletes the native connection.
+    void Leave();
+
 private:
     explicit DatabaseConnection(firestudio::core::Connection* connection);
 
     firestudio::core::Connection* _connection;
+    System::Object^ _gate;
+    int _inFlight;
+    bool _disposed;
 };
 
 } // namespace FireStudio::Bridge
