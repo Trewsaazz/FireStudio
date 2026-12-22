@@ -120,9 +120,20 @@
                       CommandParameter="{Binding}" />
             <MenuItem Header="{x:Static res:Strings.Explorer_ToggleReadOnly}" IsCheckable="False"
                       IsChecked="{Binding IsReadOnly, Mode=OneWay}"
-                      ToolTip="{x:Static res:Strings.Connect_ReadOnlyHint}"
+                      ToolTipService.ShowOnDisabled="True"
                       Command="{Binding PlacementTarget.Tag.ToggleReadOnlyCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                      CommandParameter="{Binding}" />
+                      CommandParameter="{Binding}">
+                <MenuItem.Style>
+                    <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                        <Setter Property="ToolTip" Value="{x:Static res:Strings.Connect_ReadOnlyHint}" />
+                        <Style.Triggers>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="ToolTip" Value="{x:Static res:Strings.Explorer_ReadOnlyDisconnectHint}" />
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </MenuItem.Style>
+            </MenuItem>
             <MenuItem Header="{x:Static res:Strings.Command_ConnectionColor}">
                 <MenuItem Header="{x:Static res:Strings.ConnectionColor_Default}"
                           Command="{Binding PlacementTarget.Tag.SetColorDefaultCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"

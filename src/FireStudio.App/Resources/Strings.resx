@@ -3688,6 +3688,7 @@ SELECT MISSING FROM ORDERS;</value></data>
   <data name="Connect_ProfileSaveHint" xml:space="preserve"><value>Save changes without opening a database.</value></data>
   <data name="Connect_ProbeTimeout" xml:space="preserve"><value>The network probe timed out.</value></data>
   <data name="Explorer_ToggleReadOnly" xml:space="preserve"><value>Read-Only Mode</value></data>
+  <data name="Explorer_ReadOnlyDisconnectHint" xml:space="preserve"><value>Disconnect to change read-only mode</value></data>
   <data name="Explorer_ReadOnlyBadge" xml:space="preserve"><value>[Read-Only]</value></data>
   <data name="SqlEditor_ReadOnlyChip" xml:space="preserve"><value>Read-Only</value></data>
   <data name="Command_ExportConnections" xml:space="preserve"><value>Export Saved Connections…</value></data>

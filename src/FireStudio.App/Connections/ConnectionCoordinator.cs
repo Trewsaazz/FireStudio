@@ -172,7 +172,5 @@ public sealed class ConnectionCoordinator(
     {
         if (connection.IsReadOnly != isReadOnly)
             saved.Update(connection with { IsReadOnly = isReadOnly });
-        if (connections.FindBySavedConnection(connection.Id) is { } open)
-            open.IsReadOnly = isReadOnly;
     }
 }

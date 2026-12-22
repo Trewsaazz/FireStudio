@@ -776,7 +776,10 @@ public sealed partial class ExplorerViewModel : ToolViewModel
             _coordinator.SetProduction(saved, !saved.IsProduction);
     }
 
-    [RelayCommand(CanExecute = nameof(CanToggleProduction))]
+    private bool CanToggleReadOnly(DatabaseNodeViewModel? node) =>
+        Target(node) is { IsSaved: true, IsConnected: false, IsConnecting: false };
+
+    [RelayCommand(CanExecute = nameof(CanToggleReadOnly))]
     private void ToggleReadOnly(DatabaseNodeViewModel? node)
     {
         if (Target(node)?.Saved is { } saved)
@@ -900,6 +903,7 @@ public sealed partial class ExplorerViewModel : ToolViewModel
         DisconnectCommand.NotifyCanExecuteChanged();
         RemoveCommand.NotifyCanExecuteChanged();
         ForgetPasswordCommand.NotifyCanExecuteChanged();
+        ToggleReadOnlyCommand.NotifyCanExecuteChanged();
         ShowPropertiesCommand.NotifyCanExecuteChanged();
         NewSqlEditorCommand.NotifyCanExecuteChanged();
         NewQueryBuilderCommand.NotifyCanExecuteChanged();
