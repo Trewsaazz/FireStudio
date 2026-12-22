@@ -116,4 +116,90 @@ public sealed class DatabaseConnectionTests : IDisposable
             File.Delete(path);
         }
     }
+
+    private const string BusyBlockSql = """
+        execute block as
+          declare variable i integer = 0;
+        begin
+          while (i < 50000) do
+            i = i + 1;
+        end
+        """;
+
+    [Fact]
+    public async Task Dispose_WhileMultipleQueriesRun_DoesNotCrash()
+    {
+        var path = TempPath();
+        try
+        {
+            using (var setup = DatabaseConnection.Create(At(path)))
+                Assert.True(setup.IsOpen);
+
+            for (var iteration = 0; iteration < 50; iteration++)
+            {
+                using var connection = DatabaseConnection.Open(At(path));
+                var tasks = Enumerable.Range(0, 3).Select(_ => Task.Run(() =>
+                {
+                    try
+                    {
+                        connection.Execute(BusyBlockSql, [], 0);
+                    }
+                    catch (CoreException)
+                    {
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                    }
+                }, TestContext.Current.CancellationToken)).ToArray();
+
+                Thread.Sleep(2);
+                connection.Dispose();
+                Assert.False(connection.IsOpen);
+                await Task.WhenAll(tasks);
+            }
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task Dispose_WhileTransactionExecutes_DoesNotCrash()
+    {
+        var path = TempPath();
+        try
+        {
+            using (var setup = DatabaseConnection.Create(At(path)))
+                Assert.True(setup.IsOpen);
+
+            for (var iteration = 0; iteration < 50; iteration++)
+            {
+                using var connection = DatabaseConnection.Open(At(path));
+                using var transaction = connection.BeginTransaction();
+                var work = Task.Run(() =>
+                {
+                    try
+                    {
+                        transaction.Execute(BusyBlockSql, [], 0);
+                    }
+                    catch (CoreException)
+                    {
+                    }
+                    catch (ObjectDisposedException)
+                    {
+                    }
+                }, TestContext.Current.CancellationToken);
+
+                Thread.Sleep(2);
+                connection.Dispose();
+                Assert.False(connection.IsOpen);
+                await work;
+            }
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
 }
