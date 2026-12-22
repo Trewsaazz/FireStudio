@@ -314,6 +314,9 @@ ODS {2}.{3} · {4} byte pages</value>
   <data name="License_UnverifiedReminder" xml:space="preserve">
     <value>FireStudio has to check in with the licensing server to start your free trial or to verify your license. Connect to the internet and restart FireStudio.</value>
   </data>
+  <data name="License_MachineIdMissing" xml:space="preserve">
+    <value>FireStudio could not identify this PC to verify its license (Windows MachineGuid is unavailable). Restore it or contact support.</value>
+  </data>
   <data name="License_ServerUnavailable" xml:space="preserve">
     <value>The licensing server could not be used right now. Try again in a moment.</value>
   </data>

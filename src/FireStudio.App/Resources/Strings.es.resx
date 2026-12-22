@@ -126,6 +126,7 @@ ODS {2}.{3} · páginas de {4} bytes</value></data>
   <data name="License_InvalidDetail" xml:space="preserve"><value>No se reconoció la clave. Comprueba si hay errores e inténtalo de nuevo.</value></data>
   <data name="License_UnverifiedSummary" xml:space="preserve"><value>Conéctate a internet para verificar FireStudio</value></data>
   <data name="License_UnverifiedReminder" xml:space="preserve"><value>FireStudio debe comprobar con el servidor de licencias para iniciar tu prueba gratuita o verificar tu licencia. Conéctate a internet y reinicia FireStudio.</value></data>
+  <data name="License_MachineIdMissing" xml:space="preserve"><value>FireStudio no pudo identificar este equipo para verificar su licencia (MachineGuid de Windows no está disponible). Restáuralo o contacta con soporte.</value></data>
   <data name="License_ServerUnavailable" xml:space="preserve"><value>No se pudo usar el servidor de licencias en este momento. Inténtalo en un momento.</value></data>
   <data name="License_VerifyFailed" xml:space="preserve"><value>No se pudo verificar la respuesta del servidor de licencias. Actualiza FireStudio e inténtalo de nuevo.</value></data>
   <data name="License_SeatLimitDetail" xml:space="preserve"><value>Todos los puestos de esta licencia están en uso en otros equipos. Contáctanos para liberar uno o añadir más puestos.</value></data>
