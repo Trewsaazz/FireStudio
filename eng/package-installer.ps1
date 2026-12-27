@@ -9,7 +9,8 @@
        installed .NET Desktop Runtime; the installer fetches that from the cache below when missing).
     3. Downloads the .NET Desktop Runtime installer once into artifacts\installer\prereq.
     4. Compiles eng\installer\FireStudio.iss with Inno Setup 6.
-    5. Writes latest.json (version, installer name, SHA-256) for the app's update check.
+    5. With -SigningKeyPath, installs the public update key and signs latest.json with the private key.
+       Keep the same Ed25519 seed file outside the repository and build output across releases.
 
     The installer is not code-signed: Windows SmartScreen shows "Unknown publisher" until it is.
     Needs Inno Setup 6:  winget install JRSoftware.InnoSetup
@@ -56,6 +57,16 @@ if (-not $SkipBuild) {
 }
 if (-not (Test-Path (Join-Path $buildOutput 'FireStudio.exe'))) { throw "No Release build in $buildOutput" }
 
+# Reject a key that could be copied into the installer or removed by staging.
+if ($SigningKeyPath) {
+    $keyFile = Get-Item -LiteralPath $SigningKeyPath
+    foreach ($folder in @($buildOutput, $stage)) {
+        if ($keyFile.FullName.StartsWith($folder + '\', [StringComparison]::OrdinalIgnoreCase)) {
+            throw 'Keep the private update key outside the build and staging directories.'
+        }
+    }
+}
+
 # Stage the app files.
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory -Force $stage, $prereq | Out-Null
@@ -71,6 +82,19 @@ $crt = Get-ChildItem (Join-Path $vsPath 'VC\Redist\MSVC') -Recurse -Directory -F
 if (-not $crt) { throw 'The Visual C++ runtime (Microsoft.VC*.CRT, x64) was not found in the Visual Studio install.' }
 Write-Host "Visual C++ runtime: $($crt.FullName)"
 Copy-Item (Join-Path $crt.FullName '*.dll') $stage -Force
+
+# Ship only the verification key alongside FireStudio.exe, including for -SkipBuild.
+$updateKey = $null
+if ($SigningKeyPath) {
+    Add-Type -Path (Join-Path $stage 'BouncyCastle.Cryptography.dll')
+    $keyBytes = [IO.File]::ReadAllBytes($keyFile.FullName)
+    if ($keyBytes.Length -ne 32) {
+        $keyBytes = [Convert]::FromBase64String([IO.File]::ReadAllText($keyFile.FullName))
+    }
+    if ($keyBytes.Length -ne 32) { throw 'Expected a raw or base64-encoded 32-byte Ed25519 seed.' }
+    $updateKey = [Org.BouncyCastle.Crypto.Parameters.Ed25519PrivateKeyParameters]::new($keyBytes, 0)
+    [IO.File]::WriteAllBytes((Join-Path $stage 'FireStudio.update.pub'), $updateKey.GeneratePublicKey().GetEncoded())
+}
 
 # The .NET Desktop Runtime installer, downloaded once and cached.
 $runtimePath = Join-Path $prereq $runtimeFile
@@ -96,24 +120,13 @@ $setup = Join-Path $work "FireStudio-Setup-$version.exe"
 $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
 $payload = [ordered]@{ version = $version; url = "FireStudio-Setup-$version.exe"; sha256 = $hash }
 $manifest = [ordered]@{ version = $version; url = "FireStudio-Setup-$version.exe"; sha256 = $hash }
-if ($SigningKeyPath) {
-    if (-not (Test-Path -LiteralPath $SigningKeyPath)) { throw "Signing key not found: $SigningKeyPath" }
-    $bouncyCastle = Join-Path $stage 'BouncyCastle.Cryptography.dll'
-    if (-not (Test-Path -LiteralPath $bouncyCastle)) { $bouncyCastle = Join-Path $buildOutput 'BouncyCastle.Cryptography.dll' }
-    Add-Type -Path $bouncyCastle
-    $rawBytes = [IO.File]::ReadAllBytes($SigningKeyPath)
-    if ($rawBytes.Length -eq 32) {
-        $keyBytes = $rawBytes
-    } else {
-        $keyText = ([Text.Encoding]::UTF8.GetString($rawBytes)).Trim()
-        $keyBytes = [Convert]::FromBase64String($keyText)
-    }
-    if ($keyBytes.Length -ne 32) { throw "Expected a 32-byte Ed25519 private key in $SigningKeyPath." }
+if ($updateKey) {
+    if ($Notes) { $payload.notes = $Notes }
     $payloadJson = ($payload | ConvertTo-Json -Compress)
     $payloadBytes = [Text.Encoding]::UTF8.GetBytes($payloadJson)
     $payloadPart = [Convert]::ToBase64String($payloadBytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
     $signer = [Org.BouncyCastle.Crypto.Signers.Ed25519Signer]::new()
-    $signer.Init($true, [Org.BouncyCastle.Crypto.Parameters.Ed25519PrivateKeyParameters]::new($keyBytes, 0))
+    $signer.Init($true, $updateKey)
     $signedBytes = [Text.Encoding]::ASCII.GetBytes($payloadPart)
     $signer.BlockUpdate($signedBytes, 0, $signedBytes.Length)
     $sigBytes = $signer.GenerateSignature()

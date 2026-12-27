@@ -17,17 +17,13 @@ public sealed record UpdateManifest(string Version, Uri InstallerUrl, string Sha
 // Looks for a newer FireStudio release and downloads its installer.
 //
 // The site publishes latest.json next to the installer with an Ed25519 "signed" token:
-// { "signed": "<base64url(payload)>.<base64url(sig)>", "notes": "What changed" }
+// { "signed": "<base64url(payload)>.<base64url(sig)>" }
 // where payload is { "version": "0.8.1-beta", "url": "FireStudio-Setup-0.8.1-beta.exe", "sha256": "<64 hex digits>" }.
 // "url" may be relative to latest.json. Both files must be on https and on the same host, the signature
-// must verify under the embedded update public key, and the download must match "sha256".
+// must verify under the installed update public key, and the download must match "sha256".
 public sealed partial class UpdateService
 {
     public static readonly Uri DefaultManifestUrl = new("https://www.easystems.pro/latest.json");
-
-    // Base64-encoded 32-byte Ed25519 public key used only for update manifests (separate from the
-    // license key). Left empty until the release keypair is generated; an empty key fails closed.
-    public const string UpdatePublicKey = "";
 
     private readonly HttpClient _http;
     private readonly Uri _manifestUrl;
@@ -48,7 +44,7 @@ public sealed partial class UpdateService
         CurrentVersion = currentVersion;
         _downloadFolder = downloadFolder;
         _logger = logger;
-        _publicKey = publicKey ?? TryDecodePublicKey(UpdatePublicKey);
+        _publicKey = publicKey ?? ReadUpdateKey(AppContext.BaseDirectory);
     }
 
     public string CurrentVersion { get; }
@@ -122,7 +118,7 @@ public sealed partial class UpdateService
 
         using var document = JsonDocument.Parse(json.TrimStart('﻿'));
         var root = document.RootElement;
-        if (!root.TryGetProperty("signed", out var signedElement)
+        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("signed", out var signedElement)
             || signedElement.ValueKind != JsonValueKind.String
             || string.IsNullOrWhiteSpace(signedElement.GetString()))
             return null;
@@ -143,9 +139,7 @@ public sealed partial class UpdateService
 
         var notes = payload["notes"] is JsonValue payloadNotes && payloadNotes.TryGetValue<string>(out var payloadNotesText)
             ? payloadNotesText
-            : root.TryGetProperty("notes", out var notesElement) && notesElement.ValueKind == JsonValueKind.String
-                ? notesElement.GetString()
-                : null;
+            : null;
         return new UpdateManifest(version, installer, sha256, string.IsNullOrWhiteSpace(notes) ? null : notes.Trim());
     }
 
@@ -154,16 +148,19 @@ public sealed partial class UpdateService
             ? text.Trim()
             : throw new FormatException($"The manifest has no \"{name}\".");
 
-    private static byte[]? TryDecodePublicKey(string base64)
+    // The setup program installs this key with the binaries. Never trust a key from the update site.
+    internal static byte[]? ReadUpdateKey(string appDirectory)
     {
-        if (string.IsNullOrWhiteSpace(base64))
-            return null;
         try
         {
-            var bytes = Convert.FromBase64String(base64.Trim());
-            return bytes.Length == 32 ? bytes : null;
+            using var file = File.OpenRead(Path.Combine(appDirectory, "FireStudio.update.pub"));
+            if (file.Length != 32)
+                return null;
+            var bytes = new byte[32];
+            file.ReadExactly(bytes);
+            return bytes;
         }
-        catch (FormatException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return null;
         }

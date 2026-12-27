@@ -81,6 +81,8 @@ public sealed class UpdateTests : IDisposable
 
     [Theory]
     [InlineData("{ not json")]
+    [InlineData("[]")]
+    [InlineData("null")]
     [InlineData("{}")]
     [InlineData("{\"version\":\"0.9.0\",\"url\":\"x.exe\",\"sha256\":\"abc\"}")]
     [InlineData("{\"version\":\"0.9.0\",\"url\":\"http://updates.example/x.exe\",\"sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\"}")]
@@ -131,6 +133,20 @@ public sealed class UpdateTests : IDisposable
         _site["/latest.json"] = (HttpStatusCode.OK, Encoding.UTF8.GetBytes($$"""{ "signed": "{{Sign(payload, OtherKey)}}" }"""));
 
         Assert.Null(await Service("0.8.0-beta").CheckAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public void InstalledKey_VerifiesSignedUpdatesAndFailsClosedIfMissingOrInvalid()
+    {
+        Directory.CreateDirectory(_folder);
+        var path = Path.Combine(_folder, "FireStudio.update.pub");
+        Assert.Null(UpdateService.ReadUpdateKey(_folder));
+        File.WriteAllBytes(path, [1, 2]);
+        Assert.Null(UpdateService.ReadUpdateKey(_folder));
+        File.WriteAllBytes(path, PublicKey);
+        Publish("1.2.1", Installer);
+        var json = Encoding.UTF8.GetString(_site["/latest.json"].Body);
+        Assert.NotNull(UpdateService.Parse(json, ManifestUrl, UpdateService.ReadUpdateKey(_folder)));
     }
 
     [Fact]
@@ -250,9 +266,9 @@ public sealed class UpdateTests : IDisposable
     {
         var name = $"FireStudio-Setup-{version}.exe";
         var hash = Convert.ToHexString(SHA256.HashData(installer)).ToLowerInvariant();
-        var payload = $$"""{"version":"{{version}}","url":"{{name}}","sha256":"{{hash}}"}""";
+        var payload = System.Text.Json.JsonSerializer.Serialize(new { version, url = name, sha256 = hash, notes });
         var signed = Sign(payload, SigningKey);
-        var manifest = $$"""{ "signed": "{{signed}}"{{(notes is null ? "" : $", \"notes\": \"{notes}\"")}} }""";
+        var manifest = $$"""{ "signed": "{{signed}}", "notes": "Untrusted website text" }""";
         _site["/latest.json"] = (HttpStatusCode.OK, Encoding.UTF8.GetBytes(manifest));
         _site["/" + name] = (HttpStatusCode.OK, installer);
     }
