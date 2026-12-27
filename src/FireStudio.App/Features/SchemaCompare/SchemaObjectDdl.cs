@@ -78,10 +78,12 @@ public static class SchemaObjectDdl
         return sql;
     }
 
+    internal static string ComputedClause(ColumnDefinition column) => $"computed by ({column.ComputedBy.Trim()})";
+
     public static string ColumnDefinitionSql(ColumnDefinition column, int targetOdsMajor = 13)
     {
         if (!string.IsNullOrEmpty(column.ComputedBy))
-            return $"{Ddl.Quote(column.Name)} computed by ({column.ComputedBy.Trim()})";
+            return $"{Ddl.Quote(column.Name)} {ComputedClause(column)}";
 
         var type = !string.IsNullOrEmpty(column.Domain)
             ? Ddl.Quote(column.Domain)

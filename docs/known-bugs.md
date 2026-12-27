@@ -270,3 +270,7 @@ The debugger counts each breakpoint step as it enters the trace, independently o
 ## 44. [x] Debugger skips warnings for dynamic SQL and identity inserts (audit 1.2.1 #28)
 
 The launch dialog warns when SQL is built at run time and when an insert can advance an identity sequence. The scanner distinguishes literals from concatenation and checks insert targets alongside trigger metadata. Parser and launch tests cover both cases.
+
+## 45. [x] Database reports show formulas as defaults and omit identity generation (audit 1.2.1 #29)
+
+Reports use the same computed and identity clauses as schema DDL. Embedded Firebird 3 and 5 tests check custom starts, generation modes and domain defaults.
