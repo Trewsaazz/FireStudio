@@ -16,6 +16,11 @@ public sealed class DatabaseSchemaSnapshot
 
     public required int OdsMajor { get; init; }
 
+    public int OdsMinor { get; init; }
+
+    internal bool SupportsIndex(IndexDefinition index) =>
+        string.IsNullOrWhiteSpace(index.Condition) || OdsMajor > 13 || (OdsMajor == 13 && OdsMinor >= 1);
+
     public IReadOnlyDictionary<string, DomainDefinition> Domains { get; init; } =
         new Dictionary<string, DomainDefinition>(StringComparer.Ordinal);
 

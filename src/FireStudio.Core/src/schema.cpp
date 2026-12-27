@@ -503,9 +503,11 @@ TableDefinition describe_table(Connection& connection, std::string_view name)
     // domain. The column's own collation overrides the domain's.
     const auto columns = connection.execute(std::string(R"(
         select rf.rdb$field_name, rf.rdb$field_source, rf.rdb$null_flag, rf.rdb$default_source,
-               f.rdb$computed_source, rf.rdb$identity_type, rf.rdb$description,)") + field_type_columns + R"(
+               f.rdb$computed_source, rf.rdb$identity_type, rf.rdb$description,
+               g.rdb$initial_value, g.rdb$generator_increment,)") + field_type_columns + R"(
         from rdb$relation_fields rf
         join rdb$fields f on f.rdb$field_name = rf.rdb$field_source
+        left join rdb$generators g on g.rdb$generator_name = rf.rdb$generator_name
         left join rdb$character_sets cs on cs.rdb$character_set_id = f.rdb$character_set_id
         left join rdb$collations coll on coll.rdb$character_set_id = f.rdb$character_set_id
             and coll.rdb$collation_id = iif(rf.rdb$field_source starting with 'RDB$',
@@ -516,7 +518,7 @@ TableDefinition describe_table(Connection& connection, std::string_view name)
 
     for (const auto& row : columns.rows)
     {
-        const auto type = FieldType::read(row, 7);
+        const auto type = FieldType::read(row, 9);
         const auto source = text_of(row[1]);
 
         ColumnDefinition column;
@@ -527,7 +529,17 @@ TableDefinition describe_table(Connection& connection, std::string_view name)
         column.not_null = is_set(row[2]);
         column.default_value = strip_keyword(text_of(row[3]), "DEFAULT");
         column.computed_by = computed_expression(text_of(row[4]));
-        column.identity = number_of(row[5]).has_value();
+        const auto id_type = number_of(row[5]);
+        column.identity = id_type.has_value();
+        column.identity_always = id_type == 0;
+        if (column.identity)
+        {
+            column.identity_start = number_of(row[7]).value_or(1);
+            column.identity_increment = number_of(row[8]).value_or(1);
+            // Expose the first generated value on every engine. Firebird 3 stores its predecessor.
+            if (connection.info().ods_major < 13 && column.identity_start < INT64_MAX)
+                ++column.identity_start;
+        }
         column.description = text_of(row[6]);
         table.columns.push_back(std::move(column));
     }
@@ -745,9 +757,12 @@ SchemaOutline get_schema_outline(Connection& connection)
 
 IndexDefinition describe_index(Connection& connection, std::string_view name)
 {
-    const auto result = connection.execute(R"(
+    const auto info = connection.info();
+    const bool has_conditions = info.ods_major > 13 || (info.ods_major == 13 && info.ods_minor >= 1);
+    const auto result = connection.execute(std::string(R"(
         select i.rdb$relation_name, i.rdb$unique_flag, i.rdb$index_type, i.rdb$index_inactive,
-               i.rdb$expression_source, i.rdb$description, rc.rdb$constraint_type
+               i.rdb$expression_source, i.rdb$description, rc.rdb$constraint_type)")
+        + (has_conditions ? ", i.rdb$condition_source" : ", null") + R"(
         from rdb$indices i
         left join rdb$relation_constraints rc on rc.rdb$index_name = i.rdb$index_name
         where i.rdb$index_name = ?)",
@@ -765,6 +780,7 @@ IndexDefinition describe_index(Connection& connection, std::string_view name)
     index.expression = computed_expression(text_of(row[4]));
     index.description = text_of(row[5]);
     index.constraint_type = text_of(row[6]);
+    index.condition = strip_keyword(text_of(row[7]), "WHERE");
 
     const auto segments = connection.execute(
         "select rdb$field_name from rdb$index_segments where rdb$index_name = ? order by rdb$field_position",

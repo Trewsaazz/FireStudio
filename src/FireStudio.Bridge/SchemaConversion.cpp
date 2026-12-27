@@ -26,6 +26,9 @@ ColumnDefinition^ ToManagedColumn(const firestudio::core::ColumnDefinition& colu
     result->DefaultValue = Interop::ToManaged(column.default_value);
     result->ComputedBy = Interop::ToManaged(column.computed_by);
     result->Identity = column.identity;
+    result->IdentityAlways = column.identity_always;
+    result->IdentityStart = column.identity_start;
+    result->IdentityIncrement = column.identity_increment;
     result->Description = Interop::ToManaged(column.description);
     return result;
 }
@@ -101,6 +104,7 @@ IndexDefinition^ ToManaged(const firestudio::core::IndexDefinition& index)
     result->Description = Interop::ToManaged(index.description);
     result->Columns = ToManagedList(index.columns);
     result->Expression = Interop::ToManaged(index.expression);
+    result->Condition = Interop::ToManaged(index.condition);
     result->Unique = index.unique;
     result->Descending = index.descending;
     result->Active = index.active;
