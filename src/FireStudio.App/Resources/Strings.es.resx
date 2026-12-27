@@ -1075,7 +1075,7 @@ Probablemente sea un error en FireStudio. Los detalles se guardaron en los archi
   <data name="Debug_SetValuePrompt" xml:space="preserve"><value>Reejecutar con un nuevo valor para {0} en la pasada {1} de la línea {2}:</value></data>
   <data name="Debug_DataAsOfNow" xml:space="preserve"><value> (datos actuales)</value></data>
   <data name="Debug_RerunDiverged" xml:space="preserve"><value>La ejecución difiere antes del cambio en el paso {0} (hora, secuencias o datos concurrentes).</value></data>
-  <data name="Debug_RingBufferNote" xml:space="preserve"><value>(historial limitado)</value></data>
+  <data name="Debug_RingBufferNote" xml:space="preserve"><value>(historial limitado, retroceso desactivado)</value></data>
   <data name="Command_ViewSource" xml:space="preserve"><value>_Ver código fuente</value></data>
   <data name="Debug_RecordedTag" xml:space="preserve"><value>(registrado)</value></data>
   <data name="Debug_FireAllTriggers" xml:space="preserve"><value>Disparar todos los triggers activos de esta tabla y evento en orden</value></data>

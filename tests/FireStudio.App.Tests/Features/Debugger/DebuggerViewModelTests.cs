@@ -641,6 +641,13 @@ public sealed class DebuggerViewModelTests : IDisposable
 
         await panel.StartOrContinueCommand.ExecuteAsync(null);
         Assert.True(panel.IsRingBuffer);
+        Assert.True(panel.TimelineMax > 1);
+        Assert.False(panel.CanBrowseHistory);
+        Assert.False(panel.StepBackCommand.CanExecute(null));
+        Assert.False(panel.SetValueCommand.CanExecute(null));
+        panel.TimelineStep = 1;
+        Assert.Equal(panel.TimelineMax, panel.TimelineStep);
+        Assert.False(panel.IsViewingPast);
         Assert.Equal(DebugState.Ended, panel.Session!.State);
         Assert.Contains(panel.Log, l => l.Contains("ring-buffer", StringComparison.OrdinalIgnoreCase));
     }

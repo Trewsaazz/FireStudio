@@ -908,6 +908,8 @@ public sealed class FakeDebugRun(IEnumerable<object?[]> rows, CoreException? err
     // When set, ControlAsync fails with this.
     public Exception? ControlFailure { get; set; }
 
+    public Func<CancellationToken, Task<QueryResultData>>? PendingControl { get; set; }
+
     public int RunAhead { get; set; }
 
     // What ReadContextVariablesAsync answers; empty by default.
@@ -943,6 +945,8 @@ public sealed class FakeDebugRun(IEnumerable<object?[]> rows, CoreException? err
     public Task<QueryResultData> ControlAsync(string sql, CancellationToken cancellationToken = default)
     {
         ControlSql.Add(sql);
+        if (PendingControl is not null)
+            return PendingControl(cancellationToken);
         return ControlFailure is not null ? Task.FromException<QueryResultData>(ControlFailure) : Task.FromResult(Control(sql));
     }
 

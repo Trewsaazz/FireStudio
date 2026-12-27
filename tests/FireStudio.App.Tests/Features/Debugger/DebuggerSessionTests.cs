@@ -218,6 +218,18 @@ public sealed class DebuggerSessionTests : IDisposable
         Assert.Equal(PauseCause.Breakpoint, session.PauseReason);
         Assert.Equal("3", session.Trace.ValueOf(0, 2).Display());
 
+        // A step onto a breakpoint counts as the first pass through the loop.
+        await session.StopAsync();
+        session = await _service.StartAsync(database, target, [new DebugInput("5")], null, Token);
+        addAssign = Id(session.Block, "", StatementKind.Assign, 2);
+        session.SetBreakpoints(new Dictionary<int, Breakpoint> { [addAssign] = new(0, HitCount: 3) });
+        while (session.Trace.CurrentStatement != addAssign && session.State == DebugState.Paused)
+            await session.StepAsync(StepKind.Into, Token);
+        Assert.Equal("1", session.Trace.ValueOf(0, 2).Display());
+        await session.ContinueAsync(Token);
+        Assert.Equal(DebugState.Paused, session.State);
+        Assert.Equal("3", session.Trace.ValueOf(0, 2).Display());
+
         // Hit count: restart and stop on hit 4.
         await session.StopAsync();
         session = await _service.StartAsync(database, target, [new DebugInput("5")], null, Token);

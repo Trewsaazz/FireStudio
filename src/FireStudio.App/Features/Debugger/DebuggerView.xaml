@@ -42,7 +42,7 @@
                     Command="{Binding StepBackCommand}"
                     ToolTip="{x:Static res:Strings.Debug_ToolStepBack}" AutomationProperties.Name="{x:Static res:Strings.Debug_ToolStepBack}" />
             <Slider Width="120" Margin="{DynamicResource Inset.Left.3.Right.1}" VerticalAlignment="Center" Minimum="1" Maximum="{Binding TimelineMax}"
-                    Value="{Binding TimelineStep, Mode=TwoWay}" IsSnapToTickEnabled="True" TickFrequency="1"
+                    Value="{Binding TimelineStep, Mode=TwoWay}" IsEnabled="{Binding CanBrowseHistory}" IsSnapToTickEnabled="True" TickFrequency="1"
                     Visibility="{Binding HasTimeline, Converter={StaticResource BoolToVisibility}}"
                     AutomationProperties.Name="{Binding TimelineText}" />
             <TextBlock Margin="{DynamicResource Inset.Left.1.Right.2}" VerticalAlignment="Center" Style="{DynamicResource Text.Caption}" Text="{Binding TimelineText}"

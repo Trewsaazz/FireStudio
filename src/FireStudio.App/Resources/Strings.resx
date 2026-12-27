@@ -2683,7 +2683,7 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="Debug_SetValuePrompt" xml:space="preserve"><value>Re-run with a new value for {0} at hit {1} of line {2}:</value></data>
   <data name="Debug_DataAsOfNow" xml:space="preserve"><value> (data as of now)</value></data>
   <data name="Debug_RerunDiverged" xml:space="preserve"><value>The run differs before the change at step {0} (time, sequences, or concurrent data).</value></data>
-  <data name="Debug_RingBufferNote" xml:space="preserve"><value>(history limited)</value></data>
+  <data name="Debug_RingBufferNote" xml:space="preserve"><value>(limited history, Step Back disabled)</value></data>
   <data name="Command_ViewSource" xml:space="preserve"><value>_View source</value></data>
   <data name="Debug_RecordedTag" xml:space="preserve"><value>(recorded)</value></data>
   <data name="Debug_FireAllTriggers" xml:space="preserve"><value>Fire all active triggers of this table and event in order</value></data>

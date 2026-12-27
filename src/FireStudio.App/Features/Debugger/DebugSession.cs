@@ -281,7 +281,13 @@ public sealed class DebugSession(InstrumentedBlock block, IDebugRun run, DebugSe
                 {
                     var read = await run.ReadAsync(Stops, _options.ReadSlice, pause.Token).ConfigureAwait(false);
                     foreach (var row in read.Rows)
-                        Trace.Append(TraceEvent.FromRow(row));
+                    {
+                        var entry = TraceEvent.FromRow(row);
+                        Trace.Append(entry);
+                        // Count each pass once, even when stepping or running to the cursor.
+                        if (entry.Kind == TraceKind.Step && breakpoints.ContainsKey(entry.Statement))
+                            _hitCounts[entry.Statement] = _hitCounts.GetValueOrDefault(entry.Statement) + 1;
+                    }
 
                     if (_stopRequested)
                     {
@@ -315,9 +321,7 @@ public sealed class DebugSession(InstrumentedBlock block, IDebugRun run, DebugSe
 
                         if (!nonBreakpointStop && kind == TraceKind.Step && breakpoints.TryGetValue(statement, out var bp))
                         {
-                            var hits = _hitCounts.GetValueOrDefault(statement) + 1;
-                            _hitCounts[statement] = hits;
-                            if (bp.HasHitCount && hits != bp.HitCount)
+                            if (bp.HasHitCount && _hitCounts[statement] != bp.HitCount)
                                 continue;
 
                             if (bp.HasCondition)
@@ -365,6 +369,17 @@ public sealed class DebugSession(InstrumentedBlock block, IDebugRun run, DebugSe
                         PauseReason = PauseCause.TraceBudget;
                         break;
                     }
+                }
+            }
+            catch (OperationCanceledException) when (pause.IsCancellationRequested)
+            {
+                // Pause and Stop also interrupt queries for breakpoint conditions and logpoints.
+                State = _stopRequested ? DebugState.Stopping : DebugState.Paused;
+                PauseReason = State == DebugState.Paused ? PauseCause.Requested : null;
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    Changed?.Invoke(this, EventArgs.Empty);
+                    throw;
                 }
             }
             finally
