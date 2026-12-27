@@ -44,16 +44,16 @@ public static partial class SchemaComparer
 
         CompareSet(DatabaseObjectType.Table, source.Tables, target.Tables,
             _ => string.Empty,
-            t => SchemaObjectDdl.Table(t),
-            (s, t) => CompareTable(s, t, options),
-            TableWarnings,
+            t => SchemaObjectDdl.Table(t, targetOdsMajor: source.OdsMajor),
+            (s, t) => CompareTable(s, t, target.OdsMajor, options),
+            t => TableWarnings(t, target.OdsMajor),
             items);
 
         CompareSet(DatabaseObjectType.Index, source.Indices, target.Indices,
             i => i.Table ?? string.Empty,
             i => SchemaObjectDdl.Index(i),
-            (s, t) => CompareIndex(s, t, options),
-            _ => [],
+            (s, t) => CompareIndex(s, t, target, options),
+            i => IndexWarnings(i, target),
             items);
 
         CompareSet(DatabaseObjectType.View, source.Views, target.Views,
@@ -204,7 +204,7 @@ public static partial class SchemaComparer
         return new ComparisonResult(details, []);
     }
 
-    private static ComparisonResult CompareTable(TableSchemaEntry sourceEntry, TableSchemaEntry targetEntry, SchemaCompareOptions options)
+    private static ComparisonResult CompareTable(TableSchemaEntry sourceEntry, TableSchemaEntry targetEntry, int targetOdsMajor, SchemaCompareOptions options)
     {
         var s = sourceEntry.Definition;
         var t = targetEntry.Definition;
@@ -223,6 +223,7 @@ public static partial class SchemaComparer
             if (!tgtCols.TryGetValue(col.Name, out var tgtCol))
             {
                 addedColumns.Add(col);
+                AddIdentityWarnings(warnings, col, targetOdsMajor);
                 details.Add($"Add column {col.Name}");
                 continue;
             }
@@ -238,10 +239,16 @@ public static partial class SchemaComparer
             var srcIsComputed = !string.IsNullOrEmpty(col.ComputedBy);
             var tgtIsComputed = !string.IsNullOrEmpty(tgtCol.ComputedBy);
             var kindConversionWarning = srcIsComputed != tgtIsComputed || col.Identity != tgtCol.Identity;
+            var identityChanged = col.Identity && tgtCol.Identity
+                && (col.IdentityAlways != tgtCol.IdentityAlways
+                    || col.IdentityStart != tgtCol.IdentityStart
+                    || col.IdentityIncrement != tgtCol.IdentityIncrement);
 
             var colChanges = new List<string>();
             if (kindConversionWarning)
                 colChanges.Add("storage kind");
+            if (identityChanged)
+                colChanges.Add("identity definition");
             if (computedChanged && !kindConversionWarning)
                 colChanges.Add("computed expression");
             if (typeOrDomainChanged && !srcIsComputed && !tgtIsComputed)
@@ -272,6 +279,8 @@ public static partial class SchemaComparer
                     warnings.Add($"Column {col.Name}: Firebird cannot alter an existing column's collation.");
                 if (kindConversionWarning)
                     warnings.Add($"Column {col.Name}: cannot convert automatically between stored, computed, and identity columns.");
+                if (identityChanged)
+                    warnings.Add($"Column {col.Name}: identity options changed; review manually.");
             }
         }
 
@@ -338,15 +347,18 @@ public static partial class SchemaComparer
         return new ComparisonResult(details, warnings, detail);
     }
 
-    private static ComparisonResult CompareIndex(IndexDefinition s, IndexDefinition t, SchemaCompareOptions options)
+    private static ComparisonResult CompareIndex(IndexDefinition s, IndexDefinition t, DatabaseSchemaSnapshot target, SchemaCompareOptions options)
     {
         var details = new List<string>();
+        var warnings = IndexWarnings(s, target);
         if (!string.Equals(s.Table, t.Table, StringComparison.Ordinal))
             details.Add($"Table: {t.Table} → {s.Table}");
         if (!(s.Columns ?? []).SequenceEqual(t.Columns ?? [], StringComparer.Ordinal))
             details.Add("Indexed columns changed");
         if (!SameSource(s.Expression, t.Expression, options.IgnoreWhitespaceInSource))
             details.Add("Expression changed");
+        if (!SameSource(s.Condition, t.Condition, options.IgnoreWhitespaceInSource))
+            details.Add("Condition changed");
         if (s.Unique != t.Unique)
             details.Add(s.Unique ? "Changed to UNIQUE" : "Changed to non-UNIQUE");
         if (s.Descending != t.Descending)
@@ -355,7 +367,7 @@ public static partial class SchemaComparer
             details.Add(s.Active ? "Activated" : "Deactivated");
         if (!SameDescription(s.Description, t.Description, options.IgnoreDescriptions))
             details.Add("Description changed");
-        return new ComparisonResult(details, []);
+        return new ComparisonResult(details, warnings);
     }
 
     private static ComparisonResult CompareView(ViewDefinition s, ViewDefinition t, SchemaCompareOptions options)
@@ -567,15 +579,32 @@ public static partial class SchemaComparer
         return true;
     }
 
-    private static IReadOnlyList<string> TableWarnings(TableSchemaEntry entry)
+    private static IReadOnlyList<string> TableWarnings(TableSchemaEntry entry, int targetOdsMajor)
     {
         var warnings = new List<string>();
         if (entry.Flags.Any(f => string.Equals(f, "external", StringComparison.OrdinalIgnoreCase)))
             warnings.Add("External table file path is not included in the generated DDL.");
         if (entry.Flags.Any(f => string.Equals(f, "global temporary", StringComparison.OrdinalIgnoreCase)))
             warnings.Add("Global temporary table row-preservation clause (ON COMMIT) is not included.");
+        foreach (var col in entry.Definition.Columns)
+            AddIdentityWarnings(warnings, col, targetOdsMajor);
         return warnings;
     }
+
+    private static void AddIdentityWarnings(List<string> warnings, ColumnDefinition col, int targetOdsMajor)
+    {
+        if (!col.Identity || targetOdsMajor >= 13)
+            return;
+        if (col.IdentityAlways)
+            warnings.Add($"Column {col.Name}: GENERATED ALWAYS AS IDENTITY requires Firebird 4+ and will be downgraded to BY DEFAULT.");
+        if (col.IdentityIncrement != 1)
+            warnings.Add($"Column {col.Name}: Firebird 3 only supports an identity increment of 1.");
+    }
+
+    private static IReadOnlyList<string> IndexWarnings(IndexDefinition index, DatabaseSchemaSnapshot target) =>
+        !target.SupportsIndex(index)
+            ? [$"Partial index {index.Name} (WHERE condition) requires Firebird 5+ (ODS 13.1) and will be skipped for the target database."]
+            : [];
 
     private static IReadOnlyList<string> FunctionWarnings(FunctionDefinition f, int targetOdsMajor)
     {

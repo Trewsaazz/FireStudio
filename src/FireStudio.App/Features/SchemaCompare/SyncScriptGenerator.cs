@@ -133,6 +133,8 @@ public static class SyncScriptGenerator
             {
                 var s = source.Indices[item.Name];
                 var t = target.Indices[item.Name];
+                if (!target.SupportsIndex(s))
+                    continue;
                 if (IndexStructureChanged(s, t, options.IgnoreWhitespaceInSource))
                 {
                     droppedIndices.Add(item.Name);
@@ -350,7 +352,7 @@ public static class SyncScriptGenerator
         foreach (var item in selected.Where(i => i.Type == DatabaseObjectType.Table && i.Kind == SchemaDiffKind.Added))
         {
             var entry = source.Tables[item.Name];
-            AddSql(SchemaObjectDdl.TableCreate(entry, includeForeignKeys: false));
+            AddSql(SchemaObjectDdl.TableCreate(entry, includeForeignKeys: false, targetOdsMajor: targetOds));
             if (entry.Definition.ForeignKeys is { Count: > 0 } newFks)
             {
                 foreach (var fk in newFks)
@@ -377,7 +379,7 @@ public static class SyncScriptGenerator
 
             foreach (var col in detail.AddedColumns)
             {
-                AddSql($"{alter} add {SchemaObjectDdl.ColumnDefinitionSql(col)}");
+                AddSql($"{alter} add {SchemaObjectDdl.ColumnDefinitionSql(col, targetOds)}");
                 if (!options.IgnoreDescriptions && !string.IsNullOrWhiteSpace(col.Description))
                     comments.Add(Ddl.ColumnComment(tableName, col.Name, col.Description));
             }
@@ -665,6 +667,11 @@ public static class SyncScriptGenerator
         foreach (var item in selected.Where(i => i.Type == DatabaseObjectType.Index && i.Kind is SchemaDiffKind.Added or SchemaDiffKind.Modified))
         {
             var idx = source.Indices[item.Name];
+            if (!target.SupportsIndex(idx))
+            {
+                AddNote($"Skipped partial index {Ddl.Quote(idx.Name)}: WHERE condition requires Firebird 5+ (ODS 13.1)");
+                continue;
+            }
             if (item.Kind == SchemaDiffKind.Added || indicesToRecreate.Contains(item.Name))
             {
                 AddSql(SchemaObjectDdl.IndexCreate(idx));
@@ -878,6 +885,7 @@ public static class SyncScriptGenerator
         !string.Equals(s.Table, t.Table, StringComparison.Ordinal)
         || !(s.Columns ?? []).SequenceEqual(t.Columns ?? [], StringComparer.Ordinal)
         || !SameSource(s.Expression, t.Expression, ignoreWhitespace)
+        || !SameSource(s.Condition, t.Condition, ignoreWhitespace)
         || s.Unique != t.Unique
         || s.Descending != t.Descending;
 
