@@ -31,7 +31,16 @@ public:
     property System::String^ ComputedBy;
 
     property bool Identity;
+    property bool IdentityAlways;
+    property System::Int64 IdentityStart;
+    property System::Int64 IdentityIncrement;
     property System::String^ Description;
+
+    ColumnDefinition()
+    {
+        IdentityStart = 1;
+        IdentityIncrement = 1;
+    }
 };
 
 // Mirrors firestudio::core::CheckConstraint.
@@ -114,6 +123,9 @@ public:
 
     // COMPUTED BY expression; empty for a column index.
     property System::String^ Expression;
+
+    // WHERE condition of a partial index (Firebird 5 / ODS 13.1+); empty otherwise.
+    property System::String^ Condition;
 
     property bool Unique;
     property bool Descending;
