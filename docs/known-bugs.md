@@ -144,3 +144,133 @@ header foreground in every shipped theme.
 
 - **Root cause:** the installed 1.1.0.0 Store MSIX contained the transparent target-size PNGs with alternate-form qualifiers and a transparent manifest background, but lacked `resources.pri`, so Windows could not resolve the unplated variants.
 - **Fixed in `codex/fix-msix-resource-index`:** `eng/package-msix.ps1` generates the manifest image resource index and verifies its unplated candidates. The owner visually confirmed a transparent taskbar flame on 2026-12-18 after installing a separate Windows 11 test MSIX with the same visual assets and manifest logo references. The unsigned production MSIX was built and its resource index checked.
+
+## 19. [x] Unsaved SQL tabs and query builders are lost on quit (audit 1.2.1 #1)
+
+- **Root cause:** `ShellViewModel.ConfirmExitAsync` only warned about unsaved SQL tabs and query builders in safe mode, assuming normal launches restore the last session. Because the default `StartupBehavior` is `ShowLauncher`, quitting with unsaved tabs discarded them without asking.
+- **Fixed in `fix/unsaved-work-on-exit`:** `ConfirmExitAsync` now checks `!IsSafeMode && _settings.Current.StartupBehavior == StartupBehavior.RestoreLastSession`, prompting with `Exit_UnsavedTabsPrompt` (and ignoring file-run tabs) whenever the session will not be restored. Strings added to `Strings.resx` and `Strings.es.resx`. Tests: `ShellViewModelTests.ConfirmExit_DoesNotAskAboutSqlText_WhenTheSessionIsRestored`, `ConfirmExit_WithShowLauncher_AsksAboutUnsavedSqlTab`, `ConfirmExit_WithShowLauncher_AsksAboutQueryBuilderWithTables`, and `ConfirmExit_WithShowLauncher_DoesNotAskAboutUnchangedSqlTabOrFileRun`.
+
+## 20. [x] Grid commit can silently save nothing (audit 1.2.1 #2)
+
+- **Root cause:** `TableDataViewModel.CommitAsync` ignored `RowsAffected` from each `UPDATE` and `DELETE`. If another session modified the key or deleted the row after loading, Firebird updated 0 rows without error, the transaction committed, and the user's staged edits disappeared.
+- **Fixed in `fix/grid-commit-row-check`:** `EditStatement` now carries `TargetsOneRow` (`true` for `TableEdit.Update` and `TableEdit.Delete`). `CommitAsync` checks `result.RowsAffected` for targeted statements; if it is anything other than `1`, it sets `ErrorMessage` to `TableData_RowChangedElsewhere` and returns so the transaction disposes and rolls back while keeping staged edits. Strings added to `Strings.resx` and `Strings.es.resx`. Tests: `TableEditTests`, `TableDataViewModelTests.Commit_WhenUpdateDoesNotAffectOneRow_RollsBackAndKeepsStagedEdits`, `Commit_WhenDeleteAffectsZeroRows_RollsBackAndKeepsStagedEdits`, and `TableEditingDatabaseTests.Commit_WhenRowDeletedByAnotherConnection_ShowsErrorAndRollsBackAllChanges`.
+
+## 21. [x] Data pump "Clear target first" can empty a table without asking (audit 1.2.1 #3)
+
+- **Root cause:** `DataPump.RunAsync` committed `DELETE FROM <target>` before copying a single row, committed each batch separately (so mid-run failures or cancellations left the target empty or half-filled), and ran on the main connections. `DataPumpViewModel.RunAsync` also never asked for confirmation on production targets or when clearing the target table.
+- **Fixed in `fix/data-pump-safety`:** `DataPump.RunAsync` now opens dedicated attachments via `OpenAnotherAsync`, executes the optional clear and all batches in a single target transaction committed once at the end, checks cancellation per row, and renames `DataPumpProgress.BatchesCommitted` to `BatchesProcessed`. `DataPumpViewModel` now requires `IDialogService` (wired in `ShellViewModel`) and uses `ConfirmTyped` (typing the target table name) when targeting a production database or clearing the target first. Strings updated/added in `Strings.resx` and `Strings.es.resx`. Tests: `DataPumpDatabaseTests` (rollback on second-batch failure and rollback on cancel) and `DataPumpViewModelTests` (dedicated attachments, production/clear confirmations, and non-production no-prompt).
+
+## 22. [x] Disconnect discards unsaved work without asking (audit 1.2.1 #4)
+
+- **Root cause:** `ConnectionManager.ConfirmDisconnect` in `ShellViewModel` checked active debug runs and open SQL transactions, but never checked `IDatabaseDocument { HasChanges: true }` (such as staged grid edits or unapplied object editor changes), so `CloseDocumentsOf` closed and discarded them silently.
+- **Fixed in `fix/disconnect-unsaved-work`:** `ConfirmDisconnect` now prompts with `Disconnect_DiscardTitle` / `Disconnect_DiscardPrompt` whenever any document of that connection has unsaved changes, and the duplicate prompt in `DisconnectForMaintenanceAsync` (now `internal` for direct testing) was removed so maintenance disconnects prompt once. Strings added to `Strings.resx` and `Strings.es.resx`. Tests: `ShellViewModelTests.Disconnecting_WithUnsavedTableEdits_AsksFirst_AndRespectsChoice`, `Disconnecting_WithNoUnsavedWork_DoesNotAsk`, and `DisconnectForMaintenance_WithUnsavedTableEdits_AsksOnceAndRespectsChoice`.
+
+## 23. [x] Disconnecting while the database is busy can crash the app (audit 1.2.1 #5)
+
+- **Root cause:** `DatabaseConnection::~DatabaseConnection` deleted the native `Connection*` immediately without coordinating with in-flight calls on `DatabaseConnection`, `DatabaseTransaction`, or `QueryCursor`, risking use-after-free on `Connection::Impl` and its mutex.
+- **Fixed in `fix/bridge-dispose-race`:** `DatabaseConnection` now tracks active calls with a `System::Threading::Monitor` gate (`Enter`, `TryEnter`, `TryPinForCleanup`, `Leave`) and only deletes the native `Connection*` when `_disposed` is set and `_inFlight` drops to zero. `~DatabaseConnection` cancels and closes under its own refcount, `IsOpen`/`Cancel`/`Close` use `TryEnter`, cancellation registrations are disposed before `Leave()`, and `DatabaseTransaction`/`QueryCursor` guard native calls and cleanup through `_owner`. Tests: `DatabaseConnectionTests.Dispose_WhileMultipleQueriesRun_DoesNotCrash` and `Dispose_WhileTransactionExecutes_DoesNotCrash` (50 iterations each on embedded Firebird).
+
+## 24. [x] Licensing can be bypassed with two environment variables or the clock (audit 1.2.1 #6)
+
+- **Root cause:** `CreateLicenseService` read `FIRESTUDIO_LICENSE_URL` and `FIRESTUDIO_LICENSE_PUBLIC_KEY` even in Release builds, `LicenseServerOptions.Resolve` accepted arbitrary `http://` URLs, a missing `MachineGuid` fell back to the non-enforcing `LocalLicenseService`, and `ServerLicenseService` stopped checking in once a trial lease existed and never detected clock rollback.
+- **Fixed in `fix/license-hardening`:** Release builds ignore licensing environment variables, `Resolve` accepts `http://` only for loopback hosts, missing `MachineGuid` returns `UnverifiedLicenseService` (locked with `License_MachineIdMissing`), and `ServerLicenseService` tracks `lastSeenAt` (UTC) to lock as `Unverified` on >1 day rollback while continuing to check in on refresh during trials and clearing `_trialLease` on `trial_ended`. Strings added to `Strings.resx` and `Strings.es.resx`. Tests: `LicenseServerOptionsTests` and `ServerLicenseServiceTests`.
+
+## 25. [x] Production prompts missing in grid Commit, object editors, Drop table, script end Commit, and Designer Remove relationship (audit 1.2.1 #7 and #26)
+
+- **Root cause:** Five write/destructive paths did not ask for production confirmation: `TableDataViewModel.CommitAsync`, `ObjectEditorViewModel.ApplyAsync`, `ShellViewModel.DropObjectAsync` (for tables), `ScriptRunner.EndAsync` (`EndChoice.Commit`), and `DatabaseDesignerViewModel.RemoveRelationshipAsync`.
+- **Fixed in `fix/production-prompts`:** Added `Confirm` on production grid commits and non-destructive object editor applies, `ConfirmTyped` (typing the object/table name) on destructive production object editor DDL (`DROP`, `ALTER … DROP`, `ALTER … TYPE`) and production table drops, `ConfirmProductionCommitAsync` before committing on `EndChoice.Commit`, and a second production `Confirm` on Designer relationship removal. Strings added to `Strings.resx` and `Strings.es.resx`. Tests in `TableDataViewModelTests`, `ShellViewModelTests`, `ScriptRunnerTests`, and `DatabaseDesignerTests`.
+
+## 26. [x] Read-only switched on for an open connection is not enforced (audit 1.2.1 #8)
+
+- **Root cause:** Firebird enforces read-only transactions when the core connects, but `ExplorerViewModel.ToggleReadOnlyCommand` stayed enabled while connected and `ConnectionCoordinator.SetReadOnly` flipped the app-side `ActiveConnection.IsReadOnly` flag without reconnecting, leaving SQL editors and other paths able to write.
+- **Fixed in `fix/read-only-toggle`:** `ToggleReadOnlyCommand` now requires the database to be saved and disconnected (`CanToggleReadOnly`), `RefreshCommands` updates it, `SetReadOnly` no longer mutates an open connection, and the disabled menu item explains "Disconnect to change read-only mode" (`Explorer_ReadOnlyDisconnectHint`). Strings added to `Strings.resx` and `Strings.es.resx`. Tests: `ExplorerViewModelTests.ToggleReadOnly_IsDisabledWhileConnected_AndEnabledWhileDisconnected` and `ConnectionCoordinatorTests.SetReadOnly_DoesNotChangeAnOpenConnection`.
+
+## 27. [x] Production flag is lost when a database is opened without its saved profile (audit 1.2.1 #9)
+
+- **Root cause:** `ConnectionCoordinator.Adopt` only read `IsProduction` from the passed `SavedConnection? profile`. Opening the same database via File → Open, shell `.fdb` association, an unsaved Connect dialog, or a stale recent entry opened it with `isProduction: false` and skipped production prompts.
+- **Fixed in `fix/production-flag-matching`:** When `profile` is `null`, `Adopt` now matches saved connections using `DatabaseLocation.SameAs` (preferring any saved entry marked `IsProduction`) to preserve `SavedConnectionId`, `IsProduction`, and `EffectiveColorTag`, while keeping `IsReadOnly` equal to `session.Settings.ReadOnly`. Tests: `ConnectionCoordinatorTests.ConnectLocalFile_MatchingSavedProductionDatabase_InheritsProductionAndSavedId` and `ConnectNew_UnsavedMatchingSavedProductionRemote_InheritsProductionAndSavedId`.
+
+## 28. [x] Closing a tab or quitting kills a running query before asking (audit 1.2.1 #10)
+
+- **Root cause:** `ShellViewModel.CloseDocumentAsync` and `ConfirmExitAsync` executed `StopCommand` on running SQL tabs before asking the user, so cancelling the subsequent prompt did not restore the cancelled statement.
+- **Fixed in `fix/close-running-query-prompt`:** Both methods now ask first (`SqlEditor_StopToClosePrompt`, `Exit_StopRunningOne`, `Exit_StopRunningMany`) and stop the running statement(s) only after confirmation. Strings added to `Strings.resx` and `Strings.es.resx`. Tests in `ShellViewModelTests`.
+
+## 29. [x] Eleven duplicate atomic JSON writes used a fixed `.tmp` name (audit 1.2.1 #17)
+
+- **Root cause:** Eleven stores wrote to `path + ".tmp"` before moving into place, risking temp-file collisions between concurrent writers, and three other savers repeated the unique-temp pattern inline.
+- **Fixed in `fix/atomic-file-helper`:** Added `AtomicFile` (`WriteAllText`, `WriteAllLines`, `WriteAllTextAsync`) with a per-write GUID temp file and guaranteed cleanup, and replaced all 14 sites (`JsonListFile`, `SettingsStore`, `BreakpointStore`, `QueryHistory`, `ExplorerFavouritesStore`, `ObjectVersionHistory`, `SavedQueryStore`, `SavedQueryLocalStateStore`, `TableViewStateStore`, `LocalLicenseService`, `ServerLicenseService`, `MetadataViewModel`, `DatabaseCompareViewModel`, `SqlEditorViewModel`). Tests: `AtomicFileTests`.
+
+## 30. [x] Startup file opening ignored and locked JSON stores crash or overwrite (audit 1.2.1 #11)
+
+- **Root cause:** `SingleInstanceCoordinator` only started listening after the license check and modal launcher, dropping early file launches silently. `JsonListFile.Load` did not handle locked files (`IOException` / `UnauthorizedAccessException`), and `SavedConnections` / `RecentConnections` did not catch write errors.
+- **Fixed in `fix/single-instance-startup`:** `SingleInstanceCoordinator` now starts listening immediately with a thread-safe argument buffer drained by `AttachHandler` once the main window is shown, and secondary launches notify with `Startup_ForwardFailed` if forwarding fails. `JsonListFile` retries locked reads, sets `IsReadOnly` without moving to `.bad`, skips saves while read-only, and exposes `TrySave` used by `SavedConnections` and `RecentConnections`. Strings added to `Strings.resx` and `Strings.es.resx`. Tests: `SingleInstanceCoordinatorTests` and `SavedConnectionsTests`.
+
+## 31. [x] Grid "Load more" can skip or repeat rows and trailing `--` comments disable `ROWS` (audit 1.2.1 #12)
+
+- **Root cause:** `TableQuery.BuildSelect` emitted no `ORDER BY` when unsorted, no tie-breaker when sorting on non-unique columns, and appended the raw filter inline so a trailing `--` comment swallowed `ORDER BY` and `ROWS`.
+- **Fixed in `fix/grid-paging-order`:** `TableQuery.Build`/`BuildSelect` now wraps filters in `(\n...\n)`, appends primary key columns as a deterministic tie-breaker, and falls back to `rdb$db_key` for tables without a primary key (views stay unordered). Updated all three callers in `TableDataViewModel`. Tests: `TableQueryTests` and `TableEditingDatabaseTests.FilterWithTrailingLineComment_StillAppliesRowsClause`.
+
+## 32. [x] New sequences on Firebird 3 databases start one step too high (audit 1.2.1 #13)
+
+- **Root cause:** `GeneratorEditorViewModel` always emitted `START WITH CurrentValue + Increment` (Firebird 4+ semantics). On Firebird 3 (ODS 12), `START WITH` is the current value and the first `NEXT VALUE FOR` returns `START WITH + INCREMENT`, so new sequences started one step too high. `SchemaObjectDdl.GeneratorCreate` also copied `RDB$INITIAL_VALUE` verbatim across ODS 12/13 sync scripts.
+- **Fixed in `fix/fb3-sequence-start`:** `GeneratorEditorViewModel` now uses `CurrentValue` on ODS < 13 and `CurrentValue + Increment` on ODS >= 13. Added `SchemaObjectDdl.GeneratorCreate(generator, sourceOdsMajor, targetOdsMajor)` (keeping the single-argument overload) to adjust `start with` by one increment across ODS 12 ↔ 13+, and wired `SyncScriptGenerator` to pass `source.OdsMajor` and `target.OdsMajor`. Tests: `GeneratorEditorViewModelTests.New_OnOds12_UsesCurrentValueAsStartWith`, `SchemaComparerTests.GeneratorCreate_AdjustsStartWithAcrossOdsVersions`, `SyncScript_AdjustsSequenceStartWithAcrossOdsVersions`, and `SchemaCompareDatabaseTests.NewSequence_OnOds12Fixture_ReturnsOneOnFirstNextValue`.
+
+## 33. [x] Schema compare blocks the main database sessions (audit 1.2.1 #15 step 1)
+
+- **Root cause:** `DatabaseCompareViewModel.CompareAsync` loaded both schemas over the source and target connections' main sessions, blocking the explorer, grids, and completion while catalog reads ran.
+- **Fixed in `fix/schema-compare-speed`:** `CompareAsync` now opens dedicated attachments via `OpenAnotherAsync` for both source and target and disposes them when the comparison finishes (bulk catalog loading in core remains a roadmap item). Tests: `DatabaseCompareViewModelTests.Compare_UsesDedicatedAttachments_SoMainSessionStaysUnblocked` and updated `Compare_PopulatesDiffs_UpdatesScriptOnToggleAndOptions_WithoutReloading`.
+
+## 34. [x] Script log shows passwords that query history hides (audit 1.2.1 #16)
+
+- **Root cause:** `ScriptRunner.RedactCredentials` only redacted `CONNECT`, `CREATE DATABASE`, and malformed commands, leaving `PASSWORD '…'` values from statements such as `CREATE USER` or `ALTER USER` visible in the script log, exported logs, and first-failure summary.
+- **Fixed in `fix/script-log-redaction`:** All non-`CONNECT`/`CREATE DATABASE`/`Malformed` statements now pass through `SqlRedaction.Redact` before being stored in `_log` or `_firstFailure`. Tests: `ScriptRunnerTests.CreateUserPassword_IsRedactedInLogAndExport` and `CreateUserPassword_WhenStatementFails_IsRedactedInFirstFailure`.
+
+## 35. [x] Auto-update manifest is unsigned (audit 1.2.1 #14)
+
+- **Root cause:** `UpdateService.Parse` read `version`, `url`, and `sha256` directly from unsigned `latest.json`, so compromising the update host would allow distributing an arbitrary installer.
+The website installer packages the public key derived from the update signing key. `UpdateService` uses that installed key to verify the version, URL, SHA-256 and release notes before offering an update. Missing keys and invalid signatures fail closed. `UpdateTests` cover valid, tampered, unsigned and malformed manifests, wrong keys and missing key files.
+
+## 36. [x] Duplicate quoting helpers and dead commit error branch (audit 1.2.1 #18 and #19)
+
+- **Root cause:** CSV quoting was duplicated in `ScriptLogExport` and `ScriptOutput`, identifier quoting was duplicated in `PsqlInstrumenter`, `DebugTarget`, and `DebuggerViewModel`, and `SqlEditorViewModel` had an unreachable `Strings.SqlEditor_TransactionLost` branch inside `catch (CoreException ex)`.
+- **Fixed in `fix/cleanup-duplicates`:** Made `ResultExport.Field` `internal` and reused it in `ScriptLogExport` and `ScriptOutput` (preserving empty/`NULL` quoting); routed `PsqlInstrumenter.Quote`, `DebugTarget`, and `DebuggerViewModel.LoadRowAsync` through `TableQuery.Quote`; simplified `SqlEditorViewModel` to `ErrorMessage = ex.Message;` and deleted unused `SqlEditor_TransactionLost` from `Strings.resx` and `Strings.es.resx`. Verified with existing `ResultExportTests`, `ScriptLogExportTests`, `ScriptRunnerOutputTests`, `SqlEditorViewModelTests`, and `LocalizationTests`.
+
+## 37. [x] Editing a grid cell back to its original value still marks the row dirty (audit 1.2.1 #20)
+
+- **Root cause:** `TableRow`'s indexer setter always added the column index to `_dirty` when the value changed from its previous value, even when restored to the originally loaded value (and compared `byte[]` by reference).
+- **Fixed in `fix/table-row-dirty-check`:** Added `ValueEquals` (content comparison via `SequenceEqual` for `byte[]`) and removed the column index from `_dirty` when the new value matches `_original[index]`. Tests: `TableDataViewModelTests.EditingCellBackToOriginalString_ClearsDirtyAndPendingChanges` and `EditingCellBackToOriginalBytes_ClearsDirtyAndPendingChanges`.
+
+## 38. [x] Large `NUMERIC`, `INT128`, and `DECFLOAT` values are silently rounded in the bridge (audit 1.2.1 #21)
+
+- **Root cause:** `QueryResultConversion.cpp` converted any core `Decimal` text that `System::Decimal::TryParse` accepted, even though `TryParse` silently rounds values beyond 28–29 significant digits. `TableComparison` had worked around this by casting exact numeric columns to `VARCHAR(100)`.
+- **Fixed in `fix/exact-decimals`:** `QueryResultConversion.cpp` now returns `System::Decimal` only when `parsed.ToString(CultureInfo::InvariantCulture)` equals the original text, keeping exact text otherwise. Removed the `VARCHAR(100)` cast workaround from `TableComparison` and updated `ExtractKey`/`ValuesEqual`/`ValidateProjection` to accept both `decimal` and `string`. Tests: `DatabaseConnectionTests.ExactNumbers_BeyondDecimalPrecision_StayExactText` and existing `TableComparisonDatabaseTests.HighPrecisionNumbers_DetectDifferencesBeyondDecimalPrecision`.
+
+## 39. [x] Partial indexes lose their `WHERE` condition (audit 1.2.1 #22)
+
+- **Root cause:** `describe_index` in core did not read `RDB$INDICES.RDB$CONDITION_SOURCE`, `IndexDefinition` lacked a `condition` field, `SchemaObjectDdl.IndexCreate` never emitted `where`, and `SchemaComparer` / `SyncScriptGenerator` ignored the condition.
+- **Fixed in `fix/partial-index-and-identity-ddl`:** Added `IndexDefinition::condition` in core (gated on ODS >= 13.1 via `strip_keyword(..., "WHERE")`) and `Condition` in bridge. Updated `SchemaObjectDdl.IndexCreate`, `SchemaComparer.CompareIndex` / `IndexWarnings`, and `SyncScriptGenerator` (`IndexStructureChanged` and skipping partial indexes on target ODS < 13.1 with a comment/warning). Added `DatabaseSchemaSnapshot.OdsMinor`. Tests in `schema_tests.cpp` and `SchemaComparerTests`.
+
+## 40. [x] `GENERATED ALWAYS` identity columns come out as `GENERATED BY DEFAULT` (audit 1.2.1 #23)
+
+- **Root cause:** Core reduced `RDB$IDENTITY_TYPE` to a bool without reading `RDB$INITIAL_VALUE` or `RDB$GENERATOR_INCREMENT`, and `SchemaObjectDdl.ColumnDefinitionSql` always emitted `generated by default as identity`. `SchemaComparer` also ignored identity mode, start, and increment differences.
+- **Fixed in `fix/partial-index-and-identity-ddl`:** Added `identity_always`, `identity_start`, and `identity_increment` in core (joining `rdb$generators` on `rf.rdb$generator_name`) and mirrored them in bridge (defaulting start/increment to `1`). Added shared `SchemaObjectDdl.IdentityClause` (with ODS 12 downgrade to `by default`), threaded `targetOdsMajor` into `TableCreate`/`Table`/`ColumnDefinitionSql`, and updated `SchemaComparer` to diff identity options and warn when downgrading `ALWAYS` to ODS 12. Tests in `schema_tests.cpp` and `SchemaComparerTests`.
+
+## 41. [x] Pausing or stopping a breakpoint query leaves the debugger running (audit 1.2.1 #24)
+
+The debugger now handles cancellation of both condition and logpoint queries. Pause returns to a resumable state and Stop completes rollback. Caller cancellation still propagates. Four fake-run tests interrupt queries in flight.
+
+## 42. [x] Limited history shows live values under past step numbers (audit 1.2.1 #25)
+
+The trace returns the live step in limited mode. The timeline follows it and disables browsing, stepping back and replaying variable edits. Trace and view model tests cover both the step number and command availability.
+
+## 43. [x] Stepping onto a breakpoint skips a hit (audit 1.2.1 #27)
+
+The debugger counts each breakpoint step as it enters the trace, independently of the reason for stopping. Both embedded engines now stop on pass three after stepping onto pass one.
+
+## 44. [x] Debugger skips warnings for dynamic SQL and identity inserts (audit 1.2.1 #28)
+
+The launch dialog warns when SQL is built at run time and when an insert can advance an identity sequence. The scanner distinguishes literals from concatenation and checks insert targets alongside trigger metadata. Parser and launch tests cover both cases.
+
+## 45. [x] Database reports show formulas as defaults and omit identity generation (audit 1.2.1 #29)
+
+Reports use the same computed and identity clauses as schema DDL. Embedded Firebird 3 and 5 tests check custom starts, generation modes and domain defaults.

@@ -804,7 +804,7 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
         if (path is null)
             return;
 
-        var select = TableQuery.BuildSelect(Table, AppliedFilter, SortColumn, SortDescending);
+        var select = TableQuery.BuildSelect(Table, AppliedFilter, SortColumn, SortDescending, PrimaryKey, ObjectType == DatabaseObjectType.Table);
         IsLoading = true;
         ErrorMessage = null;
         try
@@ -840,7 +840,7 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
         if (path is null)
             return;
 
-        var select = TableQuery.BuildSelect(Table, AppliedFilter, SortColumn, SortDescending);
+        var select = TableQuery.BuildSelect(Table, AppliedFilter, SortColumn, SortDescending, PrimaryKey, ObjectType == DatabaseObjectType.Table);
         var cols = Columns;
         IsLoading = true;
         ErrorMessage = null;
@@ -1025,6 +1025,10 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
     [RelayCommand(CanExecute = nameof(CanCommitOrRollback))]
     private async Task CommitAsync()
     {
+        if (Connection.IsProduction && !_dialogs.Confirm(Strings.SqlEditor_ProductionTitle,
+                string.Format(CultureInfo.CurrentCulture, Strings.TableData_ProductionCommit, PendingChanges, Title)))
+            return;
+
         var columns = Columns.Select(c => c.Name).ToList();
         var key = PrimaryKey.Select(name => columns.IndexOf(name)).ToList();
         var dirty = Rows.Where(r => r.IsDirty).ToList();
@@ -1042,7 +1046,15 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
             // Disposing without committing rolls back, so a failure leaves the database untouched.
             using var transaction = await Connection.Session.BeginTransactionAsync();
             foreach (var statement in statements)
-                await transaction.ExecuteAsync(statement.Sql, statement.Parameters);
+            {
+                var result = await transaction.ExecuteAsync(statement.Sql, statement.Parameters);
+                if (statement.TargetsOneRow && result.RowsAffected is { } rows && rows != 1)
+                {
+                    // Returning disposes the transaction, which rolls everything back; the staged edits stay.
+                    ErrorMessage = Strings.TableData_RowChangedElsewhere;
+                    return;
+                }
+            }
             await transaction.CommitAsync();
         }
         catch (CoreException ex)
@@ -1116,7 +1128,7 @@ public sealed partial class TableDataViewModel : DocumentViewModel, IDatabaseDoc
 
             var pageSize = Math.Clamp(RowsPerPage, AppSettings.MinTablePageSize, AppSettings.MaxTablePageSize);
             var skip = reset ? 0 : Rows.Count(r => !r.IsNew);
-            var sql = TableQuery.Build(Table, AppliedFilter, SortColumn, SortDescending, skip, pageSize);
+            var sql = TableQuery.Build(Table, AppliedFilter, SortColumn, SortDescending, skip, pageSize, PrimaryKey, ObjectType == DatabaseObjectType.Table);
             var clock = Stopwatch.StartNew();
             var result = await Connection.Session.ExecuteAsync(sql, maxRows: pageSize);
             _lastElapsed = clock.Elapsed;

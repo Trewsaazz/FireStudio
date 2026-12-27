@@ -79,6 +79,33 @@ public sealed class DatabaseDesignerTests
         Assert.Empty(vm.Pairs);
     }
 
+    [Fact]
+    public async Task RemoveRelationship_OnProduction_AsksSecondProductionConfirmation()
+    {
+        var fake = new FakeSession { Outline = Fixture() };
+        var dialogs = new FakeDialogService();
+        using var vm = new DatabaseDesignerViewModel(new ActiveConnection(fake, null, isProduction: true), "Prod", dialogs, _ => { });
+        await vm.RefreshCommand.ExecuteAsync(null);
+        vm.SelectedTable = Assert.Single(vm.Diagram!.Tables, t => t.Name == "INVOICES");
+        vm.SelectedRelationship = Assert.Single(vm.Relationships, r => r.Name == "FK_INVOICE_ACCOUNT");
+
+        dialogs.ConfirmAnswers.Enqueue(true);
+        dialogs.ConfirmAnswers.Enqueue(false);
+        await vm.RemoveRelationshipCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, dialogs.ConfirmMessages.Count);
+        Assert.Equal(FireStudio.App.Resources.Strings.Designer_ProductionRemove, dialogs.ConfirmMessages[1]);
+        Assert.Empty(fake.Transactions);
+
+        dialogs.ConfirmMessages.Clear();
+        dialogs.ConfirmAnswers.Enqueue(true);
+        dialogs.ConfirmAnswers.Enqueue(true);
+        await vm.RemoveRelationshipCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, dialogs.ConfirmMessages.Count);
+        Assert.True(fake.LastTransaction!.Committed);
+    }
+
     [Theory]
     [InlineData(AppTheme.Forge)]
     [InlineData(AppTheme.Ignition)]

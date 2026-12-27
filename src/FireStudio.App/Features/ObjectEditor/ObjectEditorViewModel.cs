@@ -257,6 +257,9 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
 
     private bool CanDrop() => !IsNew && !IsBusy && !Connection.IsReadOnly;
 
+    // Optional confirmation hook (e.g. for production databases), set by the shell when opening an editor.
+    public Func<IReadOnlyList<string>, bool>? ConfirmApply { get; set; }
+
     // Shows an error that happened outside the editor, such as a refused drop.
     public void ShowError(string message) => ErrorMessage = message;
 
@@ -295,6 +298,8 @@ public abstract partial class ObjectEditorViewModel : DocumentViewModel, IDataba
     private async Task ApplyAsync()
     {
         var statements = BuildStatements();
+        if (Connection.IsProduction && ConfirmApply is { } confirm && !confirm(statements))
+            return;
         var appliedDdl = string.Join(Environment.NewLine + Environment.NewLine, statements);
         var name = Name ?? NewObjectName;
         IsBusy = true;

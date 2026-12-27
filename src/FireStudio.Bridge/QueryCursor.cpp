@@ -22,9 +22,22 @@ QueryCursor::~QueryCursor()
 
 QueryCursor::!QueryCursor()
 {
-    // The native destructor closes the query and swallows errors.
-    delete _cursor;
-    _cursor = nullptr;
+    if (_cursor == nullptr)
+        return;
+
+    // Pin the owning connection while closing so Dispose cannot free Connection::Impl underneath.
+    bool pinned = _owner != nullptr && _owner->TryPinForCleanup();
+    try
+    {
+        // The native destructor closes the query and swallows errors.
+        delete _cursor;
+        _cursor = nullptr;
+    }
+    finally
+    {
+        if (pinned)
+            _owner->Leave();
+    }
 }
 
 QueryResultData^ QueryCursor::First::get()
@@ -42,29 +55,37 @@ System::Collections::Generic::IReadOnlyList<array<System::Object^>^>^ QueryCurso
 {
     if (_cursor == nullptr)
         throw gcnew System::ObjectDisposedException("QueryCursor");
-    if (count < 1)
-        throw gcnew System::ArgumentOutOfRangeException("count");
-
-    auto relay = gcnew StopRelay(gcnew System::Action(_owner, &DatabaseConnection::Cancel));
-    System::Threading::CancellationTokenRegistration registration;
-    if (cancellationToken.CanBeCanceled)
-        registration = cancellationToken.Register(gcnew System::Action(relay, &StopRelay::Fire));
+    _owner->Enter();
     try
     {
+        if (count < 1)
+            throw gcnew System::ArgumentOutOfRangeException("count");
+
+        auto relay = gcnew StopRelay(gcnew System::Action(_owner, &DatabaseConnection::Cancel));
+        System::Threading::CancellationTokenRegistration registration;
+        if (cancellationToken.CanBeCanceled)
+            registration = cancellationToken.Register(gcnew System::Action(relay, &StopRelay::Fire));
         try
         {
-            return ToManagedRows(_cursor->fetch(static_cast<std::size_t>(count), relay->Flag()));
+            try
+            {
+                return ToManagedRows(_cursor->fetch(static_cast<std::size_t>(count), relay->Flag()));
+            }
+            catch (const std::exception& e)
+            {
+                throw ToManagedException(e);
+            }
         }
-        catch (const std::exception& e)
+        finally
         {
-            throw ToManagedException(e);
+            // Waits for a callback that is running. (delete on the IDisposable is C++/CLI for Dispose.)
+            delete static_cast<System::IDisposable^>(registration);
+            delete relay;
         }
     }
     finally
     {
-        // Waits for a callback that is running. (delete on the IDisposable is C++/CLI for Dispose.)
-        delete static_cast<System::IDisposable^>(registration);
-        delete relay;
+        _owner->Leave();
     }
 }
 
@@ -73,13 +94,22 @@ void QueryCursor::Close()
     if (_cursor == nullptr)
         return;
 
+    bool pinned = _owner != nullptr && _owner->TryPinForCleanup();
     try
     {
-        _cursor->close();
+        try
+        {
+            _cursor->close();
+        }
+        catch (const std::exception& e)
+        {
+            throw ToManagedException(e);
+        }
     }
-    catch (const std::exception& e)
+    finally
     {
-        throw ToManagedException(e);
+        if (pinned)
+            _owner->Leave();
     }
 }
 

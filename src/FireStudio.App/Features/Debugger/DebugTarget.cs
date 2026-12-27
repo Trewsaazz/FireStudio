@@ -1,5 +1,6 @@
 using FireStudio.App.Features.Debugger.Instrumentation;
 using FireStudio.App.Features.Debugger.Psql;
+using FireStudio.App.Features.TableData;
 using FireStudio.Bridge;
 
 namespace FireStudio.App.Features.Debugger;
@@ -54,7 +55,7 @@ public sealed record DebugTarget(
         var inputs = new List<DebugParameter>();
         foreach (var column in columns)
         {
-            var type = $"TYPE OF COLUMN {Quoted(table!)}.{Quoted(column)}";
+            var type = $"TYPE OF COLUMN {TableQuery.Quote(table!)}.{TableQuery.Quote(column)}";
             inputs.Add(new DebugParameter($"OLD.{column}", type, false, null));
             inputs.Add(new DebugParameter($"NEW.{column}", type, false, null, Writable: before));
         }
@@ -90,8 +91,6 @@ public sealed record DebugTarget(
         }
         return defaults;
     }
-
-    private static string Quoted(string name) => "\"" + name.Replace("\"", "\"\"") + "\"";
 
     public static DebugTarget FromProcedure(ProcedureDefinition definition, string? body = null) => new(
         PsqlRoutineKind.Procedure,

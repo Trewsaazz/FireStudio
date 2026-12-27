@@ -9,7 +9,8 @@
        installed .NET Desktop Runtime; the installer fetches that from the cache below when missing).
     3. Downloads the .NET Desktop Runtime installer once into artifacts\installer\prereq.
     4. Compiles eng\installer\FireStudio.iss with Inno Setup 6.
-    5. Writes latest.json (version, installer name, SHA-256) for the app's update check.
+    5. With -SigningKeyPath, installs the public update key and signs latest.json with the private key.
+       Keep the same Ed25519 seed file outside the repository and build output across releases.
 
     The installer is not code-signed: Windows SmartScreen shows "Unknown publisher" until it is.
     Needs Inno Setup 6:  winget install JRSoftware.InnoSetup
@@ -21,7 +22,8 @@
 [CmdletBinding()]
 param(
     [switch]$SkipBuild,
-    [string]$Notes
+    [string]$Notes,
+    [string]$SigningKeyPath = $env:FIRESTUDIO_UPDATE_PRIVATE_KEY
 )
 
 $ErrorActionPreference = 'Stop'
@@ -55,6 +57,16 @@ if (-not $SkipBuild) {
 }
 if (-not (Test-Path (Join-Path $buildOutput 'FireStudio.exe'))) { throw "No Release build in $buildOutput" }
 
+# Reject a key that could be copied into the installer or removed by staging.
+if ($SigningKeyPath) {
+    $keyFile = Get-Item -LiteralPath $SigningKeyPath
+    foreach ($folder in @($buildOutput, $stage)) {
+        if ($keyFile.FullName.StartsWith($folder + '\', [StringComparison]::OrdinalIgnoreCase)) {
+            throw 'Keep the private update key outside the build and staging directories.'
+        }
+    }
+}
+
 # Stage the app files.
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory -Force $stage, $prereq | Out-Null
@@ -70,6 +82,19 @@ $crt = Get-ChildItem (Join-Path $vsPath 'VC\Redist\MSVC') -Recurse -Directory -F
 if (-not $crt) { throw 'The Visual C++ runtime (Microsoft.VC*.CRT, x64) was not found in the Visual Studio install.' }
 Write-Host "Visual C++ runtime: $($crt.FullName)"
 Copy-Item (Join-Path $crt.FullName '*.dll') $stage -Force
+
+# Ship only the verification key alongside FireStudio.exe, including for -SkipBuild.
+$updateKey = $null
+if ($SigningKeyPath) {
+    Add-Type -Path (Join-Path $stage 'BouncyCastle.Cryptography.dll')
+    $keyBytes = [IO.File]::ReadAllBytes($keyFile.FullName)
+    if ($keyBytes.Length -ne 32) {
+        $keyBytes = [Convert]::FromBase64String([IO.File]::ReadAllText($keyFile.FullName))
+    }
+    if ($keyBytes.Length -ne 32) { throw 'Expected a raw or base64-encoded 32-byte Ed25519 seed.' }
+    $updateKey = [Org.BouncyCastle.Crypto.Parameters.Ed25519PrivateKeyParameters]::new($keyBytes, 0)
+    [IO.File]::WriteAllBytes((Join-Path $stage 'FireStudio.update.pub'), $updateKey.GeneratePublicKey().GetEncoded())
+}
 
 # The .NET Desktop Runtime installer, downloaded once and cached.
 $runtimePath = Join-Path $prereq $runtimeFile
@@ -90,9 +115,26 @@ if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed ($LASTEXITCODE)" }
 $setup = Join-Path $work "FireStudio-Setup-$version.exe"
 
 # latest.json is what the app's update check reads: upload it next to the setup .exe on the update site.
-# Pass -Notes to say what changed; the app shows it in the update prompt.
+# Pass -Notes to say what changed; pass -SigningKeyPath (or set FIRESTUDIO_UPDATE_PRIVATE_KEY) to sign
+# the manifest payload with the release Ed25519 private key (32-byte base64 or raw file).
 $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+$payload = [ordered]@{ version = $version; url = "FireStudio-Setup-$version.exe"; sha256 = $hash }
 $manifest = [ordered]@{ version = $version; url = "FireStudio-Setup-$version.exe"; sha256 = $hash }
+if ($updateKey) {
+    if ($Notes) { $payload.notes = $Notes }
+    $payloadJson = ($payload | ConvertTo-Json -Compress)
+    $payloadBytes = [Text.Encoding]::UTF8.GetBytes($payloadJson)
+    $payloadPart = [Convert]::ToBase64String($payloadBytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+    $signer = [Org.BouncyCastle.Crypto.Signers.Ed25519Signer]::new()
+    $signer.Init($true, $updateKey)
+    $signedBytes = [Text.Encoding]::ASCII.GetBytes($payloadPart)
+    $signer.BlockUpdate($signedBytes, 0, $signedBytes.Length)
+    $sigBytes = $signer.GenerateSignature()
+    $sigPart = [Convert]::ToBase64String($sigBytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+    $manifest.signed = "$payloadPart.$sigPart"
+} else {
+    Write-Warning 'No -SigningKeyPath / FIRESTUDIO_UPDATE_PRIVATE_KEY provided; latest.json will be unsigned and rejected by FireStudio.'
+}
 if ($Notes) { $manifest.notes = $Notes }
 [IO.File]::WriteAllText((Join-Path $work 'latest.json'), ($manifest | ConvertTo-Json), (New-Object Text.UTF8Encoding($false)))
 

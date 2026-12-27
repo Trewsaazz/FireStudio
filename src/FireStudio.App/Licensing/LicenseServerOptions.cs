@@ -9,8 +9,9 @@ public sealed record LicenseServerOptions(Uri BaseAddress, byte[] PublicKey)
     {
         var url = Pick(environment("FIRESTUDIO_LICENSE_URL"), LicensePolicy.ServerUrl);
         var key = Pick(environment("FIRESTUDIO_LICENSE_PUBLIC_KEY"), LicensePolicy.PublicKey);
-        if (url is null || key is null || !Uri.TryCreate(url.TrimEnd('/') + "/", UriKind.Absolute, out var address)
-            || address.Scheme is not ("https" or "http"))
+        if (url is null || key is null || !Uri.TryCreate(url.TrimEnd('/') + "/", UriKind.Absolute, out var address))
+            return null;
+        if (address.Scheme != "https" && !(address.Scheme == "http" && address.IsLoopback))
             return null;
 
         try

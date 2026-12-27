@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.IO;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Input;
 using FireStudio.App.Commands;
@@ -239,6 +240,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         {
             var debugConfirmed = _debugger.IsDebugging(connection);
             if (debugConfirmed && !_debugger.ConfirmStopForDisconnect(connection))
+                return false;
+            var unsaved = Documents.Any(d => d is IDatabaseDocument { HasChanges: true } open && open.Connection == connection);
+            if (unsaved && !_dialogs.Confirm(Strings.Disconnect_DiscardTitle, Strings.Disconnect_DiscardPrompt))
                 return false;
             if (!await EndTransactionsAsync(Documents.OfType<SqlEditorViewModel>().Where(editor => editor.Connection == connection).ToList()))
                 return false;
@@ -601,22 +605,33 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         if (debugConfirmed && !_debugger.ConfirmStopForExit())
             return false;
 
-        // A safe-mode session cannot replace the saved workspace. Warn about documents that would
-        // otherwise be kept automatically, so the user has a chance to save their work to a file.
-        if (IsSafeMode && Documents.Any(document => document is SqlEditorViewModel { HasChanges: true }
+        // Warn about unsaved SQL tabs and query builders when exiting won't restore them next time
+        // (safe mode cannot overwrite the saved workspace, and non-restore startup modes don't reopen it).
+        var tabsComeBack = !IsSafeMode && _settings.Current.StartupBehavior == StartupBehavior.RestoreLastSession;
+        if (!tabsComeBack && Documents.Any(document => document is SqlEditorViewModel { HasChanges: true, IsFileRun: false }
                 or QueryBuilderViewModel { Model.Tables.Count: > 0 })
-            && !_dialogs.Confirm(Strings.Exit_DiscardTitle, Strings.Startup_SafeModeDiscardPrompt))
+            && !_dialogs.Confirm(Strings.Exit_DiscardTitle,
+                IsSafeMode ? Strings.Startup_SafeModeDiscardPrompt : Strings.Exit_UnsavedTabsPrompt))
             return false;
 
         var unsaved = Documents.Any(document => document is IDatabaseDocument { HasChanges: true });
         if (unsaved && !_dialogs.Confirm(Strings.Exit_DiscardTitle, Strings.Exit_DiscardPrompt))
             return false;
 
-        foreach (var running in Documents.OfType<SqlEditorViewModel>().Where(e => e.IsRunning).ToList())
+        var runningTabs = Documents.OfType<SqlEditorViewModel>().Where(e => e.IsRunning).ToList();
+        if (runningTabs.Count > 0)
         {
-            if (running.StopCommand.CanExecute(null))
-                running.StopCommand.Execute(null);
-            await running.WhenRunFinished;
+            var prompt = runningTabs.Count == 1
+                ? string.Format(CultureInfo.CurrentCulture, Strings.Exit_StopRunningOne, runningTabs[0].Name)
+                : string.Format(CultureInfo.CurrentCulture, Strings.Exit_StopRunningMany, runningTabs.Count);
+            if (!_dialogs.Confirm(Strings.SqlEditor_StopToCloseTitle, prompt))
+                return false;
+            foreach (var running in runningTabs)
+            {
+                if (running.StopCommand.CanExecute(null))
+                    running.StopCommand.Execute(null);
+                await running.WhenRunFinished;
+            }
         }
 
         if (!await EndTransactionsAsync(Documents.OfType<SqlEditorViewModel>().ToList()))
@@ -1328,7 +1343,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
             new RelayCommand(() => _dialogs.ShowSetupWizard(_settings)));
 
         Commands.Register("tools.dataPump", Strings.Command_DataPump,
-            new RelayCommand(() => _dialogs.ShowDataPump(new DataPumpViewModel(_connections.Connections))));
+            new RelayCommand(() => _dialogs.ShowDataPump(new DataPumpViewModel(_connections.Connections, _dialogs))));
 
         Commands.Register("connections.export", Strings.Command_ExportConnections,
             new RelayCommand(() =>
@@ -1998,11 +2013,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         OpenDocument(maintenance);
     }
 
-    private async Task<bool> DisconnectForMaintenanceAsync(ActiveConnection connection)
+    internal async Task<bool> DisconnectForMaintenanceAsync(ActiveConnection connection)
     {
-        var hasChanges = Documents.OfType<IDatabaseDocument>().Any(document => document.Connection == connection && document.HasChanges);
-        if (hasChanges && !_dialogs.Confirm(Strings.Maintenance_Title, Strings.Maintenance_DetachPrompt))
-            return false;
         if (_connections.ConfirmDisconnect is { } confirm && !await confirm(connection))
             return false;
         var editors = Documents.OfType<SqlEditorViewModel>().Where(editor => editor.Connection == connection).ToArray();
@@ -2503,6 +2515,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     {
         var editor = ObjectEditors.Create(connection, databaseName, type, name);
         editor.ApplySettings(_settings.Current);
+        editor.ConfirmApply = statements => ConfirmProductionObjectApply(databaseName, editor.Name, statements);
         if (editor is IDebuggableDocument debuggable)
             _debugger.Attach(debuggable);
         editor.Applied += (_, _) => connection.NotifySchemaChanged(type);
@@ -2528,8 +2541,26 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
         return editor;
     }
 
+    // Returns true when any DDL statement drops something or changes a column's type.
+    internal static bool HasDestructiveObjectStatement(IReadOnlyList<string> statements) =>
+        statements.Any(statement =>
+            Regex.IsMatch(statement, @"^\s*drop\b", RegexOptions.IgnoreCase)
+            || Regex.IsMatch(statement, @"\balter\b[\s\S]*?\bdrop\b", RegexOptions.IgnoreCase)
+            || Regex.IsMatch(statement, @"\balter\b[\s\S]*?\btype\b", RegexOptions.IgnoreCase));
+
+    private bool ConfirmProductionObjectApply(string databaseName, string? objectName, IReadOnlyList<string> statements)
+    {
+        var ddl = string.Join(Environment.NewLine + Environment.NewLine, statements);
+        if (HasDestructiveObjectStatement(statements) && !string.IsNullOrWhiteSpace(objectName))
+            return _dialogs.ConfirmTyped(Strings.SqlEditor_ProductionTitle,
+                string.Format(CultureInfo.CurrentCulture, Strings.ObjectEditor_ProductionApplyDestructivePrompt, databaseName, objectName, ddl),
+                objectName, Strings.Editor_Apply);
+        return _dialogs.Confirm(Strings.SqlEditor_ProductionTitle,
+            string.Format(CultureInfo.CurrentCulture, Strings.ObjectEditor_ProductionApplyPrompt, databaseName, ddl));
+    }
+
     // Shows the editor and returns it once it has loaded; null when there is none for the type.
-    private async Task<ObjectEditorViewModel?> ShowEditorAsync(DatabaseNodeViewModel database, DatabaseObjectType type, string? name)
+    internal async Task<ObjectEditorViewModel?> ShowEditorAsync(DatabaseNodeViewModel database, DatabaseObjectType type, string? name)
     {
         if (database.Active is not { } connection || !ObjectEditors.Supports(type))
             return null;
@@ -2611,6 +2642,12 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
 
         try
         {
+            if (connection.IsProduction && type == DatabaseObjectType.Table
+                && !_dialogs.ConfirmTyped(Strings.Drop_Title,
+                    string.Format(CultureInfo.CurrentCulture, Strings.Drop_ProductionTablePrompt, name, database.Name),
+                    name, Strings.Drop_ConfirmChoice))
+                return;
+
             var choice = _dialogs.Choose(Strings.Drop_Title, ObjectEditors.DropPrompt(type, name),
                 new DialogChoice(Strings.Drop_CopyDdlAndDrop, DialogChoiceKind.Danger),
                 new DialogChoice(Strings.Drop_ConfirmChoice, DialogChoiceKind.Danger));
@@ -2703,6 +2740,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDebugDocumentHos
     {
         if (document is SqlEditorViewModel { IsRunning: true } running)
         {
+            if (!_dialogs.Confirm(Strings.SqlEditor_StopToCloseTitle,
+                    string.Format(CultureInfo.CurrentCulture, Strings.SqlEditor_StopToClosePrompt, running.Name)))
+                return;
             if (running.StopCommand.CanExecute(null))
                 running.StopCommand.Execute(null);
             await running.WhenRunFinished;

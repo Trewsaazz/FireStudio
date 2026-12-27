@@ -313,9 +313,7 @@ public sealed class ObjectVersionHistoryStore
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_filePath)!);
-            var temporary = _filePath + ".tmp";
-            File.WriteAllText(temporary, JsonSerializer.Serialize(_snapshots, JsonOptions));
-            File.Move(temporary, _filePath, overwrite: true);
+            AtomicFile.WriteAllText(_filePath, JsonSerializer.Serialize(_snapshots, JsonOptions));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

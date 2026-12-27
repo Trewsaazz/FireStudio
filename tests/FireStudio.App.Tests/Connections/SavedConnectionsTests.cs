@@ -1,3 +1,4 @@
+using System.IO;
 using FireStudio.App.Connections;
 using FireStudio.App.Tests.Support;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -69,5 +70,53 @@ public sealed class SavedConnectionsTests : IDisposable
         Assert.Equal(string.Empty, settings.Host);
         Assert.Equal(@"C:\Data\stock.fdb", settings.Database);
         Assert.Equal("secret", settings.Password);
+    }
+
+    private sealed class TestListFile(string path)
+        : JsonListFile<string>(path, "items", NullLogger.Instance, retryDelayMs: 1);
+
+    [Fact]
+    public void LockedFile_LoadsEmptyAsReadOnly_AndDoesNotOverwriteOnSave()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"firestudio-locked-{Guid.NewGuid():N}.json");
+        const string original = """{ "version": 1, "items": ["keep"] }""";
+        File.WriteAllText(path, original);
+        try
+        {
+            var store = new TestListFile(path);
+            using (var locker = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                Assert.Empty(store.Load());
+                Assert.True(store.IsReadOnly);
+                Assert.True(store.TrySave(["overwrite"]));
+            }
+
+            Assert.Equal(original, File.ReadAllText(path));
+            Assert.False(File.Exists(path + ".bad"));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void Add_WhenStoreFileIsUnwritableDirectory_DoesNotThrow()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"firestudio-unwritable-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var store = new ConnectionStore(directory, NullLogger<ConnectionStore>.Instance);
+            var saved = new SavedConnections(store, NullLogger<SavedConnections>.Instance);
+
+            saved.Add(TestData.Saved("Blocked"));
+
+            Assert.Single(saved.Items);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
     }
 }

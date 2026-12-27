@@ -91,7 +91,77 @@ namespace FireStudio::Bridge {
 
 DatabaseConnection::DatabaseConnection(firestudio::core::Connection* connection)
     : _connection(connection)
+    , _gate(gcnew System::Object())
+    , _inFlight(0)
+    , _disposed(false)
 {
+}
+
+firestudio::core::Connection* DatabaseConnection::Enter()
+{
+    System::Threading::Monitor::Enter(_gate);
+    try
+    {
+        if (_disposed || _connection == nullptr)
+            throw gcnew System::ObjectDisposedException("DatabaseConnection");
+        ++_inFlight;
+        return _connection;
+    }
+    finally
+    {
+        System::Threading::Monitor::Exit(_gate);
+    }
+}
+
+firestudio::core::Connection* DatabaseConnection::TryEnter()
+{
+    System::Threading::Monitor::Enter(_gate);
+    try
+    {
+        if (_disposed || _connection == nullptr)
+            return nullptr;
+        ++_inFlight;
+        return _connection;
+    }
+    finally
+    {
+        System::Threading::Monitor::Exit(_gate);
+    }
+}
+
+bool DatabaseConnection::TryPinForCleanup()
+{
+    System::Threading::Monitor::Enter(_gate);
+    try
+    {
+        if (_connection == nullptr)
+            return false;
+        ++_inFlight;
+        return true;
+    }
+    finally
+    {
+        System::Threading::Monitor::Exit(_gate);
+    }
+}
+
+void DatabaseConnection::Leave()
+{
+    firestudio::core::Connection* doomed = nullptr;
+    System::Threading::Monitor::Enter(_gate);
+    try
+    {
+        if (--_inFlight == 0 && _disposed)
+        {
+            doomed = _connection;
+            _connection = nullptr;
+        }
+    }
+    finally
+    {
+        System::Threading::Monitor::Exit(_gate);
+    }
+    delete doomed;
 }
 
 DatabaseConnection^ DatabaseConnection::Open(ConnectionSettings^ settings)
@@ -133,224 +203,132 @@ DatabaseConnection^ DatabaseConnection::Create(ConnectionSettings^ settings, int
 
 DatabaseConnection::~DatabaseConnection()
 {
-    this->!DatabaseConnection();
+    firestudio::core::Connection* connection = nullptr;
+    System::Threading::Monitor::Enter(_gate);
+    try
+    {
+        if (_disposed || _connection == nullptr)
+            return;
+        _disposed = true;
+        ++_inFlight; // Keeps _connection alive while cancelling/closing.
+        connection = _connection;
+    }
+    finally
+    {
+        System::Threading::Monitor::Exit(_gate);
+    }
+
+    try
+    {
+        try
+        {
+            // Interrupt any running statement so close() does not wait indefinitely, then close.
+            connection->cancel();
+            connection->close();
+        }
+        catch (...)
+        {
+            // Destructor ignores errors, matching the contract.
+        }
+    }
+    finally
+    {
+        Leave();
+    }
 }
 
 DatabaseConnection::!DatabaseConnection()
 {
-    // The native destructor detaches and swallows errors.
+    // Only reached when never disposed: no caller can be inside it any more.
     delete _connection;
     _connection = nullptr;
 }
 
 bool DatabaseConnection::IsOpen::get()
 {
-    return _connection != nullptr && _connection->is_open();
+    auto* connection = TryEnter();
+    if (connection == nullptr)
+        return false;
+
+    try
+    {
+        return connection->is_open();
+    }
+    finally
+    {
+        Leave();
+    }
 }
 
 DatabaseDetails^ DatabaseConnection::GetDetails()
 {
-    if (_connection == nullptr)
-        throw gcnew System::ObjectDisposedException("DatabaseConnection");
-
+    auto* connection = Enter();
     try
     {
-        const auto info = _connection->info();
+        try
+        {
+            const auto info = connection->info();
 
-        auto details = gcnew DatabaseDetails();
-        details->ServerVersion = Interop::ToManaged(info.server_version);
-        details->OdsMajor = info.ods_major;
-        details->OdsMinor = info.ods_minor;
-        details->PageSize = info.page_size;
-        details->SqlDialect = info.sql_dialect;
-        return details;
+            auto details = gcnew DatabaseDetails();
+            details->ServerVersion = Interop::ToManaged(info.server_version);
+            details->OdsMajor = info.ods_major;
+            details->OdsMinor = info.ods_minor;
+            details->PageSize = info.page_size;
+            details->SqlDialect = info.sql_dialect;
+            return details;
+        }
+        catch (const std::exception& e)
+        {
+            throw ToManagedException(e);
+        }
     }
-    catch (const std::exception& e)
+    finally
     {
-        throw ToManagedException(e);
+        Leave();
     }
 }
 
 SqlProblem^ DatabaseConnection::Check(System::String^ sql)
 {
-    if (_connection == nullptr)
-        throw gcnew System::ObjectDisposedException("DatabaseConnection");
-
+    auto* connection = Enter();
     try
     {
-        const auto found = _connection->check(Interop::ToNative(sql));
-        if (!found)
-            return nullptr;
+        try
+        {
+            const auto found = connection->check(Interop::ToNative(sql));
+            if (!found)
+                return nullptr;
 
-        auto problem = gcnew SqlProblem();
-        problem->Kind = static_cast<SqlProblemKind>(found->kind);
-        problem->Message = Interop::ToManaged(found->message);
-        problem->SqlCode = found->sqlcode;
-        problem->Line = found->line;
-        problem->Column = found->column;
-        return problem;
+            auto problem = gcnew SqlProblem();
+            problem->Kind = static_cast<SqlProblemKind>(found->kind);
+            problem->Message = Interop::ToManaged(found->message);
+            problem->SqlCode = found->sqlcode;
+            problem->Line = found->line;
+            problem->Column = found->column;
+            return problem;
+        }
+        catch (const std::exception& e)
+        {
+            throw ToManagedException(e);
+        }
     }
-    catch (const std::exception& e)
+    finally
     {
-        throw ToManagedException(e);
+        Leave();
     }
 }
 
 ExecutionPlanData^ DatabaseConnection::GetExecutionPlan(System::String^ sql)
 {
-    if (_connection == nullptr)
-        throw gcnew System::ObjectDisposedException("DatabaseConnection");
-
-    try
-    {
-        const auto plan = _connection->get_execution_plan(Interop::ToNative(sql));
-        auto result = gcnew ExecutionPlanData();
-        result->Detailed = Interop::ToManaged(plan.detailed);
-        result->Compact = Interop::ToManaged(plan.compact);
-        return result;
-    }
-    catch (const std::exception& e)
-    {
-        throw ToManagedException(e);
-    }
-}
-
-DatabaseProperties^ DatabaseConnection::GetProperties()
-{
-    if (_connection == nullptr)
-        throw gcnew System::ObjectDisposedException("DatabaseConnection");
-
-    try
-    {
-        const auto p = firestudio::core::get_database_properties(*_connection);
-
-        auto result = gcnew DatabaseProperties();
-        result->EngineVersion = Interop::ToManaged(p.engine_version);
-        result->ServerVersion = Interop::ToManaged(p.server_version);
-        result->OdsMajor = p.ods_major;
-        result->OdsMinor = p.ods_minor;
-        result->SqlDialect = p.sql_dialect;
-        result->CharacterSet = Interop::ToManaged(p.character_set);
-        result->Owner = Interop::ToManaged(p.owner);
-        if (p.created)
-        {
-            const auto& c = *p.created;
-            result->Created = System::DateTime(c.date.year, c.date.month, c.date.day, c.time.hours, c.time.minutes, c.time.seconds)
-                .AddTicks(c.time.fractions * 1000LL);
-        }
-        result->Description = Interop::ToManaged(p.description);
-        result->Guid = p.guid ? Interop::ToManaged(*p.guid) : nullptr;
-        if (p.sql_security_definer)
-            result->SqlSecurityDefiner = *p.sql_security_definer;
-
-        result->File = Interop::ToManaged(p.file);
-        result->PageSize = p.page_size;
-        result->Pages = p.pages;
-        result->Size = p.size;
-        result->PageBuffers = p.page_buffers;
-        result->ReserveSpace = p.reserve_space;
-        result->ForcedWrites = p.forced_writes;
-        result->ReadOnly = p.read_only;
-        auto files = gcnew System::Collections::Generic::List<SecondaryFileInfo^>(static_cast<int>(p.secondary_files.size()));
-        for (const auto& file : p.secondary_files)
-        {
-            auto info = gcnew SecondaryFileInfo();
-            info->Name = Interop::ToManaged(file.name);
-            info->StartPage = file.start_page;
-            info->Length = file.length;
-            files->Add(info);
-        }
-        result->SecondaryFiles = files->AsReadOnly();
-
-        result->Shutdown = static_cast<ShutdownMode>(static_cast<int>(p.shutdown_mode));
-        result->Backup = static_cast<BackupState>(static_cast<int>(p.backup_state));
-        if (p.replica_mode)
-            result->Replica = static_cast<ReplicaMode>(static_cast<int>(*p.replica_mode));
-        result->Linger = p.linger;
-
-        result->NextTransaction = p.next_transaction;
-        result->OldestActive = p.oldest_active;
-        result->OldestSnapshot = p.oldest_snapshot;
-        result->OldestInteresting = p.oldest_interesting;
-        result->SweepInterval = p.sweep_interval;
-        return result;
-    }
-    catch (const std::exception& e)
-    {
-        throw ToManagedException(e);
-    }
-}
-
-System::Collections::Generic::IReadOnlyList<DatabaseObjectInfo^>^ DatabaseConnection::ListObjects(
-    DatabaseObjectType type, bool includeSystem)
-{
-    if (_connection == nullptr)
-        throw gcnew System::ObjectDisposedException("DatabaseConnection");
-
-    try
-    {
-        const auto objects = firestudio::core::list_objects(
-            *_connection, static_cast<firestudio::core::ObjectType>(static_cast<int>(type)), includeSystem);
-
-        auto result = gcnew System::Collections::Generic::List<DatabaseObjectInfo^>(static_cast<int>(objects.size()));
-        for (const auto& object : objects)
-        {
-            auto flags = gcnew System::Collections::Generic::List<System::String^>();
-            for (const auto& flag : object.flags)
-                flags->Add(Interop::ToManaged(flag));
-
-            auto info = gcnew DatabaseObjectInfo();
-            info->Type = type;
-            info->Name = Interop::ToManaged(object.name);
-            info->Parent = Interop::ToManaged(object.parent);
-            info->Description = Interop::ToManaged(object.description);
-            info->IsSystem = object.is_system;
-            info->Flags = flags->AsReadOnly();
-            result->Add(info);
-        }
-        return result->AsReadOnly();
-    }
-    catch (const std::exception& e)
-    {
-        throw ToManagedException(e);
-    }
-}
-
-MetadataSearchData^ DatabaseConnection::SearchMetadata(System::String^ text, int limit,
-    System::Threading::CancellationToken cancellationToken)
-{
-    if (_connection == nullptr)
-        throw gcnew System::ObjectDisposedException("DatabaseConnection");
-    if (text == nullptr)
-        throw gcnew System::ArgumentNullException("text");
-    if (limit < 1)
-        throw gcnew System::ArgumentOutOfRangeException("limit");
-
-    auto relay = gcnew StopRelay(gcnew System::Action(this, &DatabaseConnection::Cancel));
-    System::Threading::CancellationTokenRegistration registration;
-    if (cancellationToken.CanBeCanceled)
-        registration = cancellationToken.Register(gcnew System::Action(relay, &StopRelay::Fire));
+    auto* connection = Enter();
     try
     {
         try
         {
-            const auto search = firestudio::core::search_metadata(*_connection, Interop::ToNative(text),
-                static_cast<std::size_t>(limit), relay->Flag());
-            auto matches = gcnew System::Collections::Generic::List<MetadataMatchData^>(static_cast<int>(search.matches.size()));
-            for (const auto& match : search.matches)
-            {
-                auto item = gcnew MetadataMatchData();
-                item->Type = static_cast<DatabaseObjectType>(static_cast<int>(match.type));
-                item->Name = Interop::ToManaged(match.name);
-                item->Parent = Interop::ToManaged(match.parent);
-                item->Member = Interop::ToManaged(match.member);
-                item->Field = static_cast<MetadataField>(static_cast<int>(match.field));
-                item->Excerpt = Interop::ToManaged(match.excerpt);
-                matches->Add(item);
-            }
-            auto result = gcnew MetadataSearchData();
-            result->Matches = matches->AsReadOnly();
-            result->HasMore = search.has_more;
+            const auto plan = connection->get_execution_plan(Interop::ToNative(sql));
+            auto result = gcnew ExecutionPlanData();
+            result->Detailed = Interop::ToManaged(plan.detailed);
+            result->Compact = Interop::ToManaged(plan.compact);
             return result;
         }
         catch (const std::exception& e)
@@ -360,15 +338,190 @@ MetadataSearchData^ DatabaseConnection::SearchMetadata(System::String^ text, int
     }
     finally
     {
-        delete static_cast<System::IDisposable^>(registration);
-        delete relay;
+        Leave();
+    }
+}
+
+DatabaseProperties^ DatabaseConnection::GetProperties()
+{
+    auto* connection = Enter();
+    try
+    {
+        try
+        {
+            const auto p = firestudio::core::get_database_properties(*connection);
+
+            auto result = gcnew DatabaseProperties();
+            result->EngineVersion = Interop::ToManaged(p.engine_version);
+            result->ServerVersion = Interop::ToManaged(p.server_version);
+            result->OdsMajor = p.ods_major;
+            result->OdsMinor = p.ods_minor;
+            result->SqlDialect = p.sql_dialect;
+            result->CharacterSet = Interop::ToManaged(p.character_set);
+            result->Owner = Interop::ToManaged(p.owner);
+            if (p.created)
+            {
+                const auto& c = *p.created;
+                result->Created = System::DateTime(c.date.year, c.date.month, c.date.day, c.time.hours, c.time.minutes, c.time.seconds)
+                    .AddTicks(c.time.fractions * 1000LL);
+            }
+            result->Description = Interop::ToManaged(p.description);
+            result->Guid = p.guid ? Interop::ToManaged(*p.guid) : nullptr;
+            if (p.sql_security_definer)
+                result->SqlSecurityDefiner = *p.sql_security_definer;
+
+            result->File = Interop::ToManaged(p.file);
+            result->PageSize = p.page_size;
+            result->Pages = p.pages;
+            result->Size = p.size;
+            result->PageBuffers = p.page_buffers;
+            result->ReserveSpace = p.reserve_space;
+            result->ForcedWrites = p.forced_writes;
+            result->ReadOnly = p.read_only;
+            auto files = gcnew System::Collections::Generic::List<SecondaryFileInfo^>(static_cast<int>(p.secondary_files.size()));
+            for (const auto& file : p.secondary_files)
+            {
+                auto info = gcnew SecondaryFileInfo();
+                info->Name = Interop::ToManaged(file.name);
+                info->StartPage = file.start_page;
+                info->Length = file.length;
+                files->Add(info);
+            }
+            result->SecondaryFiles = files->AsReadOnly();
+
+            result->Shutdown = static_cast<ShutdownMode>(static_cast<int>(p.shutdown_mode));
+            result->Backup = static_cast<BackupState>(static_cast<int>(p.backup_state));
+            if (p.replica_mode)
+                result->Replica = static_cast<ReplicaMode>(static_cast<int>(*p.replica_mode));
+            result->Linger = p.linger;
+
+            result->NextTransaction = p.next_transaction;
+            result->OldestActive = p.oldest_active;
+            result->OldestSnapshot = p.oldest_snapshot;
+            result->OldestInteresting = p.oldest_interesting;
+            result->SweepInterval = p.sweep_interval;
+            return result;
+        }
+        catch (const std::exception& e)
+        {
+            throw ToManagedException(e);
+        }
+    }
+    finally
+    {
+        Leave();
+    }
+}
+
+System::Collections::Generic::IReadOnlyList<DatabaseObjectInfo^>^ DatabaseConnection::ListObjects(
+    DatabaseObjectType type, bool includeSystem)
+{
+    auto* connection = Enter();
+    try
+    {
+        try
+        {
+            const auto objects = firestudio::core::list_objects(
+                *connection, static_cast<firestudio::core::ObjectType>(static_cast<int>(type)), includeSystem);
+
+            auto result = gcnew System::Collections::Generic::List<DatabaseObjectInfo^>(static_cast<int>(objects.size()));
+            for (const auto& object : objects)
+            {
+                auto flags = gcnew System::Collections::Generic::List<System::String^>();
+                for (const auto& flag : object.flags)
+                    flags->Add(Interop::ToManaged(flag));
+
+                auto info = gcnew DatabaseObjectInfo();
+                info->Type = type;
+                info->Name = Interop::ToManaged(object.name);
+                info->Parent = Interop::ToManaged(object.parent);
+                info->Description = Interop::ToManaged(object.description);
+                info->IsSystem = object.is_system;
+                info->Flags = flags->AsReadOnly();
+                result->Add(info);
+            }
+            return result->AsReadOnly();
+        }
+        catch (const std::exception& e)
+        {
+            throw ToManagedException(e);
+        }
+    }
+    finally
+    {
+        Leave();
+    }
+}
+
+MetadataSearchData^ DatabaseConnection::SearchMetadata(System::String^ text, int limit,
+    System::Threading::CancellationToken cancellationToken)
+{
+    auto* connection = Enter();
+    try
+    {
+        if (text == nullptr)
+            throw gcnew System::ArgumentNullException("text");
+        if (limit < 1)
+            throw gcnew System::ArgumentOutOfRangeException("limit");
+
+        auto relay = gcnew StopRelay(gcnew System::Action(this, &DatabaseConnection::Cancel));
+        System::Threading::CancellationTokenRegistration registration;
+        if (cancellationToken.CanBeCanceled)
+            registration = cancellationToken.Register(gcnew System::Action(relay, &StopRelay::Fire));
+        try
+        {
+            try
+            {
+                const auto search = firestudio::core::search_metadata(*connection, Interop::ToNative(text),
+                    static_cast<std::size_t>(limit), relay->Flag());
+                auto matches = gcnew System::Collections::Generic::List<MetadataMatchData^>(static_cast<int>(search.matches.size()));
+                for (const auto& match : search.matches)
+                {
+                    auto item = gcnew MetadataMatchData();
+                    item->Type = static_cast<DatabaseObjectType>(static_cast<int>(match.type));
+                    item->Name = Interop::ToManaged(match.name);
+                    item->Parent = Interop::ToManaged(match.parent);
+                    item->Member = Interop::ToManaged(match.member);
+                    item->Field = static_cast<MetadataField>(static_cast<int>(match.field));
+                    item->Excerpt = Interop::ToManaged(match.excerpt);
+                    matches->Add(item);
+                }
+                auto result = gcnew MetadataSearchData();
+                result->Matches = matches->AsReadOnly();
+                result->HasMore = search.has_more;
+                return result;
+            }
+            catch (const std::exception& e)
+            {
+                throw ToManagedException(e);
+            }
+        }
+        finally
+        {
+            delete static_cast<System::IDisposable^>(registration);
+            delete relay;
+        }
+    }
+    finally
+    {
+        Leave();
     }
 }
 
 void DatabaseConnection::Cancel()
 {
-    if (auto* connection = _connection)
+    auto* connection = TryEnter();
+    if (connection == nullptr)
+        return;
+
+    try
+    {
         connection->cancel();
+    }
+    finally
+    {
+        Leave();
+    }
 }
 
 QueryResultData^ DatabaseConnection::Execute(
@@ -381,43 +534,49 @@ QueryResultData^ DatabaseConnection::Execute(System::String^ sql,
     System::Collections::Generic::IList<System::Object^>^ parameters, int maxRows,
     System::Threading::CancellationToken cancellationToken)
 {
-    if (_connection == nullptr)
-        throw gcnew System::ObjectDisposedException("DatabaseConnection");
-    if (sql == nullptr)
-        throw gcnew System::ArgumentNullException("sql");
-    if (maxRows < 0)
-        throw gcnew System::ArgumentOutOfRangeException("maxRows");
-
-    const auto native = ToNativeParameters(parameters);
-
-    firestudio::core::QueryOptions options;
-    if (maxRows > 0)
-        options.max_rows = static_cast<std::size_t>(maxRows);
-
-    const auto text = Interop::ToNative(sql);
-
-    // Disposing the registration below waits for a running callback, so the flag is only freed
-    // once nothing can set it.
-    auto relay = gcnew StopRelay(gcnew System::Action(this, &DatabaseConnection::Cancel));
-    System::Threading::CancellationTokenRegistration registration;
-    if (cancellationToken.CanBeCanceled)
-        registration = cancellationToken.Register(gcnew System::Action(relay, &StopRelay::Fire));
+    auto* connection = Enter();
     try
     {
+        if (sql == nullptr)
+            throw gcnew System::ArgumentNullException("sql");
+        if (maxRows < 0)
+            throw gcnew System::ArgumentOutOfRangeException("maxRows");
+
+        const auto native = ToNativeParameters(parameters);
+
+        firestudio::core::QueryOptions options;
+        if (maxRows > 0)
+            options.max_rows = static_cast<std::size_t>(maxRows);
+
+        const auto text = Interop::ToNative(sql);
+
+        // Disposing the registration below waits for a running callback, so the flag is only freed
+        // once nothing can set it.
+        auto relay = gcnew StopRelay(gcnew System::Action(this, &DatabaseConnection::Cancel));
+        System::Threading::CancellationTokenRegistration registration;
+        if (cancellationToken.CanBeCanceled)
+            registration = cancellationToken.Register(gcnew System::Action(relay, &StopRelay::Fire));
         try
         {
-            return ToManagedQueryResult(_connection->execute(text, native, options, relay->Flag()));
+            try
+            {
+                return ToManagedQueryResult(connection->execute(text, native, options, relay->Flag()));
+            }
+            catch (const std::exception& e)
+            {
+                throw ToManagedException(e);
+            }
         }
-        catch (const std::exception& e)
+        finally
         {
-            throw ToManagedException(e);
+            // Waits for a callback that is running. (delete on the IDisposable is C++/CLI for Dispose.)
+            delete static_cast<System::IDisposable^>(registration);
+            delete relay;
         }
     }
     finally
     {
-        // Waits for a callback that is running. (delete on the IDisposable is C++/CLI for Dispose.)
-        delete static_cast<System::IDisposable^>(registration);
-        delete relay;
+        Leave();
     }
 }
 
@@ -425,155 +584,196 @@ QueryCursor^ DatabaseConnection::OpenQuery(System::String^ sql,
     System::Collections::Generic::IList<System::Object^>^ parameters, int maxRows,
     System::Threading::CancellationToken cancellationToken)
 {
-    if (_connection == nullptr)
-        throw gcnew System::ObjectDisposedException("DatabaseConnection");
-    if (sql == nullptr)
-        throw gcnew System::ArgumentNullException("sql");
-    if (maxRows < 0)
-        throw gcnew System::ArgumentOutOfRangeException("maxRows");
-
-    const auto native = ToNativeParameters(parameters);
-
-    firestudio::core::QueryOptions options;
-    if (maxRows > 0)
-        options.max_rows = static_cast<std::size_t>(maxRows);
-
-    const auto text = Interop::ToNative(sql);
-
-    auto relay = gcnew StopRelay(gcnew System::Action(this, &DatabaseConnection::Cancel));
-    System::Threading::CancellationTokenRegistration registration;
-    if (cancellationToken.CanBeCanceled)
-        registration = cancellationToken.Register(gcnew System::Action(relay, &StopRelay::Fire));
+    auto* connection = Enter();
     try
     {
-        firestudio::core::QueryCursor* cursor = nullptr;
+        if (sql == nullptr)
+            throw gcnew System::ArgumentNullException("sql");
+        if (maxRows < 0)
+            throw gcnew System::ArgumentOutOfRangeException("maxRows");
+
+        const auto native = ToNativeParameters(parameters);
+
+        firestudio::core::QueryOptions options;
+        if (maxRows > 0)
+            options.max_rows = static_cast<std::size_t>(maxRows);
+
+        const auto text = Interop::ToNative(sql);
+
+        auto relay = gcnew StopRelay(gcnew System::Action(this, &DatabaseConnection::Cancel));
+        System::Threading::CancellationTokenRegistration registration;
+        if (cancellationToken.CanBeCanceled)
+            registration = cancellationToken.Register(gcnew System::Action(relay, &StopRelay::Fire));
         try
         {
-            cursor = _connection->open_query(text, native, options, relay->Flag()).release();
+            firestudio::core::QueryCursor* cursor = nullptr;
+            try
+            {
+                cursor = connection->open_query(text, native, options, relay->Flag()).release();
+            }
+            catch (const std::exception& e)
+            {
+                throw ToManagedException(e);
+            }
+            return gcnew QueryCursor(cursor, this);
         }
-        catch (const std::exception& e)
+        finally
         {
-            throw ToManagedException(e);
+            delete static_cast<System::IDisposable^>(registration);
+            delete relay;
         }
-        return gcnew QueryCursor(cursor, this);
     }
     finally
     {
-        delete static_cast<System::IDisposable^>(registration);
-        delete relay;
+        Leave();
     }
 }
 
 System::Collections::Generic::IReadOnlyList<System::String^>^ DatabaseConnection::GetPrimaryKeyColumns(System::String^ table)
 {
-    if (_connection == nullptr)
-        throw gcnew System::ObjectDisposedException("DatabaseConnection");
-    if (table == nullptr)
-        throw gcnew System::ArgumentNullException("table");
-
+    auto* connection = Enter();
     try
     {
-        const auto columns = firestudio::core::get_primary_key_columns(*_connection, Interop::ToNative(table));
+        if (table == nullptr)
+            throw gcnew System::ArgumentNullException("table");
 
-        auto result = gcnew System::Collections::Generic::List<System::String^>(static_cast<int>(columns.size()));
-        for (const auto& column : columns)
-            result->Add(Interop::ToManaged(column));
-        return result->AsReadOnly();
+        try
+        {
+            const auto columns = firestudio::core::get_primary_key_columns(*connection, Interop::ToNative(table));
+
+            auto result = gcnew System::Collections::Generic::List<System::String^>(static_cast<int>(columns.size()));
+            for (const auto& column : columns)
+                result->Add(Interop::ToManaged(column));
+            return result->AsReadOnly();
+        }
+        catch (const std::exception& e)
+        {
+            throw ToManagedException(e);
+        }
     }
-    catch (const std::exception& e)
+    finally
     {
-        throw ToManagedException(e);
+        Leave();
     }
 }
 
 System::Collections::Generic::IReadOnlyList<System::String^>^ DatabaseConnection::GetForeignKeyColumns(System::String^ table)
 {
-    if (_connection == nullptr)
-        throw gcnew System::ObjectDisposedException("DatabaseConnection");
-    if (table == nullptr)
-        throw gcnew System::ArgumentNullException("table");
-
+    auto* connection = Enter();
     try
     {
-        const auto columns = firestudio::core::get_foreign_key_columns(*_connection, Interop::ToNative(table));
+        if (table == nullptr)
+            throw gcnew System::ArgumentNullException("table");
 
-        auto result = gcnew System::Collections::Generic::List<System::String^>(static_cast<int>(columns.size()));
-        for (const auto& column : columns)
-            result->Add(Interop::ToManaged(column));
-        return result->AsReadOnly();
+        try
+        {
+            const auto columns = firestudio::core::get_foreign_key_columns(*connection, Interop::ToNative(table));
+
+            auto result = gcnew System::Collections::Generic::List<System::String^>(static_cast<int>(columns.size()));
+            for (const auto& column : columns)
+                result->Add(Interop::ToManaged(column));
+            return result->AsReadOnly();
+        }
+        catch (const std::exception& e)
+        {
+            throw ToManagedException(e);
+        }
     }
-    catch (const std::exception& e)
+    finally
     {
-        throw ToManagedException(e);
+        Leave();
     }
 }
 
 DependencyList^ DatabaseConnection::GetDependencies(DatabaseObjectType type, System::String^ name)
 {
-    if (_connection == nullptr)
-        throw gcnew System::ObjectDisposedException("DatabaseConnection");
-    if (name == nullptr)
-        throw gcnew System::ArgumentNullException("name");
-
+    auto* connection = Enter();
     try
     {
-        const auto dependencies = firestudio::core::get_dependencies(
-            *_connection, static_cast<firestudio::core::ObjectType>(static_cast<int>(type)), Interop::ToNative(name));
+        if (name == nullptr)
+            throw gcnew System::ArgumentNullException("name");
 
-        auto result = gcnew DependencyList();
-        result->Uses = ToManagedDependencies(dependencies.uses);
-        result->UsedBy = ToManagedDependencies(dependencies.used_by);
-        return result;
+        try
+        {
+            const auto dependencies = firestudio::core::get_dependencies(
+                *connection, static_cast<firestudio::core::ObjectType>(static_cast<int>(type)), Interop::ToNative(name));
+
+            auto result = gcnew DependencyList();
+            result->Uses = ToManagedDependencies(dependencies.uses);
+            result->UsedBy = ToManagedDependencies(dependencies.used_by);
+            return result;
+        }
+        catch (const std::exception& e)
+        {
+            throw ToManagedException(e);
+        }
     }
-    catch (const std::exception& e)
+    finally
     {
-        throw ToManagedException(e);
+        Leave();
     }
 }
 
 SchemaOutline^ DatabaseConnection::GetSchemaOutline()
 {
-    if (_connection == nullptr)
-        throw gcnew System::ObjectDisposedException("DatabaseConnection");
-
+    auto* connection = Enter();
     try
     {
-        return ToManaged(firestudio::core::get_schema_outline(*_connection));
+        try
+        {
+            return ToManaged(firestudio::core::get_schema_outline(*connection));
+        }
+        catch (const std::exception& e)
+        {
+            throw ToManagedException(e);
+        }
     }
-    catch (const std::exception& e)
+    finally
     {
-        throw ToManagedException(e);
+        Leave();
     }
 }
 
 TableDefinition^ DatabaseConnection::DescribeTable(System::String^ name)
 {
-    return DescribeObject(_connection, name, &firestudio::core::describe_table);
+    auto* connection = Enter();
+    try { return DescribeObject(connection, name, &firestudio::core::describe_table); }
+    finally { Leave(); }
 }
 
 ViewDefinition^ DatabaseConnection::DescribeView(System::String^ name)
 {
-    return DescribeObject(_connection, name, &firestudio::core::describe_view);
+    auto* connection = Enter();
+    try { return DescribeObject(connection, name, &firestudio::core::describe_view); }
+    finally { Leave(); }
 }
 
 IndexDefinition^ DatabaseConnection::DescribeIndex(System::String^ name)
 {
-    return DescribeObject(_connection, name, &firestudio::core::describe_index);
+    auto* connection = Enter();
+    try { return DescribeObject(connection, name, &firestudio::core::describe_index); }
+    finally { Leave(); }
 }
 
 DomainDefinition^ DatabaseConnection::DescribeDomain(System::String^ name)
 {
-    return DescribeObject(_connection, name, &firestudio::core::describe_domain);
+    auto* connection = Enter();
+    try { return DescribeObject(connection, name, &firestudio::core::describe_domain); }
+    finally { Leave(); }
 }
 
 ExceptionDefinition^ DatabaseConnection::DescribeException(System::String^ name)
 {
-    return DescribeObject(_connection, name, &firestudio::core::describe_exception);
+    auto* connection = Enter();
+    try { return DescribeObject(connection, name, &firestudio::core::describe_exception); }
+    finally { Leave(); }
 }
 
 GeneratorDefinition^ DatabaseConnection::DescribeGenerator(System::String^ name)
 {
-    return DescribeObject(_connection, name, &firestudio::core::describe_generator);
+    auto* connection = Enter();
+    try { return DescribeObject(connection, name, &firestudio::core::describe_generator); }
+    finally { Leave(); }
 }
 
 ProcedureDefinition^ DatabaseConnection::DescribeProcedure(System::String^ name)
@@ -583,20 +783,26 @@ ProcedureDefinition^ DatabaseConnection::DescribeProcedure(System::String^ name)
 
 ProcedureDefinition^ DatabaseConnection::DescribeProcedure(System::String^ name, System::String^ package)
 {
-    if (_connection == nullptr)
-        throw gcnew System::ObjectDisposedException("DatabaseConnection");
-    if (name == nullptr)
-        throw gcnew System::ArgumentNullException("name");
-
-    const auto nativeName = Interop::ToNative(name);
-    const auto nativePackage = System::String::IsNullOrEmpty(package) ? std::string{} : Interop::ToNative(package);
+    auto* connection = Enter();
     try
     {
-        return ToManaged(firestudio::core::describe_procedure(*_connection, nativeName, nativePackage));
+        if (name == nullptr)
+            throw gcnew System::ArgumentNullException("name");
+
+        const auto nativeName = Interop::ToNative(name);
+        const auto nativePackage = System::String::IsNullOrEmpty(package) ? std::string{} : Interop::ToNative(package);
+        try
+        {
+            return ToManaged(firestudio::core::describe_procedure(*connection, nativeName, nativePackage));
+        }
+        catch (const std::exception& e)
+        {
+            throw ToManagedException(e);
+        }
     }
-    catch (const std::exception& e)
+    finally
     {
-        throw ToManagedException(e);
+        Leave();
     }
 }
 
@@ -607,31 +813,41 @@ FunctionDefinition^ DatabaseConnection::DescribeFunction(System::String^ name)
 
 FunctionDefinition^ DatabaseConnection::DescribeFunction(System::String^ name, System::String^ package)
 {
-    if (_connection == nullptr)
-        throw gcnew System::ObjectDisposedException("DatabaseConnection");
-    if (name == nullptr)
-        throw gcnew System::ArgumentNullException("name");
-
-    const auto nativeName = Interop::ToNative(name);
-    const auto nativePackage = System::String::IsNullOrEmpty(package) ? std::string{} : Interop::ToNative(package);
+    auto* connection = Enter();
     try
     {
-        return ToManaged(firestudio::core::describe_function(*_connection, nativeName, nativePackage));
+        if (name == nullptr)
+            throw gcnew System::ArgumentNullException("name");
+
+        const auto nativeName = Interop::ToNative(name);
+        const auto nativePackage = System::String::IsNullOrEmpty(package) ? std::string{} : Interop::ToNative(package);
+        try
+        {
+            return ToManaged(firestudio::core::describe_function(*connection, nativeName, nativePackage));
+        }
+        catch (const std::exception& e)
+        {
+            throw ToManagedException(e);
+        }
     }
-    catch (const std::exception& e)
+    finally
     {
-        throw ToManagedException(e);
+        Leave();
     }
 }
 
 PackageDefinition^ DatabaseConnection::DescribePackage(System::String^ name)
 {
-    return DescribeObject(_connection, name, &firestudio::core::describe_package);
+    auto* connection = Enter();
+    try { return DescribeObject(connection, name, &firestudio::core::describe_package); }
+    finally { Leave(); }
 }
 
 TriggerDefinition^ DatabaseConnection::DescribeTrigger(System::String^ name)
 {
-    return DescribeObject(_connection, name, &firestudio::core::describe_trigger);
+    auto* connection = Enter();
+    try { return DescribeObject(connection, name, &firestudio::core::describe_trigger); }
+    finally { Leave(); }
 }
 
 DatabaseTransaction^ DatabaseConnection::BeginTransaction()
@@ -646,65 +862,83 @@ DatabaseTransaction^ DatabaseConnection::BeginTransaction(TransactionIsolation i
 
 DatabaseTransaction^ DatabaseConnection::BeginTransaction(TransactionIsolation isolation, bool readOnly, int lockWaitSeconds)
 {
-    if (_connection == nullptr)
-        throw gcnew System::ObjectDisposedException("DatabaseConnection");
-
-    firestudio::core::TransactionOptions options;
-    options.read_only = readOnly;
-    if (lockWaitSeconds >= 0)
-        options.lock_timeout_seconds = lockWaitSeconds;
-    switch (isolation)
-    {
-    case TransactionIsolation::ReadCommitted:
-        options.isolation = firestudio::core::Isolation::ReadCommitted;
-        break;
-    case TransactionIsolation::Snapshot:
-        options.isolation = firestudio::core::Isolation::Snapshot;
-        break;
-    case TransactionIsolation::SnapshotTableStability:
-        options.isolation = firestudio::core::Isolation::SnapshotTableStability;
-        break;
-    default:
-        throw gcnew System::ArgumentOutOfRangeException("isolation");
-    }
-
+    auto* connection = Enter();
     try
     {
-        return gcnew DatabaseTransaction(_connection->begin_transaction(options).release(), this);
+        firestudio::core::TransactionOptions options;
+        options.read_only = readOnly;
+        if (lockWaitSeconds >= 0)
+            options.lock_timeout_seconds = lockWaitSeconds;
+        switch (isolation)
+        {
+        case TransactionIsolation::ReadCommitted:
+            options.isolation = firestudio::core::Isolation::ReadCommitted;
+            break;
+        case TransactionIsolation::Snapshot:
+            options.isolation = firestudio::core::Isolation::Snapshot;
+            break;
+        case TransactionIsolation::SnapshotTableStability:
+            options.isolation = firestudio::core::Isolation::SnapshotTableStability;
+            break;
+        default:
+            throw gcnew System::ArgumentOutOfRangeException("isolation");
+        }
+
+        try
+        {
+            return gcnew DatabaseTransaction(connection->begin_transaction(options).release(), this);
+        }
+        catch (const std::exception& e)
+        {
+            throw ToManagedException(e);
+        }
     }
-    catch (const std::exception& e)
+    finally
     {
-        throw ToManagedException(e);
+        Leave();
     }
 }
 
 void DatabaseConnection::Close()
 {
-    if (_connection == nullptr)
+    auto* connection = TryEnter();
+    if (connection == nullptr)
         return;
 
     try
     {
-        _connection->close();
+        try
+        {
+            connection->close();
+        }
+        catch (const std::exception& e)
+        {
+            throw ToManagedException(e);
+        }
     }
-    catch (const std::exception& e)
+    finally
     {
-        throw ToManagedException(e);
+        Leave();
     }
 }
 
 void DatabaseConnection::Drop()
 {
-    if (_connection == nullptr)
-        throw gcnew System::ObjectDisposedException("DatabaseConnection");
-
+    auto* connection = Enter();
     try
     {
-        _connection->drop();
+        try
+        {
+            connection->drop();
+        }
+        catch (const std::exception& e)
+        {
+            throw ToManagedException(e);
+        }
     }
-    catch (const std::exception& e)
+    finally
     {
-        throw ToManagedException(e);
+        Leave();
     }
 }
 

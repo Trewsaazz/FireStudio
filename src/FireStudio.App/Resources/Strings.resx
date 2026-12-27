@@ -97,8 +97,10 @@
   <data name="Startup_SafeMode" xml:space="preserve"><value>Safe mode</value></data>
   <data name="Startup_SafeModeTooltip" xml:space="preserve"><value>The saved workspace is protected. Save new work to a file before exiting.</value></data>
   <data name="Startup_SafeModeDiscardPrompt" xml:space="preserve"><value>Safe mode does not save open SQL tabs or query builders automatically. Exit and discard unsaved work?</value></data>
+  <data name="Startup_ForwardFailed" xml:space="preserve"><value>FireStudio is already open but didn't respond. Try again in a moment.</value></data>
   <data name="Drop_CopyDdlAndDrop" xml:space="preserve"><value>Copy DDL and Drop</value></data>
   <data name="Drop_ConfirmChoice" xml:space="preserve"><value>Drop</value></data>
+  <data name="Drop_ProductionTablePrompt" xml:space="preserve"><value>"{1}" is a production database. Dropping table "{0}" permanently deletes the table and all its data. Type "{0}" to continue.</value></data>
   <data name="Drop_CopyFailed" xml:space="preserve"><value>The definition could not be copied. The object was not dropped. {0}</value></data>
 
   <!-- Database Explorer panel -->
@@ -313,6 +315,9 @@ ODS {2}.{3} · {4} byte pages</value>
   </data>
   <data name="License_UnverifiedReminder" xml:space="preserve">
     <value>FireStudio has to check in with the licensing server to start your free trial or to verify your license. Connect to the internet and restart FireStudio.</value>
+  </data>
+  <data name="License_MachineIdMissing" xml:space="preserve">
+    <value>FireStudio could not identify this PC to verify its license (Windows MachineGuid is unavailable). Restore it or contact support.</value>
   </data>
   <data name="License_ServerUnavailable" xml:space="preserve">
     <value>The licensing server could not be used right now. Try again in a moment.</value>
@@ -1479,6 +1484,19 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   <data name="Exit_DiscardPrompt" xml:space="preserve">
     <value>Some tabs have changes that were not applied or committed. Quit FireStudio and discard them?</value>
   </data>
+  <data name="Exit_UnsavedTabsPrompt" xml:space="preserve">
+    <value>Some SQL tabs or query builders have work that is not saved to a file. FireStudio won't reopen them next time. Quit and discard them?</value>
+  </data>
+  <data name="Disconnect_DiscardTitle" xml:space="preserve">
+    <value>Unsaved work</value>
+  </data>
+  <data name="Disconnect_DiscardPrompt" xml:space="preserve">
+    <value>Some tabs of this database have changes that were not applied or committed. Disconnect and discard them?</value>
+  </data>
+  <data name="SqlEditor_StopToCloseTitle" xml:space="preserve"><value>Query running</value></data>
+  <data name="SqlEditor_StopToClosePrompt" xml:space="preserve"><value>{0} is still running a query. Stop it and close this tab?</value></data>
+  <data name="Exit_StopRunningOne" xml:space="preserve"><value>{0} is still running a query. Stop it and quit FireStudio?</value></data>
+  <data name="Exit_StopRunningMany" xml:space="preserve"><value>{0} SQL tabs are still running queries. Stop them and quit FireStudio?</value></data>
   <data name="SqlEditor_Results" xml:space="preserve">
     <value>Results</value>
   </data>
@@ -1526,9 +1544,6 @@ This is probably a bug in FireStudio. Details were written to the log files in:
   </data>
   <data name="SqlEditor_RolledBack" xml:space="preserve">
     <value>Rolled back</value>
-  </data>
-  <data name="SqlEditor_TransactionLost" xml:space="preserve">
-    <value>The connection was lost; the transaction was rolled back.</value>
   </data>
   <data name="SqlEditor_TransactionRolledBackOnDisconnect" xml:space="preserve">
     <value>The database was disconnected; its open transaction was rolled back.</value>
@@ -2538,6 +2553,8 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="Debug_FindingAutonomousCommits" xml:space="preserve"><value>Line {0}: IN AUTONOMOUS TRANSACTION. It commits for real, whatever happens to the debug run.</value></data>
   <data name="Debug_FindingExternal" xml:space="preserve"><value>Line {0}: EXECUTE STATEMENT ON EXTERNAL runs in another database, outside the rollback.</value></data>
   <data name="Debug_FindingStatementAutonomous" xml:space="preserve"><value>Line {0}: EXECUTE STATEMENT WITH AUTONOMOUS TRANSACTION commits for real.</value></data>
+  <data name="Debug_FindingDynamic" xml:space="preserve"><value>Line {0} builds SQL at run time. FireStudio cannot check its effects before execution.</value></data>
+  <data name="Debug_FindingIdentity" xml:space="preserve"><value>Inserts into {0} can advance an identity sequence. Rolling back does not reset it.</value></data>
   <data name="Debug_FindingDdl" xml:space="preserve"><value>Line {0}: EXECUTE STATEMENT runs {1}, a statement that changes the database structure.</value></data>
   <data name="Debug_FindingPostEvent" xml:space="preserve"><value>Line {0}: POST_EVENT is delivered only on commit, so a debug run never delivers it.</value></data>
   <data name="Debug_Options" xml:space="preserve"><value>Options</value></data>
@@ -2668,7 +2685,7 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="Debug_SetValuePrompt" xml:space="preserve"><value>Re-run with a new value for {0} at hit {1} of line {2}:</value></data>
   <data name="Debug_DataAsOfNow" xml:space="preserve"><value> (data as of now)</value></data>
   <data name="Debug_RerunDiverged" xml:space="preserve"><value>The run differs before the change at step {0} (time, sequences, or concurrent data).</value></data>
-  <data name="Debug_RingBufferNote" xml:space="preserve"><value>(history limited)</value></data>
+  <data name="Debug_RingBufferNote" xml:space="preserve"><value>(limited history, Step Back disabled)</value></data>
   <data name="Command_ViewSource" xml:space="preserve"><value>_View source</value></data>
   <data name="Debug_RecordedTag" xml:space="preserve"><value>(recorded)</value></data>
   <data name="Debug_FireAllTriggers" xml:space="preserve"><value>Fire all active triggers of this table and event in order</value></data>
@@ -2911,6 +2928,7 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="Designer_Apply" xml:space="preserve"><value>Apply foreign key</value></data>
   <data name="Designer_Production" xml:space="preserve"><value>Apply this relationship to a production database?</value></data>
   <data name="Designer_ConfirmRemove" xml:space="preserve"><value>Drop foreign key {0} from {1}? The table and its data will remain.</value></data>
+  <data name="Designer_ProductionRemove" xml:space="preserve"><value>Remove this relationship from a production database?</value></data>
   <data name="Designer_PrimaryKey" xml:space="preserve"><value>Primary key</value></data>
   <data name="Designer_ForeignKey" xml:space="preserve"><value>Foreign key</value></data>
   <data name="Designer_HiddenColumns" xml:space="preserve"><value>+{0} columns</value></data>
@@ -3028,7 +3046,6 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="Maintenance_Finished" xml:space="preserve"><value>Operation finished. See output for details.</value></data>
   <data name="Maintenance_Cancelled" xml:space="preserve"><value>Operation cancelled. Check the destination before retrying a restore.</value></data>
   <data name="Maintenance_CancelPrompt" xml:space="preserve"><value>Cancel the running Firebird utility? A cancelled restore can leave a partial database.</value></data>
-  <data name="Maintenance_DetachPrompt" xml:space="preserve"><value>This operation disconnects the database. Discard unapplied changes in its open documents?</value></data>
   <data name="Instances_Title" xml:space="preserve"><value>Firebird Instances</value></data>
   <data name="Instances_Stopped" xml:space="preserve"><value>Stopped</value></data>
   <data name="Instances_Starting" xml:space="preserve"><value>Starting</value></data>
@@ -3675,6 +3692,7 @@ SELECT MISSING FROM ORDERS;</value></data>
   <data name="Connect_ProfileSaveHint" xml:space="preserve"><value>Save changes without opening a database.</value></data>
   <data name="Connect_ProbeTimeout" xml:space="preserve"><value>The network probe timed out.</value></data>
   <data name="Explorer_ToggleReadOnly" xml:space="preserve"><value>Read-Only Mode</value></data>
+  <data name="Explorer_ReadOnlyDisconnectHint" xml:space="preserve"><value>Disconnect to change read-only mode</value></data>
   <data name="Explorer_ReadOnlyBadge" xml:space="preserve"><value>[Read-Only]</value></data>
   <data name="SqlEditor_ReadOnlyChip" xml:space="preserve"><value>Read-Only</value></data>
   <data name="Command_ExportConnections" xml:space="preserve"><value>Export Saved Connections…</value></data>
@@ -3745,9 +3763,12 @@ SELECT MISSING FROM ORDERS;</value></data>
   <data name="DataPump_SourceSql" xml:space="preserve"><value>Source SQL</value></data>
   <data name="DataPump_Run" xml:space="preserve"><value>Start Pump</value></data>
   <data name="DataPump_Running" xml:space="preserve"><value>Pumping rows…</value></data>
-  <data name="DataPump_Progress" xml:space="preserve"><value>Copied {0} rows in {1} batch(es)…</value></data>
+  <data name="DataPump_Progress" xml:space="preserve"><value>Writing {0} row(s) ({1} batch(es))…</value></data>
   <data name="DataPump_Completed" xml:space="preserve"><value>Completed: {0} row(s) copied in {1} batch(es).</value></data>
   <data name="DataPump_Cancelled" xml:space="preserve"><value>Data pump cancelled.</value></data>
+  <data name="DataPump_ConfirmClearPrompt" xml:space="preserve"><value>This will delete all existing rows in "{0}" before copying new data. Type "{0}" to confirm.</value></data>
+  <data name="DataPump_ConfirmProductionPrompt" xml:space="preserve"><value>"{1}" is a production database. Pumping rows into "{0}" will modify production data. Type "{0}" to confirm.</value></data>
+  <data name="DataPump_ConfirmProductionClearPrompt" xml:space="preserve"><value>"{1}" is a production database, and "Clear target table" is selected. All existing rows in "{0}" will be deleted before copying. Type "{0}" to confirm.</value></data>
   <data name="ExportFormat_Title" xml:space="preserve"><value>Export Data (JSON / Excel / SQL)</value></data>
   <data name="ExportFormat_Button" xml:space="preserve"><value>Export…</value></data>
   <data name="ExportFormat_Filter" xml:space="preserve"><value>JSON (*.json)|*.json|Excel Workbook (*.xlsx)|*.xlsx|SQL Script (*.sql)|*.sql</value></data>
@@ -3763,6 +3784,10 @@ SELECT MISSING FROM ORDERS;</value></data>
   <data name="TableData_PasteTsv" xml:space="preserve"><value>Paste TSV</value></data>
   <data name="TableData_Undo" xml:space="preserve"><value>Undo</value></data>
   <data name="TableData_Redo" xml:space="preserve"><value>Redo</value></data>
+  <data name="TableData_RowChangedElsewhere" xml:space="preserve"><value>A row was changed or deleted by someone else after it was loaded. Nothing was saved. Reload to see the current data, then make your changes again.</value></data>
+  <data name="TableData_ProductionCommit" xml:space="preserve"><value>Commit {0} pending change(s) to the production table {1}?</value></data>
+  <data name="ObjectEditor_ProductionApplyPrompt" xml:space="preserve"><value>Apply these changes to the production database "{0}"?&#10;&#10;{1}</value></data>
+  <data name="ObjectEditor_ProductionApplyDestructivePrompt" xml:space="preserve"><value>"{0}" is a production database, and these changes drop or alter existing structure on "{1}". Type "{1}" to apply:&#10;&#10;{2}</value></data>
   <data name="Preferences_AutoSnapshotObjectHistory" xml:space="preserve"><value>Automatically save local DDL snapshots when applying object changes</value></data>
   <data name="SetupWizard_ObjectHistoryLabel" xml:space="preserve"><value>Save local object DDL version history when applying changes</value></data>
   <data name="ObjectHistory_Button" xml:space="preserve"><value>History…</value></data>

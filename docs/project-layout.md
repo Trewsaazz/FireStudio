@@ -34,7 +34,7 @@ FireStudio/
 │   ├── generate-tokens.ps1         Regenerates Theming/Palettes/*.xaml and Metrics.xaml from Theming/design-tokens.json (-Check, -Report)
 │   ├── generate-fonts.ps1          Builds FireStudio's static Google Sans Flex faces with fontTools
 │   ├── generate-app-icon.ps1       Generates the app icon and reusable logos from Assets/FireStudioLogo.png
-│   ├── package-installer.ps1      Builds the setup .exe (artifacts/installer) and latest.json for the update check
+│   ├── package-installer.ps1      Builds the setup .exe, stages the public update key and signs latest.json when configured
 │   ├── installer/FireStudio.iss    The Inno Setup script it compiles
 │   ├── package-msix.ps1            Builds the Microsoft Store package FireStudio_<version>_x64.msix (-TestSign makes a self-signed one for local tries)
 │   ├── msix/AppxManifest.template.xml  Its manifest: identity from Partner Center, x64, runFullTrust
@@ -115,6 +115,7 @@ FireStudio.App/
 ├── Assets/                         Source logo and Windows icon; the transparent UI mark comes from logos/FireStudio.png
 ├── Commands/                       AppCommand, CommandRegistry, Keymaps (presets, overrides, gesture parsing)
 ├── Connections/                    Everything about open and remembered databases
+│   ├── AtomicFile.cs               Unique temporary writes and atomic replacement for settings, stores and exports
 │   ├── IDatabaseSession.cs         IDatabaseSession, IDatabaseTransaction, IDatabaseConnector
 │   ├── FirebirdConnector.cs        The real implementation over the bridge (Task.Run per call)
 │   ├── FirebirdMetadata.cs         Runs the bundled isql extractor with the session's connection settings
@@ -158,11 +159,11 @@ FireStudio.App/
 │   ├── Launcher/                   Unified animated startup/launcher window (LauncherViewModel, LauncherWindow)
 │   ├── Output/                     Log panel
 │   └── Welcome/                    StartupWelcomeWindow (first-run developer note), WelcomeView (full start page) and EmptyWorkspaceView (shown when no tabs are open)
-├── Licensing/                      ILicenseService (trial, license standing, activation) and LocalLicenseService (license.json) until the backend exists
+├── Licensing/                      LocalLicenseService, ServerLicenseService, UnverifiedLicenseService and Ed25519Token (shared with Updates)
 ├── Resources/Strings.resx          Every UI string (English)
 ├── Resources/Strings.es.resx       The same strings in Spanish (satellite assembly)
 ├── Shell/                          ShellViewModel, WorkspaceSessionStore, PendingWorkspaceTabViewModel/View, WindowProgressState, pane base classes, dialogs, pane templates
-├── Updates/                        UpdateService and UpdateCoordinator (the check against latest.json) and AppPackage (is this the Store package? then the Store updates it and the check is off)
+├── Updates/                        UpdateService and UpdateCoordinator verify signed website updates using FireStudio.update.pub. AppPackage disables this check for Store builds.
 └── Theming/                        Colours, fonts and base styles (see architecture.md#theming)
     ├── design-tokens.json          The single source of the look: themes (seed colours, overrides) and shared sizes
     ├── Palettes/<Name>.xaml        One per theme (Linen, Merlot, and the collection themes), GENERATED from design-tokens.json; ThemeService swaps between them

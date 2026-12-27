@@ -149,7 +149,12 @@ internal static class DatabaseDocumentationReport
                     schema.Domains.TryGetValue(column.Domain, out domain);
                 var required = column.NotNull || domain?.NotNull == true;
                 var defaultValue = string.IsNullOrEmpty(column.DefaultValue) ? domain?.DefaultValue : column.DefaultValue;
-                var expression = string.IsNullOrEmpty(column.ComputedBy) ? defaultValue : column.ComputedBy;
+                var expression = column switch
+                {
+                    { ComputedBy.Length: > 0 } => SchemaObjectDdl.ComputedClause(column),
+                    { Identity: true } => SchemaObjectDdl.IdentityClause(column, schema.OdsMajor),
+                    _ => defaultValue,
+                };
                 output.Append($"<tr><th scope=\"row\"><code>{Encode(column.Name)}</code></th><td><code>{Encode(column.DataType)}</code>");
                 if (domain is not null)
                     output.Append($"<br><a href=\"#{ObjectId("domains", column.Domain)}\">{Encode(column.Domain)}</a>");

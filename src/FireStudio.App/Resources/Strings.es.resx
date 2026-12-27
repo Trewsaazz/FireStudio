@@ -52,8 +52,10 @@
   <data name="Startup_SafeMode" xml:space="preserve"><value>Modo seguro</value></data>
   <data name="Startup_SafeModeTooltip" xml:space="preserve"><value>El espacio de trabajo guardado está protegido. Guarda el trabajo nuevo en un archivo antes de salir.</value></data>
   <data name="Startup_SafeModeDiscardPrompt" xml:space="preserve"><value>El modo seguro no guarda automáticamente las pestañas SQL ni los constructores de consultas abiertos. ¿Salir y descartar el trabajo sin guardar?</value></data>
+  <data name="Startup_ForwardFailed" xml:space="preserve"><value>FireStudio ya está abierto pero no respondió. Inténtalo de nuevo en un momento.</value></data>
   <data name="Drop_CopyDdlAndDrop" xml:space="preserve"><value>Copiar DDL y eliminar</value></data>
   <data name="Drop_ConfirmChoice" xml:space="preserve"><value>Eliminar</value></data>
+  <data name="Drop_ProductionTablePrompt" xml:space="preserve"><value>"{1}" es una base de datos de producción. Eliminar la tabla "{0}" borra permanentemente la tabla y todos sus datos. Escribe "{0}" para continuar.</value></data>
   <data name="Drop_CopyFailed" xml:space="preserve"><value>No se pudo copiar la definición. El objeto no se eliminó. {0}</value></data>
 
   <data name="Explorer_Title" xml:space="preserve"><value>Explorador de base de datos</value></data>
@@ -126,6 +128,7 @@ ODS {2}.{3} · páginas de {4} bytes</value></data>
   <data name="License_InvalidDetail" xml:space="preserve"><value>No se reconoció la clave. Comprueba si hay errores e inténtalo de nuevo.</value></data>
   <data name="License_UnverifiedSummary" xml:space="preserve"><value>Conéctate a internet para verificar FireStudio</value></data>
   <data name="License_UnverifiedReminder" xml:space="preserve"><value>FireStudio debe comprobar con el servidor de licencias para iniciar tu prueba gratuita o verificar tu licencia. Conéctate a internet y reinicia FireStudio.</value></data>
+  <data name="License_MachineIdMissing" xml:space="preserve"><value>FireStudio no pudo identificar este equipo para verificar su licencia (MachineGuid de Windows no está disponible). Restáuralo o contacta con soporte.</value></data>
   <data name="License_ServerUnavailable" xml:space="preserve"><value>No se pudo usar el servidor de licencias en este momento. Inténtalo en un momento.</value></data>
   <data name="License_VerifyFailed" xml:space="preserve"><value>No se pudo verificar la respuesta del servidor de licencias. Actualiza FireStudio e inténtalo de nuevo.</value></data>
   <data name="License_SeatLimitDetail" xml:space="preserve"><value>Todos los puestos de esta licencia están en uso en otros equipos. Contáctanos para liberar uno o añadir más puestos.</value></data>
@@ -518,6 +521,13 @@ Probablemente sea un error en FireStudio. Los detalles se guardaron en los archi
   <data name="SqlEditor_DiscardPrompt" xml:space="preserve"><value>¿Cerrar {0} y descartar los cambios que no se guardaron?</value></data>
   <data name="Exit_DiscardTitle" xml:space="preserve"><value>Trabajo sin guardar</value></data>
   <data name="Exit_DiscardPrompt" xml:space="preserve"><value>Algunas pestañas tienen cambios sin aplicar o confirmar. ¿Salir de FireStudio y descartarlos?</value></data>
+  <data name="Exit_UnsavedTabsPrompt" xml:space="preserve"><value>Algunas pestañas SQL o constructores de consultas tienen trabajo sin guardar en un archivo. FireStudio no las volverá a abrir la próxima vez. ¿Salir y descartarlas?</value></data>
+  <data name="Disconnect_DiscardTitle" xml:space="preserve"><value>Trabajo sin guardar</value></data>
+  <data name="Disconnect_DiscardPrompt" xml:space="preserve"><value>Algunas pestañas de esta base de datos tienen cambios sin aplicar o confirmar. ¿Desconectar y descartarlos?</value></data>
+  <data name="SqlEditor_StopToCloseTitle" xml:space="preserve"><value>Consulta en ejecución</value></data>
+  <data name="SqlEditor_StopToClosePrompt" xml:space="preserve"><value>{0} sigue ejecutando una consulta. ¿Detenerla y cerrar esta pestaña?</value></data>
+  <data name="Exit_StopRunningOne" xml:space="preserve"><value>{0} sigue ejecutando una consulta. ¿Detenerla y salir de FireStudio?</value></data>
+  <data name="Exit_StopRunningMany" xml:space="preserve"><value>{0} pestañas SQL siguen ejecutando consultas. ¿Detenerlas y salir de FireStudio?</value></data>
   <data name="SqlEditor_Results" xml:space="preserve"><value>Resultados</value></data>
   <data name="SqlEditor_ResultsEmptyTitle" xml:space="preserve"><value>Aún no hay resultados</value></data>
   <data name="SqlEditor_ResultsEmptyBody" xml:space="preserve"><value>Las filas que devuelve una sentencia, o lo que hizo, aparecen aquí.</value></data>
@@ -534,7 +544,6 @@ Probablemente sea un error en FireStudio. Los detalles se guardaron en los archi
   <data name="SqlEditor_TransactionOpenMany" xml:space="preserve"><value>Transacción abierta · {0} sentencias</value></data>
   <data name="SqlEditor_Committed" xml:space="preserve"><value>Confirmada</value></data>
   <data name="SqlEditor_RolledBack" xml:space="preserve"><value>Revertida</value></data>
-  <data name="SqlEditor_TransactionLost" xml:space="preserve"><value>Se perdió la conexión; se revirtió la transacción.</value></data>
   <data name="SqlEditor_TransactionRolledBackOnDisconnect" xml:space="preserve"><value>Se desconectó la base de datos; su transacción abierta se revirtió.</value></data>
   <data name="SqlEditor_OpenTransactionTitle" xml:space="preserve"><value>Transacción abierta</value></data>
   <data name="SqlEditor_AutoCommitPrompt" xml:space="preserve"><value>{0} tiene una transacción abierta. ¿Confirmarla o revertirla antes de activar el autoguardado de transacciones?</value></data>
@@ -936,6 +945,8 @@ Probablemente sea un error en FireStudio. Los detalles se guardaron en los archi
   <data name="Debug_FindingAutonomousCommits" xml:space="preserve"><value>Línea {0}: IN AUTONOMOUS TRANSACTION. Se confirma de verdad, pase lo que pase con la depuración.</value></data>
   <data name="Debug_FindingExternal" xml:space="preserve"><value>Línea {0}: EXECUTE STATEMENT ON EXTERNAL se ejecuta en otra base de datos, fuera de la reversión.</value></data>
   <data name="Debug_FindingStatementAutonomous" xml:space="preserve"><value>Línea {0}: EXECUTE STATEMENT WITH AUTONOMOUS TRANSACTION se confirma de verdad.</value></data>
+  <data name="Debug_FindingDynamic" xml:space="preserve"><value>La línea {0} genera SQL en tiempo de ejecución. FireStudio no puede comprobar sus efectos de antemano.</value></data>
+  <data name="Debug_FindingIdentity" xml:space="preserve"><value>Las inserciones en {0} pueden avanzar una secuencia de identidad. Revertir la transacción no restablece su valor.</value></data>
   <data name="Debug_FindingDdl" xml:space="preserve"><value>Línea {0}: EXECUTE STATEMENT ejecuta {1}, una sentencia que cambia la estructura de la base de datos.</value></data>
   <data name="Debug_FindingPostEvent" xml:space="preserve"><value>Línea {0}: POST_EVENT solo se entrega al confirmar, por lo que una depuración nunca lo entrega.</value></data>
   <data name="Debug_Options" xml:space="preserve"><value>Opciones</value></data>
@@ -1066,7 +1077,7 @@ Probablemente sea un error en FireStudio. Los detalles se guardaron en los archi
   <data name="Debug_SetValuePrompt" xml:space="preserve"><value>Reejecutar con un nuevo valor para {0} en la pasada {1} de la línea {2}:</value></data>
   <data name="Debug_DataAsOfNow" xml:space="preserve"><value> (datos actuales)</value></data>
   <data name="Debug_RerunDiverged" xml:space="preserve"><value>La ejecución difiere antes del cambio en el paso {0} (hora, secuencias o datos concurrentes).</value></data>
-  <data name="Debug_RingBufferNote" xml:space="preserve"><value>(historial limitado)</value></data>
+  <data name="Debug_RingBufferNote" xml:space="preserve"><value>(historial limitado, retroceso desactivado)</value></data>
   <data name="Command_ViewSource" xml:space="preserve"><value>_Ver código fuente</value></data>
   <data name="Debug_RecordedTag" xml:space="preserve"><value>(registrado)</value></data>
   <data name="Debug_FireAllTriggers" xml:space="preserve"><value>Disparar todos los triggers activos de esta tabla y evento en orden</value></data>
@@ -1420,7 +1431,6 @@ Probablemente sea un error en FireStudio. Los detalles se guardaron en los archi
   <data name="Maintenance_Finished" xml:space="preserve"><value>Operación finalizada. Consulta la salida para ver los detalles.</value></data>
   <data name="Maintenance_Cancelled" xml:space="preserve"><value>Operación cancelada. Revisa el destino antes de reintentar una restauración.</value></data>
   <data name="Maintenance_CancelPrompt" xml:space="preserve"><value>¿Cancelar la utilidad de Firebird en ejecución? Una restauración cancelada puede dejar una base de datos parcial.</value></data>
-  <data name="Maintenance_DetachPrompt" xml:space="preserve"><value>Esta operación desconecta la base de datos. ¿Descartar los cambios sin aplicar en sus documentos abiertos?</value></data>
   <data name="Instances_Title" xml:space="preserve"><value>Instancias de Firebird</value></data>
   <data name="Instances_Stopped" xml:space="preserve"><value>Detenido</value></data>
   <data name="Instances_Starting" xml:space="preserve"><value>Iniciando</value></data>
@@ -2061,6 +2071,7 @@ SELECT MISSING FROM ORDERS;</value></data>
   <data name="Connect_ProfileSaveHint" xml:space="preserve"><value>Guarda cambios sin abrir una base de datos.</value></data>
   <data name="Connect_ProbeTimeout" xml:space="preserve"><value>La prueba de red agotó el tiempo de espera.</value></data>
   <data name="Explorer_ToggleReadOnly" xml:space="preserve"><value>Modo de solo lectura</value></data>
+  <data name="Explorer_ReadOnlyDisconnectHint" xml:space="preserve"><value>Desconecta para cambiar el modo de solo lectura</value></data>
   <data name="Explorer_ReadOnlyBadge" xml:space="preserve"><value>[Solo lectura]</value></data>
   <data name="SqlEditor_ReadOnlyChip" xml:space="preserve"><value>Solo lectura</value></data>
   <data name="Command_ExportConnections" xml:space="preserve"><value>Exportar conexiones guardadas…</value></data>
@@ -2131,9 +2142,12 @@ SELECT MISSING FROM ORDERS;</value></data>
   <data name="DataPump_SourceSql" xml:space="preserve"><value>SQL origen</value></data>
   <data name="DataPump_Run" xml:space="preserve"><value>Iniciar copia</value></data>
   <data name="DataPump_Running" xml:space="preserve"><value>Copiando filas…</value></data>
-  <data name="DataPump_Progress" xml:space="preserve"><value>Copiadas {0} filas en {1} lote(s)…</value></data>
+  <data name="DataPump_Progress" xml:space="preserve"><value>Escribiendo {0} fila(s) ({1} lote(s))…</value></data>
   <data name="DataPump_Completed" xml:space="preserve"><value>Completado: {0} fila(s) copiadas en {1} lote(s).</value></data>
   <data name="DataPump_Cancelled" xml:space="preserve"><value>Bomba de datos cancelada.</value></data>
+  <data name="DataPump_ConfirmClearPrompt" xml:space="preserve"><value>Esto eliminará todas las filas existentes en "{0}" antes de copiar los nuevos datos. Escribe "{0}" para confirmar.</value></data>
+  <data name="DataPump_ConfirmProductionPrompt" xml:space="preserve"><value>"{1}" es una base de datos de producción. Copiar filas en "{0}" modificará datos de producción. Escribe "{0}" para confirmar.</value></data>
+  <data name="DataPump_ConfirmProductionClearPrompt" xml:space="preserve"><value>"{1}" es una base de datos de producción y está activado "Vaciar tabla destino". Se eliminarán todas las filas existentes en "{0}" antes de copiar. Escribe "{0}" para confirmar.</value></data>
   <data name="ExportFormat_Title" xml:space="preserve"><value>Exportar datos (JSON / Excel / SQL)</value></data>
   <data name="ExportFormat_Button" xml:space="preserve"><value>Exportar…</value></data>
   <data name="ExportFormat_Filter" xml:space="preserve"><value>JSON (*.json)|*.json|Libro de Excel (*.xlsx)|*.xlsx|Script SQL (*.sql)|*.sql</value></data>
@@ -2149,6 +2163,11 @@ SELECT MISSING FROM ORDERS;</value></data>
   <data name="TableData_PasteTsv" xml:space="preserve"><value>Pegar TSV</value></data>
   <data name="TableData_Undo" xml:space="preserve"><value>Deshacer</value></data>
   <data name="TableData_Redo" xml:space="preserve"><value>Rehacer</value></data>
+  <data name="TableData_RowChangedElsewhere" xml:space="preserve"><value>Otra sesión modificó o eliminó una fila después de cargarla. No se guardó nada. Recarga para ver los datos actuales y vuelve a hacer los cambios.</value></data>
+  <data name="TableData_ProductionCommit" xml:space="preserve"><value>¿Confirmar {0} cambio(s) pendiente(s) en la tabla de producción {1}?</value></data>
+  <data name="ObjectEditor_ProductionApplyPrompt" xml:space="preserve"><value>¿Aplicar estos cambios en la base de datos de producción "{0}"?&#10;&#10;{1}</value></data>
+  <data name="ObjectEditor_ProductionApplyDestructivePrompt" xml:space="preserve"><value>"{0}" es una base de datos de producción y estos cambios eliminan o alteran la estructura de "{1}". Escribe "{1}" para aplicar:&#10;&#10;{2}</value></data>
+  <data name="Designer_ProductionRemove" xml:space="preserve"><value>¿Eliminar esta relación de una base de datos de producción?</value></data>
   <data name="Preferences_AutoSnapshotObjectHistory" xml:space="preserve"><value>Guardar instantáneas locales de DDL al aplicar cambios de objetos</value></data>
   <data name="SetupWizard_ObjectHistoryLabel" xml:space="preserve"><value>Guardar historial local de versiones DDL al aplicar cambios</value></data>
   <data name="ObjectHistory_Button" xml:space="preserve"><value>Historial…</value></data>

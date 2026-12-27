@@ -674,4 +674,67 @@ public sealed class ScriptRunnerTests
         Assert.Equal(2, outcome.Completed);
         Assert.All(host.ProgressUpdates, p => Assert.Equal(2, p.Total));
     }
+
+    [Fact]
+    public async Task EndChoiceCommit_OnProduction_DeclinedConfirmation_LeavesTransactionOpen()
+    {
+        var (session, connection) = MakeConnection(isProduction: true);
+        var host = new FakeScriptHost { ProductionCommitAnswer = false };
+        host.EndChoices.Enqueue(EndChoice.Commit);
+        var runner = new ScriptRunner(host, new ScriptOptions { Mode = ScriptMode.OneTransaction, AtEnd = ScriptAtEnd.Ask });
+
+        var outcome = await runner.RunAsync(connection, new ScriptSource.Text("insert into t values (1);"), null, Token);
+
+        Assert.Equal(ScriptEndAction.LeftOpen, outcome.EndAction);
+        Assert.Single(host.ProductionCommitCalls);
+        Assert.False(session.LastTransaction!.Committed);
+    }
+
+    [Fact]
+    public async Task EndChoiceCommit_OnProduction_Confirmed_CommitsTransaction()
+    {
+        var (session, connection) = MakeConnection(isProduction: true);
+        var host = new FakeScriptHost { ProductionCommitAnswer = true };
+        host.EndChoices.Enqueue(EndChoice.Commit);
+        var runner = new ScriptRunner(host, new ScriptOptions { Mode = ScriptMode.OneTransaction, AtEnd = ScriptAtEnd.Ask });
+
+        var outcome = await runner.RunAsync(connection, new ScriptSource.Text("insert into t values (1);"), null, Token);
+
+        Assert.Equal(ScriptEndAction.Committed, outcome.EndAction);
+        Assert.Single(host.ProductionCommitCalls);
+        Assert.True(session.LastTransaction!.Committed);
+    }
+
+    [Fact]
+    public async Task CreateUserPassword_IsRedactedInLogAndExport()
+    {
+        var (_, connection) = MakeConnection();
+        var runner = new ScriptRunner(new FakeScriptHost(), new ScriptOptions());
+
+        await runner.RunAsync(connection, new ScriptSource.Text("create user bob password 'secret';"), null, Token);
+
+        var entry = Assert.Single(runner.Log);
+        Assert.Contains("'***'", entry.Statement!.Text);
+        Assert.DoesNotContain("secret", entry.Statement.Text, StringComparison.Ordinal);
+        var csv = ScriptLogExport.ToCsv(runner.Log);
+        Assert.Contains("'***'", csv);
+        Assert.DoesNotContain("secret", csv, StringComparison.Ordinal);
+        var text = ScriptLogExport.ToText(runner.Log);
+        Assert.Contains("'***'", text);
+        Assert.DoesNotContain("secret", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task CreateUserPassword_WhenStatementFails_IsRedactedInFirstFailure()
+    {
+        var (session, connection) = MakeConnection();
+        session.QueryFailure = new CoreException("User BOB already exists", CoreErrorKind.Database);
+        var runner = new ScriptRunner(new FakeScriptHost(), new ScriptOptions());
+
+        var outcome = await runner.RunAsync(connection, new ScriptSource.Text("create user bob password 'secret';"), null, Token);
+
+        Assert.NotNull(outcome.FirstFailure);
+        Assert.Contains("'***'", outcome.FirstFailure.Statement!.Text);
+        Assert.DoesNotContain("secret", outcome.FirstFailure.Statement.Text, StringComparison.Ordinal);
+    }
 }

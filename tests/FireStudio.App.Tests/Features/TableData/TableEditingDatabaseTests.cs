@@ -264,4 +264,41 @@ public sealed class TableEditingDatabaseTests : IDisposable
         Assert.Equal(string.Empty, row1[nameIndex]);
         Assert.Null(row2[nameIndex]);
     }
+
+    [Fact]
+    public async Task Commit_WhenRowDeletedByAnotherConnection_ShowsErrorAndRollsBackAllChanges()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await _table.LoadAsync();
+
+        using var other = await _session.OpenAnotherAsync(token);
+        await other.ExecuteAsync("delete from items where id = 1", cancellationToken: token);
+
+        Type(_table.Rows.Single(r => (long)r[0]! == 1), "NAME", "Gone");
+        Type(_table.Rows.Single(r => (long)r[0]! == 2), "NAME", "AlsoEdited");
+
+        await _table.CommitCommand.ExecuteAsync(null);
+
+        Assert.Equal(FireStudio.App.Resources.Strings.TableData_RowChangedElsewhere, _table.ErrorMessage);
+        Assert.Equal(2, _table.PendingChanges);
+
+        var remaining = await _session.ExecuteAsync("select id, name from items order by id", cancellationToken: token);
+        var row = Assert.Single(remaining.Rows);
+        Assert.Equal(2L, row[0]);
+        Assert.Equal("Toaster", row[1]);
+    }
+
+    [Fact]
+    public async Task FilterWithTrailingLineComment_StillAppliesRowsClause()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await _session.ExecuteAsync("insert into items (id, name) values (3, 'Lamp')", cancellationToken: token);
+
+        var sql = TableQuery.Build("ITEMS", "ID >= 1 -- note", null, false, skip: 0, take: 1, tieBreak: ["ID"]);
+        var result = await _session.ExecuteAsync(sql, maxRows: 1, cancellationToken: token);
+
+        Assert.Single(result.Rows);
+        Assert.True(result.Truncated);
+        Assert.Equal(1L, result.Rows[0][0]);
+    }
 }

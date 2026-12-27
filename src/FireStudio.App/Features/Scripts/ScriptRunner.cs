@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using FireStudio.App.Connections;
+using FireStudio.App.Features.History;
 using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Resources;
 using FireStudio.Bridge;
@@ -1179,6 +1180,8 @@ public sealed class ScriptRunner
         switch (choice)
         {
             case EndChoice.Commit:
+                if (_connection.IsProduction && !await _host.ConfirmProductionCommitAsync(_connection, CancellationToken.None))
+                    return ScriptEndAction.LeftOpen;
                 if (_openCursorInTransaction)
                     DisposeOpenCursor();
                 var clock = Stopwatch.StartNew();
@@ -1326,9 +1329,13 @@ public sealed class ScriptRunner
 
     private static ScriptLogEntry RedactCredentials(ScriptLogEntry entry)
     {
-        if (entry.Statement is not { } statement || entry.Command is not
-            (ScriptCommand.Connect or ScriptCommand.CreateDatabase or ScriptCommand.Malformed))
+        if (entry.Statement is not { } statement)
             return entry;
+        if (entry.Command is not (ScriptCommand.Connect or ScriptCommand.CreateDatabase or ScriptCommand.Malformed))
+        {
+            var redacted = SqlRedaction.Redact(statement.Text);
+            return ReferenceEquals(redacted, statement.Text) ? entry : entry with { Statement = statement with { Text = redacted } };
+        }
         var tokens = SqlLexer.Tokenize(statement.Text).Where(t => t.Kind != SqlTokenKind.Comment).ToList();
         if (!tokens.Any(t => SqlLexer.Word(statement.Text, t) == "PASSWORD"))
             return entry;

@@ -63,11 +63,11 @@ public sealed partial class GeneratorEditorViewModel : ObjectEditorViewModel
             if (string.IsNullOrWhiteSpace(NewName))
                 return statements;
 
-            // Since Firebird 4 a new sequence's first NEXT VALUE is START WITH itself, so its current
-            // value is START WITH - INCREMENT; start one increment above the value the form shows.
+            // Firebird 4 made START WITH the first value NEXT VALUE returns; before, it was the current value.
             var name = NewObjectName;
+            var start = Connection.Session.Details.OdsMajor >= 13 ? CurrentValue + Increment : CurrentValue;
             statements.Add(string.Create(CultureInfo.InvariantCulture,
-                $"create sequence {Ddl.Quote(name)} start with {CurrentValue + Increment} increment by {Increment}"));
+                $"create sequence {Ddl.Quote(name)} start with {start} increment by {Increment}"));
             if (!string.IsNullOrWhiteSpace(Description))
                 statements.Add(Ddl.Comment("sequence", name, Description));
             return statements;

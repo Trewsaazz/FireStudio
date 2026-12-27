@@ -414,8 +414,8 @@ public sealed class ScreenSnapshots : IDisposable
             Name = "V_LEGACY_SALES", Columns = ["CUST_NO"], Source = "SELECT cust_no FROM customer",
         };
 
-        var src = connections.Add(srcSession);
-        var tgt = connections.Add(tgtSession);
+        var src = connections.Add(new FakeSession(srcSession.Settings.Database) { Another = srcSession });
+        var tgt = connections.Add(new FakeSession(tgtSession.Settings.Database) { Another = tgtSession });
         using var vm = new DatabaseCompareViewModel(connections, new FakeDialogService(), 1, src, tgt);
         vm.CompareCommand.ExecuteAsync(null).GetAwaiter().GetResult();
         Assert.NotEmpty(vm.FilteredItems);

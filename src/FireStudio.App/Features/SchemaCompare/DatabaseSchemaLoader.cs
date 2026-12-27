@@ -139,6 +139,7 @@ public static class DatabaseSchemaLoader
         {
             Name = displayName,
             OdsMajor = session.Details.OdsMajor,
+            OdsMinor = session.Details.OdsMinor,
             Domains = domains,
             Generators = generators,
             Exceptions = exceptions,

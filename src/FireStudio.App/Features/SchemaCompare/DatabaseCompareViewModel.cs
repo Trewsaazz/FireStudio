@@ -243,8 +243,10 @@ public sealed partial class DatabaseCompareViewModel : DocumentViewModel, IDispo
 
         try
         {
-            var sourceTask = DatabaseSchemaLoader.LoadAsync(source.Connection.Session, source.DisplayName, progress, cts.Token);
-            var targetTask = DatabaseSchemaLoader.LoadAsync(target.Connection.Session, target.DisplayName, progress, cts.Token);
+            using var sourceAttachment = await source.Connection.Session.OpenAnotherAsync(cts.Token);
+            using var targetAttachment = await target.Connection.Session.OpenAnotherAsync(cts.Token);
+            var sourceTask = DatabaseSchemaLoader.LoadAsync(sourceAttachment, source.DisplayName, progress, cts.Token);
+            var targetTask = DatabaseSchemaLoader.LoadAsync(targetAttachment, target.DisplayName, progress, cts.Token);
             await Task.WhenAll(sourceTask, targetTask);
 
             cts.Token.ThrowIfCancellationRequested();
@@ -320,22 +322,15 @@ public sealed partial class DatabaseCompareViewModel : DocumentViewModel, IDispo
             || _dialogs.PickFileToSave(Strings.Compare_SaveTitle, "sync-schema.sql", Strings.SqlEditor_FileFilter) is not { } path)
             return;
 
-        var temporary = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, $".firestudio-{Guid.NewGuid():N}.tmp");
         ErrorMessage = null;
         try
         {
-            await File.WriteAllTextAsync(temporary, SyncScript);
-            File.Move(temporary, path, overwrite: true);
+            await AtomicFile.WriteAllTextAsync(path, SyncScript, createDirectory: false);
             StatusText = Strings.Compare_Saved;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             ErrorMessage = ex.Message;
-        }
-        finally
-        {
-            try { File.Delete(temporary); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
     }
 

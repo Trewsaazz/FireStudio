@@ -26,9 +26,10 @@ System::Object^ ToManagedValue(const firestudio::core::Value& value)
         {
             auto text = Interop::ToManaged(v.text);
             System::Decimal parsed;
-            // Values beyond System.Decimal's 28-29 digits stay text, so nothing is rounded.
+            // System.Decimal keeps 28-29 digits and rounds the rest, so keep the text unless it round-trips.
             if (System::Decimal::TryParse(text, System::Globalization::NumberStyles::Float,
-                    System::Globalization::CultureInfo::InvariantCulture, parsed))
+                    System::Globalization::CultureInfo::InvariantCulture, parsed)
+                && System::String::Equals(parsed.ToString(System::Globalization::CultureInfo::InvariantCulture), text))
                 return parsed;
             return text;
         }

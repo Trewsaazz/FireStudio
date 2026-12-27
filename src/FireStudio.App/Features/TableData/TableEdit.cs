@@ -4,7 +4,7 @@ namespace FireStudio.App.Features.TableData;
 
 // One statement to run, with its "?" parameters: text (Firebird converts it to the column's type),
 // or bytes for binary columns.
-public sealed record EditStatement(string Sql, IReadOnlyList<object?> Parameters);
+public sealed record EditStatement(string Sql, IReadOnlyList<object?> Parameters, bool TargetsOneRow = false);
 
 // Builds the INSERT/UPDATE/DELETE statements that commit a table data grid's staged edits. Rows
 // are targeted by their primary key, using the values as loaded, so editing a key column works.
@@ -37,7 +37,7 @@ public static class TableEdit
             .AppendJoin(", ", edited.Select(i => TableQuery.Quote(columns[i]) + " = ?"));
         var parameters = edited.Select(i => ToParameter(row[i])).ToList();
         AppendKeyCondition(sql, parameters, columns, key, row);
-        return new EditStatement(sql.ToString(), parameters);
+        return new EditStatement(sql.ToString(), parameters, TargetsOneRow: true);
     }
 
     public static EditStatement Delete(string table, IReadOnlyList<string> columns, IReadOnlyList<int> key, TableRow row)
@@ -45,7 +45,7 @@ public static class TableEdit
         var sql = new StringBuilder("delete from ").Append(TableQuery.Quote(table));
         var parameters = new List<object?>();
         AppendKeyCondition(sql, parameters, columns, key, row);
-        return new EditStatement(sql.ToString(), parameters);
+        return new EditStatement(sql.ToString(), parameters, TargetsOneRow: true);
     }
 
     // A value as a parameter: bytes as they are, anything else as text in the same unambiguous,

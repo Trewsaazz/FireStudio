@@ -1,10 +1,6 @@
-using System.Buffers.Text;
 using System.Globalization;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Org.BouncyCastle.Crypto.Parameters;
-using Org.BouncyCastle.Crypto.Signers;
 
 namespace FireStudio.App.Licensing;
 
@@ -28,23 +24,12 @@ public static class LeaseVerifier
     // The caller compares the dates with its clock.
     public static LicenseLease? Verify(string? token, byte[] publicKey, string machineId)
     {
-        if (string.IsNullOrEmpty(token))
-            return null;
-        var parts = token.Split('.');
-        if (parts.Length != 2)
+        if (Ed25519Token.Verify(token, publicKey) is not { } payload)
             return null;
 
         try
         {
-            var signer = new Ed25519Signer();
-            signer.Init(false, new Ed25519PublicKeyParameters(publicKey, 0));
-            var signed = Encoding.ASCII.GetBytes(parts[0]);
-            signer.BlockUpdate(signed, 0, signed.Length);
-            if (!signer.VerifySignature(Base64Url.DecodeFromChars(parts[1])))
-                return null;
-
-            if (JsonNode.Parse(Base64Url.DecodeFromChars(parts[0])) is not JsonObject payload
-                || payload["tier"]?.GetValue<string>() is not { Length: > 0 } tier
+            if (payload["tier"]?.GetValue<string>() is not { Length: > 0 } tier
                 || payload["machineId"]?.GetValue<string>() != machineId)
                 return null;
 

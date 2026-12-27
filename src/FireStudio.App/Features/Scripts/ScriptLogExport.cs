@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using FireStudio.App.Features.SqlEditor;
 using FireStudio.App.Resources;
 
 namespace FireStudio.App.Features.Scripts;
@@ -65,7 +66,7 @@ public static class ScriptLogExport
     private static string Delimited(IEnumerable<ScriptLogEntry> entries, char separator)
     {
         var text = new StringBuilder();
-        text.AppendJoin(separator, Headers.Select(h => Field(h, separator))).Append(LineEnd);
+        text.AppendJoin(separator, Headers.Select(h => ResultExport.Field(h, separator))).Append(LineEnd);
 
         foreach (var entry in entries)
         {
@@ -79,14 +80,9 @@ public static class ScriptLogExport
                 ScriptSummaryFormatter.FormatElapsed(entry.Elapsed),
                 entry.Message ?? string.Empty,
             ];
-            text.AppendJoin(separator, row.Select(v => Field(v, separator))).Append(LineEnd);
+            text.AppendJoin(separator, row.Select(v => ResultExport.Field(v, separator))).Append(LineEnd);
         }
 
         return text.ToString();
     }
-
-    private static string Field(string value, char separator) =>
-        value.AsSpan().IndexOfAny([separator, '"', '\r', '\n']) >= 0
-            ? "\"" + value.Replace("\"", "\"\"", StringComparison.Ordinal) + "\""
-            : value;
 }

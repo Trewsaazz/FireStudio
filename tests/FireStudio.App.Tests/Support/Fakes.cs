@@ -17,7 +17,7 @@ public sealed class FakeSession(string database = "C:/data/employee.fdb", string
 {
     public ConnectionSettings Settings { get; } = new() { Host = host, Database = database, User = "SYSDBA" };
 
-    public DatabaseDetails Details { get; } = new()
+    public DatabaseDetails Details { get; set; } = new()
     {
         ServerVersion = "WI-V5.0.4.1812 Firebird 5.0",
         OdsMajor = 13,
@@ -654,12 +654,14 @@ public sealed class FakeDialogService : IDialogService
     // What Confirm answers.
     public bool ConfirmAnswer { get; set; }
 
+    public Queue<bool> ConfirmAnswers { get; } = new();
+
     public List<string> ConfirmMessages { get; } = [];
 
     public bool Confirm(string title, string message)
     {
         ConfirmMessages.Add(message);
-        return ConfirmAnswer;
+        return ConfirmAnswers.Count > 0 ? ConfirmAnswers.Dequeue() : ConfirmAnswer;
     }
 
     // What ConfirmTyped "types" (null plays Cancel). Matched against expected, as the real dialog does.
@@ -906,6 +908,8 @@ public sealed class FakeDebugRun(IEnumerable<object?[]> rows, CoreException? err
     // When set, ControlAsync fails with this.
     public Exception? ControlFailure { get; set; }
 
+    public Func<CancellationToken, Task<QueryResultData>>? PendingControl { get; set; }
+
     public int RunAhead { get; set; }
 
     // What ReadContextVariablesAsync answers; empty by default.
@@ -941,6 +945,8 @@ public sealed class FakeDebugRun(IEnumerable<object?[]> rows, CoreException? err
     public Task<QueryResultData> ControlAsync(string sql, CancellationToken cancellationToken = default)
     {
         ControlSql.Add(sql);
+        if (PendingControl is not null)
+            return PendingControl(cancellationToken);
         return ControlFailure is not null ? Task.FromException<QueryResultData>(ControlFailure) : Task.FromResult(Control(sql));
     }
 

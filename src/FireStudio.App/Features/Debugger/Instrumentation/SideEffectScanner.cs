@@ -31,6 +31,9 @@ public enum SideEffectKind
 
     // External/UDR/legacy UDF routine called by the routine.
     ExternalRoutine,
+
+    ExecuteStatementDynamic,
+    IdentityInsert,
 }
 
 public sealed record SideEffect(SideEffectKind Kind, TextSpan Span, string Detail);
@@ -83,7 +86,7 @@ public static class SideEffectScanner
     }
 
     // Table names written by INSERT, UPDATE, DELETE, MERGE or UPDATE OR INSERT statements inside the routine.
-    public static IReadOnlyList<string> FindWrittenTables(PsqlRoutine routine)
+    public static IReadOnlyList<string> FindWrittenTables(PsqlRoutine routine, ISet<string>? insertTargets = null)
     {
         var tables = new HashSet<string>(StringComparer.Ordinal);
         var source = routine.Source;
@@ -96,7 +99,8 @@ public static class SideEffectScanner
                 continue;
 
             int nameIdx = -1;
-            switch (SqlLexer.Word(text, token))
+            var verb = SqlLexer.Word(text, token);
+            switch (verb)
             {
                 case "INSERT" when IsWordAt(text, tokens, i + 1, "INTO"):
                     nameIdx = i + 2;
@@ -115,7 +119,13 @@ public static class SideEffectScanner
                     break;
             }
             if (nameIdx >= 0 && nameIdx < tokens.Count && (IsWord(tokens[nameIdx]) || tokens[nameIdx].Kind == SqlTokenKind.QuotedIdentifier))
-                tables.Add(Normalize(text, tokens[nameIdx]));
+            {
+                var name = Normalize(text, tokens[nameIdx]);
+                tables.Add(name);
+                // UPDATE OR INSERT also has an INSERT INTO token pair.
+                if (verb is "INSERT" or "MERGE")
+                    insertTargets?.Add(name);
+            }
         }
         return [.. tables];
     }
@@ -141,6 +151,16 @@ public static class SideEffectScanner
         }
 
         var span = Between(tokens, start, end);
+        var first = start + 2;
+        // A parenthesized literal can be followed by a separate parameter list.
+        while (first <= end && IsOp(text, tokens, first, '('))
+            first++;
+        var next = first + 1;
+        while (next <= end && IsOp(text, tokens, next, ')'))
+            next++;
+        if (first > end || tokens[first].Kind != SqlTokenKind.String || IsOp(text, tokens, next, '|'))
+            found.Add(new SideEffect(SideEffectKind.ExecuteStatementDynamic, span, string.Empty));
+
         for (var i = start + 2; i <= end; i++)
         {
             if (IsWordAt(text, tokens, i, "ON") && IsWordAt(text, tokens, i + 1, "EXTERNAL"))

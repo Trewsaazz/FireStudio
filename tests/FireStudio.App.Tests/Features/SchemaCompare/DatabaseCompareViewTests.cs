@@ -21,8 +21,9 @@ public sealed class DatabaseCompareViewTests
         var connections = new ConnectionManager(NullLogger<ConnectionManager>.Instance);
         var srcSession = new FakeSession("C:/data/source.fdb");
         var tgtSession = new FakeSession("C:/data/target.fdb");
-        srcSession.Objects[DatabaseObjectType.Generator] = [new() { Type = DatabaseObjectType.Generator, Name = "G_UI" }];
-        srcSession.Definitions["G_UI"] = new GeneratorDefinition { Name = "G_UI", InitialValue = 1, Increment = 1 };
+        srcSession.Another = new FakeSession(srcSession.Settings.Database);
+        srcSession.Another.Objects[DatabaseObjectType.Generator] = [new() { Type = DatabaseObjectType.Generator, Name = "G_UI" }];
+        srcSession.Another.Definitions["G_UI"] = new GeneratorDefinition { Name = "G_UI", InitialValue = 1, Increment = 1 };
 
         var src = connections.Add(srcSession, null);
         var tgt = connections.Add(tgtSession, null);

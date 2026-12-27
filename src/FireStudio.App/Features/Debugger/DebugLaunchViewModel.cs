@@ -360,6 +360,7 @@ public sealed partial class DebugLaunchViewModel : ObservableObject
             SideEffectKind.ExecuteStatementExternal => Strings.Debug_FindingExternal,
             SideEffectKind.ExecuteStatementAutonomous => Strings.Debug_FindingStatementAutonomous,
             SideEffectKind.ExecuteStatementDdl => Strings.Debug_FindingDdl,
+            SideEffectKind.ExecuteStatementDynamic => Strings.Debug_FindingDynamic,
             _ => Strings.Debug_FindingPostEvent,
         };
         return string.Format(CultureInfo.CurrentCulture, format, line, effect.Detail);

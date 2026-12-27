@@ -61,6 +61,26 @@ public class GeneratorEditorViewModelTests
     }
 
     [Fact]
+    public async Task New_OnOds12_UsesCurrentValueAsStartWith()
+    {
+        _session.Details = new DatabaseDetails
+        {
+            ServerVersion = "WI-V3.0.12.33787 Firebird 3.0",
+            OdsMajor = 12,
+            OdsMinor = 0,
+            PageSize = 8192,
+            SqlDialect = 3,
+        };
+        var editor = new GeneratorEditorViewModel(_connection, "legacy.fdb", name: null);
+        await editor.LoadAsync();
+        editor.NewName = "invoice_numbers";
+        editor.CurrentValue = 0;
+        editor.Increment = 1;
+
+        Assert.Equal("create sequence \"INVOICE_NUMBERS\" start with 0 increment by 1;", editor.Script);
+    }
+
+    [Fact]
     public async Task Existing_LoadsItsDefinitionWithNothingToRun()
     {
         var editor = await Existing();

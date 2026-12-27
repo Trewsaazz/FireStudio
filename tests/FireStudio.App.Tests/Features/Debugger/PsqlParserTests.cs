@@ -613,6 +613,36 @@ public sealed class PsqlParserTests
     }
 
     [Fact]
+    public void DynamicSql_WarnsForVariablesAndConcatenationButNotSingleLiterals()
+    {
+        var routine = PsqlParser.ParseBody("""
+            begin
+              execute statement :s;
+              execute statement ('select ' || :s);
+              execute statement 'select 1';
+              execute statement ('select 1');
+            end
+            """);
+        Assert.Equal([SideEffectKind.ExecuteStatementDynamic, SideEffectKind.ExecuteStatementDynamic],
+            SideEffectScanner.Scan(routine).Select(f => f.Kind));
+    }
+
+    [Fact]
+    public void InsertTargets_ExcludeUpdatesAndDeletesAndPreserveQuotedNames()
+    {
+        var routine = PsqlParser.ParseBody("""
+            begin
+              update t set x = 1;
+              delete from t;
+              update or insert into "Target" (x) values (1);
+            end
+            """);
+        var inserts = new HashSet<string>();
+        Assert.Equal(["T", "Target"], SideEffectScanner.FindWrittenTables(routine, inserts));
+        Assert.Equal("Target", Assert.Single(inserts));
+    }
+
+    [Fact]
     public void ExecuteStatementFlagsAndDdlLiterals_AreFound()
     {
         var routine = PsqlParser.ParseBody(

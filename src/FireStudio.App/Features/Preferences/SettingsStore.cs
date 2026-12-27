@@ -198,9 +198,7 @@ public sealed class SettingsStore
             foreach (var (name, value) in JsonSerializer.SerializeToNode(settings, JsonOptions)!.AsObject().ToList())
                 root[name] = value?.DeepClone();
 
-            var temporary = FilePath + ".tmp";
-            File.WriteAllText(temporary, root.ToJsonString(JsonOptions));
-            File.Move(temporary, FilePath, overwrite: true);
+            AtomicFile.WriteAllText(FilePath, root.ToJsonString(JsonOptions));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

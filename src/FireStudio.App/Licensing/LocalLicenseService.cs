@@ -88,9 +88,7 @@ public sealed class LocalLicenseService : ILicenseService
                 ["version"] = FormatVersion,
                 [TrialStartedOnName] = started.ToString(DateFormat, CultureInfo.InvariantCulture),
             };
-            var temporary = _filePath + ".tmp";
-            File.WriteAllText(temporary, root.ToJsonString(JsonOptions));
-            File.Move(temporary, _filePath, overwrite: true);
+            AtomicFile.WriteAllText(_filePath, root.ToJsonString(JsonOptions));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

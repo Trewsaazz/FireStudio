@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using FireStudio.App.Connections;
+using FireStudio.App.Features.SqlEditor;
 using FireStudio.Bridge;
 
 namespace FireStudio.App.Features.Scripts;
@@ -75,8 +76,8 @@ internal static class ScriptOutput
             IFormattable formatted => formatted.ToString(null, CultureInfo.InvariantCulture),
             _ => value.ToString() ?? string.Empty,
         };
-        return text.Length == 0 || text == "NULL" || text.IndexOfAny([',', '"', '\r', '\n']) >= 0
-            ? "\"" + text.Replace("\"", "\"\"") + "\""
-            : text;
+        return text.Length == 0 || text == "NULL"
+            ? "\"" + text + "\""
+            : ResultExport.Field(text, ',');
     }
 }

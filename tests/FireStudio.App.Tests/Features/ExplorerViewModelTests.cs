@@ -205,4 +205,24 @@ public sealed class ExplorerViewModelTests : IDisposable
         explorer.ToggleProductionCommand.Execute(node);
         Assert.False(node.IsProduction);
     }
+
+    [Fact]
+    public void ToggleReadOnly_IsDisabledWhileConnected_AndEnabledWhileDisconnected()
+    {
+        var saved = TestData.Saved("Sales");
+        _temp.Saved.Add(saved);
+        var explorer = CreateExplorer();
+        var node = Assert.Single(explorer.Databases);
+
+        Assert.True(explorer.ToggleReadOnlyCommand.CanExecute(node));
+        explorer.ToggleReadOnlyCommand.Execute(node);
+        Assert.True(node.IsReadOnly);
+        Assert.True(Assert.Single(_temp.Store.Load()).IsReadOnly);
+
+        var open = _connections.Add(new FakeSession(), saved.Id, isReadOnly: true);
+        Assert.False(explorer.ToggleReadOnlyCommand.CanExecute(node));
+
+        _connections.Disconnect(open);
+        Assert.True(explorer.ToggleReadOnlyCommand.CanExecute(node));
+    }
 }

@@ -1371,8 +1371,9 @@ public sealed class ShellViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task ConfirmExit_DoesNotAskAboutSqlText_WhichComesBackNextTime()
+    public async Task ConfirmExit_DoesNotAskAboutSqlText_WhenTheSessionIsRestored()
     {
+        _temp.Settings.Update(s => s with { StartupBehavior = StartupBehavior.RestoreLastSession });
         _connections.Add(new FakeSession());
         _commands["sql.new"].Execute(null);
         ((SqlEditorViewModel)_shell.ActiveDocument!).Text = "select 1";
@@ -1380,6 +1381,62 @@ public sealed class ShellViewModelTests : IDisposable
         Assert.True(await _shell.ConfirmExitAsync());
 
         Assert.Empty(_dialogs.ConfirmMessages);
+    }
+
+    [Fact]
+    public async Task ConfirmExit_WithShowLauncher_AsksAboutUnsavedSqlTab()
+    {
+        Assert.Equal(StartupBehavior.ShowLauncher, _temp.Settings.Current.StartupBehavior);
+        _connections.Add(new FakeSession());
+        _commands["sql.new"].Execute(null);
+        ((SqlEditorViewModel)_shell.ActiveDocument!).Text = "select 1";
+
+        _dialogs.ConfirmAnswer = false;
+        Assert.False(await _shell.ConfirmExitAsync());
+        Assert.Equal([FireStudio.App.Resources.Strings.Exit_UnsavedTabsPrompt], _dialogs.ConfirmMessages);
+
+        _dialogs.ConfirmAnswer = true;
+        Assert.True(await _shell.ConfirmExitAsync());
+    }
+
+    [Fact]
+    public async Task ConfirmExit_WithShowLauncher_AsksAboutQueryBuilderWithTables()
+    {
+        Assert.Equal(StartupBehavior.ShowLauncher, _temp.Settings.Current.StartupBehavior);
+        _connections.Add(ShopSession());
+        _commands["query.newBuilder"].Execute(null);
+        await ((QueryBuilderViewModel)_shell.ActiveDocument!).AddTableAsync("CUSTOMERS", 40, 60);
+
+        _dialogs.ConfirmAnswer = false;
+        Assert.False(await _shell.ConfirmExitAsync());
+        Assert.Equal([FireStudio.App.Resources.Strings.Exit_UnsavedTabsPrompt], _dialogs.ConfirmMessages);
+
+        _dialogs.ConfirmAnswer = true;
+        Assert.True(await _shell.ConfirmExitAsync());
+    }
+
+    [Fact]
+    public async Task ConfirmExit_WithShowLauncher_DoesNotAskAboutUnchangedSqlTabOrFileRun()
+    {
+        Assert.Equal(StartupBehavior.ShowLauncher, _temp.Settings.Current.StartupBehavior);
+        var path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"firestudio-exit-{Guid.NewGuid():N}.sql");
+        await System.IO.File.WriteAllTextAsync(path, "select 1 from rdb$database;", TestContext.Current.CancellationToken);
+        try
+        {
+            _connections.Add(new FakeSession { Another = new FakeSession() });
+            _commands["sql.new"].Execute(null);
+            _dialogs.FileToOpen = path;
+            await _shell.RunScriptFileCommand.ExecuteAsync(null);
+            var fileRun = Assert.IsType<SqlEditorViewModel>(_shell.ActiveDocument);
+            Assert.True(fileRun.IsFileRun);
+
+            Assert.True(await _shell.ConfirmExitAsync());
+            Assert.Empty(_dialogs.ConfirmMessages);
+        }
+        finally
+        {
+            System.IO.File.Delete(path);
+        }
     }
 
     // A SQL tab on a new connection, with auto-commit off and a statement run in its transaction.
@@ -1472,6 +1529,222 @@ public sealed class ShellViewModelTests : IDisposable
         Assert.DoesNotContain(connection, _connections.Connections);
         Assert.True(editorSession.LastTransaction!.RolledBack);
         Assert.False(editor.IsInTransaction);
+    }
+
+    private async Task<(TableDataViewModel Table, ActiveConnection Connection)> OpenEditableTableAsync(bool edit = true)
+    {
+        var session = new FakeSession();
+        session.PrimaryKeys["CUSTOMERS"] = ["ID"];
+        session.Query = (_, _) => new QueryResultData
+        {
+            Columns =
+            [
+                new ResultColumn { Name = "ID", TypeName = "INTEGER", Kind = ResultColumnKind.Integer },
+                new ResultColumn { Name = "NAME", TypeName = "VARCHAR", Kind = ResultColumnKind.Text },
+            ],
+            Rows = [[1L, "Ann"]],
+            Truncated = false,
+        };
+        var connection = _connections.Add(session);
+        var table = new TableDataViewModel(connection, "employee.fdb", "CUSTOMERS", _dialogs);
+        await table.LoadAsync();
+        if (edit)
+            table.Rows[0][1] = "Anna";
+        _shell.OpenDocument(table);
+        return (table, connection);
+    }
+
+    [Fact]
+    public async Task Disconnecting_WithUnsavedTableEdits_AsksFirst_AndRespectsChoice()
+    {
+        var (table, connection) = await OpenEditableTableAsync(edit: true);
+        var node = _explorer.Databases.Single(n => n.Active == connection);
+
+        _dialogs.ConfirmAnswer = false;
+        await _explorer.DisconnectCommand.ExecuteAsync(node);
+        Assert.Contains(connection, _connections.Connections);
+        Assert.Contains(table, _shell.Documents);
+        Assert.Equal("Anna", table.Rows[0][1]);
+        Assert.Equal([FireStudio.App.Resources.Strings.Disconnect_DiscardPrompt], _dialogs.ConfirmMessages);
+
+        _dialogs.ConfirmAnswer = true;
+        await _explorer.DisconnectCommand.ExecuteAsync(node);
+        Assert.DoesNotContain(connection, _connections.Connections);
+        Assert.DoesNotContain(table, _shell.Documents);
+    }
+
+    [Theory]
+    [InlineData("drop table CUSTOMERS", true)]
+    [InlineData("alter table CUSTOMERS drop CITY", true)]
+    [InlineData("alter table CUSTOMERS alter column NAME type varchar(100)", true)]
+    [InlineData("alter table CUSTOMERS add NOTE varchar(50)", false)]
+    [InlineData("comment on table CUSTOMERS is 'Customers'", false)]
+    public void HasDestructiveObjectStatement_MatchesDropAndAlterType(string sql, bool expected) =>
+        Assert.Equal(expected, ShellViewModel.HasDestructiveObjectStatement([sql]));
+
+    [Fact]
+    public async Task ObjectEditor_OnProduction_AsksBeforeApplying_AndRequiresTypedNameForDestructiveDdl()
+    {
+        var session = new FakeSession();
+        session.Definitions["SEQ_ORDER"] = new GeneratorDefinition
+        {
+            Name = "SEQ_ORDER",
+            InitialValue = 0,
+            Increment = 1,
+            Description = "",
+            CurrentValue = 10,
+        };
+        var connection = _connections.Add(session, savedConnectionId: null, isProduction: true);
+        var node = _explorer.Databases.Single(n => n.Active == connection);
+        var editor = (GeneratorEditorViewModel)(await _shell.ShowEditorAsync(node, DatabaseObjectType.Generator, "SEQ_ORDER"))!;
+        Assert.NotNull(editor.ConfirmApply);
+
+        editor.Description = "Order sequence";
+        _dialogs.ConfirmAnswer = false;
+        await editor.ApplyCommand.ExecuteAsync(null);
+        Assert.Single(_dialogs.ConfirmMessages);
+        Assert.Empty(session.Transactions);
+
+        _dialogs.ConfirmAnswer = true;
+        await editor.ApplyCommand.ExecuteAsync(null);
+        Assert.Equal(2, _dialogs.ConfirmMessages.Count);
+        Assert.True(session.LastTransaction!.Committed);
+
+        // Destructive DDL triggers ConfirmTyped expecting the object name.
+        Assert.False(editor.ConfirmApply!(["alter table ORDERS drop NOTES"]));
+        var typed = Assert.Single(_dialogs.ConfirmedTyped);
+        Assert.Equal("SEQ_ORDER", typed.Expected);
+
+        _dialogs.ConfirmTypedInputs.Enqueue("SEQ_ORDER");
+        Assert.True(editor.ConfirmApply!(["alter table ORDERS drop NOTES"]));
+    }
+
+    [Fact]
+    public async Task DropTable_OnProduction_RequiresTypedTableName()
+    {
+        var session = new FakeSession();
+        var connection = _connections.Add(session, savedConnectionId: null, isProduction: true);
+        var node = _explorer.Databases.Single(n => n.Active == connection);
+
+        // Cancelled typed prompt: nothing is dropped and Choose is never reached.
+        _dialogs.ConfirmTypedInputs.Enqueue("wrong");
+        await _shell.DropObjectAsync(node, DatabaseObjectType.Table, "CUSTOMERS");
+        Assert.Single(_dialogs.ConfirmedTyped);
+        Assert.Equal("CUSTOMERS", _dialogs.ConfirmedTyped[0].Expected);
+        Assert.Empty(_dialogs.Chosen);
+        Assert.Empty(session.ExecutedSql);
+
+        // Matching typed name + Drop choice: executes drop.
+        _dialogs.ConfirmTypedInputs.Enqueue("CUSTOMERS");
+        _dialogs.ChooseAnswers.Enqueue("Drop");
+        await _shell.DropObjectAsync(node, DatabaseObjectType.Table, "CUSTOMERS");
+        Assert.Equal(2, _dialogs.ConfirmedTyped.Count);
+        Assert.Contains(session.LastTransaction!.ExecutedSql, sql => sql.Contains("drop table \"CUSTOMERS\"", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task DropTable_OnNonProduction_DoesNotRequireTypedTableName()
+    {
+        var session = new FakeSession();
+        var connection = _connections.Add(session, savedConnectionId: null, isProduction: false);
+        var node = _explorer.Databases.Single(n => n.Active == connection);
+        _dialogs.ChooseAnswers.Enqueue("Drop");
+
+        await _shell.DropObjectAsync(node, DatabaseObjectType.Table, "CUSTOMERS");
+
+        Assert.Empty(_dialogs.ConfirmedTyped);
+        Assert.Contains(session.LastTransaction!.ExecutedSql, sql => sql.Contains("drop table \"CUSTOMERS\"", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task CloseDocument_WhileSqlTabIsRunning_AsksBeforeStopping()
+    {
+        var editorSession = new FakeSession();
+        var pending = new TaskCompletionSource<QueryResultData>(TaskCreationOptions.RunContinuationsAsynchronously);
+        editorSession.Pending = pending;
+        editorSession.TransactionPending = pending;
+        _connections.Add(new FakeSession { Another = editorSession });
+        _commands["sql.new"].Execute(null);
+        var editor = (SqlEditorViewModel)_shell.ActiveDocument!;
+        editor.Text = "select 1 from rdb$database";
+        var runTask = editor.RunCommand.ExecuteAsync(null);
+        await Task.Delay(30, TestContext.Current.CancellationToken);
+        Assert.True(editor.IsRunning);
+
+        _dialogs.ConfirmAnswer = false;
+        await _shell.CloseDocumentAsync(editor);
+        Assert.True(editor.IsRunning);
+        Assert.Contains(editor, _shell.Documents);
+        Assert.Equal(0, editorSession.CancelledCount + (editorSession.LastTransaction?.CancelledCount ?? 0));
+
+        _dialogs.ConfirmAnswer = true;
+        await _shell.CloseDocumentAsync(editor);
+        await runTask;
+        Assert.False(editor.IsRunning);
+        Assert.DoesNotContain(editor, _shell.Documents);
+        Assert.Equal(1, editorSession.CancelledCount + (editorSession.LastTransaction?.CancelledCount ?? 0));
+    }
+
+    [Fact]
+    public async Task ConfirmExit_WhileSqlTabIsRunning_AsksBeforeStopping()
+    {
+        _temp.Settings.Update(s => s with { StartupBehavior = StartupBehavior.RestoreLastSession });
+        var editorSession = new FakeSession();
+        var pending = new TaskCompletionSource<QueryResultData>(TaskCreationOptions.RunContinuationsAsynchronously);
+        editorSession.Pending = pending;
+        editorSession.TransactionPending = pending;
+        _connections.Add(new FakeSession { Another = editorSession });
+        _commands["sql.new"].Execute(null);
+        var editor = (SqlEditorViewModel)_shell.ActiveDocument!;
+        editor.Text = "select 1 from rdb$database";
+        var runTask = editor.RunCommand.ExecuteAsync(null);
+        await Task.Delay(30, TestContext.Current.CancellationToken);
+        Assert.True(editor.IsRunning);
+
+        _dialogs.ConfirmAnswer = false;
+        Assert.False(await _shell.ConfirmExitAsync());
+        Assert.True(editor.IsRunning);
+        Assert.Equal(0, editorSession.CancelledCount + (editorSession.LastTransaction?.CancelledCount ?? 0));
+
+        _dialogs.ConfirmAnswer = true;
+        Assert.True(await _shell.ConfirmExitAsync());
+        await runTask;
+        Assert.False(editor.IsRunning);
+        Assert.Equal(1, editorSession.CancelledCount + (editorSession.LastTransaction?.CancelledCount ?? 0));
+    }
+
+    [Fact]
+    public async Task Disconnecting_WithNoUnsavedWork_DoesNotAsk()
+    {
+        var (table, connection) = await OpenEditableTableAsync(edit: false);
+        var node = _explorer.Databases.Single(n => n.Active == connection);
+
+        await _explorer.DisconnectCommand.ExecuteAsync(node);
+
+        Assert.DoesNotContain(connection, _connections.Connections);
+        Assert.DoesNotContain(table, _shell.Documents);
+        Assert.Empty(_dialogs.ConfirmMessages);
+    }
+
+    [Fact]
+    public async Task DisconnectForMaintenance_WithUnsavedTableEdits_AsksOnceAndRespectsChoice()
+    {
+        var (table, connection) = await OpenEditableTableAsync(edit: true);
+
+        _dialogs.ConfirmAnswer = false;
+        Assert.False(await _shell.DisconnectForMaintenanceAsync(connection));
+        Assert.Single(_dialogs.ConfirmMessages);
+        Assert.Equal(FireStudio.App.Resources.Strings.Disconnect_DiscardPrompt, _dialogs.ConfirmMessages[0]);
+        Assert.Contains(connection, _connections.Connections);
+        Assert.Contains(table, _shell.Documents);
+        Assert.Equal("Anna", table.Rows[0][1]);
+
+        _dialogs.ConfirmMessages.Clear();
+        _dialogs.ConfirmAnswer = true;
+        Assert.True(await _shell.DisconnectForMaintenanceAsync(connection));
+        Assert.Single(_dialogs.ConfirmMessages);
+        Assert.DoesNotContain(connection, _connections.Connections);
+        Assert.DoesNotContain(table, _shell.Documents);
     }
 
     // ---- Session ----

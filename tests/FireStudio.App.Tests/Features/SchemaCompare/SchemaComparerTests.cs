@@ -331,4 +331,188 @@ public sealed class SchemaComparerTests
         Assert.Equal(0, diff.ModifiedCount);
         Assert.Equal(0, diff.RemovedCount);
     }
+
+    [Theory]
+    [InlineData(13, 12, 10, 5, 5)]
+    [InlineData(12, 13, 0, 1, 1)]
+    [InlineData(13, 13, 10, 5, 10)]
+    [InlineData(12, 12, 0, 1, 0)]
+    public void GeneratorCreate_AdjustsStartWithAcrossOdsVersions(
+        int sourceOds, int targetOds, long initialValue, long increment, long expectedStart)
+    {
+        var generator = new GeneratorDefinition
+        {
+            Name = "SEQ_TEST",
+            InitialValue = initialValue,
+            Increment = increment,
+        };
+
+        var sql = SchemaObjectDdl.GeneratorCreate(generator, sourceOds, targetOds);
+
+        Assert.Equal($"create sequence \"SEQ_TEST\" start with {expectedStart} increment by {increment}", sql);
+    }
+
+    [Fact]
+    public void SyncScript_AdjustsSequenceStartWithAcrossOdsVersions()
+    {
+        var source = new DatabaseSchemaSnapshot
+        {
+            Name = "fb5",
+            OdsMajor = 13,
+            Generators = new Dictionary<string, GeneratorDefinition>(StringComparer.Ordinal)
+            {
+                ["SEQ_ORDER"] = new() { Name = "SEQ_ORDER", InitialValue = 1, Increment = 1 },
+            },
+        };
+        var target = new DatabaseSchemaSnapshot { Name = "fb3", OdsMajor = 12 };
+        var diff = SchemaComparer.Compare(source, target);
+
+        var sync = SyncScriptGenerator.Generate(diff);
+
+        Assert.Contains("create sequence \"SEQ_ORDER\" start with 0 increment by 1;", sync.Script);
+    }
+
+    [Fact]
+    public void IndexCreate_EmitsWhereCondition_ForPartialIndex()
+    {
+        var index = new IndexDefinition
+        {
+            Name = "UQ_ACTIVE_EMAIL",
+            Table = "USERS",
+            Columns = ["EMAIL"],
+            Unique = true,
+            Active = true,
+            Condition = "ACTIVE = 1",
+        };
+
+        Assert.Equal(
+            "create unique index \"UQ_ACTIVE_EMAIL\" on \"USERS\" (\"EMAIL\") where ACTIVE = 1",
+            SchemaObjectDdl.IndexCreate(index));
+    }
+
+    [Fact]
+    public void CompareIndex_ReportsConditionChange_AndSkipsPartialIndexOnOds130()
+    {
+        var source = new DatabaseSchemaSnapshot
+        {
+            Name = "fb5",
+            OdsMajor = 13,
+            OdsMinor = 1,
+            Indices = new Dictionary<string, IndexDefinition>(StringComparer.Ordinal)
+            {
+                ["UQ_EMAIL"] = new()
+                {
+                    Name = "UQ_EMAIL",
+                    Table = "USERS",
+                    Columns = ["EMAIL"],
+                    Unique = true,
+                    Active = true,
+                    Condition = "ACTIVE = 1",
+                },
+            },
+        };
+        var sameWithoutCondition = new DatabaseSchemaSnapshot
+        {
+            Name = "fb5-b",
+            OdsMajor = 13,
+            OdsMinor = 1,
+            Indices = new Dictionary<string, IndexDefinition>(StringComparer.Ordinal)
+            {
+                ["UQ_EMAIL"] = new()
+                {
+                    Name = "UQ_EMAIL",
+                    Table = "USERS",
+                    Columns = ["EMAIL"],
+                    Unique = true,
+                    Active = true,
+                },
+            },
+        };
+
+        var diff = SchemaComparer.Compare(source, sameWithoutCondition);
+        var item = Assert.Single(diff.Items);
+        Assert.Equal(SchemaDiffKind.Modified, item.Kind);
+        Assert.Contains("Condition changed", item.Details);
+        Assert.Contains("where ACTIVE = 1", SyncScriptGenerator.Generate(diff).Script);
+
+        var existing = new DatabaseSchemaSnapshot
+        {
+            Name = "fb3", OdsMajor = 12, Indices = sameWithoutCondition.Indices,
+        };
+        var skipped = SyncScriptGenerator.Generate(SchemaComparer.Compare(source, existing));
+        Assert.Contains("Skipped partial index", skipped.Script);
+        Assert.DoesNotContain("drop index", skipped.Script, StringComparison.OrdinalIgnoreCase);
+
+        var fb4Target = new DatabaseSchemaSnapshot { Name = "fb4", OdsMajor = 13, OdsMinor = 0 };
+        var fb4Diff = SchemaComparer.Compare(source, fb4Target);
+        Assert.NotEmpty(Assert.Single(fb4Diff.Items).Warnings);
+        var sync = SyncScriptGenerator.Generate(fb4Diff);
+        Assert.DoesNotContain("create unique index", sync.Script, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Skipped partial index", sync.Script);
+    }
+
+    [Fact]
+    public void ColumnDefinitionSql_EmitsIdentityModeAndOptions_AndDowngradesAlwaysOnOds12()
+    {
+        var always = new ColumnDefinition
+        {
+            Name = "ID",
+            DataType = "BIGINT",
+            Identity = true,
+            IdentityAlways = true,
+        };
+        var custom = new ColumnDefinition
+        {
+            Name = "SEQ",
+            DataType = "INTEGER",
+            Identity = true,
+            IdentityAlways = false,
+            IdentityStart = 10,
+            IdentityIncrement = 2,
+        };
+
+        Assert.Equal("\"ID\" BIGINT generated always as identity", SchemaObjectDdl.ColumnDefinitionSql(always, targetOdsMajor: 13));
+        Assert.Equal("\"ID\" BIGINT generated by default as identity", SchemaObjectDdl.ColumnDefinitionSql(always, targetOdsMajor: 12));
+        Assert.Equal("\"SEQ\" INTEGER generated by default as identity (start with 10 increment by 2)", SchemaObjectDdl.ColumnDefinitionSql(custom, targetOdsMajor: 13));
+        Assert.Equal("\"SEQ\" INTEGER generated by default as identity (start with 9)", SchemaObjectDdl.ColumnDefinitionSql(custom, targetOdsMajor: 12));
+    }
+
+    [Fact]
+    public void CompareTable_ReportsIdentityModeDifference_AndWarnsOnOds12Downgrade()
+    {
+        var source = new DatabaseSchemaSnapshot
+        {
+            Name = "fb5",
+            OdsMajor = 13,
+            Tables = new Dictionary<string, TableSchemaEntry>(StringComparer.Ordinal)
+            {
+                ["T"] = new(new TableDefinition
+                {
+                    Name = "T",
+                    Columns = [new() { Name = "ID", DataType = "INTEGER", Identity = true, IdentityAlways = true }],
+                }, []),
+            },
+        };
+        var target = new DatabaseSchemaSnapshot
+        {
+            Name = "fb5-b",
+            OdsMajor = 13,
+            Tables = new Dictionary<string, TableSchemaEntry>(StringComparer.Ordinal)
+            {
+                ["T"] = new(new TableDefinition
+                {
+                    Name = "T",
+                    Columns = [new() { Name = "ID", DataType = "INTEGER", Identity = true, IdentityAlways = false }],
+                }, []),
+            },
+        };
+
+        var diff = SchemaComparer.Compare(source, target);
+        var item = Assert.Single(diff.Items);
+        Assert.Equal(SchemaDiffKind.Modified, item.Kind);
+        Assert.Contains(item.Details, d => d.Contains("identity definition"));
+
+        var fb3Diff = SchemaComparer.Compare(source, new DatabaseSchemaSnapshot { Name = "fb3", OdsMajor = 12 });
+        Assert.Contains(Assert.Single(fb3Diff.Items).Warnings, w => w.Contains("GENERATED ALWAYS AS IDENTITY"));
+    }
 }

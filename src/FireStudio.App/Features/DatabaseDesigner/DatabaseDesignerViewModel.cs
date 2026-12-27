@@ -167,8 +167,10 @@ public sealed partial class DatabaseDesignerViewModel(ActiveConnection connectio
     [RelayCommand(CanExecute = nameof(CanRemoveRelationship))]
     private async Task RemoveRelationshipAsync()
     {
-        if (SelectedRelationship is { } link && dialogs.Confirm(Strings.Designer_Remove,
-            string.Format(CultureInfo.CurrentCulture, Strings.Designer_ConfirmRemove, link.Name, link.Source.Name)))
+        if (SelectedRelationship is { } link
+            && dialogs.Confirm(Strings.Designer_Remove,
+                string.Format(CultureInfo.CurrentCulture, Strings.Designer_ConfirmRemove, link.Name, link.Source.Name))
+            && (!connection.IsProduction || dialogs.Confirm(Strings.Designer_Remove, Strings.Designer_ProductionRemove)))
             await ChangeSchemaAsync($"alter table {Ddl.Quote(link.Source.Name)} drop constraint {Ddl.Quote(link.Name)}");
     }
 

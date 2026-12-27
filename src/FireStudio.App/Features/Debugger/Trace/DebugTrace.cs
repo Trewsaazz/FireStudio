@@ -104,11 +104,9 @@ public sealed class DebugTrace(InstrumentedBlock block)
     // Reconstructs the state at the given 0-based step index.
     public TraceSnapshot StateAtStep(int stepIndex)
     {
-        if (_stepEventIndices.Count == 0)
+        if (IsRingBuffer || _stepEventIndices.Count == 0)
             return CurrentSnapshot();
         var clamped = Math.Clamp(stepIndex, 0, _stepEventIndices.Count - 1);
-        if (IsRingBuffer)
-            return clamped == _stepEventIndices.Count - 1 ? CurrentSnapshot() : CurrentSnapshot() with { StepIndex = clamped };
         return StateAt(_stepEventIndices[clamped]) with { StepIndex = clamped };
     }
 

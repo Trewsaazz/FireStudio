@@ -217,6 +217,19 @@ public sealed class ConnectionCoordinatorTests : IDisposable
     }
 
     [Fact]
+    public void SetReadOnly_DoesNotChangeAnOpenConnection()
+    {
+        var saved = TestData.Saved();
+        _temp.Saved.Add(saved);
+        var open = _connections.Add(new FakeSession(), saved.Id, isReadOnly: false);
+
+        _coordinator.SetReadOnly(saved, true);
+
+        Assert.True(Assert.Single(_temp.Store.Load()).IsReadOnly);
+        Assert.False(open.IsReadOnly);
+    }
+
+    [Fact]
     public void ConnectLocalFile_PrefillsLocalModeAndFileName()
     {
         _dialogs.ConnectResult = new ConnectResult(new FakeSession(@"C:\Data\inventory.fdb"), SavedAs: null);
@@ -238,5 +251,58 @@ public sealed class ConnectionCoordinatorTests : IDisposable
         Assert.Null(_coordinator.ConnectLocalFile(@"C:\Data\inventory.fdb"));
 
         Assert.Empty(_connections.Connections);
+    }
+
+    [Fact]
+    public void ConnectLocalFile_MatchingSavedProductionDatabase_InheritsProductionAndSavedId()
+    {
+        var saved = new SavedConnection
+        {
+            Name = "Prod Local",
+            IsLocal = true,
+            Database = @"C:\db\prod.fdb",
+            User = "SYSDBA",
+            IsProduction = true,
+            IsReadOnly = true,
+        };
+        _temp.Saved.Add(saved);
+
+        _dialogs.ConnectResult = new ConnectResult(new FakeSession(@"c:\DB\PROD.FDB", host: string.Empty), SavedAs: null);
+        var matched = _coordinator.ConnectLocalFile(@"c:\DB\PROD.FDB");
+        Assert.NotNull(matched);
+        Assert.True(matched.IsProduction);
+        Assert.Equal(saved.Id, matched.SavedConnectionId);
+        Assert.False(matched.IsReadOnly);
+
+        _dialogs.ConnectResult = new ConnectResult(new FakeSession(@"C:\db\other.fdb", host: string.Empty), SavedAs: null);
+        var other = _coordinator.ConnectLocalFile(@"C:\db\other.fdb");
+        Assert.NotNull(other);
+        Assert.False(other.IsProduction);
+        Assert.Null(other.SavedConnectionId);
+    }
+
+    [Fact]
+    public void ConnectNew_UnsavedMatchingSavedProductionRemote_InheritsProductionAndSavedId()
+    {
+        var saved = new SavedConnection
+        {
+            Name = "Prod Remote",
+            IsLocal = false,
+            Host = "db.example",
+            Port = 3050,
+            Database = "/srv/prod.fdb",
+            User = "SYSDBA",
+            IsProduction = true,
+            IsReadOnly = true,
+        };
+        _temp.Saved.Add(saved);
+
+        _dialogs.ConnectResult = new ConnectResult(new FakeSession("/srv/prod.fdb", host: "DB.EXAMPLE"), SavedAs: null);
+        var matched = _coordinator.ConnectNew();
+
+        Assert.NotNull(matched);
+        Assert.True(matched.IsProduction);
+        Assert.Equal(saved.Id, matched.SavedConnectionId);
+        Assert.False(matched.IsReadOnly);
     }
 }

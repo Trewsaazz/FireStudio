@@ -84,14 +84,43 @@ public sealed class ServerLicenseServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task ASignedTrial_IsNotRequestedAgain()
+    public async Task ASignedTrial_ChecksInWithServerOnRefresh()
     {
         ServerStartsTrials();
         await Service().RefreshAsync(Token);
 
         await Service().RefreshAsync(Token);
+        Assert.Equal(2, _api.TrialCalls);
 
+        _api.OnTrial = () => new TrialAnswer("trial_ended", null, Start.AddDays(14));
+        var service = Service();
+        await service.RefreshAsync(Token);
+        Assert.Equal(LicenseState.TrialEnded, service.Current.State);
+        Assert.Equal(3, _api.TrialCalls);
+
+        await Service().RefreshAsync(Token);
+        Assert.Equal(3, _api.TrialCalls);
+    }
+
+    [Fact]
+    public async Task ClockRolledBack_MoreThanADayBeforeLastSeen_IsUnverified_AndAsksServer()
+    {
+        ServerStartsTrials();
+        await Service().RefreshAsync(Token);
         Assert.Equal(1, _api.TrialCalls);
+
+        // Ten days later: advances lastSeenAt in license.json.
+        _clock.Now = Start.AddDays(10);
+        Assert.Equal(LicenseState.Trial, Service(new FakeLicenseApi()).Current.State);
+
+        // Roll the clock back to Start (10 days before lastSeenAt).
+        _clock.Now = Start;
+        var service = Service();
+        Assert.Equal(LicenseState.Unverified, service.Current.State);
+        Assert.True(LicenseLock.IsLocked(service));
+
+        await service.RefreshAsync(Token);
+        Assert.Equal(2, _api.TrialCalls);
     }
 
     [Fact]

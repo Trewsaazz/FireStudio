@@ -120,7 +120,7 @@ public class TableDataViewModelTests
 
         await _table.ApplyFilterCommand.ExecuteAsync(null);
 
-        Assert.Contains("where ID > 5", _session.ExecutedSql[^1]);
+        Assert.Contains("where (\nID > 5\n)", _session.ExecutedSql[^1]);
         Assert.Equal("ID > 5", _table.AppliedFilter);
     }
 
@@ -272,6 +272,60 @@ public class TableDataViewModelTests
         Assert.False(_table.IsLoading);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public async Task Commit_WhenUpdateDoesNotAffectOneRow_RollsBackAndKeepsStagedEdits(long rowsAffected)
+    {
+        ServeCustomers();
+        await _table.LoadAsync();
+        _table.Rows[0][1] = "Anna";
+        _session.TransactionQuery = (_, _) => new QueryResultData
+        {
+            Columns = [],
+            Rows = [],
+            Truncated = false,
+            StatementType = ResultStatementType.Update,
+            RowsAffected = rowsAffected,
+        };
+
+        await _table.CommitCommand.ExecuteAsync(null);
+
+        var transaction = Assert.IsType<FakeTransaction>(_session.LastTransaction);
+        Assert.False(transaction.Committed);
+        Assert.Equal(1, transaction.DisposeCount);
+        Assert.Equal(FireStudio.App.Resources.Strings.TableData_RowChangedElsewhere, _table.ErrorMessage);
+        Assert.Equal(1, _table.PendingChanges);
+        Assert.Equal("Anna", _table.Rows[0][1]);
+        Assert.False(_table.IsLoading);
+    }
+
+    [Fact]
+    public async Task Commit_WhenDeleteAffectsZeroRows_RollsBackAndKeepsStagedEdits()
+    {
+        ServeCustomers();
+        await _table.LoadAsync();
+        _table.DeleteRowsCommand.Execute(new List<TableRow> { _table.Rows[0] });
+        _session.TransactionQuery = (_, _) => new QueryResultData
+        {
+            Columns = [],
+            Rows = [],
+            Truncated = false,
+            StatementType = ResultStatementType.Delete,
+            RowsAffected = 0,
+        };
+
+        await _table.CommitCommand.ExecuteAsync(null);
+
+        var transaction = Assert.IsType<FakeTransaction>(_session.LastTransaction);
+        Assert.False(transaction.Committed);
+        Assert.Equal(1, transaction.DisposeCount);
+        Assert.Equal(FireStudio.App.Resources.Strings.TableData_RowChangedElsewhere, _table.ErrorMessage);
+        Assert.Equal(1, _table.PendingChanges);
+        Assert.True(_table.Rows[0].IsDeleted);
+        Assert.False(_table.IsLoading);
+    }
+
     [Fact]
     public async Task Rollback_DiscardsEditsDeletesAndNewRows()
     {
@@ -387,5 +441,70 @@ public class TableDataViewModelTests
         Assert.False(readOnlyTable.CanSetNull(readOnlyTable.Rows[0], 0));
         readOnlyTable.SetNull(readOnlyTable.Rows[0], 0);
         Assert.Equal(1L, readOnlyTable.Rows[0][0]);
+    }
+
+    [Fact]
+    public async Task Commit_OnProduction_AsksAndRespectsChoice()
+    {
+        ServeCustomers();
+        var prodTable = new TableDataViewModel(new ActiveConnection(_session, null, isProduction: true), "prod.fdb", "CUSTOMERS", _dialogs);
+        await prodTable.LoadAsync();
+        prodTable.Rows[0][1] = "Anna";
+
+        _dialogs.ConfirmAnswer = false;
+        await prodTable.CommitCommand.ExecuteAsync(null);
+        Assert.Single(_dialogs.ConfirmMessages);
+        Assert.Empty(_session.Transactions);
+        Assert.Equal(1, prodTable.PendingChanges);
+
+        _dialogs.ConfirmAnswer = true;
+        await prodTable.CommitCommand.ExecuteAsync(null);
+        Assert.Equal(2, _dialogs.ConfirmMessages.Count);
+        Assert.Single(_session.Transactions);
+        Assert.True(_session.LastTransaction!.Committed);
+    }
+
+    [Fact]
+    public async Task Commit_OnNonProduction_DoesNotPrompt()
+    {
+        ServeCustomers();
+        await _table.LoadAsync();
+        _table.Rows[0][1] = "Anna";
+
+        await _table.CommitCommand.ExecuteAsync(null);
+
+        Assert.Empty(_dialogs.ConfirmMessages);
+        Assert.True(_session.LastTransaction!.Committed);
+    }
+
+    [Fact]
+    public async Task EditingCellBackToOriginalString_ClearsDirtyAndPendingChanges()
+    {
+        ServeCustomers();
+        await _table.LoadAsync();
+        var original = _table.Rows[0][1];
+
+        _table.Rows[0][1] = "Changed";
+        Assert.True(_table.Rows[0].IsDirty);
+        Assert.Equal(1, _table.PendingChanges);
+
+        _table.Rows[0][1] = original;
+        Assert.False(_table.Rows[0].IsDirty);
+        Assert.False(_table.Rows[0].IsColumnDirty(1));
+        Assert.Equal(0, _table.PendingChanges);
+    }
+
+    [Fact]
+    public void EditingCellBackToOriginalBytes_ClearsDirtyAndPendingChanges()
+    {
+        var row = new TableRow([1L, new byte[] { 1, 2, 3 }], isNew: false);
+
+        row[1] = new byte[] { 1, 2, 4 };
+        Assert.True(row.IsDirty);
+        Assert.True(row.IsColumnDirty(1));
+
+        row[1] = new byte[] { 1, 2, 3 };
+        Assert.False(row.IsDirty);
+        Assert.False(row.IsColumnDirty(1));
     }
 }

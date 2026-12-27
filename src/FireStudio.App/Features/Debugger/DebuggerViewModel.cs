@@ -8,6 +8,7 @@ using FireStudio.App.Features.Debugger.Instrumentation;
 using FireStudio.App.Features.Debugger.Psql;
 using FireStudio.App.Features.Debugger.Trace;
 using FireStudio.App.Features.Preferences;
+using FireStudio.App.Features.TableData;
 using FireStudio.App.Resources;
 using FireStudio.App.Shell;
 using FireStudio.Bridge;
@@ -207,6 +208,8 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
         get => _timelineStep;
         set
         {
+            if (!_syncingTimeline && !CanBrowseHistory)
+                return;
             var clamped = _timelineMax > 0 ? Math.Clamp(value, 1, _timelineMax) : 0;
             if (_timelineStep == clamped)
                 return;
@@ -239,6 +242,8 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
     }
 
     public bool HasTimeline => _timelineMax > 1;
+
+    public bool CanBrowseHistory => !IsRunning && !IsRingBuffer;
 
     public bool IsViewingPast => _timelineMax > 0 && _timelineStep < _timelineMax;
 
@@ -558,7 +563,7 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
             TimelineStep--;
     }
 
-    private bool CanStepBack() => !IsRunning && _timelineStep > 1;
+    private bool CanStepBack() => CanBrowseHistory && _timelineStep > 1;
 
     // Restarts the run with the same inputs and overrides, stopping at the currently viewed step with live DB data.
     [RelayCommand(CanExecute = nameof(CanRerunToHere))]
@@ -567,7 +572,7 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
     private bool CanRerunToHere() => IsViewingPast && !IsRunning && _target is not null && _options is not null && _entryDocument is not null;
 
     // Right-click on a variable: re-runs with an overridden value at the current statement hit (plan section 7.9).
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanBrowseHistory))]
     private async Task SetValueAsync(VariableRow? variable)
     {
         var row = variable ?? SelectedVariable;
@@ -779,7 +784,8 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
             {
             }
 
-            var writtenTables = parsed is null ? [] : SideEffectScanner.FindWrittenTables(parsed);
+            var insertTargets = new HashSet<string>(StringComparer.Ordinal);
+            var writtenTables = parsed is null ? [] : SideEffectScanner.FindWrittenTables(parsed, insertTargets);
             foreach (var obj in activeTriggers)
             {
                 if (string.IsNullOrEmpty(obj.Parent))
@@ -798,6 +804,21 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
 
             if (parsed is not null)
             {
+                foreach (var name in insertTargets)
+                {
+                    try
+                    {
+                        var table = await connection.Session.DescribeTableAsync(name);
+                        if (table.Columns.Any(c => c.Identity))
+                            findings.Add(new DebugFinding(SideEffectKind.IdentityInsert, 0,
+                                string.Format(CultureInfo.CurrentCulture, Strings.Debug_FindingIdentity, name)));
+                    }
+                    catch (CoreException)
+                    {
+                        // A view or inaccessible relation must not suppress the remaining checks.
+                    }
+                }
+
                 var funcs = await connection.Session.ListObjectsAsync(DatabaseObjectType.Function);
                 var legacy = funcs.Where(f => f.Flags.Contains("legacy UDF")).Select(f => f.Name).ToHashSet(StringComparer.Ordinal);
                 foreach (var call in PsqlExpressions.FindCalls(parsed.Source, parsed.Span))
@@ -823,7 +844,7 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
     // connection's own session; nothing is written.
     private static async Task<IReadOnlyDictionary<string, string?>?> LoadRowAsync(ActiveConnection connection, string table, string filter)
     {
-        var result = await connection.Session.ExecuteAsync($"select first 1 * from \"{table.Replace("\"", "\"\"")}\" where ({filter})");
+        var result = await connection.Session.ExecuteAsync($"select first 1 * from {TableQuery.Quote(table)} where ({filter})");
         if (result.Rows.Count == 0)
             return null;
         var row = new Dictionary<string, string?>(StringComparer.Ordinal);
@@ -940,15 +961,8 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
 
     // ---- Showing the run ----
 
-    private async Task RefreshAsync()
+    private void ShowLiveStep(DebugTrace trace)
     {
-        if (_session is not { } session)
-        {
-            NotifyCommands();
-            return;
-        }
-
-        var trace = session.Trace;
         _viewedSnapshot = null;
         _syncingTimeline = true;
         try
@@ -962,6 +976,18 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
         {
             _syncingTimeline = false;
         }
+    }
+
+    private async Task RefreshAsync()
+    {
+        if (_session is not { } session)
+        {
+            NotifyCommands();
+            return;
+        }
+
+        var trace = session.Trace;
+        ShowLiveStep(trace);
         TakeSnapshot(session);
         LogNewEvents(session);
         _refreshing = true;
@@ -1011,9 +1037,8 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
                 if (choice == 0)
                 {
                     session.SwitchToRingBuffer();
+                    ShowLiveStep(trace);
                     Write(Strings.Debug_BudgetRingBufferNotice);
-                    OnPropertyChanged(nameof(IsRingBuffer));
-                    OnPropertyChanged(nameof(TimelineText));
                     await Command(s => s.ContinueAsync());
                     return;
                 }
@@ -1339,6 +1364,8 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
     {
         OnPropertyChanged(nameof(IsSessionActive));
         OnPropertyChanged(nameof(IsPaused));
+        OnPropertyChanged(nameof(CanBrowseHistory));
+        SetValueCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(CanStartHere));
         StartOrContinueCommand.NotifyCanExecuteChanged();
         ContinueCommand.NotifyCanExecuteChanged();

@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using FireStudio.App.Connections;
 using FireStudio.App.Features.Preferences;
 using FireStudio.App.Resources;
+using FireStudio.App.Shell;
 
 namespace FireStudio.App.Features.DataTransfer;
 
@@ -16,10 +17,12 @@ public sealed partial class DataPumpViewModel : ObservableObject
 {
     private readonly IDatabaseSession? _overrideSource;
     private readonly IDatabaseSession? _overrideTarget;
+    private readonly IDialogService? _dialogs;
     private CancellationTokenSource? _cts;
 
-    public DataPumpViewModel(IReadOnlyList<ActiveConnection> connections)
+    public DataPumpViewModel(IReadOnlyList<ActiveConnection> connections, IDialogService dialogs)
     {
+        _dialogs = dialogs;
         Connections = connections
             .Select(c => new DataPumpConnectionChoice(c, DatabaseNames.FromPath(c.Session.Settings.Database)))
             .ToArray();
@@ -28,10 +31,16 @@ public sealed partial class DataPumpViewModel : ObservableObject
         Target = TargetConnections.Skip(1).FirstOrDefault() ?? TargetConnections.FirstOrDefault();
     }
 
-    internal DataPumpViewModel(IDatabaseSession source, IDatabaseSession target, string sourceSql, string targetTable)
+    internal DataPumpViewModel(
+        IDatabaseSession source,
+        IDatabaseSession target,
+        string sourceSql,
+        string targetTable,
+        IDialogService? dialogs = null)
     {
         _overrideSource = source;
         _overrideTarget = target;
+        _dialogs = dialogs;
         Connections = [];
         TargetConnections = [];
         SourceSql = sourceSql;
@@ -101,10 +110,26 @@ public sealed partial class DataPumpViewModel : ObservableObject
         if (sourceSession is null || targetSession is null)
             return;
 
+        var targetTable = TargetTable.Trim();
+        var isProduction = Target?.Connection.IsProduction == true;
+        if ((isProduction || ClearTargetFirst) && _dialogs is not null)
+        {
+            var prompt = (isProduction, ClearTargetFirst) switch
+            {
+                (true, true) => string.Format(CultureInfo.CurrentCulture, Strings.DataPump_ConfirmProductionClearPrompt, targetTable, Target!.Label),
+                (true, false) => string.Format(CultureInfo.CurrentCulture, Strings.DataPump_ConfirmProductionPrompt, targetTable, Target!.Label),
+                (false, true) => string.Format(CultureInfo.CurrentCulture, Strings.DataPump_ConfirmClearPrompt, targetTable),
+                _ => string.Empty,
+            };
+            if (!_dialogs.ConfirmTyped(Strings.DataPump_Title, prompt, targetTable, Strings.DataPump_Run))
+                return;
+        }
+
         IsBusy = true;
         ErrorMessage = null;
         StatusText = Strings.DataPump_Running;
         _cts = new CancellationTokenSource();
+        var finished = false;
 
         try
         {
@@ -122,23 +147,28 @@ public sealed partial class DataPumpViewModel : ObservableObject
 
             var progress = new Progress<DataPumpProgress>(p =>
             {
-                StatusText = string.Format(CultureInfo.CurrentCulture, Strings.DataPump_Progress, p.RowsCopied, p.BatchesCommitted);
+                if (!Volatile.Read(ref finished))
+                    StatusText = string.Format(CultureInfo.CurrentCulture, Strings.DataPump_Progress, p.RowsCopied, p.BatchesProcessed);
             });
 
             var result = await DataPump.RunAsync(sourceSession, targetSession, options, progress, _cts.Token);
-            StatusText = string.Format(CultureInfo.CurrentCulture, Strings.DataPump_Completed, result.RowsCopied, result.BatchesCommitted);
+            Volatile.Write(ref finished, true);
+            StatusText = string.Format(CultureInfo.CurrentCulture, Strings.DataPump_Completed, result.RowsCopied, result.BatchesProcessed);
         }
         catch (OperationCanceledException)
         {
+            Volatile.Write(ref finished, true);
             StatusText = Strings.DataPump_Cancelled;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
+            Volatile.Write(ref finished, true);
             ErrorMessage = ex.Message;
             StatusText = string.Empty;
         }
         finally
         {
+            Volatile.Write(ref finished, true);
             IsBusy = false;
             _cts.Dispose();
             _cts = null;

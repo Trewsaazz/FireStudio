@@ -30,7 +30,7 @@ public sealed class SavedConnections
     public void Add(SavedConnection connection)
     {
         connection = Normalize(connection);
-        _store.Save(_items.Append(connection));
+        _store.TrySave(_items.Append(connection));
         _items.Add(connection);
         _logger.LogInformation("Saved connection {Name}", connection.Name);
         Added?.Invoke(this, connection);
@@ -46,7 +46,7 @@ public sealed class SavedConnections
 
         var updated = _items.ToArray();
         updated[index] = connection;
-        _store.Save(updated);
+        _store.TrySave(updated);
         _items[index] = connection;
         Updated?.Invoke(this, connection);
     }
@@ -56,7 +56,7 @@ public sealed class SavedConnections
         if (!_items.Any(c => c.Id == connection.Id))
             return;
 
-        _store.Save(_items.Where(c => c.Id != connection.Id));
+        _store.TrySave(_items.Where(c => c.Id != connection.Id));
         _items.RemoveAll(c => c.Id == connection.Id);
         _logger.LogInformation("Removed saved connection {Name}", connection.Name);
         Removed?.Invoke(this, connection);

@@ -8,6 +8,9 @@ namespace FireStudio.App.Shell;
 public sealed class SingleInstanceCoordinator : IDisposable
 {
     private readonly Mutex _mutex;
+    private readonly object _handlerGate = new();
+    private readonly Queue<IReadOnlyList<string>> _pending = new();
+    private Action<IReadOnlyList<string>>? _handler;
     private CancellationTokenSource? _cts;
     private Task? _listenTask;
 
@@ -40,14 +43,54 @@ public sealed class SingleInstanceCoordinator : IDisposable
         }
     }
 
-    public void StartListening(Action<IReadOnlyList<string>> onArgumentsReceived)
+    public void StartListening(Action<IReadOnlyList<string>>? onArgumentsReceived = null)
     {
         if (!IsPrimaryInstance || _cts is not null)
             return;
 
+        if (onArgumentsReceived is not null)
+            AttachHandler(onArgumentsReceived);
+
         _cts = new CancellationTokenSource();
         var token = _cts.Token;
-        _listenTask = Task.Run(() => ListenLoopAsync(onArgumentsReceived, token), token);
+        _listenTask = Task.Run(() => ListenLoopAsync(DispatchArguments, token), token);
+    }
+
+    // Swaps in the live handler and delivers any arguments received while startup was still running.
+    public void AttachHandler(Action<IReadOnlyList<string>> handler)
+    {
+        List<IReadOnlyList<string>>? buffered = null;
+        lock (_handlerGate)
+        {
+            _handler = handler;
+            if (_pending.Count > 0)
+            {
+                buffered = [.. _pending];
+                _pending.Clear();
+            }
+        }
+
+        if (buffered is not null)
+        {
+            foreach (var args in buffered)
+                handler(args);
+        }
+    }
+
+    private void DispatchArguments(IReadOnlyList<string> args)
+    {
+        Action<IReadOnlyList<string>>? handler;
+        lock (_handlerGate)
+        {
+            handler = _handler;
+            if (handler is null)
+            {
+                _pending.Enqueue(args);
+                return;
+            }
+        }
+
+        handler(args);
     }
 
     private async Task ListenLoopAsync(Action<IReadOnlyList<string>> onArgumentsReceived, CancellationToken token)
