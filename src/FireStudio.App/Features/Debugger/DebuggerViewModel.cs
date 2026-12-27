@@ -784,7 +784,8 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
             {
             }
 
-            var writtenTables = parsed is null ? [] : SideEffectScanner.FindWrittenTables(parsed);
+            var insertTargets = new HashSet<string>(StringComparer.Ordinal);
+            var writtenTables = parsed is null ? [] : SideEffectScanner.FindWrittenTables(parsed, insertTargets);
             foreach (var obj in activeTriggers)
             {
                 if (string.IsNullOrEmpty(obj.Parent))
@@ -803,6 +804,21 @@ public sealed partial class DebuggerViewModel : ToolViewModel, IDisposable
 
             if (parsed is not null)
             {
+                foreach (var name in insertTargets)
+                {
+                    try
+                    {
+                        var table = await connection.Session.DescribeTableAsync(name);
+                        if (table.Columns.Any(c => c.Identity))
+                            findings.Add(new DebugFinding(SideEffectKind.IdentityInsert, 0,
+                                string.Format(CultureInfo.CurrentCulture, Strings.Debug_FindingIdentity, name)));
+                    }
+                    catch (CoreException)
+                    {
+                        // A view or inaccessible relation must not suppress the remaining checks.
+                    }
+                }
+
                 var funcs = await connection.Session.ListObjectsAsync(DatabaseObjectType.Function);
                 var legacy = funcs.Where(f => f.Flags.Contains("legacy UDF")).Select(f => f.Name).ToHashSet(StringComparer.Ordinal);
                 foreach (var call in PsqlExpressions.FindCalls(parsed.Source, parsed.Span))

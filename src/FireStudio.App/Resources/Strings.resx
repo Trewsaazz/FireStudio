@@ -2553,6 +2553,8 @@ Switch to isql-compatible mode (DDL commits on its own) for this run?</value>
   <data name="Debug_FindingAutonomousCommits" xml:space="preserve"><value>Line {0}: IN AUTONOMOUS TRANSACTION. It commits for real, whatever happens to the debug run.</value></data>
   <data name="Debug_FindingExternal" xml:space="preserve"><value>Line {0}: EXECUTE STATEMENT ON EXTERNAL runs in another database, outside the rollback.</value></data>
   <data name="Debug_FindingStatementAutonomous" xml:space="preserve"><value>Line {0}: EXECUTE STATEMENT WITH AUTONOMOUS TRANSACTION commits for real.</value></data>
+  <data name="Debug_FindingDynamic" xml:space="preserve"><value>Line {0} builds SQL at run time. FireStudio cannot check its effects before execution.</value></data>
+  <data name="Debug_FindingIdentity" xml:space="preserve"><value>Inserts into {0} can advance an identity sequence. Rolling back does not reset it.</value></data>
   <data name="Debug_FindingDdl" xml:space="preserve"><value>Line {0}: EXECUTE STATEMENT runs {1}, a statement that changes the database structure.</value></data>
   <data name="Debug_FindingPostEvent" xml:space="preserve"><value>Line {0}: POST_EVENT is delivered only on commit, so a debug run never delivers it.</value></data>
   <data name="Debug_Options" xml:space="preserve"><value>Options</value></data>

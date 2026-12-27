@@ -945,6 +945,8 @@ Probablemente sea un error en FireStudio. Los detalles se guardaron en los archi
   <data name="Debug_FindingAutonomousCommits" xml:space="preserve"><value>Línea {0}: IN AUTONOMOUS TRANSACTION. Se confirma de verdad, pase lo que pase con la depuración.</value></data>
   <data name="Debug_FindingExternal" xml:space="preserve"><value>Línea {0}: EXECUTE STATEMENT ON EXTERNAL se ejecuta en otra base de datos, fuera de la reversión.</value></data>
   <data name="Debug_FindingStatementAutonomous" xml:space="preserve"><value>Línea {0}: EXECUTE STATEMENT WITH AUTONOMOUS TRANSACTION se confirma de verdad.</value></data>
+  <data name="Debug_FindingDynamic" xml:space="preserve"><value>La línea {0} genera SQL en tiempo de ejecución. FireStudio no puede comprobar sus efectos de antemano.</value></data>
+  <data name="Debug_FindingIdentity" xml:space="preserve"><value>Las inserciones en {0} pueden avanzar una secuencia de identidad. Revertir la transacción no restablece su valor.</value></data>
   <data name="Debug_FindingDdl" xml:space="preserve"><value>Línea {0}: EXECUTE STATEMENT ejecuta {1}, una sentencia que cambia la estructura de la base de datos.</value></data>
   <data name="Debug_FindingPostEvent" xml:space="preserve"><value>Línea {0}: POST_EVENT solo se entrega al confirmar, por lo que una depuración nunca lo entrega.</value></data>
   <data name="Debug_Options" xml:space="preserve"><value>Opciones</value></data>

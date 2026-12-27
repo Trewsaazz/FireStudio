@@ -266,3 +266,7 @@ The trace returns the live step in limited mode. The timeline follows it and dis
 ## 43. [x] Stepping onto a breakpoint skips a hit (audit 1.2.1 #27)
 
 The debugger counts each breakpoint step as it enters the trace, independently of the reason for stopping. Both embedded engines now stop on pass three after stepping onto pass one.
+
+## 44. [x] Debugger skips warnings for dynamic SQL and identity inserts (audit 1.2.1 #28)
+
+The launch dialog warns when SQL is built at run time and when an insert can advance an identity sequence. The scanner distinguishes literals from concatenation and checks insert targets alongside trigger metadata. Parser and launch tests cover both cases.
