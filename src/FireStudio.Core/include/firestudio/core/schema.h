@@ -43,6 +43,9 @@ struct ColumnDefinition
 
     // GENERATED ... AS IDENTITY.
     bool identity = false;
+    bool identity_always = false;
+    std::int64_t identity_start = 1;
+    std::int64_t identity_increment = 1;
 
     std::string description;
 };
@@ -126,6 +129,9 @@ struct IndexDefinition
 
     // COMPUTED BY expression of an expression index; empty otherwise.
     std::string expression;
+
+    // WHERE condition of a partial index (Firebird 5 / ODS 13.1+); empty otherwise.
+    std::string condition;
 
     bool unique = false;
     bool descending = false;
