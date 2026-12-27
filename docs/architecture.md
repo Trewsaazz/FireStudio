@@ -250,6 +250,8 @@ ConnectDialog ─▶ ConnectionCoordinator ─▶ IDatabaseConnector ─▶ IDat
   Cancelling the token given to `ExecuteAsync` stops the statement in Firebird
   (`DatabaseConnection.Cancel`) and ends the task with `OperationCanceledException`.
   `OpenAnotherAsync` opens a second connection to the same database with the same settings.
+  Schema comparison uses one such attachment per side so the main sessions stay responsive.
+  Data Pump also uses dedicated attachments. Clearing and copying share one target transaction.
   `OpenQueryAsync` returns an `IQueryCursor` (bridge `QueryCursor`) for reading a large result in
   batches. `IDatabaseConnector.CreateDatabaseAsync` creates a database (page size, default character
   set) and connects to it. `DropDatabaseAsync` drops the attached database and closes that session;
@@ -415,7 +417,7 @@ Each feature lives in `Features/<Name>/` with its view (`*.xaml`), view model an
 | `Output` | The log panel |
 | `Dependencies` | A panel listing what the selected object uses and what uses it |
 | `Preferences` | The Preferences dialog (the activity bar's gear, Ctrl+,): Appearance (with the startup choices), Editor (font, line numbers, wrapping, checking, completion, keyword case), Scripts, Debugger, Shortcuts (keymap presets, filterable command list, live key capture, conflict detection with atomic replace, clear/reset) and License pages (a page taller than the window scrolls, and the window can be resized); every change applies at once |
-| `Debugger` | The stored procedure, function, package and trigger debugger (docs/plans/procedure-trigger-debugger.md). Routines are parsed (`Psql/`: `PsqlParser`, `PsqlExpressions`, `PsqlScopes`, statement table), rewritten into an instrumented, selectable `EXECUTE BLOCK` (`Instrumentation/PsqlInstrumenter`: live T1 sub-procedure clones for procedures and single-call functions, recorded T2 sub-functions writing compact events to `USER_TRANSACTION` context variables drained without touching `ROW_COUNT`, `SourceMap` mapping positions back to user text, `SideEffectScanner` finding non-transactional side effects, written tables, active DB/table triggers and legacy UDFs) and run through `IDatabaseSession.StartDebugRunAsync` on a dedicated attachment in a transaction that is never committed (with `Context` reading `MON$CONTEXT_VARIABLES` from a fresh read-only transaction). `DebugSession` manages the state machine, conditional/hit-count/logpoint breakpoints, live step counts, error-path T2 drains, and ring-buffer mode; `DebugTrace` stores checkpoints every 4,096 events for fast time travel (`StateAt`/`StateAtStep`), and `TraceComparison` detects divergence on re-runs. `DebuggerService` allows one session at a time. `TriggerFiringPlanner` orders active DML triggers for "Fire all triggers" (inserting a `"Row write (skipped in emulated firing)"` marker) and parses `INSERT`/`UPDATE`/`DELETE` statements into `OLD`/`NEW` rows using `RDB$DB_KEY` for `UPDATE` and skipping identity/sequence defaults on `INSERT`. `DebugErrorExplainer` explains common GDS timeout, privilege and NOWAIT lock-conflict codes. UI: `DebuggerViewModel`/`DebuggerView` (Variables + collapsible Context variables, Watch with past-step `" (data as of now)"` and remote run-ahead labels, Call stack with `(recorded)` tags, Breakpoints, Output, Results, timeline slider, Step back `Ctrl+Shift+F11`, Re-run to here, Set value, Show generated SQL, trace budget ring-buffer prompt, elapsed timer and idle auto-stop), `ExpressionEvaluator` (SQL expressions evaluated in the paused transaction with injection guards), `DebugLaunchDialog`, `BreakpointDialog`, `SetValueDialog`, `GeneratedSqlDialog`, `BreakpointStore` (`breakpoints.json`, per saved connection, upgrading legacy `int[]` arrays), `PsqlSourceDocumentViewModel`/`PsqlSourceView` (read-only viewer for standalone functions and packages), and `IDebuggableDocument` on `ProcedureEditorViewModel`, `TriggerEditorViewModel` (DML, database and DDL triggers) and `PsqlSourceDocumentViewModel`. Exit, disconnect and close confirm before later SQL-transaction/discard prompts without stopping the run if cancelled. Shortcuts: F5/Shift+F5 locally in routine editors and source viewers, F9, F10, F11, Shift+F11, Ctrl+Shift+F11, Ctrl+F10, Ctrl+Shift+F5, Ctrl+Alt+B |
+| `Debugger` | The stored procedure, function, package and trigger debugger (docs/plans/procedure-trigger-debugger.md). Routines are parsed (`Psql/`: `PsqlParser`, `PsqlExpressions`, `PsqlScopes`, statement table), rewritten into an instrumented, selectable `EXECUTE BLOCK` (`Instrumentation/PsqlInstrumenter`: live T1 sub-procedure clones for procedures and single-call functions, recorded T2 sub-functions writing compact events to `USER_TRANSACTION` context variables drained without touching `ROW_COUNT`, `SourceMap` mapping positions back to user text, `SideEffectScanner` finding dynamic SQL, non-transactional side effects and possible identity inserts, written tables, active DB/table triggers and legacy UDFs) and run through `IDatabaseSession.StartDebugRunAsync` on a dedicated attachment in a transaction that is never committed (with `Context` reading `MON$CONTEXT_VARIABLES` from a fresh read-only transaction). `DebugSession` manages the state machine, conditional/hit-count/logpoint breakpoints, live step counts, error-path T2 drains, and ring-buffer mode (live state only, with Step Back, the timeline slider and Set Value disabled while history is limited). `DebugTrace` stores checkpoints every 4,096 events for fast time travel (`StateAt`/`StateAtStep`), and `TraceComparison` detects divergence on re-runs. `DebuggerService` allows one session at a time. `TriggerFiringPlanner` orders active DML triggers for "Fire all triggers" (inserting a `"Row write (skipped in emulated firing)"` marker) and parses `INSERT`/`UPDATE`/`DELETE` statements into `OLD`/`NEW` rows using `RDB$DB_KEY` for `UPDATE` and skipping identity/sequence defaults on `INSERT`. `DebugErrorExplainer` explains common GDS timeout, privilege and NOWAIT lock-conflict codes. UI: `DebuggerViewModel`/`DebuggerView` (Variables + collapsible Context variables, Watch with past-step `" (data as of now)"` and remote run-ahead labels, Call stack with `(recorded)` tags, Breakpoints, Output, Results, timeline slider, Step back `Ctrl+Shift+F11`, Re-run to here, Set value, Show generated SQL, trace budget ring-buffer prompt, elapsed timer and idle auto-stop), `ExpressionEvaluator` (SQL expressions evaluated in the paused transaction with injection guards), `DebugLaunchDialog`, `BreakpointDialog`, `SetValueDialog`, `GeneratedSqlDialog`, `BreakpointStore` (`breakpoints.json`, per saved connection, upgrading legacy `int[]` arrays), `PsqlSourceDocumentViewModel`/`PsqlSourceView` (read-only viewer for standalone functions and packages), and `IDebuggableDocument` on `ProcedureEditorViewModel`, `TriggerEditorViewModel` (DML, database and DDL triggers) and `PsqlSourceDocumentViewModel`. Exit, disconnect and close confirm before later SQL-transaction/discard prompts without stopping the run if cancelled. Shortcuts: F5/Shift+F5 locally in routine editors and source viewers, F9, F10, F11, Shift+F11, Ctrl+Shift+F11, Ctrl+F10, Ctrl+Shift+F5, Ctrl+Alt+B |
 | `History` | The Query History panel (`QueryHistoryViewModel`, Ctrl+Alt+H): search, this-database filter, insert into the active tab or open in a new one |
 | `SavedQueries` | The Saved & Shared Queries Library (`SavedQueriesViewModel`, Ctrl+Alt+Q): card-based reusable SQL library (`SavedQueryStore` in `saved-queries.json`) with inline-editable titles/descriptions/tags/SQL, folder collections, parameter metadata (`ParameterPromptDialog`), `ReadOnly`/`Write`/`Destructive` classification (`SavedQueryClassifier`), an opt-in Firebird 3–5 `BuiltInStarterQueries` pack, Git/folder-backed `.sql` sync (`SharedQueryLibrary`, `SharedQueryFileCodec`, `SharedLibraryWatcher`) + `.json`/`.zip` bundles (`QueryBundleSerializer`), local-only usage/revisions (`SavedQueryLocalStateStore` in `saved-queries-local.json`), and concurrent read-only `MultiDbQueryResultViewModel` execution |
 | `Launcher` | Unified animated startup/launcher window (`720 × 460`, 16 px corners, `WindowStyle="None"` + `AllowsTransparency`): 280 px brand column with flame logo, `"Welcome to"` + `"FireStudio"` in red-to-yellow gradient (`Brush.Flame`), version, and trial badge; right column with `New connection`, `Open .fdb file`, and up to 8 recent connections (production chip, arrow/Enter/Escape navigation). Skipped when a file argument is passed or when `"Reopen last session instead"` is enabled in Preferences |
@@ -480,9 +482,10 @@ closes by itself when the standing becomes `Trial` or `Valid` (`LicenseGateViewM
 standing is evaluated, not continuously, so a trial that ends mid-session locks at the next start.
 `LocalLicenseService` (no server configured) never locks.
 
-`App.xaml.cs` (`CreateLicenseService`) picks the implementation. With a server address and public key
-(`LicensePolicy.ServerUrl` / `PublicKey`, or `FIRESTUDIO_LICENSE_URL` / `FIRESTUDIO_LICENSE_PUBLIC_KEY`)
-it uses `ServerLicenseService`; without them, `LocalLicenseService`.
+`App.xaml.cs` (`CreateLicenseService`) uses `ServerLicenseService` when the server address and public
+key are configured in `LicensePolicy`. Only Debug builds accept `FIRESTUDIO_LICENSE_URL` and
+`FIRESTUDIO_LICENSE_PUBLIC_KEY` overrides. If Windows cannot identify the machine, the configured
+service stays locked through `UnverifiedLicenseService`. An unconfigured build uses `LocalLicenseService`.
 
 - `ServerLicenseService`: the server is the authority. `POST /api/v1/trials` starts one trial per
   machine (`MachineIdentity`: a hash of the Windows `MachineGuid`), so reinstalling does not restart
@@ -491,7 +494,8 @@ it uses `ServerLicenseService`; without them, `LocalLicenseService`.
   is for this machine, and the dates against the clock. A lease lasts at most 30 days, so the app
   works offline until then; after that the standing is `Unverified` until it can check in. The first
   launch needs the internet. `license.json` is `{ "version": 2, "trialLease", "trialEndedAt",
-  "licenseKey", "licenseLease", "licenseExpiresAt" }`; only a verified lease can make the standing
+  "licenseKey", "licenseLease", "licenseExpiresAt", "lastSeenAt" }`. A rollback of more than a day
+  relative to the last observed clock locks the license. Only a verified lease can make the standing
   `Trial` or `Valid`, the unsigned dates can only say "ended". `HttpLicenseApi` is the HTTP client
   (`ILicenseApi`, faked in the tests). The protocol is in `server/README.md` of the website repo.
 - `LocalLicenseService`: keeps the day the trial started in `%APPDATA%\FireStudio\license.json`
@@ -611,7 +615,7 @@ Every object editor derives from `ObjectEditorViewModel`, which does the shared 
 
 #### Database documentation
 
-- The documentation tab presents the user schema with a contents list, column definitions,
+- The documentation tab presents the user schema with a contents list, defaults, computed and identity clauses,
   constraints, links to referenced tables and domains, comments, and object definition SQL. The
   report renders escaped catalog text in a self-contained HTML page with no external assets.
 - The embedded preview and PDF export use the Microsoft Edge WebView2 Evergreen Runtime. FireStudio
@@ -891,6 +895,14 @@ machine is never tried. Firebird tries the providers in order:
   test and uploads the Release app as an artifact.
 
 ### Packaging
+
+For website updates, pass `-SigningKeyPath` to `eng/package-installer.ps1` or set
+`FIRESTUDIO_UPDATE_PRIVATE_KEY` to the path of a dedicated 32-byte Ed25519 seed file (raw or
+base64). Keep it outside the repository and reuse it across releases. Packaging installs only
+the public key as `FireStudio.update.pub` next to the executable and signs the version, URL,
+SHA-256 and optional notes in `latest.json`. The app rejects unsigned updates and updates
+signed by a different key. Builds without a verification key cannot auto-update. Store builds
+use Store updates independently.
 
 Two ways out, from the same staged build: the Inno Setup installer (`eng\package-installer.ps1`) and the Microsoft
 Store package (`eng\package-msix.ps1`, manifest in `eng\msix`). The C++/CLI bridge cannot be published

@@ -16,7 +16,12 @@ Nothing here is set in stone — phases can reorder, and some items may get cut 
 - **Known bugs:** every entry in [known-bugs.md](known-bugs.md) is closed (including #12 to #15). New bugs are fixed before new features.
   - [x] Fix known runtime bugs ([known-bugs.md](known-bugs.md)) before continuing (#4 was not a bug; #5, the results pane, in `fix/sql-results-pane`)
 - **1.2.1 fixes:** the 1.2 audit found 29 issues (9 must-fix). Each has its fix and tests in [audit-findings-and-fixes.md](../firestudio_1.2.1_implementations/audit-findings-and-fixes.md). A finding goes into [known-bugs.md](known-bugs.md) when work on it starts.
-  - [ ] Fix the 1.2.1 audit findings (1-29)
+  - [x] Fix the 1.2.1 audit findings (1-29). See [known bugs 19–45](known-bugs.md).
+  - [ ] Load catalog metadata in bulk for schema comparison and reports, checking the results against existing fixtures (#15).
+  - [ ] Rebuild past debugger steps from retained events and a checkpoint in limited-history mode (#25).
+  - [ ] Offer to reconnect when changing read-only mode on an open connection (#8).
+  - [ ] Consider merging concurrent settings and profile edits on save (#11).
+  - [ ] Verify the installer's Authenticode signature once Windows code signing is available (#14).
 
 ## IMPORTANT
 
@@ -427,7 +432,7 @@ What it takes to ship FireStudio to other people; needed for 1.0, and the first 
   - [x] The exe and the windows carry the icon: Explorer, the taskbar, Task Manager, Alt+Tab (`fix/app-icon`)
   - [x] The new filled-flame logo (`FireStudioLogo.png`) is the exe, taskbar, installer and Microsoft Store icon ([logo files](branding.md))
 - [x] Beta 0.9.0: `fix/client-library-path` (#13), `fix/script-sections` (#14) and `feature/beta-0-9-settings` (#15 and three new settings: `EditorShowLineNumbers`, `EditorWordWrap`, `CheckForUpdatesAtStartup`); the installer and `latest.json` are published on the website, which lists 0.9.0 and 0.8.0 as downloads
-- [x] Check for updates: on start the app reads `https://asstsmadrid.vercel.app/latest.json` (written by `eng\package-installer.ps1`), offers a newer version, downloads the installer, verifies its SHA-256 and runs it silently. Unit tested; the real install-over-install path is untested
+- [x] Check for updates. Website builds verify the signature on `https://www.easystems.pro/latest.json` and the installer SHA-256 before running an accepted update. The real install-over-install path remains untested.
 
 ### Licensing
 
